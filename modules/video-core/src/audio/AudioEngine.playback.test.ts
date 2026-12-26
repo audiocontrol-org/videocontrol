@@ -140,6 +140,50 @@ describe('AudioEngine playback', () => {
     })
   })
 
+  it('stops playback that started while the next file was decoding', async () => {
+    const decoded: { duration: number } = { duration: 20 }
+    let finishDecoding = () => {}
+    context.decodeAudioData.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finishDecoding = () => resolve(decoded)
+        })
+    )
+
+    const loading = engine.loadFile(createFile('next.wav'))
+    await flushPromises()
+    engine.play()
+    const states: boolean[] = []
+    engine.on('statechange', (state) => states.push(state.isPlaying))
+    finishDecoding()
+    await loading
+
+    expect(sourceAt(0).stop).toHaveBeenCalledTimes(1)
+    expect(states[0]).toBe(false)
+    expect(engine.isPlaying).toBe(false)
+    expect(engine.duration).toBe(20)
+    expect(engine.getCurrentTime()).toBe(0)
+  })
+
+  it('keeps playing when the next file cannot be decoded', async () => {
+    let failDecoding = () => {}
+    context.decodeAudioData.mockImplementationOnce(
+      () =>
+        new Promise((_resolve, reject) => {
+          failDecoding = () => reject(new Error('EncodingError'))
+        })
+    )
+
+    const loading = engine.loadFile(createFile('notes.txt'))
+    await flushPromises()
+    engine.play()
+    failDecoding()
+    await expect(loading).rejects.toThrow('EncodingError')
+
+    expect(engine.isPlaying).toBe(true)
+    expect(engine.fileName).toBe('song.wav')
+  })
+
   describe('playForRecording', () => {
     it('connects the source to speakers, analysers and the recording destination', () => {
       const destination = createDestination()

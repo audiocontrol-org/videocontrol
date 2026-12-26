@@ -94,7 +94,11 @@ export class AudioEngine {
 
     try {
       const arrayBuffer = await file.arrayBuffer()
-      this.audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer)
+      const audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer)
+
+      // The previous audio may have been started again during decoding
+      this.stop()
+      this.audioBuffer = audioBuffer
       this._fileName = file.name
       this._pauseTime = 0
 
