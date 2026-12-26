@@ -32,6 +32,21 @@
 4. A malformed or reversed `--range`: an error, not a full-length render. (Task 8)
 5. `init -o` pointed at an existing project file: refuses and leaves the file unchanged. (Task 8)
 
+## Test suites
+
+Each suite has its own command and an explicit `include` or `testDir`, because Vitest's defaults also match `*.spec.ts` and nested folders. No suite may pick up another's files.
+
+| Suite | Runner and discovery | Command, run in the module |
+| --- | --- | --- |
+| video-core unit | Vitest, `src/**/*.test.ts` (already configured) | `pnpm test` |
+| Scope unit | Vitest, `src/**/*.test.ts` | `pnpm test` |
+| Scope browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
+| Overlay unit and CLI | Vitest, `test/*.test.ts` | `pnpm test` |
+| Overlay rendering | Vitest, `test/render/**/*.test.ts`, in `vitest.render.config.ts` | `pnpm test:render` |
+| Overlay browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
+
+Add `vitest` (video-core's version) and `@playwright/test` as dev dependencies of each module that uses them, and update that module's lockfile: the root one for scope, text-overlay's own for overlay. Install browsers with `pnpm exec playwright install --with-deps chromium` from the module, so the browser matches its installed version.
+
 ## Measured starting point
 
 Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
@@ -41,6 +56,8 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 - `test-cli.ts` crashes on `__dirname` before running any check.
 - Overlay `init`, `validate` and `render --range 45-49` work. The render has 5 frames, so ranges include the end frame.
 - Both unmerged branches typecheck after merging. `build:editor` fails with `Could not resolve entry module "index.html"`.
+- `parseTimecode` accepts `1.0junk`, `0:05x`, `0x10` and `-3`.
+- In headless Chromium, a recording stopped within 100 ms is a 110-byte file with no video, so checking for "no data" is not enough. At 300 ms it has one frame. A `<video>` element reports an error for the first and loads the second.
 - 38 files fail `format:check`. A repository-wide reformat is not part of M1, and CI does not check formatting.
 
 ---
@@ -57,7 +74,8 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 
 - [ ] **Step 1: Write `scripts/assert-isolation.ts`.** It inspects the current checkout and exits 1 listing every violation.
   - `root`: no `node_modules` under `modules/text-overlay`; no directory name containing `remotion` in `node_modules/.pnpm`; no `remotion` text in the root `pnpm-lock.yaml`. Throw if the root `node_modules` is missing, so it cannot pass without an install.
-  - `overlay`: `modules/text-overlay/node_modules/remotion` exists; no root `node_modules`; `git diff --exit-code -- pnpm-lock.yaml` is clean.
+  - `overlay`: `modules/text-overlay/node_modules/remotion` exists; no root `node_modules`; `git diff --exit-code HEAD -- ':(top)pnpm-lock.yaml'` is clean. `:(top)` matters: without it, running from `modules/text-overlay` checks the nested lockfile.
+  - Resolve every path from the repository root (`git rev-parse --show-toplevel`), never from the current directory.
 - [ ] **Step 2: Run `pnpm install --frozen-lockfile && pnpm check:isolation`.** Expected: FAIL, listing Remotion packages.
 - [ ] **Step 3: Merge the overlay branch** with a merge commit: `git merge --no-ff origin/feature/text-overlay`. Resolve the only conflict, `pnpm-lock.yaml`, by keeping ours; step 5 regenerates it.
 - [ ] **Step 4: Split the workspace.**
@@ -71,6 +89,7 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 - [ ] **Step 7: Verify in two fresh clones of the commit, run in parallel.**
   - Clone A: `pnpm install --frozen-lockfile && pnpm check:isolation && pnpm lint && pnpm typecheck && pnpm test`. Expected: all pass, 43 tests.
   - Clone B, inside `modules/text-overlay`: `pnpm install --frozen-lockfile && pnpm typecheck && pnpm exec eslint src && pnpm exec tsx ../../scripts/assert-isolation.ts overlay`. Expected: exit 0; lint warnings are allowed.
+  - Then, in clone B, append a line to the root `pnpm-lock.yaml` and rerun the overlay assertion from `modules/text-overlay`. Expected: exit 1, naming the root lockfile.
 - [ ] **Step 8: Commit** `build: isolate text-overlay from the default workspace` and push.
 
 ### Task 2: Continuous integration
@@ -103,7 +122,7 @@ export function drawBezel(ctx: CanvasRenderingContext2D, layout: BezelLayout): v
 
 - [ ] **Step 1: Apply `148bbfa` without the photo.** `git cherry-pick -n 148bbfa`, then `git rm -f modules/phosphor-scope/public/oscilloscope.png`. Commit as `feat(phosphor-scope): bring in scope display and recording work`, with a body naming `148bbfa` and saying the photo was left out because its origin is unknown.
 - [ ] **Step 2: Verify the photo is absent.** `git log HEAD --oneline -- modules/phosphor-scope/public/oscilloscope.png` prints nothing.
-- [ ] **Step 3: Write the failing geometry tests.** Add Vitest to the module at the version video-core uses, with a `test` script and the `@` alias.
+- [ ] **Step 3: Write the failing geometry tests.** Add Vitest to the module at the version video-core uses, with a `test` script, the `@` alias and `include: ['src/**/*.test.ts']`.
 ```ts
 it('fits to height in a wide area and centers', () => {
   expect(layoutBezel(1920, 960, 1)).toEqual({
@@ -134,8 +153,10 @@ it('applies the fill factor', () => {
 - Produces:
 ```ts
 // AudioEngine
-playForRecording(destination: MediaStreamAudioDestinationNode): () => void // throws if no audio is loaded
-// VideoRecorder
+resume(): Promise<void> // rejects unless the AudioContext ends up 'running'
+playForRecording(destination: MediaStreamAudioDestinationNode): () => void
+// synchronous; throws if no audio is loaded or the context is not running
+// VideoRecorder: start(stream) owns the stream's tracks from the call onward and stops them even if it throws
 get isFinalizing(): boolean // true from stop() until 'complete' or 'error'
 cancel(): void              // discards the recording: no 'complete', tracks stopped
 ```
@@ -154,6 +175,9 @@ it('starts recording playback at 0 even when paused at 5 seconds', ...)   // sou
 it('throws when no audio is loaded', () => {
   expect(() => engine.playForRecording(destination)).toThrow('no audio is loaded')
 })
+it('playForRecording throws when the audio context is not running', ...)
+it('resume() rejects when the context refuses to resume', ...)
+it('play() reports a refused resume through the error event', ...) // no unhandled rejection; isPlaying false
 ```
   Capture `onended` *before* seeking and also read it afterwards from the old source: the old source's `onended` must be `null`, and calling the captured callback must do nothing.
 - [ ] **Step 2: Write failing recorder tests.** Give mock tracks a `stop: vi.fn()` and make the `MediaRecorder` mock return a new object per call.
@@ -171,7 +195,7 @@ it('cancel() discards the recording and stops tracks', ...)          // no 'comp
 it('releases tracks if MediaRecorder.start() throws', ...)           // isRecording false afterwards
 ```
 - [ ] **Step 3: Run both files.** Expected: the new tests FAIL and the 43 existing tests pass.
-- [ ] **Step 4: Implement the engine changes.** `disconnectSource()` clears `onended` before stopping, and each handler does nothing unless its source is still `this.source`. Merge `playForRecording` with `createAndStartSource(offset, recordingDestination?)` so the graph is built in one place.
+- [ ] **Step 4: Implement the engine changes.** `disconnectSource()` clears `onended` before stopping, and each handler does nothing unless its source is still `this.source`. Merge `playForRecording` with `createAndStartSource(offset, recordingDestination?)` so the graph is built in one place. `play()` keeps its signature but handles a rejected resume by stopping and emitting `error`.
 - [ ] **Step 5: Implement the recorder changes.** Each recording has its own chunk array and tracks, held in the `start()` closure rather than on the instance.
 - [ ] **Step 6: Run `pnpm --filter @videocontrol/video-core test`.** Expected: all pass, including the original 43.
 - [ ] **Step 7: Commit** `fix(video-core): isolate playback and recording sessions`.
@@ -187,27 +211,34 @@ it('releases tracks if MediaRecorder.start() throws', ...)           // isRecord
 - Consumes: Task 3's `layoutBezel` and `drawBezel`; Task 4's `playForRecording`, `isFinalizing` and `cancel`.
 - Produces:
 ```ts
-export type RecordingPhase = 'idle' | 'recording' | 'finalizing'
+export type RecordingPhase = 'idle' | 'starting' | 'recording' | 'finalizing'
 export interface RecordingDeps {
-  engine: Pick<AudioEngine, 'createMediaStreamDestination' | 'playForRecording' | 'on' | 'off'>
+  engine: Pick<AudioEngine, 'resume' | 'createMediaStreamDestination' | 'playForRecording' | 'on' | 'off'>
   recorder: Pick<VideoRecorder, 'setFormat' | 'start' | 'stop' | 'cancel' | 'on'>
   createFrameDrawer: () => (timestamp: number) => void // new effect state for each recording
   getFormat: () => VideoFormat
   requestFrame: (cb: (timestamp: number) => void) => number
   cancelFrame: (id: number) => void
+  checkPlayable: (blob: Blob) => Promise<void> // rejects if the file has no decodable video
   save: (blob: Blob, filename: string) => void
   onPhase: (phase: RecordingPhase) => void
   onElapsed: (seconds: number) => void
   onError: (message: string) => void
 }
-export function createRecordingController(deps: RecordingDeps): { start(): void; stop(): void; toggle(): void }
+export function createRecordingController(deps: RecordingDeps): { start(): Promise<void>; stop(): void; toggle(): void }
+// start() never rejects: failures go to onError
 // recordingStore: phase: RecordingPhase, error: string | null (replaces isRecording)
 // audioStore: error: string | null
 // useRecording(): { phase, error, toggleRecording }
 ```
 
 - [ ] **Step 1: Write failing controller tests** with fake dependencies:
-  - `goes idle, recording, finalizing, idle and saves once`
+  - `goes idle, starting, recording, finalizing, idle and saves once`
+  - `a rejected audio resume reports the error and acquires nothing`: no destination, no recorder start, phase `idle`.
+  - `stopping while audio is still starting cancels`: with `resume` unresolved, `toggle()` returns to `idle`; resolving it later starts nothing.
+  - `a second start while starting is ignored`: one recording results.
+  - `an unplayable file is reported, not saved`: message `Recording was too short to contain any video`.
+  - `stopping twice is harmless`, including when cleanup itself emits `statechange`.
   - `stops when playback ends naturally`: fire a `statechange` with `isPlaying: false`; the recorder's `stop` is called once.
   - `stops when playback is paused, stopped or replaced by another file`: same rule, so a recording never continues in silence.
   - `removes its engine listener after every ending`: natural end, manual stop, recorder error.
@@ -217,10 +248,14 @@ export function createRecordingController(deps: RecordingDeps): { start(): void;
   - `a recorder error ends playback and returns to idle`
   - `uses a new frame drawer for each recording`
 - [ ] **Step 2: Run them.** Expected: FAIL, module not found.
-- [ ] **Step 3: Implement the controller.** Start order: destination, `setFormat`, `recorder.start(stream)`, `playForRecording`, then subscribe to `statechange`. Subscribe last, because `playForRecording` itself emits a stopped state first.
+- [ ] **Step 3: Implement the controller.** The only asynchronous part of starting is the first step, before anything is acquired:
+  1. `await engine.resume()`. If the user cancelled meanwhile, stop here.
+  2. In one synchronous block: `setFormat`, create the destination, `recorder.start(stream)`, `playForRecording`, subscribe to `statechange`, request the first frame. Subscribe after `playForRecording`, which itself emits a stopped state first.
+
+  Teardown runs at most once per recording and unsubscribes from the engine **before** calling the playback cleanup, because that cleanup emits `statechange` synchronously. If the block throws after `recorder.start`, call `recorder.cancel()`. On `complete`, await `checkPlayable`, then save or report, then go idle.
 - [ ] **Step 4: Move drawing into `drawRecordingFrame.ts`** as `createFrameDrawer(engine, recorder)`. It reads `useScopeStore.getState()` and `useFilmStore.getState()` **on every frame**, so control changes reach the video.
-- [ ] **Step 5: Wire a single instance.** `instance.ts` exports `getRecordingController()`, created on first use and shared by the button and the R key. `useRecording` becomes a thin wrapper that creates no recorder.
-- [ ] **Step 6: Update the interface.** The record button is disabled and reads `Saving` while finalizing. `TopBar` shows recording and audio errors in one `role="alert"` element; a successful start or load clears them. `audioStore.loadFile` catches a decode failure and sets `error` to `Could not read <file name> as audio`.
+- [ ] **Step 5: Wire a single instance.** `instance.ts` exports `getRecordingController()`, created on first use and shared by the button and the R key. It implements `checkPlayable` with a detached `<video>`: resolve on `loadeddata` when `videoWidth > 0`; reject on `error` or after 5 seconds; always revoke the object URL. `useRecording` becomes a thin wrapper that creates no recorder.
+- [ ] **Step 6: Update the interface.** While starting, the record button reads `Starting` and cancels when pressed, because a blocked audio context can stay pending. While finalizing, it is disabled and reads `Saving`. `TopBar` shows recording and audio errors in one `role="alert"` element; a successful start or load clears them. `audioStore.loadFile` catches a decode failure and sets `error` to `Could not read <file name> as audio`.
 - [ ] **Step 7: Verify.** Module tests, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass. `grep -rn "new VideoRecorder" modules/phosphor-scope/src` finds exactly one result.
 - [ ] **Step 8: Commit** `fix(phosphor-scope): give recording a single owner`.
 
@@ -250,10 +285,11 @@ export async function disableRandomEffects(page: Page): Promise<void>
   - `second recording contains nothing from the first`: record 440 Hz, stop, load 880 Hz, record. In the second file `toneShare(880) > 0.5` and `toneShare(440) < 0.05`.
   - `starting during playback records from the beginning`: a 3-second file, played for 1 second, then recorded. Decoded audio lasts at least 2.5 seconds.
   - `Space ends the recording and saves it`
+  - `an immediate stop gives a playable file or an error`: start, then stop as soon as the button allows it. Pass only if there is a download with at least one decodable frame (`ffprobe -count_frames`), **or** an alert, no download and an idle button. Repeat with a stop after 500 ms, which must give a playable file.
   - `an unreadable file shows an error`, after which loading a valid file works.
   - `a failed start leaves nothing running`: replace `MediaRecorder` with one whose constructor throws. The alert is visible, playback is stopped, and there is no download.
-- [ ] **Step 4: Prove the tests can fail.** Temporarily make `drawWaveform` return immediately, then temporarily leave out the recording destination connection. The matching test must fail each time. Revert both and record the result in the commit body.
-- [ ] **Step 5: Add to the CI `default` job:** install `ffmpeg`, `playwright install --with-deps chromium`, and `pnpm --filter @videocontrol/phosphor-scope test:e2e`, uploading the Playwright report on failure.
+- [ ] **Step 4: Prove the tests can fail.** Temporarily make `drawWaveform` return immediately, then leave out the recording destination connection, then make `createFrameDrawer` read the settings once instead of on every frame, then make `checkPlayable` always resolve. The matching test must fail each time (tone comparison, recorded tone, mode change, immediate stop). Revert each and record the results in the commit body.
+- [ ] **Step 5: Add to the CI `default` job:** install `ffmpeg`, `pnpm --filter @videocontrol/phosphor-scope exec playwright install --with-deps chromium`, and `pnpm --filter @videocontrol/phosphor-scope test:e2e`, uploading the Playwright report on failure.
 - [ ] **Step 6: Commit** `test(phosphor-scope): verify display and recording in a browser`, push, and confirm CI passes.
 
 ### Task 7: Make video-core installable
@@ -281,13 +317,14 @@ export async function disableRandomEffects(page: Page): Promise<void>
 
 **Files:**
 - Create in `modules/text-overlay/`: `vitest.config.ts`, `test/parse.test.ts`, `test/cli.test.ts`, `src/utils/range.ts`
-- Modify: `src/parser/schema.ts`, `src/parser/parse.ts`, `src/Root.tsx`, `src/cli/commands/{init,render,templates}.ts`, `src/cli/index.ts`, `docs/sample.yaml`, `README.md`, `package.json`
+- Modify: `src/parser/schema.ts`, `src/parser/parse.ts`, `src/utils/timing.ts`, `src/Root.tsx`, `src/cli/commands/{init,render,templates}.ts`, `src/cli/index.ts`, `docs/sample.yaml`, `README.md`, `package.json`
 - Delete: `scripts/test-cli.ts`, `tsconfig.cli.json`
 
 **Interfaces:**
 - Produces:
 ```ts
-export function parseRange(range: string, fps: number, durationInFrames: number): { startFrame: number; endFrame: number } // inclusive, src/utils/range.ts
+// src/utils/range.ts. Returns inclusive frames with 0 <= startFrame <= endFrame < durationInFrames.
+export function parseRange(range: string, fps: number, durationInFrames: number): { startFrame: number; endFrame: number }
 export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ```
 - Scripts: `test` = `vitest run`; `test:cli` = `vitest run test/cli.test.ts`, replacing the crashing script.
@@ -300,18 +337,21 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
   - `keeps an explicit duration longer than the last overlay`
   - `docs/sample.yaml keeps its text`: title `Understanding Compression`, callout `Threshold: −18 dB`, and code starting `compressor.set_threshold`.
   - `SAMPLE_PROJECT and every complete project example in the README parse`
-- [ ] **Step 2: Write failing CLI tests** that run `pnpm cli …` as a child process in a temporary directory:
+  - `parseTimecode rejects malformed values`: `1.0junk`, `0:05x`, `0x10`, `1e2`, `-3`, `1:2:3`, an empty string, `Infinity`, and the unquoted number `2.5`. Still accepted: `0:50`, `1:30.500`, `45.250`, `"120"` and `120`.
+  - `parseRange`, for a 1500-frame project at 30 fps: `45-49` gives 45 to 49; `0-1499` is valid; `0-1500` throws; `0:40-0:50` gives 1200 to 1499; `10-5`, `5-`, `abc`, `1.0junk-2.0` and `0:05-0:05` throw.
+- [ ] **Step 2: Write failing CLI tests.** Run `pnpm cli …` as a child process with `modules/text-overlay` as its working directory, and absolute paths to inputs and outputs in a temporary directory. Every failing case asserts the application's own message, not just a nonzero exit, so a pnpm error cannot pass as a rejection:
   - `init, then validate, succeeds`, and the output contains no `textoverlay` command.
   - `init refuses to overwrite an existing file`: exit 1, contents unchanged.
   - `validate exits 1 and names a misspelled key`
   - `templates documents title, not text`, for title, lower-third, callout and code.
-  - `render rejects an invalid range`, for `abc`, `10-5`, `5-` and a range past the end: exit 1 before any rendering starts.
+  - `render rejects an invalid range`, for `abc` and `1.0junk-2.0`: exit 1, stderr contains `Invalid range` and the value, and no output file or `Bundling` line appears.
 - [ ] **Step 3: Run both files in parallel.** Expected: FAIL.
 - [ ] **Step 4: Implement.**
   - Add `.strict()` to every object schema except the `style` record.
   - `parseProject` rejects overlays and sections that end after an explicit duration.
   - `Root.tsx` always uses `project.project.durationInFrames`; drop its recalculation.
-  - `render.ts` uses `parseRange`. Range ends stay inclusive; say so in the `--range` help text and README.
+  - Make `parseTimecode` strict by matching the whole string before converting it. This fixes overlay `in` and `out` times as well as ranges. A fractional number without quotes is rejected with a hint to quote it as seconds; today `in: 2.5` silently means frame 3.
+  - `render.ts` uses `parseRange`. A frame-number end is included, as today. A timecode end is a moment, so the last frame is the one before it: `0:45-1:00` gives exactly 15 seconds and may end at the project's end. Today it gives one extra frame. Say this in the `--range` help text and README.
   - Fix `init`, `templates`, `docs/sample.yaml` (use `title:`; transitions use `in:` and `out:`; remove `text:` from the parameter overlay) and the README.
   - Remove `bin` and `build:cli`. Printed and documented commands become `pnpm cli …`, run from `modules/text-overlay`. The README states the separate install, the Apache-2.0 license for this code, and that Remotion has its own non-open-source license.
 - [ ] **Step 5: Run `pnpm test && pnpm typecheck`.** Expected: PASS.
@@ -335,7 +375,7 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
   - `renders a generated project`: `init`, `validate`, then `render --range 45-49` yields exactly 5 frames.
   - `shows the sample's title, callout and code text`: for each, render one frame in the middle of the overlay from the sample, and from a copy whose `title` is a single space. The original has at least 500 more pixels with alpha of 250 or more.
 - [ ] **Step 3: Run `pnpm test:render`.** Expected: PASS. Then temporarily restore the old duration calculation in `Root.tsx`; the first test must fail with 10 frames. Revert.
-- [ ] **Step 4: Add to the CI `text-overlay` job:** `ffmpeg`, Chromium system libraries through `playwright install --with-deps chromium`, and `pnpm test:render`.
+- [ ] **Step 4: Add to the CI `text-overlay` job:** `ffmpeg`, Chromium system libraries through `pnpm exec playwright install --with-deps chromium`, and `pnpm test:render`.
 - [ ] **Step 5: Commit** `test(text-overlay): verify exported frames, text and alpha`.
 
 ### Task 10: Fix the overlay editor
@@ -351,7 +391,7 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 - [ ] **Step 2: Run `pnpm build:editor`.** Expected: FAIL with `Could not resolve entry module "index.html"`.
 - [ ] **Step 3: Implement.** Set `build.rollupOptions.input` to `editor.html`. `setup-monaco.ts` imports `monaco-editor`, supplies its editor worker through Vite's `?worker` import, and calls `loader.config({ monaco })`; `main.tsx` imports it first. Move `monaco-editor` to `dependencies`. If the parser reports a syntax error on a different line than the marker shows, correct it in `error-to-markers.ts`.
 - [ ] **Step 4: Run `pnpm build:editor && pnpm test:e2e`.** Expected: PASS.
-- [ ] **Step 5: Add both to the CI `text-overlay` job. Commit** `fix(text-overlay): build the editor and bundle Monaco`.
+- [ ] **Step 5: Add both to the CI `text-overlay` job, then confirm every suite in the "Test suites" table runs only its own files. Commit** `fix(text-overlay): build the editor and bundle Monaco`.
 
 ### Task 11: Documentation, migration record and final verification
 
