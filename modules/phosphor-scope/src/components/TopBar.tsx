@@ -1,12 +1,21 @@
 import { useRef } from 'react'
 import { useAudioStore, useRecordingStore } from '@/stores'
+import { useRecording } from '@/hooks/useRecording'
 import { RecordButton } from './RecordButton'
 
 export function TopBar() {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const { isLoaded, isPlaying, fileName, loadFile, togglePlayback, stop } =
-    useAudioStore()
-  const { isRecording, elapsedTime } = useRecordingStore()
+  const {
+    isLoaded,
+    isPlaying,
+    fileName,
+    error: audioError,
+    loadFile,
+    togglePlayback,
+    stop,
+  } = useAudioStore()
+  const { elapsedTime } = useRecordingStore()
+  const { phase, error: recordingError } = useRecording()
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -22,7 +31,7 @@ export function TopBar() {
   }
 
   return (
-    <header className="flex items-center justify-between px-5 py-2.5 bg-crt-panel border-b border-crt-border flex-shrink-0">
+    <header className="relative flex items-center justify-between px-5 py-2.5 bg-crt-panel border-b border-crt-border flex-shrink-0">
       {/* Brand */}
       <div className="font-display text-sm font-bold uppercase tracking-[3px] text-gray-300">
         <span className="text-phosphor-green drop-shadow-[0_0_10px_#39ff14]">
@@ -34,7 +43,7 @@ export function TopBar() {
       {/* File controls */}
       <div className="flex items-center gap-3">
         {/* Recording indicator */}
-        {isRecording && (
+        {phase === 'recording' && (
           <div className="flex items-center gap-2 text-red-500">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
             <span className="font-mono text-xs">{formatTime(elapsedTime)}</span>
@@ -99,6 +108,17 @@ export function TopBar() {
           Load Audio
         </button>
       </div>
+
+      {/* Errors, laid over the display so that they do not resize it */}
+      {(audioError || recordingError) && (
+        <div
+          role="alert"
+          className="absolute inset-x-0 top-full z-10 px-5 py-2 text-sm text-red-300 bg-red-950 border-b border-red-500"
+        >
+          {audioError && <p>{audioError}</p>}
+          {recordingError && <p>{recordingError}</p>}
+        </div>
+      )}
     </header>
   )
 }
