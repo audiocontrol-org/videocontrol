@@ -241,6 +241,9 @@ export class AudioEngine {
       this.emitStateChange()
     }
 
+    // A statechange listener may have started another source meanwhile
+    this.disconnectSource()
+
     this._startTime = this.audioContext.currentTime - offset
     source.start(0, offset)
     this.source = source

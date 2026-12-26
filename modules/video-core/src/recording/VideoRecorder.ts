@@ -116,8 +116,12 @@ export class VideoRecorder {
    * owns its tracks from this call on, and stops them even if it throws.
    */
   start(audioStream?: MediaStream): void {
+    let session: RecordingSession | null = null
     let canvasStream: MediaStream | null = null
+    let released = false
     const releaseTracks = () => {
+      if (released) return
+      released = true
       canvasStream?.getVideoTracks().forEach((track) => track.stop())
       audioStream?.getTracks().forEach((track) => track.stop())
     }
@@ -151,7 +155,7 @@ export class VideoRecorder {
         videoBitsPerSecond: this.videoBitsPerSecond,
       })
       const chunks: Blob[] = []
-      const session: RecordingSession = { mediaRecorder, releaseTracks }
+      session = { mediaRecorder, releaseTracks }
 
       mediaRecorder.ondataavailable = (event) => {
         if (event.data.size > 0) {
@@ -189,7 +193,10 @@ export class VideoRecorder {
       this.startTimer()
       this.emit('start', { format })
     } catch (error) {
-      this.closeSession()
+      // A 'start' listener may have replaced this session before throwing
+      if (session !== null && this.session === session) {
+        this.closeSession()
+      }
       releaseTracks()
       const err =
         error instanceof Error ? error : new Error('Failed to start recording')

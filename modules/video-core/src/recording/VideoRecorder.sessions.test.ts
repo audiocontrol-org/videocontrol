@@ -200,12 +200,14 @@ describe('VideoRecorder recording sessions', () => {
     sendData(latestMediaRecorder, 'video')
 
     latestMediaRecorder.onerror?.({ type: 'error' })
+    // Browsers deliver the remaining data between 'error' and 'stop'
+    sendData(latestMediaRecorder, 'rest')
     latestMediaRecorder.onstop?.()
 
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onComplete).not.toHaveBeenCalled()
-    expect(track.stop).toHaveBeenCalled()
-    expect(videoTrack.stop).toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
     expect(recorder.isFinalizing).toBe(false)
   })
@@ -219,8 +221,8 @@ describe('VideoRecorder recording sessions', () => {
     recorder.cancel()
 
     expect(cancelled.stop).toHaveBeenCalled()
-    expect(track.stop).toHaveBeenCalled()
-    expect(videoTrack.stop).toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
 
     recorder.start()
@@ -259,8 +261,8 @@ describe('VideoRecorder recording sessions', () => {
 
     expect(() => recorder.start(stream)).toThrow('Cannot encode')
 
-    expect(track.stop).toHaveBeenCalled()
-    expect(videoTrack.stop).toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
     expect(() => recorder.start()).not.toThrow()
   })
@@ -284,7 +286,59 @@ describe('VideoRecorder recording sessions', () => {
 
     expect(() => recorder.start(stream)).toThrow('Listener failed')
     expect(latestMediaRecorder.stop).toHaveBeenCalled()
-    expect(track.stop).toHaveBeenCalled()
+    expect(track.stop).toHaveBeenCalledTimes(1)
+    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
   })
+
+  it('keeps a replacement recording when the start listener that made it throws', () => {
+    const replacement = createAudioStream()
+    const unsubscribe = recorder.on('start', () => {
+      unsubscribe()
+      recorder.cancel()
+      recorder.start(replacement.stream)
+      throw new Error('Listener failed')
+    })
+    const original = createAudioStream()
+
+    expect(() => recorder.start(original.stream)).toThrow('Listener failed')
+
+    expect(original.track.stop).toHaveBeenCalledTimes(1)
+    expect(replacement.track.stop).not.toHaveBeenCalled()
+    expect(latestMediaRecorder.stop).not.toHaveBeenCalled()
+    expect(recorder.isRecording).toBe(true)
+  })
+
+  it.each([
+    {
+      ending: 'failed',
+      end: () => latestMediaRecorder.onerror?.({ type: 'error' }),
+      errors: 1,
+    },
+    { ending: 'cancelled', end: () => recorder.cancel(), errors: 0 },
+  ])(
+    'late events from a $ending session do not reach a later one',
+    async ({ end, errors }) => {
+      recorder.start()
+      const earlier = latestMediaRecorder
+      sendData(earlier, 'earlier')
+      end()
+
+      const { stream, track } = createAudioStream()
+      recorder.start(stream)
+      sendData(earlier, 'late')
+      earlier.onerror?.({ type: 'error' })
+      earlier.onstop?.()
+
+      expect(onError).toHaveBeenCalledTimes(errors)
+      expect(recorder.isRecording).toBe(true)
+      expect(track.stop).not.toHaveBeenCalled()
+
+      sendData(latestMediaRecorder, 'later')
+      recorder.stop()
+      latestMediaRecorder.onstop?.()
+      expect(onComplete).toHaveBeenCalledTimes(1)
+      expect(await readBlob(onComplete.mock.calls[0][0].blob)).toBe('later')
+    }
+  )
 })

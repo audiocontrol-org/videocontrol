@@ -198,6 +198,28 @@ describe('AudioEngine playback', () => {
       expect(engine.isPlaying).toBe(false)
     })
 
+    it('replaces playback that a statechange listener starts meanwhile', () => {
+      engine.play()
+      const unsubscribe = engine.on('statechange', ({ isPlaying }) => {
+        if (!isPlaying) engine.play()
+      })
+      const destination = createDestination()
+
+      const cleanup = engine.playForRecording(destination)
+      unsubscribe()
+
+      expect(context.createBufferSource).toHaveBeenCalledTimes(3)
+      expect(sourceAt(1).stop).toHaveBeenCalledTimes(1)
+      expect(sourceAt(1).disconnect).toHaveBeenCalledTimes(1)
+      expect(sourceAt(1).onended).toBeNull()
+      expect(sourceAt(2).connect).toHaveBeenCalledWith(destination)
+      expect(engine.isPlaying).toBe(true)
+
+      cleanup()
+      expect(sourceAt(2).stop).toHaveBeenCalledTimes(1)
+      expect(engine.isPlaying).toBe(false)
+    })
+
     it('a repeated cleanup leaves later playback alone', () => {
       const cleanup = engine.playForRecording(createDestination())
       cleanup()
