@@ -1,7 +1,7 @@
 ---
 title: M1 — Standalone, Installable Baseline
 date: 2026-12-26
-status: draft for owner approval
+status: draft for third-party review and owner approval
 parent: 2026-12-26-videocontrol-restoration-and-programmatic-video-design.md
 ---
 
@@ -56,7 +56,7 @@ Known defects to fix in M1:
 - `modules/text-overlay/scripts/test-cli.ts` prints failures but exits 0, and looks for `sample.yaml` in the module root when the file is in `docs/`.
 - `tsconfig.base.json` sets `allowImportingTsExtensions`, which TypeScript rejects when emitting JavaScript. A video-core build must override it.
 - The README says the repository is archived and that the modules moved to Audiocontrol. They never reached Audiocontrol's main branch.
-- On the phosphor-scope branch, recording silently omits the photo if it has not finished loading. It must wait for the image or fail with an error.
+- On the phosphor-scope branch, recording silently omits the scope image if it has not finished loading. If the replacement bezel is a loaded image, recording must wait for it or fail with an error.
 - On the same branch, the record button and the R key each create their own recorder but share one "recording" flag. Starting with one and stopping with the other leaves the real recorder running. The app needs a single shared recorder.
 - Control changes made during a recording do not reach the recorded video, because the recording loop keeps the settings from when it started.
 - Text-overlay's `docs/sample.yaml` uses `text:` where the schema expects `title:`, and `type:` where transitions expect `in:` and `out:`. Unknown keys are dropped silently, so the sample validates while most of its text never renders.
@@ -74,9 +74,9 @@ Known defects to fix in M1:
 
 ### 6.1 Recovering the branches
 
-Merge both branches with merge commits, so the original commits and authorship survive. Regenerate the lockfile instead of hand-resolving it. Work continues on `feature/programmatic-video`; its pull request targets `main`.
+Merge the text-overlay branch with a merge commit, so its original commit and authorship survive. Regenerate the lockfile instead of hand-resolving it.
 
-The phosphor-scope merge depends on the photo decision in section 8.
+Apply the phosphor-scope branch as a new commit without `oscilloscope.png`, naming `148bbfa` as its source. Merging it would put a photo of unknown origin into `main`'s history (section 8). Work continues on `feature/programmatic-video`; its pull request targets `main`.
 
 ### 6.2 Workspace layout
 
@@ -141,10 +141,13 @@ M1 claims support only for Linux in CI and the owner's macOS setup, which is che
 - Anything a video project needs must be available through an installable package, never by reaching into this repository's source.
 - Example projects here are tiny and synthetic: generated tones and simple shapes.
 
-## 8. Owner decisions
+## 8. Photo and license
 
-1. **Oscilloscope photo.** The phosphor-scope branch adds `oscilloscope.png`, a photograph of a Heathkit scope extracted from the original HTML prototype. Its source is not recorded. If the owner took it or has the rights, merge as is and record that. If not, bring in the branch's code without the photo and draw a simple original bezel with the same screen position instead. In that case the branch is applied as a new commit that credits the original, so the photo does not enter `main`'s history.
-2. **License.** Proposed: Apache-2.0 for the whole repository, with a top-level LICENSE and text-overlay's README corrected to match. The git history shows the owner as the only author.
+1. **Oscilloscope photo: excluded.** The phosphor-scope branch adds a photograph of a Heathkit scope taken from the original HTML prototype. The owner does not remember its source, so it cannot be shown to be licensed for redistribution. Draw an original, unbranded bezel with a circular screen opening instead, not traced from the photo. The live display and the recording must share one definition of its geometry; the branch duplicates it.
+
+   The photo is already public on `origin/feature/phosphor-scope`. Deleting that branch is a separate owner decision and is not part of M1.
+
+2. **License: Apache-2.0 for the whole repository.** The owner delegated this choice. The root package and README already declare it, it is permissive, and it includes an explicit patent grant. Add a top-level LICENSE, set the `license` field in every package, and correct text-overlay's README, which says MIT. The git history shows the owner as the only author. Dependencies keep their own licenses; Remotion's is not open source.
 
 ## 9. Known limitations accepted in M1
 
