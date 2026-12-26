@@ -4,17 +4,17 @@ import { layoutBezel } from '@/lib/bezel'
 describe('layoutBezel', () => {
   it('fits to height in a wide area and centers', () => {
     expect(layoutBezel(1920, 960, 1)).toEqual({
-      x: 640,
+      x: 560,
       y: 0,
-      width: 640,
+      width: 800,
       height: 960,
-      crt: { x: 780, y: 70, size: 360 },
+      crt: { x: 680, y: 80, size: 560 },
     })
   })
 
   it('fits to width in a narrow area', () => {
     const l = layoutBezel(320, 960, 1)
-    expect([l.width, l.height, l.x, l.y]).toEqual([320, 480, 0, 240])
+    expect([l.width, l.height, l.x, l.y]).toEqual([320, 384, 0, 288])
   })
 
   it('applies the fill factor', () => {

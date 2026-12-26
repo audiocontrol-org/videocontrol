@@ -2,8 +2,8 @@ import { BEZEL, type BezelLayout } from './geometry'
 
 const FULL_TURN = Math.PI * 2
 const SCREW_INSET = 36
-const KNOB_COLUMNS = [160, 320, 480]
-const KNOB_ROWS = [600, 770]
+const KNOB_COLUMNS = [160, 320, 480, 640]
+const KNOB_ROW = 810
 const KNOB_RADIUS = 46
 
 function disc(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
@@ -126,10 +126,8 @@ export function drawBezel(
       drawScrew(ctx, x, y)
     }
   }
-  for (const y of KNOB_ROWS) {
-    for (const x of KNOB_COLUMNS) {
-      drawKnob(ctx, x, y)
-    }
+  for (const x of KNOB_COLUMNS) {
+    drawKnob(ctx, x, KNOB_ROW)
   }
 
   ctx.restore()

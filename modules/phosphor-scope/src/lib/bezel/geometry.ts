@@ -1,8 +1,8 @@
 /** Bezel dimensions in its own drawing units. */
 export const BEZEL = {
-  width: 640,
+  width: 800,
   height: 960,
-  crt: { cx: 320, cy: 250, r: 180 },
+  crt: { cx: 400, cy: 360, r: 280 },
 } as const
 
 export interface BezelLayout {
