@@ -325,8 +325,15 @@ export function useRecording() {
   }, [setIsRecording])
 
   // Start recording
-  const startRecording = useCallback(() => {
+  const startRecording = useCallback(async () => {
     if (!isLoaded || !recorderRef.current) return
+
+    try {
+      await engine.resume()
+    } catch (error) {
+      console.error('Failed to start audio for recording:', error)
+      return
+    }
 
     // Guard: don't start if already recording
     if (isRecording || recorderRef.current.isRecording) {

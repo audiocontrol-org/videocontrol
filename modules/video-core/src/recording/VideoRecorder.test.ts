@@ -10,7 +10,7 @@ const mockContext = {
 }
 
 const mockCanvasStream = {
-  getVideoTracks: vi.fn(() => [{ kind: 'video' }]),
+  getVideoTracks: vi.fn(() => [{ kind: 'video', stop: vi.fn() }]),
   getAudioTracks: vi.fn(() => []),
 }
 

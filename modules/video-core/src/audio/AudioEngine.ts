@@ -111,18 +111,44 @@ export class AudioEngine {
   }
 
   /**
-   * Start or resume playback.
+   * Resume the audio context, which browsers suspend until a user interaction.
+   * Rejects unless the context ends up running. A browser that blocks audio
+   * can leave this pending until the user interacts with the page.
+   */
+  async resume(): Promise<void> {
+    const context = this.audioContext
+    if (!context) {
+      throw new Error('Cannot resume: the audio context is not initialized')
+    }
+
+    if (context.state !== 'running') {
+      await context.resume()
+    }
+    if (context.state !== 'running') {
+      throw new Error(`Cannot resume: the audio context is ${context.state}`)
+    }
+  }
+
+  /**
+   * Start or resume playback. If the browser refuses to resume the audio
+   * context, playback stops and an 'error' event is emitted.
    */
   play(): void {
     if (!this.audioBuffer || !this.audioContext) return
     if (this._isPlaying) return
 
-    // Resume context if suspended (autoplay policy)
-    if (this.audioContext.state === 'suspended') {
-      this.audioContext.resume()
-    }
+    const source = this.createAndStartSource(this._pauseTime)
 
-    this.createAndStartSource(this._pauseTime)
+    this.resume().catch((error: unknown) => {
+      // The user may have paused, stopped or loaded another file meanwhile
+      if (this.source !== source) return
+
+      this.stop()
+      this.emit(
+        'error',
+        error instanceof Error ? error : new Error(String(error))
+      )
+    })
   }
 
   /**
@@ -175,39 +201,58 @@ export class AudioEngine {
     }
   }
 
-  private createAndStartSource(offset: number): void {
-    if (!this.audioBuffer || !this.audioContext || !this.splitter) return
-    if (!this.analyserLeft || !this.analyserRight) return
+  private createAndStartSource(
+    offset: number,
+    recordingDestination?: MediaStreamAudioDestinationNode
+  ): AudioBufferSourceNode {
+    if (
+      !this.audioBuffer ||
+      !this.audioContext ||
+      !this.splitter ||
+      !this.analyserLeft ||
+      !this.analyserRight
+    ) {
+      throw new Error('Cannot start playback: no audio is loaded')
+    }
 
-    this.source = this.audioContext.createBufferSource()
-    this.source.buffer = this.audioBuffer
+    const source = this.audioContext.createBufferSource()
+    source.buffer = this.audioBuffer
 
     // Connect: source -> splitter -> analysers (L/R)
-    this.source.connect(this.splitter)
+    source.connect(this.splitter)
     this.splitter.connect(this.analyserLeft, 0)
     this.splitter.connect(this.analyserRight, 1)
 
     // Also connect to destination for audio output
-    this.source.connect(this.audioContext.destination)
+    source.connect(this.audioContext.destination)
 
-    this.source.onended = () => {
-      // Only emit ended if we weren't manually stopped
-      if (this._isPlaying) {
-        this._isPlaying = false
-        this._pauseTime = 0
-        this.emit('ended', undefined)
-        this.emitStateChange()
-      }
+    if (recordingDestination) {
+      source.connect(recordingDestination)
+    }
+
+    source.onended = () => {
+      // A replaced source can still report its end; only the current one counts
+      if (this.source !== source) return
+
+      this.disconnectSource()
+      this._isPlaying = false
+      this._pauseTime = 0
+      this.emit('ended', undefined)
+      this.emitStateChange()
     }
 
     this._startTime = this.audioContext.currentTime - offset
-    this.source.start(0, offset)
+    source.start(0, offset)
+    this.source = source
     this._isPlaying = true
     this.emitStateChange()
+
+    return source
   }
 
   private disconnectSource(): void {
     if (this.source) {
+      this.source.onended = null
       try {
         this.source.stop()
       } catch {
@@ -294,54 +339,27 @@ export class AudioEngine {
   }
 
   /**
-   * Play audio while also routing to a MediaStreamDestination for recording.
-   * The audio will play through speakers AND be captured to the stream.
-   * Returns a cleanup function to call when recording stops.
+   * Play from the beginning through the speakers and into a recording
+   * destination. The context must already be running: await resume() first.
+   * Returns a cleanup function that disconnects the recording destination and
+   * stops playback. It does nothing once that playback has ended or been
+   * replaced.
    */
-  playForRecording(destination: MediaStreamAudioDestinationNode): (() => void) | null {
-    if (!this.audioBuffer || !this.audioContext || !this.splitter) return null
-    if (!this.analyserLeft || !this.analyserRight) return null
+  playForRecording(destination: MediaStreamAudioDestinationNode): () => void {
+    if (!this.audioBuffer || !this.audioContext) {
+      throw new Error('Cannot play for recording: no audio is loaded')
+    }
+    if (this.audioContext.state !== 'running') {
+      throw new Error(
+        `Cannot play for recording: the audio context is ${this.audioContext.state}`
+      )
+    }
 
-    // Stop any current playback first
     this.stop()
+    const source = this.createAndStartSource(0, destination)
 
-    // Resume context if suspended (autoplay policy)
-    if (this.audioContext.state === 'suspended') {
-      this.audioContext.resume()
-    }
-
-    this.source = this.audioContext.createBufferSource()
-    this.source.buffer = this.audioBuffer
-
-    // Connect: source -> splitter -> analysers (L/R) for visualization
-    this.source.connect(this.splitter)
-    this.splitter.connect(this.analyserLeft, 0)
-    this.splitter.connect(this.analyserRight, 1)
-
-    // Connect to destination for audio output (speakers)
-    this.source.connect(this.audioContext.destination)
-
-    // Connect to recording destination
-    this.source.connect(destination)
-
-    this.source.onended = () => {
-      if (this._isPlaying) {
-        this._isPlaying = false
-        this._pauseTime = 0
-        this.emit('ended', undefined)
-        this.emitStateChange()
-      }
-    }
-
-    this._startTime = this.audioContext.currentTime
-    this._pauseTime = 0
-    this.source.start(0)
-    this._isPlaying = true
-    this.emitStateChange()
-
-    // Return cleanup function
     return () => {
-      this.stop()
+      if (this.source === source) this.stop()
     }
   }
 

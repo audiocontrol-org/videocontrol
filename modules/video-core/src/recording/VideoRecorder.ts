@@ -14,13 +14,18 @@ type EventCallback<T extends VideoRecorderEventType> = (
 const DEFAULT_FRAME_RATE = 24 // Film cadence
 const DEFAULT_VIDEO_BITRATE = 8_000_000 // 8 Mbps
 
+/** A recording from start() until it completes, fails or is cancelled. */
+interface RecordingSession {
+  mediaRecorder: MediaRecorder
+  releaseTracks: () => void
+}
+
 /**
  * VideoRecorder handles canvas capture and video export using MediaRecorder API.
  * Supports multiple aspect ratios and merges audio with video.
  */
 export class VideoRecorder {
-  private mediaRecorder: MediaRecorder | null = null
-  private recordedChunks: Blob[] = []
+  private session: RecordingSession | null = null
   private recordingCanvas: HTMLCanvasElement
   private recordingContext: CanvasRenderingContext2D
 
@@ -75,6 +80,14 @@ export class VideoRecorder {
   }
 
   /**
+   * Check if a stopped recording is still waiting for its 'complete' or
+   * 'error' event.
+   */
+  get isFinalizing(): boolean {
+    return this.session !== null && !this._isRecording
+  }
+
+  /**
    * Get the recording canvas for compositing frames.
    * The visualizer should draw to this canvas during recording.
    */
@@ -99,88 +112,130 @@ export class VideoRecorder {
 
   /**
    * Start recording.
-   * @param audioStream Optional audio stream to merge with video
+   * @param audioStream Optional audio stream to merge with video. The recorder
+   * owns its tracks from this call on, and stops them even if it throws.
    */
   start(audioStream?: MediaStream): void {
-    if (this._isRecording) {
-      throw new Error('Already recording')
+    let canvasStream: MediaStream | null = null
+    const releaseTracks = () => {
+      canvasStream?.getVideoTracks().forEach((track) => track.stop())
+      audioStream?.getTracks().forEach((track) => track.stop())
     }
 
-    // Configure canvas dimensions
-    const { width, height } = this.getFormatDimensions()
-    this.recordingCanvas.width = width
-    this.recordingCanvas.height = height
-
-    this.recordedChunks = []
-
-    // Create video stream from canvas
-    const canvasStream = this.recordingCanvas.captureStream(this.frameRate)
-
-    // Merge audio if provided
-    let combinedStream: MediaStream
-    if (audioStream) {
-      const tracks = [
-        ...canvasStream.getVideoTracks(),
-        ...audioStream.getAudioTracks(),
-      ]
-      combinedStream = new MediaStream(tracks)
-    } else {
-      combinedStream = canvasStream
+    if (this.session) {
+      releaseTracks()
+      throw new Error(
+        this._isRecording
+          ? 'Already recording'
+          : 'The previous recording is still being finalized'
+      )
     }
-
-    // Detect best codec
-    const mimeType = this.detectBestCodec()
 
     try {
-      this.mediaRecorder = new MediaRecorder(combinedStream, {
+      const format = this._format
+      const { width, height } = this.getFormatDimensions()
+      this.recordingCanvas.width = width
+      this.recordingCanvas.height = height
+
+      canvasStream = this.recordingCanvas.captureStream(this.frameRate)
+      const combinedStream = audioStream
+        ? new MediaStream([
+            ...canvasStream.getVideoTracks(),
+            ...audioStream.getAudioTracks(),
+          ])
+        : canvasStream
+
+      const mimeType = this.detectBestCodec()
+      const mediaRecorder = new MediaRecorder(combinedStream, {
         mimeType,
         videoBitsPerSecond: this.videoBitsPerSecond,
       })
+      const chunks: Blob[] = []
+      const session: RecordingSession = { mediaRecorder, releaseTracks }
+
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          chunks.push(event.data)
+        }
+      }
+
+      // MediaRecorder also fires 'stop' after an error or a cancellation, when
+      // this session is already closed
+      mediaRecorder.onstop = () => {
+        if (this.session !== session) return
+        this.closeSession()
+
+        if (chunks.length === 0) {
+          this.emit('error', new Error('Recording produced no data'))
+          return
+        }
+        this.emit('complete', {
+          blob: new Blob(chunks, { type: mimeType }),
+          filename: this.generateFilename(format),
+        })
+      }
+
+      mediaRecorder.onerror = (event) => {
+        if (this.session !== session) return
+        this.closeSession()
+        this.emit('error', new Error(`MediaRecorder error: ${event.type}`))
+      }
+
+      mediaRecorder.start()
+      this.session = session
+      this._isRecording = true
+      this._startTime = Date.now()
+
+      this.startTimer()
+      this.emit('start', { format })
     } catch (error) {
+      this.closeSession()
+      releaseTracks()
       const err =
-        error instanceof Error ? error : new Error('Failed to create MediaRecorder')
+        error instanceof Error ? error : new Error('Failed to start recording')
       this.emit('error', err)
       throw err
     }
-
-    this.mediaRecorder.ondataavailable = (event) => {
-      if (event.data.size > 0) {
-        this.recordedChunks.push(event.data)
-      }
-    }
-
-    this.mediaRecorder.onstop = () => {
-      this.handleRecordingComplete(mimeType)
-    }
-
-    this.mediaRecorder.onerror = (event) => {
-      const error = new Error(`MediaRecorder error: ${event.type}`)
-      this.emit('error', error)
-    }
-
-    this.mediaRecorder.start()
-    this._isRecording = true
-    this._startTime = Date.now()
-
-    this.startTimer()
-    this.emit('start', { format: this._format })
   }
 
   /**
    * Stop recording and trigger export.
    */
   stop(): void {
-    if (!this._isRecording || !this.mediaRecorder) {
+    if (!this._isRecording || !this.session) {
       return
-    }
-
-    if (this.mediaRecorder.state !== 'inactive') {
-      this.mediaRecorder.stop()
     }
 
     this._isRecording = false
     this.stopTimer()
+
+    const { mediaRecorder } = this.session
+    if (mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop()
+    }
     this.emit('stop', undefined)
+  }
+
+  /**
+   * Discard the current recording, including one that is being finalized.
+   * No 'complete' event follows.
+   */
+  cancel(): void {
+    this.closeSession()
+  }
+
+  private closeSession(): void {
+    if (!this.session) return
+
+    const { mediaRecorder, releaseTracks } = this.session
+    this.session = null
+    this._isRecording = false
+    this.stopTimer()
+
+    if (mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop()
+    }
+    releaseTracks()
   }
 
   /**
@@ -225,17 +280,9 @@ export class VideoRecorder {
     return 'video/webm'
   }
 
-  private handleRecordingComplete(mimeType: string): void {
-    const blob = new Blob(this.recordedChunks, { type: mimeType })
-    const filename = this.generateFilename()
-
-    this.emit('complete', { blob, filename })
-  }
-
-  private generateFilename(): string {
-    const formatName = this._format
+  private generateFilename(format: VideoFormat): string {
     const timestamp = Date.now()
-    return `phosphor-${formatName}-${timestamp}.webm`
+    return `phosphor-${format}-${timestamp}.webm`
   }
 
   private startTimer(): void {
@@ -299,8 +346,7 @@ export class VideoRecorder {
    * Clean up resources.
    */
   dispose(): void {
-    this.stop()
-    this.recordedChunks = []
+    this.cancel()
     this.listeners.clear()
   }
 }
