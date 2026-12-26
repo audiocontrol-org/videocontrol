@@ -44,7 +44,7 @@ M1 is the groundwork: the existing code builds and is tested here, without Audio
 | `modules/video-core` | Browser-only `AudioEngine` (Web Audio) and `VideoRecorder` (MediaRecorder). 43 tests in the source. `private`, no build script; its exports point at raw TypeScript. |
 | `modules/phosphor-scope` | React 18 and Vite app. No tests. |
 | `modules/text-overlay` | React 19 and Remotion 4. Twelve source files import Remotion, including all five templates. |
-| `origin/feature/phosphor-scope` at `148bbfa` | One unmerged commit. Merges cleanly. Fixes recording, adds an oscilloscope photo. |
+| `origin/feature/phosphor-scope` at `148bbfa` | One unmerged commit. Merges cleanly. Improves recording but leaves the defects below; adds an oscilloscope photo. |
 | `origin/feature/text-overlay` at `923d191` | One unmerged commit. Conflicts only in `pnpm-lock.yaml`. Adds a YAML editor that previews through `@remotion/player`. |
 | Audiocontrol port at `6ab0d69` | 12 of the 88 package files differ from ours: package renames, plus `@types/node` moved to 22 in phosphor-scope. **There are no fixes to recover.** |
 | CI, top-level LICENSE | None. The root package and README say Apache-2.0; text-overlay's README says MIT. |
@@ -57,6 +57,12 @@ Known defects to fix in M1:
 - `tsconfig.base.json` sets `allowImportingTsExtensions`, which TypeScript rejects when emitting JavaScript. A video-core build must override it.
 - The README says the repository is archived and that the modules moved to Audiocontrol. They never reached Audiocontrol's main branch.
 - On the phosphor-scope branch, recording silently omits the photo if it has not finished loading. It must wait for the image or fail with an error.
+- On the same branch, the record button and the R key each create their own recorder but share one "recording" flag. Starting with one and stopping with the other leaves the real recorder running. The app needs a single shared recorder.
+- Control changes made during a recording do not reach the recorded video, because the recording loop keeps the settings from when it started.
+- Text-overlay's `docs/sample.yaml` uses `text:` where the schema expects `title:`, and `type:` where transitions expect `in:` and `out:`. Unknown keys are dropped silently, so the sample validates while most of its text never renders.
+- The editor's production build has no entry point configured, so it looks for an `index.html` that does not exist.
+- The editor loads Monaco from a third-party CDN at run time.
+- The `textoverlay` command declared in text-overlay's `package.json` compiles to imports Node cannot resolve.
 
 ## 5. Approaches considered
 
@@ -85,6 +91,12 @@ modules/
 
 Text-overlay's README must give working commands for the new arrangement; its current `pnpm --filter` commands will stop working. It must also state plainly that Remotion is not open source and has its own license terms.
 
+Text-overlay behavior in M1 (author's calls):
+
+- Unknown YAML keys become validation errors instead of being dropped. Existing files with misspelled or outdated keys will now fail with a message naming the key.
+- The supported CLI is the `tsx`-run `cli` script. Remove the broken `textoverlay` command and its `build:cli` script.
+- Monaco is bundled, so the editor works offline.
+
 ### 6.3 Installable video-core
 
 - Inside the workspace, packages keep importing video-core's TypeScript source, so development needs no build step.
@@ -99,8 +111,8 @@ Text-overlay's README must give working commands for the new arrangement; its cu
 | Area | Check |
 | --- | --- |
 | video-core | Existing 43 tests pass, plus tests for `playForRecording`, which arrives with the phosphor-scope branch. |
-| phosphor-scope | A Playwright test loads a generated stereo tone. Each of the three modes draws a changing, non-blank trace. A short recording produces a non-empty, decodable video with audio. |
-| text-overlay | `test-cli.ts` exits non-zero on any failure. The sample project validates, a still containing a visible overlay renders, and the editor builds and shows a marker for invalid YAML. |
+| phosphor-scope | A Playwright test loads a generated stereo tone. Each of the three modes draws a changing, non-blank trace. A short recording produces a non-empty, decodable video with audio. Starting with the R key and stopping with the button, and the reverse, both stop the recording and playback. A mode change during recording appears in the video. |
+| text-overlay | `test-cli.ts` exits non-zero on any failure. The corrected sample validates, and stills show its actual title, callout and code text. A misspelled key is rejected. A very short ProRes render has an alpha channel. The editor builds, loads without network access, and marks a YAML syntax error on the right line. |
 | Default install | A check fails if `remotion` or any `@remotion/*` package is in the root lockfile. |
 | Outside consumer | Section 6.3. |
 
@@ -134,16 +146,22 @@ M1 claims support only for Linux in CI and the owner's macOS setup, which is che
 1. **Oscilloscope photo.** The phosphor-scope branch adds `oscilloscope.png`, a photograph of a Heathkit scope extracted from the original HTML prototype. Its source is not recorded. If the owner took it or has the rights, merge as is and record that. If not, bring in the branch's code without the photo and draw a simple original bezel with the same screen position instead. In that case the branch is applied as a new commit that credits the original, so the photo does not enter `main`'s history.
 2. **License.** Proposed: Apache-2.0 for the whole repository, with a top-level LICENSE and text-overlay's README corrected to match. The git history shows the owner as the only author.
 
-## 9. Left to the builder
+## 9. Known limitations accepted in M1
+
+- Editor markers for schema errors, as opposed to YAML syntax errors, appear on line 1.
+- Text-overlay still depends on Remotion.
+- Phosphor-scope records in real time, and two recordings of the same song will not be identical.
+
+## 10. Left to the builder
 
 - Build tool for video-core and how the packed exports are switched from source to compiled files.
 - Exact Node and pnpm versions, provided they are pinned, documented and used in CI. Today: pnpm 8.15.1, Node 18 or later declared.
 - Dependency upgrades, only where needed to make a check pass or fix a known vulnerability in shipped code.
 - Test file layout and the consumer project's contents.
 
-## 10. Done when
+## 11. Done when
 
 - Every goal in section 2 is demonstrated by a CI check or, for documentation and licensing, by review.
 - CI is green on the pull request, and the owner has tried the scope app and overlay editor on macOS.
-- The migration record and a list of known limitations are complete.
+- The migration record and the known limitations are published in the README.
 - The next step is stated: the M2 renderer comparison, using a scene with waves and a floating object so it tests what "Waves" will need.
