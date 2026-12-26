@@ -39,7 +39,7 @@ function checkRoot(): string[] {
 
   const nested = findNodeModules(fromRoot(OVERLAY_DIR)).map(
     (path) =>
-      `${relative(repoRoot, path)} exists; the root install must not install ${OVERLAY_DIR}`
+      `${relative(repoRoot, path)} exists; root mode needs a checkout without an ${OVERLAY_DIR} install. Remove that directory or use a fresh clone`
   )
 
   const installed = readdirSync(store)
