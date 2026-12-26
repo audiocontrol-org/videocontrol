@@ -1,7 +1,7 @@
 ---
 title: M1 — Standalone, Installable Baseline
 date: 2026-12-26
-status: draft for third-party review and owner approval
+status: revised after third-party review; awaiting owner approval
 parent: 2026-12-26-videocontrol-restoration-and-programmatic-video-design.md
 ---
 
@@ -58,8 +58,14 @@ Known defects to fix in M1:
 - The README says the repository is archived and that the modules moved to Audiocontrol. They never reached Audiocontrol's main branch.
 - On the phosphor-scope branch, recording silently omits the scope image if it has not finished loading. If the replacement bezel is a loaded image, recording must wait for it or fail with an error.
 - On the same branch, the record button and the R key each create their own recorder but share one "recording" flag. Starting with one and stopping with the other leaves the real recorder running. The app needs a single shared recorder.
+- `AudioEngine` leaves a replaced source's `onended` handler attached. The old source's late event then marks the new playback as ended. This affects ordinary seeking during playback on `main`, and on the branch it can end a recording started while audio is playing.
+- `useRecording` leaves its `ended` listener registered after a manual stop.
+- `VideoRecorder` accepts a new recording before the previous one has delivered its data. Both share one chunk list, so the old data can end up in the new file.
+- If playback cannot start, `useRecording` has already started the recorder and leaves it running.
 - Control changes made during a recording do not reach the recorded video, because the recording loop keeps the settings from when it started.
 - Text-overlay's `docs/sample.yaml` uses `text:` where the schema expects `title:`, and `type:` where transitions expect `in:` and `out:`. Unknown keys are dropped silently, so the sample validates while most of its text never renders.
+- The CLI's `init` command generates the same outdated `type:` transition, prints instructions for the broken `textoverlay` command, and the `templates` command documents `text` instead of `title` for four overlay types.
+- The parser and editor honor an explicit project duration, but the Remotion composition replaces it with the end of the last overlay. The sample previews at 2:30 and exports at 2:15.
 - The editor's production build has no entry point configured, so it looks for an `index.html` that does not exist.
 - The editor loads Monaco from a third-party CDN at run time.
 - The `textoverlay` command declared in text-overlay's `package.json` compiles to imports Node cannot resolve.
@@ -87,12 +93,14 @@ modules/
   text-overlay/     NOT in the workspace; own lockfile, own install
 ```
 
-`pnpm-workspace.yaml` excludes `modules/text-overlay`. Installing inside that directory must install text-overlay alone, not the parent workspace. Root lint and format commands skip it because it uses a different ESLint major version. This also separates React 19 from React 18.
+The root `pnpm-workspace.yaml` excludes `modules/text-overlay`, and text-overlay has its own `pnpm-workspace.yaml` that makes it a separate root. The exclusion alone is not enough: with pnpm 8.15.1, a plain `pnpm install` inside an excluded directory installs the parent workspace and skips the directory itself. The nested file fixes this without anyone having to remember `--ignore-workspace`. Both behaviors were confirmed with a small test workspace. Root lint and format commands skip it because it uses a different ESLint major version. This also separates React 19 from React 18.
 
 Text-overlay's README must give working commands for the new arrangement; its current `pnpm --filter` commands will stop working. It must also state plainly that Remotion is not open source and has its own license terms.
 
 Text-overlay behavior in M1 (author's calls):
 
+- The project duration has one source: the parsed project. An explicit duration wins, and an overlay or section that ends after it is a validation error rather than being cut off.
+- Everything that shows YAML to a user must match the schema: `init` output, `templates` output, the sample, the README and printed instructions.
 - Unknown YAML keys become validation errors instead of being dropped. Existing files with misspelled or outdated keys will now fail with a message naming the key.
 - The supported CLI is the `tsx`-run `cli` script. Remove the broken `textoverlay` command and its `build:cli` script.
 - Monaco is bundled, so the editor works offline.
@@ -106,28 +114,45 @@ Text-overlay behavior in M1 (author's calls):
 
 **Proof.** An automated check builds and packs video-core, copies a tiny consumer project to a temporary directory outside the repository, installs the tarball, then typechecks, bundles and imports every entry point. It must fail if a workspace link is used.
 
-### 6.4 Tests
+### 6.4 Recording lifecycle
+
+One recording has one owner, shared by every control that can start or stop it. Required behavior:
+
+- Starting while audio plays restarts the audio from the beginning and records all of it.
+- Ending by any route (natural end, manual stop or error) releases everything the recording acquired: audio source, event listeners, animation loop and media tracks.
+- Events from an earlier source or recording never affect a later one.
+- If any part of starting fails, nothing is left running and the user sees an error.
+- A recording is finished only when its file is ready. Until then, starting another is refused with a clear error and the control is disabled. Recordings are not queued.
+
+How this is structured in code is left to the builder. It should be the smallest change that meets these rules, not a general recording framework.
+
+### 6.5 Tests
 
 | Area | Check |
 | --- | --- |
-| video-core | Existing 43 tests pass, plus tests for `playForRecording`, which arrives with the phosphor-scope branch. |
-| phosphor-scope | A Playwright test loads a generated stereo tone. Each of the three modes draws a changing, non-blank trace. A short recording produces a non-empty, decodable video with audio. Starting with the R key and stopping with the button, and the reverse, both stop the recording and playback. A mode change during recording appears in the video. |
-| text-overlay | `test-cli.ts` exits non-zero on any failure. The corrected sample validates, and stills show its actual title, callout and code text. A misspelled key is rejected. A very short ProRes render has an alpha channel. The editor builds, loads without network access, and marks a YAML syntax error on the right line. |
-| Default install | A check fails if `remotion` or any `@remotion/*` package is in the root lockfile. |
+| video-core | Existing 43 tests pass. New unit tests cover `playForRecording`, a late `onended` from a replaced source (including seeking during playback), and refusing to start before the previous recording has finished. |
+| phosphor-scope: display | Playwright, with film effects, CRT noise and flicker off. In each of the three modes, a generated stereo signal draws a trace clearly different from silence, and two different signals draw different traces. |
+| phosphor-scope: recording | The recorded file decodes, and its audio contains the generated tone at the expected frequency. Changing mode mid-recording changes the trace in the decoded frames. The recording ends correctly on natural completion, on manual stop, and when started with the R key and stopped with the button or the reverse. A second recording after a manual stop is complete and contains nothing from the first. Starting during playback works. A forced start failure leaves nothing running. |
+| text-overlay: CLI | Through the supported CLI: `init` a project, `validate` it, and `render` a short frame range. `test-cli.ts` exits non-zero on any failure. A misspelled key is rejected. |
+| text-overlay: output | Stills show the sample's actual title, callout and code text. A very short ProRes render has fully transparent background pixels and opaque overlay pixels. A tiny project whose explicit duration extends past its last overlay exports exactly that many frames, and the editor reports the same duration. |
+| text-overlay: editor | The production build loads without network access and marks a YAML syntax error on the right line. |
+| Install isolation | In a clean checkout, a root install creates no Remotion package anywhere and nothing under `modules/text-overlay`. In another, installing and testing text-overlay works with no root install and leaves the root lockfile unchanged. `remotion` and `@remotion/*` are absent from the root lockfile. |
 | Outside consumer | Section 6.3. |
+
+Signal tests compare against silence and against a second signal, not one frame against the next: a steady tone can correctly draw a still trace. Comparisons of recorded frames allow for lossy compression. Lifecycle rules are tested at the unit level where a fake clock and recorder suffice; the browser tests confirm the main paths.
 
 Test audio is generated by code. No recordings are committed. Reference screenshots of the three scope modes and one overlay still are kept under `docs/migration/` for later visual comparison by a person; they are not pixel-compared in CI.
 
-### 6.5 CI
+### 6.6 CI
 
 GitHub Actions on Linux, for pull requests and pushes to `main`:
 
-- **Default job:** frozen install, lint, typecheck, build, unit tests, phosphor-scope browser test, outside-consumer check, Remotion check.
-- **Text-overlay job:** its own frozen install and the checks above.
+- **Default job:** frozen install, lint, typecheck, build, unit tests, phosphor-scope browser tests, outside-consumer check and root install isolation.
+- **Text-overlay job:** runs from a clean checkout without a root install, using its own frozen install, and runs the text-overlay checks.
 
 M1 claims support only for Linux in CI and the owner's macOS setup, which is checked by hand before merge. Git hooks are not used.
 
-### 6.6 Documentation
+### 6.7 Documentation
 
 - **README:** remove the deprecation notice. Say what videocontrol is, that videos live in their own repositories, what works today, and how to install and test it.
 - **CLAUDE.md:** add the no-videos rule and the text-overlay arrangement.
