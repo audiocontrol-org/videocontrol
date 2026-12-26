@@ -16,22 +16,13 @@ import {
   calculateWeave,
 } from '@/lib/film'
 import type { Scratch, DustParticle } from '@/lib/film'
-
-// Oscilloscope photo dimensions and CRT screen position (must match ScopeDisplay)
-const PHOTO = {
-  origW: 654,
-  origH: 984,
-  crtCX: 325,
-  crtCY: 250,
-  crtR: 179,
-}
+import { drawBezel, layoutBezel } from '@/lib/bezel'
 
 export function useRecording() {
   const recorderRef = useRef<VideoRecorder | null>(null)
   const animationRef = useRef<number | null>(null)
   const glowCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const scopeCanvasRef = useRef<HTMLCanvasElement | null>(null)
-  const scopeImageRef = useRef<HTMLImageElement | null>(null)
   const scratchesRef = useRef<Scratch[]>([])
   const dustRef = useRef<DustParticle[]>([])
   const stopPlaybackRef = useRef<(() => void) | null>(null)
@@ -41,7 +32,7 @@ export function useRecording() {
   const scope = useScopeStore()
   const film = useFilmStore()
 
-  // Initialize recorder and load oscilloscope image
+  // Initialize recorder
   useEffect(() => {
     recorderRef.current = new VideoRecorder()
 
@@ -63,13 +54,6 @@ export function useRecording() {
     glowCanvasRef.current = document.createElement('canvas')
     scopeCanvasRef.current = document.createElement('canvas')
 
-    // Load oscilloscope image
-    const img = new Image()
-    img.src = '/oscilloscope.png'
-    img.onload = () => {
-      scopeImageRef.current = img
-    }
-
     return () => {
       recorderRef.current?.dispose()
     }
@@ -88,7 +72,6 @@ export function useRecording() {
       const recorder = recorderRef.current
       const glowCanvas = glowCanvasRef.current
       const scopeCanvas = scopeCanvasRef.current
-      const scopeImage = scopeImageRef.current
       if (!recorder || !glowCanvas || !scopeCanvas) return
 
       const ctx = recorder.getRecordingContext()
@@ -96,28 +79,9 @@ export function useRecording() {
       const H = recorder.getRecordingCanvas().height
 
       // Calculate layout to fit oscilloscope in recording canvas
-      const photoAspect = PHOTO.origW / PHOTO.origH
-      let scopeW: number, scopeH: number
-
-      if (W / H > photoAspect) {
-        // Canvas is wider than photo - fit to height
-        scopeH = H * 0.95
-        scopeW = scopeH * photoAspect
-      } else {
-        // Canvas is taller than photo - fit to width
-        scopeW = W * 0.95
-        scopeH = scopeW / photoAspect
-      }
-
-      const scopeX = (W - scopeW) / 2
-      const scopeY = (H - scopeH) / 2
-
-      const scale = scopeW / PHOTO.origW
-
-      // CRT area position and size
-      const crtSize = Math.ceil(PHOTO.crtR * 2 * scale)
-      const crtX = scopeX + (PHOTO.crtCX - PHOTO.crtR) * scale
-      const crtY = scopeY + (PHOTO.crtCY - PHOTO.crtR) * scale
+      const layout = layoutBezel(W, H, 0.95)
+      const crtSize = Math.ceil(layout.crt.size)
+      const { x: crtX, y: crtY } = layout.crt
 
       // Ensure scope canvas matches CRT size
       if (scopeCanvas.width !== crtSize || scopeCanvas.height !== crtSize) {
@@ -222,10 +186,8 @@ export function useRecording() {
       ctx.drawImage(scopeCanvas, crtX, crtY, crtSize, crtSize)
       ctx.restore()
 
-      // Draw oscilloscope image on top
-      if (scopeImage) {
-        ctx.drawImage(scopeImage, scopeX, scopeY, scopeW, scopeH)
-      }
+      // Draw the bezel on top
+      drawBezel(ctx, layout)
 
       ctx.restore()
 

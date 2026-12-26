@@ -7,22 +7,14 @@ import {
   drawLissajous,
   drawSpectrum,
 } from '@/lib/rendering'
+import { drawBezel, layoutBezel } from '@/lib/bezel'
 import { FilmEffects } from './FilmEffects'
-
-// Oscilloscope photo dimensions and CRT screen position
-const PHOTO = {
-  origW: 654,
-  origH: 984,
-  crtCX: 325, // CRT center X in original image coords
-  crtCY: 250, // CRT center Y in original image coords
-  crtR: 179, // CRT cutout radius in original image coords
-}
 
 export function ScopeDisplay() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const glowCanvasRef = useRef<HTMLCanvasElement>(null)
+  const bezelCanvasRef = useRef<HTMLCanvasElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
-  const assemblyRef = useRef<HTMLDivElement>(null)
 
   const [layout, setLayout] = useState({
     assemblyW: 0,
@@ -53,39 +45,42 @@ export function ScopeDisplay() {
       const container = containerRef.current
       const canvas = canvasRef.current
       const glowCanvas = glowCanvasRef.current
-      if (!container || !canvas || !glowCanvas) return
+      const bezelCanvas = bezelCanvasRef.current
+      if (!container || !canvas || !glowCanvas || !bezelCanvas) return
 
       const { width: wrapW, height: wrapH } = container.getBoundingClientRect()
-      const photoAspect = PHOTO.origW / PHOTO.origH
       const pad = 20
-      const availW = wrapW - pad
-      const availH = wrapH - pad
-
-      let displayW: number, displayH: number
-      if (availW / availH > photoAspect) {
-        displayH = availH
-        displayW = displayH * photoAspect
-      } else {
-        displayW = availW
-        displayH = displayW / photoAspect
-      }
-
-      // Scale factor from original image to display size
-      const scale = displayW / PHOTO.origW
+      const { width, height, x, y, crt } = layoutBezel(
+        wrapW - pad,
+        wrapH - pad,
+        1
+      )
 
       // Canvas size and position to cover exactly the CRT area
-      const canvasSize = Math.ceil(PHOTO.crtR * 2 * scale)
-      const canvasLeft = Math.floor((PHOTO.crtCX - PHOTO.crtR) * scale)
-      const canvasTop = Math.floor((PHOTO.crtCY - PHOTO.crtR) * scale)
+      const canvasSize = Math.ceil(crt.size)
+      const canvasLeft = Math.floor(crt.x - x)
+      const canvasTop = Math.floor(crt.y - y)
 
       canvas.width = canvasSize
       canvas.height = canvasSize
       glowCanvas.width = canvasSize
       glowCanvas.height = canvasSize
 
+      // The bezel is backed at device resolution so it stays sharp
+      bezelCanvas.width = Math.round(width * window.devicePixelRatio)
+      bezelCanvas.height = Math.round(height * window.devicePixelRatio)
+      const bezelCtx = bezelCanvas.getContext('2d')
+      if (!bezelCtx) {
+        throw new Error('Cannot draw the bezel: no 2D canvas context')
+      }
+      drawBezel(
+        bezelCtx,
+        layoutBezel(bezelCanvas.width, bezelCanvas.height, 1)
+      )
+
       setLayout({
-        assemblyW: displayW,
-        assemblyH: displayH,
+        assemblyW: width,
+        assemblyH: height,
         canvasSize,
         canvasLeft,
         canvasTop,
@@ -237,7 +232,6 @@ export function ScopeDisplay() {
         </div>
       ) : (
         <div
-          ref={assemblyRef}
           className="relative"
           style={{
             width: layout.assemblyW,
@@ -259,6 +253,7 @@ export function ScopeDisplay() {
           {/* Main display canvas - positioned inside CRT screen area */}
           <canvas
             ref={canvasRef}
+            data-testid="scope-trace"
             className="absolute rounded-full"
             style={{
               left: layout.canvasLeft,
@@ -269,13 +264,11 @@ export function ScopeDisplay() {
             }}
           />
 
-          {/* Oscilloscope photo overlay */}
-          <img
-            src="/oscilloscope.png"
-            alt=""
-            className="relative block w-full h-full pointer-events-none select-none"
+          {/* Bezel drawn over the CRT canvas */}
+          <canvas
+            ref={bezelCanvasRef}
+            className="relative block w-full h-full pointer-events-none"
             style={{ zIndex: 2 }}
-            draggable={false}
           />
 
           {/* Film effects overlay - covers entire display including oscilloscope */}
