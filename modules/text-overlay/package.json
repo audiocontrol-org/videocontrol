@@ -4,6 +4,11 @@
   "private": true,
   "description": "Generate text overlay videos from YAML definitions with ProRes 4444 alpha output",
   "type": "module",
+  "packageManager": "pnpm@8.15.1",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=8"
+  },
   "bin": {
     "textoverlay": "./dist/cli/index.js"
   },
@@ -21,11 +26,11 @@
     "clean": "rm -rf dist out"
   },
   "devDependencies": {
-    "@remotion/eslint-config-flat": "^4.0.0",
+    "@remotion/eslint-config-flat": "4.0.419",
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.0.0",
     "@types/react": "19.2.7",
-    "@types/react-dom": "^19.0.0",
+    "@types/react-dom": "~19.2.0",
     "@types/web": "0.0.166",
     "monaco-editor": "^0.52.0",
     "@vitejs/plugin-react": "^4.2.1",
@@ -41,14 +46,14 @@
   },
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",
-    "@remotion/cli": "^4.0.0",
-    "@remotion/google-fonts": "^4.0.0",
-    "@remotion/player": "^4.0.0",
+    "@remotion/cli": "4.0.419",
+    "@remotion/google-fonts": "4.0.419",
+    "@remotion/player": "4.0.419",
     "commander": "^13.0.0",
     "js-yaml": "^4.1.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
-    "remotion": "^4.0.0",
+    "remotion": "4.0.419",
     "shiki": "^1.0.0",
     "zod": "^3.22.3",
     "zustand": "^4.5.0"

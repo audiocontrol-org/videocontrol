@@ -19,7 +19,7 @@ export interface CodeProps {
   defaultStyle?: Record<string, string | number>;
 }
 
-export const Code: React.FC<CodeProps> = ({ overlay, theme, defaultTransition, defaultStyle }) => {
+export const Code: React.FC<CodeProps> = ({ overlay, defaultTransition, defaultStyle }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const [html, setHtml] = useState<string | null>(null);

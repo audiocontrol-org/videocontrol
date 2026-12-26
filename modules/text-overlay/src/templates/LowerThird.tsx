@@ -17,7 +17,6 @@ interface SectionRenderProps {
   index: number;
   isFirst: boolean;
   frame: number;
-  parentOutFrame: number;
   defaultTransition?: ParsedTransition;
   defaultStyle?: Record<string, string | number>;
   overlay: ParsedLowerThirdOverlay;
@@ -28,7 +27,6 @@ const SectionRenderer: React.FC<SectionRenderProps> = ({
   section,
   isFirst,
   frame,
-  parentOutFrame,
   defaultTransition,
   defaultStyle,
   overlay,
@@ -203,7 +201,6 @@ export const LowerThird: React.FC<LowerThirdProps> = ({
                   index={index}
                   isFirst={index === 0 && !overlay.title}
                   frame={frame}
-                  parentOutFrame={overlay.outFrame}
                   defaultTransition={defaultTransition}
                   defaultStyle={defaultStyle}
                   overlay={overlay}

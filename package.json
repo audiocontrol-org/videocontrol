@@ -10,7 +10,8 @@
     "dev": "pnpm -r --parallel dev",
     "test": "pnpm -r test",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
+    "check:isolation": "tsx scripts/assert-isolation.ts root",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\""
   },
@@ -24,11 +25,12 @@
   "author": "Orion Letizi",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=18",
+    "node": ">=22",
     "pnpm": ">=8"
   },
   "packageManager": "pnpm@8.15.1",
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^6.19.0",
     "@typescript-eslint/parser": "^6.19.0",
     "eslint": "^8.56.0",
