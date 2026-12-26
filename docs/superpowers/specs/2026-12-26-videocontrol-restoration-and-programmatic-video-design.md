@@ -1,20 +1,26 @@
 ---
 title: Videocontrol — Restoration and Agent-Directed Programmatic Video
 date: 2026-12-26
-status: proposed
+status: direction for M2-M4; M1 is specified separately
 repository: https://github.com/audiocontrol-org/videocontrol
 scope: repository restoration, deterministic 2D animation, music-video authoring
 ---
 
 # Videocontrol — Restoration and Agent-Directed Programmatic Video
 
+> **Amended after owner review, 2026-12-26.**
+>
+> - M1 is specified in [2026-12-26-m1-standalone-baseline-design.md](2026-12-26-m1-standalone-baseline-design.md), which wins wherever the two differ. M2-M4 here are direction, not detailed specification.
+> - This repository houses tooling only. Each real video lives in its own repository and installs videocontrol. Examples here are tiny and synthetic.
+> - Demo-video tooling is out of scope for M1-M4. It stays on Audiocontrol's `feature/demo-video-gen` branch, which must be kept if that code is ever wanted.
+
 ## 1. Executive summary
 
-Revive `audiocontrol-org/videocontrol` as a standalone, open-source, code-first video production toolkit. Restore the original video packages, consolidate the useful generic infrastructure developed in `audiocontrol`, and adapt the creative animation work from `oletizi/canvas-video`.
+Revive `audiocontrol-org/videocontrol` as a standalone, open-source, code-first video production toolkit. Restore the original video packages, and adapt the creative animation work from `oletizi/canvas-video`.
 
 The primary product is a toolset with which a person and a coding agent can collaboratively **author actual videos** from executable 2D scene code, a declarative timeline, music, artwork, typography, and procedural visual effects. The agent writes and edits source, previews the result, examines rendered frames and clips, and iterates with the creative director. The renderer executes ordinary programs; it does not ask a generative video model to create frames. Authors should express animation behavior, choreography and transitions at a high level instead of manually posing or tweening every keyframe.
 
-The secondary use case is automated production of product-demo videos from scripted browser interactions. Preserve that existing capability, but keep its real-time capture workflow distinct from deterministic authored video rendering.
+Product-demo videos recorded from scripted browser interactions are a special use case and are out of scope for M1-M4. An existing recording can still be placed in a project like any other clip.
 
 **Recommendation:** deliver repository restoration and a tested baseline first. Introduce deterministic frame-addressable rendering next, then use one real music-video production to validate the creative toolkit. Evaluate existing open-source animation engines before building a large new animation engine.
 
@@ -22,13 +28,13 @@ The secondary use case is automated production of product-demo videos from scrip
 
 ### 2.1 Goals
 
-- **G1 — Reuse existing investments.** Recover the original Videocontrol packages and useful unmerged work, plus the generic demo-video and creative animation capabilities, without losing history or importing the entire Audiocontrol monorepo.
+- **G1 — Reuse existing investments.** Recover the original Videocontrol packages and useful unmerged work, plus the creative animation capabilities, without losing history or importing the entire Audiocontrol monorepo.
 - **G2 — General-purpose 2D animation.** Support authored vector and raster artwork, characters and environments, animated text, procedural motion, pixel art, audio-reactive animation and video/image composition. Not just a collection of music visualizer presets.
 - **G3 — Music-first authoring.** Drive animation from musical cues, timed lyrics, per-track or per-stem analysis, rhythm, onsets and musical sections. Support precise editing independent of audio analysis accuracy.
 - **G4 — Reproducible output.** Render authored projects by explicit frame/time, not a browser's wall clock or audio playback. Support still frames, bounded clips, full exports, consistent preview and repeatable results in a pinned render environment.
 - **G5 — Agent-friendly workflow.** Provide a CLI, documented typed interfaces, inspectable project source, structured diagnostics, machine-readable render metadata and easily reviewable visual outputs. The development agent should be able to do creative implementation, not just invoke preset configurations.
 - **G6 — Open-source core.** All required components of the normal authoring and offline rendering path must be available under recognized open-source licenses. Optional adapters with different terms must be isolated and clearly identified.
-- **G7 — Preserve demo production.** Product teams can continue scripting browser interactions, regenerating captures, adding captions and producing distributable video.
+- **G7 — Tooling separate from videos.** Real videos live in their own repositories and install videocontrol as a dependency.
 
 ### 2.2 Non-goals for the initial release
 
@@ -38,6 +44,8 @@ The secondary use case is automated production of product-demo videos from scrip
 - Automated creative direction without a person reviewing output; an integrated agent service, hosted inference API, MCP server or proprietary orchestration platform.
 - Music composition, stem separation, or guaranteed accurate automatic transcription/beat detection. Import existing assets and accept editable musical markers; additional analysis is extensible.
 - Distributed render farms, cloud publishing, shared multi-user editing, or a hosted gallery in the initial release.
+- Housing music videos, songs, lyrics or other production content in this repository.
+- Demo-video capture tooling: scenario runner, captions, voice-over scripts and gallery.
 - Porting all application UI and unrelated dependencies from the source repositories.
 
 ### 2.3 Principles
@@ -55,11 +63,11 @@ The following revisions are the read-only archaeological baseline (not an assert
 
 | Source | Reviewed revision / link | Disposition |
 | --- | --- | --- |
-| Videocontrol main | [`41e68d4c013ca6dd633e73d251be262edd5cb070`](https://github.com/audiocontrol-org/videocontrol/tree/41e68d4c013ca6dd633e73d251be262edd5cb070) | Canonical history and starting repository. Archived; last main change deprecated the project. |
+| Videocontrol main | [`41e68d4c013ca6dd633e73d251be262edd5cb070`](https://github.com/audiocontrol-org/videocontrol/tree/41e68d4c013ca6dd633e73d251be262edd5cb070) | Canonical history and starting repository. Since unarchived; last main change deprecated the project. |
 | Videocontrol text overlay | [`923d1910546d528ef858a64001b84909adebca27`](https://github.com/audiocontrol-org/videocontrol/tree/923d1910546d528ef858a64001b84909adebca27) | Recover the unmerged YAML editor, split pane, live preview, validation markers and supporting UI selectively. |
 | Videocontrol phosphor scope | [`148bbfabe39ef64bd4e727e27ea850a729a2865e`](https://github.com/audiocontrol-org/videocontrol/tree/148bbfabe39ef64bd4e727e27ea850a729a2865e) | Recover oscilloscope artwork, effect and recording improvements selectively; resolve overlaps in original audio engine. |
-| Audiocontrol port commit | [`8fd7287a2c916c4df541391ab48461f213b9c13c`](https://github.com/audiocontrol-org/audiocontrol/commit/8fd7287a2c916c4df541391ab48461f213b9c13c) | Compare original packages with migrated versions; record package namespace and type changes. Commit reports 43 video-core tests passing; verify independently. |
-| Audiocontrol demo-video branch | [`6ab0d696e15d20181e9dfc47f3927a784e8c3a67`](https://github.com/audiocontrol-org/audiocontrol/tree/6ab0d696e15d20181e9dfc47f3927a784e8c3a67) | Extract reusable modules under `modules/video-control`, including runner, FFmpeg wrappers, captions, gallery, tests and documentation. Leave product-specific scenarios/hardware fixtures in Audiocontrol. |
+| Audiocontrol port commit | [`8fd7287a2c916c4df541391ab48461f213b9c13c`](https://github.com/audiocontrol-org/audiocontrol/commit/8fd7287a2c916c4df541391ab48461f213b9c13c) | Compared at the demo-video branch head: differences are package renames and one `@types/node` version. No fixes to recover. |
+| Audiocontrol demo-video branch | [`6ab0d696e15d20181e9dfc47f3927a784e8c3a67`](https://github.com/audiocontrol-org/audiocontrol/tree/6ab0d696e15d20181e9dfc47f3927a784e8c3a67) | Deferred. Nothing is imported in M1-M4. |
 | canvas-video main | [`4ed499e1e258323b211f8b2a040c6e1b1b51aa2b`](https://github.com/oletizi/canvas-video/tree/4ed499e1e258323b211f8b2a040c6e1b1b51aa2b) | Adapt Fabric.js animation experiments, e.g. waves, pixels, face, wandering/pulsing shapes and lyric/timing ideas. |
 | canvas-video Astro branch | [`90827f0427f8c1c7ab65e45a68e99387d77028ba`](https://github.com/oletizi/canvas-video/tree/90827f0427f8c1c7ab65e45a68e99387d77028ba) | Selectively recover configurable pixel art, editor, animation themes, video presets and asset/configuration management. Do not transplant the Astro web app wholesale. |
 
@@ -71,9 +79,9 @@ The repository audit compared the 88 original package files against the migrated
 - Record a migration manifest in `docs/migration/` with upstream repository, exact SHA, old path, new path, disposition (retained/adapted/deferred/excluded), license/attribution and verification for each imported subsystem. Preserve original commits when practical; otherwise use explicit provenance in import commits. Do not merge the full Audiocontrol branch history into Videocontrol.
 - Restore the original `@videocontrol/*` internal namespace as the working proposal. Audit downstream usage and package availability before publishing anything; provide an explicit migration for imports if consumers exist. Do not assume published npm scope ownership.
 - Maintain a coherent pnpm workspace, an explicit supported Node/pnpm toolchain and lockfile, and repeatable build and test scripts. Normalize conflicting React/TypeScript versions by testing, not a blind dependency upgrade.
-- Preserve the working legacy preview tools and modes (scope, spectrum, Lissajous, film effects, overlays and demos), even when offline implementations are developed separately. Document legacy functions' clock/recording constraints.
+- Preserve the working legacy preview tools and modes (scope, spectrum, Lissajous, film effects, and overlays), even when offline implementations are developed separately. Document legacy functions' clock/recording constraints.
 - Import only necessary code/assets. Never copy source audio, song recordings, artwork, proprietary product assets or third-party content wholesale from the old repositories: confirm rights/provenance for each included fixture or replace it with original or appropriately licensed test material.
-- Keep Audiocontrol's specific demo scenarios, editor test harnesses and hardware integrations there. Define a consumer integration contract, but do not remove or change Audiocontrol's working code until an independent Videocontrol release/build has been validated and its maintainers approve migration.
+- Do not remove or change Audiocontrol's working code until an independent Videocontrol release/build has been validated and its maintainers approve migration.
 
 ## 4. Target architecture
 
@@ -89,14 +97,11 @@ videocontrol/
     text-overlay/     # YAML parser/schema, templates, transitions, preview
     animation/        # scene/layer composition, motion helpers, creative primitives
     renderer/         # deterministic render host, capture and encoding
-    demo-video/       # Playwright scenario runner, captions, conversion; real-time capture
     cli/              # validated front door for authoring and rendering
   apps/
     studio/           # project/scene preview, seeking, audio and artifact inspection
-    gallery/          # retained demo gallery, or one shell hosting both tools
   examples/
-    music-video/      # representative authored project with cleared assets
-    product-demo/     # self-contained generic scripted demo
+    minimal/          # tiny synthetic project for tests and docs; never a real video
   docs/
     migration/
     authoring/
@@ -128,7 +133,7 @@ A separate offline audio analyzer module may be introduced when required. Shared
                           video + render manifest
 ```
 
-The interactive preview and offline renderer must use the same resolved timeline and scene evaluation path. A preview may deliberately use scaled resolution or reduced effects, but the approximation must be disclosed and must not change the timeline, cue mapping, or composition logic. A demo-video capture runner uses a separate wall-clock workflow and may supply its already recorded clips to the authored composition.
+The interactive preview and offline renderer must use the same resolved timeline and scene evaluation path. A preview may deliberately use scaled resolution or reduced effects, but the approximation must be disclosed and must not change the timeline, cue mapping, or composition logic. Existing video clips may be placed in a composition with explicit frame selection, source timestamp and audio policy.
 
 ### 4.3 Renderer/animation library decision
 
@@ -144,6 +149,8 @@ The existing Remotion-based text overlay rendering remains available for legacy 
 ## 5. Project and timeline model
 
 ### 5.1 Project format
+
+A project is a self-contained folder that normally lives in its own repository, with videocontrol installed as a dependency.
 
 Use a small versioned, schema-validated manifest in YAML (JSON equivalent optionally supported). Continue using TypeScript for authored scenes rather than building an expression language that must implement arbitrary creative behavior. Zod or the existing validation mechanism is suitable. The exact public manifest schema will be finalized in the deterministic-rendering implementation design; the following defines the necessary semantics and an illustrative proposed syntax.
 
@@ -293,7 +300,7 @@ Each successful render emits a structured manifest alongside its media. Include 
 
 ## 8. CLI and agent workflow
 
-CLI first; the preview/galleries invoke the same validated capabilities. The following proposed CLI names and behaviors establish the contract; flags and final JSON schema should be documented and regression-tested. No dependency on an external agent tool type.
+CLI first; the preview invokes the same validated capabilities. The following proposed CLI names and behaviors establish the contract; flags and final JSON schema should be documented and regression-tested. No dependency on an external agent tool type.
 
 | Command | Purpose and required result |
 | --- | --- |
@@ -305,7 +312,6 @@ CLI first; the preview/galleries invoke the same validated capabilities. The fol
 | `videocontrol storyboard --interval 5s` | Render labeled contact sheets and frame files, including exact frame/time labels; optionally accept explicit frames/scene-boundary selections. |
 | `videocontrol render --from 01:20.000 --to 01:30.000` | Render a bounded clip using global semantics in §5.2; include aligned audio by default. |
 | `videocontrol render --preset landscape` | Render the entire project with chosen export profile, unless a range is explicitly passed. |
-| `videocontrol demo ...` | Preserve generic scenario-runner capability separately, including captions/VO, output tiers, conversion and progress. |
 
 Support a machine-readable mode (`--json` or defined structured stdout) for validation, inspection and rendering; logs/progress to stderr or explicit event stream, output artifact paths and render metadata with stable schema. Explain cancellation, return codes and reproducible invocation in documentation. Use a deterministic default output location inside the project, with explicit override and safe collision policy. Do not require a GUI or a live network service to run tests/render from CLI.
 
@@ -326,19 +332,18 @@ Initial authoring guide must describe adding a new scene, binding motion to a na
 - **Phosphor scope:** preserve its live transport and scope modes, phosphor look and recording for interactive use. Extract the pure drawing primitives and introduce deterministic effect equivalents independently of live browser UI. Existing random grains, scratch/dust lifetimes and persistence feedback require seeded rendering or reproducible fixed-step replay; don't replace them with a lower-quality look without comparison.
 - **Text overlay:** recover the separate YAML editor with live preview, validation markers and split panes. Keep overlay schema and CLI import/export behavior, move rendering to the common frame model. Retain legacy compatibility and document behavior differences (e.g., timing parsing). A drag-and-drop timeline editor is not required initially.
 - **Canvas animations:** use Fabric.js-based implementations as reference assets/primitives, adapt the high-value waves, configurable pixel art, shapes and lyric motion to the frame-driven contracts. Prioritize a representative sample instead of porting every theme or storage UI. Preserve original visuals by comparing sample renders and document deliberate changes. Recover the pixel art editor later if/when it serves scene authoring. Do not copy unresolved old p5 experiments or entire Astro framework stack merely because a branch contains them.
-- **Demo pipeline:** expose generic Playwright scenario definitions, real-time capture, FFmpeg conversion, caption/VO generation, progress and preview gallery. Preserve silent/captioned/scripted tier semantics, and clearly identify a real-time demo capture's approximate timing and media characteristics. Existing demo recordings may be imported as a normal clip asset, with explicit frame selection, source timestamp and audio policy. Hardware/editor-specific scenarios remain in Audiocontrol.
 
 ### 9.2 Trust model and file/process safety (mandatory)
 
-- Treat authored TypeScript scene code and Playwright scenarios as executable, trusted local project code, comparable to running a project's build scripts. Untrusted projects require inspection or execution in an external sandbox; do not imply a browser context, TS compiler or YAML validation safely isolates arbitrary executable code. Provide a clear trust warning in docs. Never execute project code as part of merely reading an untrusted manifest; compilation/evaluation must be an intentionally invoked action on trusted sources (CLI diagnostics may statically compile). No hosted arbitrary-code service in scope.
+- Treat authored TypeScript scene code as executable, trusted local project code, comparable to running a project's build scripts. Untrusted projects require inspection or execution in an external sandbox; do not imply a browser context, TS compiler or YAML validation safely isolates arbitrary executable code. Provide a clear trust warning in docs. Never execute project code as part of merely reading an untrusted manifest; compilation/evaluation must be an intentionally invoked action on trusted sources (CLI diagnostics may statically compile). No hosted arbitrary-code service in scope.
 - Treat manifests, analysis input, captions and pixel configs as data. Do not evaluate arbitrary strings with `new Function`, `eval` or string-templated code. Replace the Astro pixel-config color function strings with constrained typed mappings (input feature, scale, clamp, palette/interpolation) or move complex behavior to explicitly trusted scene TS; document conversion/unsupported fields. Validate size/range/shape of input.
 - Default asset resolution is local and project-relative. Reject traversal, symlink escapes, unsupported protocols and accidental access outside allowed roots; require explicit opt-in declared external paths/assets. Validate read/write paths, names and output directories, handle symlinks and collisions deliberately. Network access from declarative assets disabled by default. Trusted code is not prevented from accessing the environment by this path policy; document that distinction.
 - Run FFmpeg/ffprobe and other subprocesses with argument arrays (`spawn`/`execFile`), no shell interpolation of filenames or project-supplied strings. Handle errors, timeouts/cancellation, cleanup and escaped caption/ASS content correctly. Constrain output paths and limit diagnostic exposure of environment secrets; avoid passing secret environment to child processes unless explicitly needed.
-- Preview and gallery bind only to loopback by default. Validate all route inputs, canonicalize file paths within the approved root including symlink checks, cap request sizes, and never expose arbitrary OS file opening, command execution or filesystem reads to network clients. Prevent unintended cross-origin/state-changing local requests (e.g., strict origin/host validation plus protected state-changing endpoints, no permissive CORS); disable or replace macOS-specific `open` helpers safely. Non-loopback sharing is deferred until an explicit security design is approved. Asset serving and write handlers receive negative tests (traversal, symlink, unauthorized origin, invalid path, malformed body, shell-metacharacter filenames). Run a security review before retaining process-management/gallery server APIs.
+- Preview servers bind only to loopback by default. Validate all route inputs, canonicalize file paths within the approved root including symlink checks, cap request sizes, and never expose arbitrary OS file opening, command execution or filesystem reads to network clients. Prevent unintended cross-origin/state-changing local requests (e.g., strict origin/host validation plus protected state-changing endpoints, no permissive CORS); disable or replace macOS-specific `open` helpers safely. Non-loopback sharing is deferred until an explicit security design is approved. Asset serving and write handlers receive negative tests (traversal, symlink, unauthorized origin, invalid path, malformed body, shell-metacharacter filenames).
 
 ## 10. Licenses and distribution
 
-- Proposed repository license: Apache-2.0, consistent with original root/package metadata, subject to owner confirmation and provenance audit. The original repo has an Apache-2.0 declaration but no actual top-level license text at the reviewed revision; text-overlay README says MIT and canvas-video package says ISC. Resolve these declarations with maintainers; do not unilaterally relicense third-party/uncleared work. Preserve applicable copyright and license notices and document provenance; add explicit LICENSE/NOTICE as appropriate only after confirmation. Confirm inclusion rights for fonts, artwork, demo recordings and fixtures independently of code licenses.
+- Proposed repository license: Apache-2.0, consistent with original root/package metadata, subject to owner confirmation and provenance audit. The original repo has an Apache-2.0 declaration but no actual top-level license text at the reviewed revision; text-overlay README says MIT and canvas-video package says ISC. Resolve these declarations with maintainers; do not unilaterally relicense third-party/uncleared work. Preserve applicable copyright and license notices and document provenance; add explicit LICENSE/NOTICE as appropriate only after confirmation. Confirm inclusion rights for fonts, artwork and fixtures independently of code licenses.
 - Conduct an actual lockfile/dependency license inventory (including transitive dependencies and renderer/encoder distribution) before declaring the complete distribution open-source; use an allowlist or documented review gate for exceptions. Generate inventory in CI or a reproducible command. Module-level licenses may differ; do not assume ported code changes license automatically. Do not declare the core license compliance complete until verified.
 - Fabric.js is MIT ([license](https://github.com/fabricjs/fabric.js/blob/master/LICENSE)); Motion Canvas is MIT ([license](https://github.com/motion-canvas/motion-canvas/blob/main/LICENSE)); Playwright is Apache-2.0 ([license](https://github.com/microsoft/playwright/blob/main/LICENSE)). FFmpeg licensing depends on build options ([FFmpeg legal and license](https://ffmpeg.org/legal.html)); verify installed/redistributed builds and codecs. Remotion has a proprietary/source-available license, not OSI open source ([terms](https://www.remotion.dev/docs/terms), [licensing](https://www.remotion.dev/docs/license/pricing)). Pin evaluated versions and check their actual terms before adoption; links are reference points, not substitute for a version-specific audit.
 - No default dependency on a closed video service, paid generator, or Remotion. Legacy adapters may retain separate terms and must be isolated from the required workspace install/render path. The user/team must be informed of any optional adapter requirements. Avoid vendoring unnecessary third-party binaries.
@@ -347,19 +352,13 @@ Initial authoring guide must describe adding a new scene, binding motion to a na
 
 Each milestone is a reviewable increment with an implementation plan, tests and source-controlled documentation. Do not implement future milestones just to pass the first gate. Keep a running migration/deferment list and make preservation of legacy functionality testable. These milestones are exit-gated, not time estimates.
 
-### M1 — Restore a standalone tested baseline
+### M1 — Standalone, installable baseline
 
-1. Obtain maintainer approval to unarchive the repository; create the restoration branch from original history; record source revisions and migration manifest.
-2. Establish workspace tooling, consistent package imports, CI, build, typecheck and tests. Inventory and resolve licenses/attribution before incorporating code into distribution; where unresolved, defer that import and record the owner decision needed.
-3. Reconcile the migrated package changes; selectively recover unmerged text overlay and phosphor work using the recorded baseline. Recover generic demo pipeline and tests; eliminate direct product-editor imports and insecure gallery defaults before enabling it; use a local self-contained generic scenario for smoke tests.
-4. Inventory and selectively import representative canvas-video capabilities or isolate them as prototypes for M3. Retain a migration record for the rest; no need to ship the entire Astro UI. Confirm audio/asset rights.
-5. Capture pre-refactor reference stills/clips and documented smoke-test procedures for original modes (clear fixtures). Decide exact legacy Remotion retention strategy; default standalone install must not acquire proprietary required dependencies for the target open-source production path; if restoration has a legacy-only adapter, segregate it and document its separate install/CI conditions.
-
-**Exit:** standalone checkout with documented supported toolchain and FFmpeg prerequisite runs install, build, typecheck and tests, without checking out Audiocontrol; original packages and generic demo capture functionality are present or a precisely listed maintainer-approved temporary deferral exists. All recovered tests pass (including independently rerunning video-core suite; reconcile any count change with migration); a generic demo produces documented outputs. Smoke test existing scope and overlay preview, or run isolated legacy adapter checks where approved. No source repo is deleted, no product-specific scenarios are migrated as generic dependencies. CI verifies baseline on a documented Linux environment and a macOS smoke test before first distribution (if that OS is claimed supported). Deliver migration report, known limitations and next milestone ADR/spike plan.
+Specified in [2026-12-26-m1-standalone-baseline-design.md](2026-12-26-m1-standalone-baseline-design.md): the existing modules build and are tested here, the unmerged scope and overlay work is recovered, the default install is free of Remotion, and a project outside this repository can install video-core.
 
 ### M2 — Deterministic rendering foundation
 
-1. Execute renderer spike and record the backend decision with evidence (§4.3). Freeze minimal scene, manifest, timing, asset and output contracts; implement validation and shared evaluator.
+1. Execute renderer spike, using a scene with waves and a floating object, and record the backend decision with evidence (§4.3). Freeze minimal scene, manifest, timing, asset and output contracts; implement validation and shared evaluator.
 2. Implement offline master/stem analysis with caches, cue/lyric inputs, deterministic state/RNG handling and preview/seek. Support selected representative scenes and effects sufficient to demonstrate the engine.
 3. Implement frame/range/full rendering, verified encoding and audio synchronization, machine-readable diagnostics and render manifests. Develop CLI tests and reproducible synthetic fixtures.
 
@@ -375,18 +374,18 @@ Each milestone is a reviewable increment with an implementation plan, tests and 
 
 ### M4 — First actual music-video production and release readiness
 
-Produce a full-length music video using a rights-cleared soundtrack supplied/selected by the project owner, with a coherent human-approved creative brief, multi-scene original animation, musical cues and optional lyrics/stems. Render one or more requested aspect-ratio versions. Iterate based on the human's creative feedback and agent-inspected frames/short clips; record tooling gaps as scoped follow-up tasks.
+In a separate repository that installs videocontrol, produce a full-length music video for the owner's song "Waves", with a coherent human-approved creative brief, multi-scene original animation, musical cues and optional lyrics/stems. Render one or more requested aspect-ratio versions. Iterate based on the human's creative feedback and agent-inspected frames/short clips; record tooling gaps as scoped follow-up tasks.
 
 **Exit:** human approves the produced video and the team verifies full export, reproduction and a practical end-to-end iteration loop. No ad hoc manual frame editing or hand-tweening every animation to complete the test; creative approval is not judged by technical tests alone. Document supported systems, limitations, measured render cost/iteration performance, licensing review and release checklist. After verified standalone integration, optionally migrate Audiocontrol consumers in separate PRs (no forced extraction/removal). Publishing packages, public gallery, hosted services and full timeline editor are separate owner-approved decisions.
 
 ## 12. Acceptance and verification matrix
 
-Use tests in the package workspace (Vitest for unit/integration, Playwright browser tests for preview/demo and ffprobe for media checks). Fixtures must be cleared, small enough for CI, and pinned across comparisons. Record exact commands/results/artifact locations in each milestone PR. Target numerical thresholds below are proposed acceptance gates, not measurements of current code; if an environment or fixture requires a different threshold, record rationale and obtain approval before adjusting the gate.
+Use tests in the package workspace (Vitest for unit/integration, Playwright browser tests for preview and ffprobe for media checks). Fixtures must be cleared, small enough for CI, and pinned across comparisons. Record exact commands/results/artifact locations in each milestone PR. Target numerical thresholds below are proposed acceptance gates, not measurements of current code; if an environment or fixture requires a different threshold, record rationale and obtain approval before adjusting the gate.
 
 | ID | Requirement / test | Expected result | Gate |
 | --- | --- | --- | --- |
 | R1 | Clean standalone install/build/test with frozen lockfile | No Audiocontrol checkout, no undocumented prerequisites, no failing retained tests; complete regression/migration evidence | M1 |
-| R2 | Generic local scripted demo | Capture and conversion produce MP4/GIF and caption/VO artifacts for supported tiers; expected duration tolerance documented for real-time capture, not confused with deterministic export | M1 |
+| R2 | Outside consumer | A project outside this repository installs a packed package, typechecks and bundles it | M1 |
 | R3 | Retained scope / overlay editor smoke tests | Existing live signal modes, supported overlay templates, input validation and capture produce expected reviewed reference outputs; intentional differences documented | M1/M3 |
 | R4 | Migration provenance/license audit | Every import mapped to exact source and retained license; unresolved rights block distribution of that content; default authored render path free of Remotion or other proprietary required libraries | M1/M2 |
 | T1 | Clock and range boundaries | Integer frame count and half-open range behavior at 24/25/30/60 and 30000/1001 fps, no long-duration accumulation drift, off-frame intervals and trim endpoints correct | M2 |
@@ -395,7 +394,7 @@ Use tests in the package workspace (Vitest for unit/integration, Playwright brow
 | T4 | Stateful scene seek and clip | Fixed-step replay/checkpoint yields identical target frames regardless of traversal; clip frames equal full-render source pixels prior to encoding; stale caches/checkpoints rejected | M2 |
 | T5 | Preview / offline parity | Full-quality preview and offline capture of the same fixture frame at same dimensions/environment produce identical pixels; cues/lyrics/transition boundaries agree | M2 |
 | T6 | Encode and sync | ffprobe confirms exact expected decoded frame count/fps/resolution; encoded duration differs from ideal timeline by no more than the expected final frame rounding plus documented codec/container effects. Known visual/audio markers align within one video frame after decode, accounting for encoder priming and sample boundary rounding. Verify both full video and non-zero-origin clip; no progressive drift. | M2 |
-| T7 | Invalid project/assets/security | Invalid time/source/asset/size data fail with understandable diagnostic; traversal/symlink/origin and process argument tests pass; malformed pixel expressions are data errors, not code execution | M1/M2 |
+| T7 | Invalid project/assets/security | Invalid time/source/asset/size data fail with understandable diagnostic; traversal/symlink/origin and process argument tests pass; malformed pixel expressions are data errors, not code execution | M2 |
 | T8 | Headless artifact/error contract | CLI machine-readable result references existing output files, correct range and metadata; injected failed frame/encoder cancellation exits non-success, cleans partial outputs, leaves previous export intact | M2 |
 | C1 | General-purpose animation authoring | Author new scene using only project code/config/assets, using paths/easing and at least two independent motion/control signals; no new core feature or per-frame manual authoring required | M3 |
 | C2 | Musical choreography | Scene reacts separately to two named aligned stem features and explicit cues; lyric/title intervals correct and manually editable | M3 |
@@ -417,13 +416,13 @@ Add modest CI fixtures for each deterministic gate (e.g., seconds rather than mi
 | Music timing and analysis accuracy | Manual cues always available; label estimates, explicit units and sample-clock mapping; no assumption of perfect automatic beat/transcription. | Team/creative owner, M2 |
 | Fonts/browser color and pixel differences | Pin fonts/runtime and rendering settings; separate exact same-environment gates from cross-platform tolerances. | Team, M2 |
 | Preview speed, frame capture/storage cost | Measure full-resolution scenes; use bounded streaming, optional checkpoint/cache, draft mode and selective ranges; postpone distributed rendering. | Team, M2/M3 |
-| Arbitrary TS and local gallery risks | Trusted-code model, strict data/path validation, protected loopback tooling, no unsafe evaluation or hosted untrusted execution. | Team, M1/M2 security review |
+| Arbitrary TS and local preview risks | Trusted-code model, strict data/path validation, protected loopback tooling, no unsafe evaluation or hosted untrusted execution. | Team, M2 security review |
 | Artistic success vs technical success | Use one actual music-video project with owner-selected soundtrack/style and human visual approval; do not overfit to visualizer demos. | Creative owner, M4 |
 
-Open design questions to settle in milestone plans, rather than by speculative engineering: chosen backend and exact public scene API, exact interpolation/motion helper surface, analysis cache file format and optional algorithms, preview studio composition and editor integration, and codec/color settings for the first target platforms. Open owner decisions: canonical code license and any third-party import restrictions, package publishing strategy, which real soundtrack/visual direction will serve as the M4 brief, and when to migrate existing Audiocontrol consumers.
+Open design questions to settle in milestone plans, rather than by speculative engineering: chosen backend and exact public scene API, exact interpolation/motion helper surface, analysis cache file format and optional algorithms, preview studio composition and editor integration, and codec/color settings for the first target platforms. Open owner decisions: canonical code license and any third-party import restrictions, package publishing strategy, the visual direction for "Waves", and when to migrate existing Audiocontrol consumers.
 
 ## 14. Definition of done and handoff
 
 For each milestone, the team delivers a reviewable feature branch/PR with an implementation plan, a record of decisions and deviations, tests with reproducible commands, relevant sample visual artifacts and known limitations. Gate failures are addressed or explicitly deferred with owner sign-off and rationale. The initial deliverable is **M1**, not a speculative wholesale rewrite. M2 through M4 are proposed target requirements so M1's migration does not lock the project into incompatible clocks, proprietary required dependencies or app-specific architecture.
 
-First implementation plan should enumerate the exact candidate files and dependency changes, import strategy in reviewable commits, license and unarchive approvals, baseline tests/fixtures, CLI/CI setup and explicit deferrals; include a verification checklist keyed to M1 exit and R1–R4/T7. This specification does not authorize repository unarchiving, publishing, removal of source code from Audiocontrol, or deployment before the maintainers approve those actions. No code has been modified or executed as part of the underlying source audit.
+The M1 implementation plan follows the M1 design. This document does not authorize publishing, removal of source code from Audiocontrol, or deployment before the maintainers approve those actions.

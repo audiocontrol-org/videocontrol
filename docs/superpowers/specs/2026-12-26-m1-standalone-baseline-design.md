@@ -1,0 +1,149 @@
+---
+title: M1 — Standalone, Installable Baseline
+date: 2026-12-26
+status: draft for owner approval
+parent: 2026-12-26-videocontrol-restoration-and-programmatic-video-design.md
+---
+
+# M1 — Standalone, Installable Baseline
+
+## 1. Intent
+
+Videocontrol is open-source tooling for making videos. It does not house the videos people make with it. Each real video lives in its own repository and installs videocontrol. The owner's first will be a music video for the song "Waves", built in a separate repository after the platform can render it.
+
+M1 is the groundwork: the existing code builds and is tested here, without Audiocontrol, and a project outside this repository can install it. M2-M4 remain direction, described in the parent proposal.
+
+## 2. Goals
+
+1. A clean checkout installs, builds, typechecks, lints and passes tests using documented Node and pnpm versions. CI enforces this.
+2. The unmerged phosphor-scope and text-overlay work is on the main line and works.
+3. The default install contains no Remotion package.
+4. A project outside the workspace can install a locally built `@videocontrol/video-core` package, typecheck against it and bundle it.
+5. The license is explicit, and the origin of recovered work is recorded.
+
+## 3. Non-goals
+
+- Demo-video tooling: scenario runner, captions, voice-over scripts and gallery. It stays on Audiocontrol's `feature/demo-video-gen` branch.
+- Importing anything from canvas-video. This includes the waves scene, which is M3 reference material.
+- A renderer, scene API, project format, offline audio analysis or `videocontrol` CLI. These are M2 or later.
+- Publishing to npm.
+- Replacing Remotion, or rewriting text-overlay's templates.
+- Making phosphor-scope's live recording deterministic.
+- Changing or removing anything in Audiocontrol or `oletizi/video-control`.
+
+**Anti-goals.** M1 has failed, even if CI is green, if:
+
+- a real music video, song or lyrics file is committed here;
+- tests pass without exercising the thing they name;
+- M2 interfaces have been guessed at and built early.
+
+## 4. What exists today
+
+| Item | State |
+| --- | --- |
+| `modules/video-core` | Browser-only `AudioEngine` (Web Audio) and `VideoRecorder` (MediaRecorder). 43 tests in the source. `private`, no build script; its exports point at raw TypeScript. |
+| `modules/phosphor-scope` | React 18 and Vite app. No tests. |
+| `modules/text-overlay` | React 19 and Remotion 4. Twelve source files import Remotion, including all five templates. |
+| `origin/feature/phosphor-scope` at `148bbfa` | One unmerged commit. Merges cleanly. Fixes recording, adds an oscilloscope photo. |
+| `origin/feature/text-overlay` at `923d191` | One unmerged commit. Conflicts only in `pnpm-lock.yaml`. Adds a YAML editor that previews through `@remotion/player`. |
+| Audiocontrol port at `6ab0d69` | 12 of the 88 package files differ from ours: package renames, plus `@types/node` moved to 22 in phosphor-scope. **There are no fixes to recover.** |
+| CI, top-level LICENSE | None. The root package and README say Apache-2.0; text-overlay's README says MIT. |
+
+These facts come from reading the source. No install, build or test has been run yet, so the first implementation step is to run each and record what fails.
+
+Known defects to fix in M1:
+
+- `modules/text-overlay/scripts/test-cli.ts` prints failures but exits 0, and looks for `sample.yaml` in the module root when the file is in `docs/`.
+- `tsconfig.base.json` sets `allowImportingTsExtensions`, which TypeScript rejects when emitting JavaScript. A video-core build must override it.
+- The README says the repository is archived and that the modules moved to Audiocontrol. They never reached Audiocontrol's main branch.
+- On the phosphor-scope branch, recording silently omits the photo if it has not finished loading. It must wait for the image or fail with an error.
+
+## 5. Approaches considered
+
+- **A. Restore from this repository's history (chosen by the owner).** Merge the two branches here and keep text-overlay outside the pnpm workspace. Cost: text-overlay needs a separate install and CI job.
+- **B. Start from Audiocontrol's port.** Requires undoing its package renames, loses this repository's commit history and contains no additional fixes.
+- **C. Restore only video-core.** Smallest, but leaves the other two modules untested in git history and gives up most of the recovery goal.
+
+## 6. Design
+
+### 6.1 Recovering the branches
+
+Merge both branches with merge commits, so the original commits and authorship survive. Regenerate the lockfile instead of hand-resolving it. Work continues on `feature/programmatic-video`; its pull request targets `main`.
+
+The phosphor-scope merge depends on the photo decision in section 8.
+
+### 6.2 Workspace layout
+
+```
+modules/
+  video-core/       in the workspace
+  phosphor-scope/   in the workspace
+  text-overlay/     NOT in the workspace; own lockfile, own install
+```
+
+`pnpm-workspace.yaml` excludes `modules/text-overlay`. Installing inside that directory must install text-overlay alone, not the parent workspace. Root lint and format commands skip it because it uses a different ESLint major version. This also separates React 19 from React 18.
+
+Text-overlay's README must give working commands for the new arrangement; its current `pnpm --filter` commands will stop working. It must also state plainly that Remotion is not open source and has its own license terms.
+
+### 6.3 Installable video-core
+
+- Inside the workspace, packages keep importing video-core's TypeScript source, so development needs no build step.
+- The packed tarball contains compiled ES modules and type declarations for all four existing entry points: `.`, `./audio`, `./recording` and `./types`. It contains the license and no test files.
+- Compiled imports must resolve both in a bundler and in plain Node ESM. The source uses extensionless relative imports, so plain `tsc` output is not sufficient.
+- `private: true` stays, which blocks accidental publishing but still allows packing.
+
+**Proof.** An automated check builds and packs video-core, copies a tiny consumer project to a temporary directory outside the repository, installs the tarball, then typechecks, bundles and imports every entry point. It must fail if a workspace link is used.
+
+### 6.4 Tests
+
+| Area | Check |
+| --- | --- |
+| video-core | Existing 43 tests pass, plus tests for `playForRecording`, which arrives with the phosphor-scope branch. |
+| phosphor-scope | A Playwright test loads a generated stereo tone. Each of the three modes draws a changing, non-blank trace. A short recording produces a non-empty, decodable video with audio. |
+| text-overlay | `test-cli.ts` exits non-zero on any failure. The sample project validates, a still containing a visible overlay renders, and the editor builds and shows a marker for invalid YAML. |
+| Default install | A check fails if `remotion` or any `@remotion/*` package is in the root lockfile. |
+| Outside consumer | Section 6.3. |
+
+Test audio is generated by code. No recordings are committed. Reference screenshots of the three scope modes and one overlay still are kept under `docs/migration/` for later visual comparison by a person; they are not pixel-compared in CI.
+
+### 6.5 CI
+
+GitHub Actions on Linux, for pull requests and pushes to `main`:
+
+- **Default job:** frozen install, lint, typecheck, build, unit tests, phosphor-scope browser test, outside-consumer check, Remotion check.
+- **Text-overlay job:** its own frozen install and the checks above.
+
+M1 claims support only for Linux in CI and the owner's macOS setup, which is checked by hand before merge. Git hooks are not used.
+
+### 6.6 Documentation
+
+- **README:** remove the deprecation notice. Say what videocontrol is, that videos live in their own repositories, what works today, and how to install and test it.
+- **CLAUDE.md:** add the no-videos rule and the text-overlay arrangement.
+- **LICENSE:** see section 8.
+- **`docs/migration/README.md`:** each source, its exact commit, and whether it was recovered, deferred or excluded. It includes the finding that Audiocontrol's port has nothing to recover, and links the `oletizi/video-control` copy.
+
+## 7. Constraints M1 places on later milestones
+
+- Neither `AudioEngine` nor `VideoRecorder` becomes the clock or capture path for offline rendering. They remain live-preview tools.
+- The default install stays free of Remotion.
+- Anything a video project needs must be available through an installable package, never by reaching into this repository's source.
+- Example projects here are tiny and synthetic: generated tones and simple shapes.
+
+## 8. Owner decisions
+
+1. **Oscilloscope photo.** The phosphor-scope branch adds `oscilloscope.png`, a photograph of a Heathkit scope extracted from the original HTML prototype. Its source is not recorded. If the owner took it or has the rights, merge as is and record that. If not, bring in the branch's code without the photo and draw a simple original bezel with the same screen position instead. In that case the branch is applied as a new commit that credits the original, so the photo does not enter `main`'s history.
+2. **License.** Proposed: Apache-2.0 for the whole repository, with a top-level LICENSE and text-overlay's README corrected to match. The git history shows the owner as the only author.
+
+## 9. Left to the builder
+
+- Build tool for video-core and how the packed exports are switched from source to compiled files.
+- Exact Node and pnpm versions, provided they are pinned, documented and used in CI. Today: pnpm 8.15.1, Node 18 or later declared.
+- Dependency upgrades, only where needed to make a check pass or fix a known vulnerability in shipped code.
+- Test file layout and the consumer project's contents.
+
+## 10. Done when
+
+- Every goal in section 2 is demonstrated by a CI check or, for documentation and licensing, by review.
+- CI is green on the pull request, and the owner has tried the scope app and overlay editor on macOS.
+- The migration record and a list of known limitations are complete.
+- The next step is stated: the M2 renderer comparison, using a scene with waves and a floating object so it tests what "Waves" will need.
