@@ -36,7 +36,8 @@ export function deferred() {
 }
 
 /** Lets every pending promise callback run. */
-export const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+export const settle = () =>
+  new Promise<void>((resolve) => setTimeout(resolve, 0))
 
 export function setup() {
   const engineListeners: Listeners<AudioEngineEventMap> = {
