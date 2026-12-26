@@ -219,11 +219,12 @@ export interface RecordingDeps {
   getFormat: () => VideoFormat
   requestFrame: (cb: (timestamp: number) => void) => number
   cancelFrame: (id: number) => void
-  checkPlayable: (blob: Blob) => Promise<void> // rejects if the file has no decodable video
+  checkPlayable: (blob: Blob) => Promise<'playable' | 'empty' | 'unverified'>
   save: (blob: Blob, filename: string) => void
   onPhase: (phase: RecordingPhase) => void
   onElapsed: (seconds: number) => void
   onError: (message: string) => void
+  onNotice: (message: string) => void // the file was saved, but something needs saying
 }
 export function createRecordingController(deps: RecordingDeps): { start(): Promise<void>; stop(): void; toggle(): void }
 // start() never rejects: failures go to onError
@@ -238,6 +239,9 @@ export function createRecordingController(deps: RecordingDeps): { start(): Promi
   - `stopping while audio is still starting cancels`: with `resume` unresolved, `toggle()` returns to `idle`; resolving it later starts nothing.
   - `a second start while starting is ignored`: one recording results.
   - `an unplayable file is reported, not saved`: message `Recording was too short to contain any video`.
+  - `a file that could not be checked in time is saved with a notice`
+  - `a drawing failure during recording saves what exists, with a notice`
+  - `a stop that arrives inside the start block ends the recording`
   - `stopping twice is harmless`, including when cleanup itself emits `statechange`.
   - `stops when playback ends naturally`: fire a `statechange` with `isPlaying: false`; the recorder's `stop` is called once.
   - `stops when playback is paused, stopped or replaced by another file`: same rule, so a recording never continues in silence.
@@ -252,9 +256,9 @@ export function createRecordingController(deps: RecordingDeps): { start(): Promi
   1. `await engine.resume()`. If the user cancelled meanwhile, stop here.
   2. In one synchronous block: `setFormat`, create the destination, `recorder.start(stream)`, `playForRecording`, subscribe to `statechange`, request the first frame. Subscribe after `playForRecording`, which itself emits a stopped state first.
 
-  Teardown runs at most once per recording and unsubscribes from the engine **before** calling the playback cleanup, because that cleanup emits `statechange` synchronously. If the block throws after `recorder.start`, call `recorder.cancel()`. On `complete`, await `checkPlayable`, then save or report, then go idle.
+  Teardown runs at most once per recording and unsubscribes from the engine **before** calling the playback cleanup, because that cleanup emits `statechange` synchronously. If the block throws after `recorder.start`, call `recorder.cancel()`. On `complete`, await `checkPlayable`: `empty` reports an error and saves nothing; `playable` and `unverified` save, the latter with a notice. Then go idle. A drawing failure after the start stops the recorder normally, so the recording so far is kept.
 - [ ] **Step 4: Move drawing into `drawRecordingFrame.ts`** as `createFrameDrawer(engine, recorder)`. It reads `useScopeStore.getState()` and `useFilmStore.getState()` **on every frame**, so control changes reach the video.
-- [ ] **Step 5: Wire a single instance.** `instance.ts` exports `getRecordingController()`, created on first use and shared by the button and the R key. It implements `checkPlayable` with a detached `<video>`: resolve on `loadeddata` when `videoWidth > 0`; reject on `error` or after 5 seconds; always revoke the object URL. `useRecording` becomes a thin wrapper that creates no recorder.
+- [ ] **Step 5: Wire a single instance.** `instance.ts` exports `getRecordingController()`, created on first use and shared by the button and the R key. It implements `checkPlayable` with a detached `<video>`: `playable` on `loadeddata` when `videoWidth > 0`, otherwise `empty`; `empty` on `error`; `unverified` after 5 seconds, because a slow check must not discard a valid recording; always revoke the object URL. `useRecording` becomes a thin wrapper that creates no recorder.
 - [ ] **Step 6: Update the interface.** While starting, the record button reads `Starting` and cancels when pressed, because a blocked audio context can stay pending. While finalizing, it is disabled and reads `Saving`. `TopBar` shows recording and audio errors in one `role="alert"` element; a successful start or load clears them. `audioStore.loadFile` catches a decode failure and sets `error` to `Could not read <file name> as audio`.
 - [ ] **Step 7: Verify.** Module tests, `pnpm lint`, `pnpm typecheck` and `pnpm build` pass. `grep -rn "new VideoRecorder" modules/phosphor-scope/src` finds exactly one result.
 - [ ] **Step 8: Commit** `fix(phosphor-scope): give recording a single owner`.
@@ -288,7 +292,7 @@ export async function disableRandomEffects(page: Page): Promise<void>
   - `an immediate stop gives a playable file or an error`: start, then stop as soon as the button allows it. Pass only if there is a download with at least one decodable frame (`ffprobe -count_frames`), **or** an alert, no download and an idle button. Repeat with a stop after 500 ms, which must give a playable file.
   - `an unreadable file shows an error`, after which loading a valid file works.
   - `a failed start leaves nothing running`: replace `MediaRecorder` with one whose constructor throws. The alert is visible, playback is stopped, and there is no download.
-- [ ] **Step 4: Prove the tests can fail.** Temporarily make `drawWaveform` return immediately, then leave out the recording destination connection, then make `createFrameDrawer` read the settings once instead of on every frame, then make `checkPlayable` always resolve. The matching test must fail each time (tone comparison, recorded tone, mode change, immediate stop). Revert each and record the results in the commit body.
+- [ ] **Step 4: Prove the tests can fail.** Temporarily make `drawWaveform` return immediately, then leave out the recording destination connection, then make `createFrameDrawer` read the settings once instead of on every frame, then make `checkPlayable` always return `playable`. The matching test must fail each time (tone comparison, recorded tone, mode change, immediate stop). Revert each and record the results in the commit body.
 - [ ] **Step 5: Add to the CI `default` job:** install `ffmpeg`, `pnpm --filter @videocontrol/phosphor-scope exec playwright install --with-deps chromium`, and `pnpm --filter @videocontrol/phosphor-scope test:e2e`, uploading the Playwright report on failure.
 - [ ] **Step 6: Commit** `test(phosphor-scope): verify display and recording in a browser`, push, and confirm CI passes.
 
