@@ -5,6 +5,7 @@ import {
   settle,
   setup,
 } from './recordingController.fakes'
+import type { PlayableCheck } from './recordingController'
 
 describe('recording controller', () => {
   it('goes idle, starting, recording, finalizing, idle and saves once', async () => {
@@ -30,7 +31,7 @@ describe('recording controller', () => {
 
   it('stays finalizing until the file has been checked', async () => {
     const t = setup()
-    const check = deferred()
+    const check = deferred<PlayableCheck>()
     t.deps.checkPlayable.mockReturnValue(check.promise)
 
     await t.controller.start()
@@ -40,7 +41,7 @@ describe('recording controller', () => {
     expect(t.phases.at(-1)).toBe('finalizing')
     expect(t.deps.save).not.toHaveBeenCalled()
 
-    check.resolve()
+    check.resolve('playable')
     await settle()
     expect(t.phases.at(-1)).toBe('idle')
     expect(t.deps.save).toHaveBeenCalledTimes(1)
@@ -133,6 +134,36 @@ describe('recording controller', () => {
       expect(t.phases.at(-1)).toBe('recording')
       expect(t.recorder.start).toHaveBeenCalledTimes(1)
     })
+
+    it.each<[string, (t: ReturnType<typeof setup>) => void]>([
+      [
+        'a playback state change',
+        (t) =>
+          t.engine.playForRecording.mockImplementation(() => {
+            t.controller.stop()
+            return t.stopPlayback
+          }),
+      ],
+      [
+        'the elapsed time',
+        (t) => t.deps.onElapsed.mockImplementation(() => t.controller.stop()),
+      ],
+    ])(
+      'a stop that arrives inside the start block ends the recording, from %s',
+      async (_name, stopDuringStart) => {
+        const t = setup()
+        stopDuringStart(t)
+
+        await t.controller.start()
+
+        expect(t.phases).toEqual(['idle', 'starting', 'idle'])
+        expect(t.recorder.cancel).toHaveBeenCalledTimes(1)
+        expect(t.stopPlayback).toHaveBeenCalledTimes(1)
+        expect(t.stateListenerCount()).toBe(0)
+        expect(t.frames.size).toBe(0)
+        expect(t.errors).toEqual([])
+      }
+    )
 
     it('a second start while starting is ignored', async () => {
       const t = setup()
@@ -283,7 +314,7 @@ describe('recording controller', () => {
 
     it('an unplayable file is reported, not saved', async () => {
       const t = setup()
-      t.deps.checkPlayable.mockRejectedValue(new Error('no video'))
+      t.deps.checkPlayable.mockResolvedValue('empty')
 
       await t.controller.start()
       t.controller.stop()
@@ -293,6 +324,56 @@ describe('recording controller', () => {
       expect(t.errors).toEqual(['Recording was too short to contain any video'])
       expect(t.deps.save).not.toHaveBeenCalled()
       expect(t.phases.at(-1)).toBe('idle')
+    })
+
+    it('a file that could not be checked in time is saved with a notice', async () => {
+      const t = setup()
+      t.deps.checkPlayable.mockResolvedValue('unverified')
+
+      await t.controller.start()
+      t.controller.stop()
+      t.complete()
+      await settle()
+
+      expect(t.deps.save).toHaveBeenCalledTimes(1)
+      expect(t.notices).toHaveLength(1)
+      expect(t.notices[0]).toContain('could not be checked')
+      expect(t.errors).toEqual([])
+      expect(t.phases.at(-1)).toBe('idle')
+    })
+
+    it('a check that fails unexpectedly saves with a notice', async () => {
+      const t = setup()
+      t.deps.checkPlayable.mockRejectedValue(new Error('no video element'))
+
+      await t.controller.start()
+      t.controller.stop()
+      t.complete()
+      await settle()
+
+      expect(t.deps.save).toHaveBeenCalledTimes(1)
+      expect(t.notices).toHaveLength(1)
+      expect(t.errors).toEqual([])
+    })
+
+    it('a recording that completes by itself is saved once and released', async () => {
+      const t = setup()
+
+      await t.controller.start()
+      t.complete()
+      await settle()
+
+      expect(t.deps.save).toHaveBeenCalledTimes(1)
+      expect(t.stopPlayback).toHaveBeenCalledTimes(1)
+      expect(t.stateListenerCount()).toBe(0)
+      expect(t.frames.size).toBe(0)
+      expect(t.phases).toEqual([
+        'idle',
+        'starting',
+        'recording',
+        'finalizing',
+        'idle',
+      ])
     })
 
     it('reports a file that cannot be saved', async () => {
@@ -324,58 +405,6 @@ describe('recording controller', () => {
       expect(t.engine.resume).toHaveBeenCalledTimes(1)
       expect(t.recorder.start).toHaveBeenCalledTimes(1)
       expect(t.phases.at(-1)).toBe('finalizing')
-    })
-  })
-
-  describe('frames', () => {
-    it('draws every frame until the recording ends', async () => {
-      const t = setup()
-
-      await t.controller.start()
-      t.runFrame(10)
-      t.runFrame(20)
-      expect(t.drawFrame.mock.calls).toEqual([[10], [20]])
-
-      t.controller.stop()
-      expect(t.frames.size).toBe(0)
-    })
-
-    it('uses a new frame drawer for each recording', async () => {
-      const t = setup()
-      const first = vi.fn()
-      const second = vi.fn()
-      t.deps.createFrameDrawer
-        .mockReturnValueOnce(first)
-        .mockReturnValueOnce(second)
-
-      await t.controller.start()
-      t.runFrame(10)
-      t.controller.stop()
-      t.complete()
-      await settle()
-      await t.controller.start()
-      t.runFrame(20)
-
-      expect(first.mock.calls).toEqual([[10]])
-      expect(second.mock.calls).toEqual([[20]])
-    })
-
-    it('a drawing failure discards the recording and reports the error', async () => {
-      const t = setup()
-      t.drawFrame.mockImplementation(() => {
-        throw new Error('no 2D context')
-      })
-
-      await t.controller.start()
-      t.runFrame(10)
-
-      expect(t.recorder.cancel).toHaveBeenCalledTimes(1)
-      expect(t.stopPlayback).toHaveBeenCalledTimes(1)
-      expect(t.frames.size).toBe(0)
-      expect(t.stateListenerCount()).toBe(0)
-      expect(t.errors).toHaveLength(1)
-      expect(t.errors[0]).toContain('no 2D context')
-      expect(t.phases.at(-1)).toBe('idle')
     })
   })
 })

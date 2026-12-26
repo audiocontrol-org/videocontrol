@@ -2,31 +2,23 @@ import { VideoRecorder } from '@videocontrol/video-core'
 import { useAudioStore, useRecordingStore } from '@/stores'
 import { createFrameDrawer } from './drawRecordingFrame'
 import { createRecordingController } from './recordingController'
-import type { RecordingController } from './recordingController'
+import type { PlayableCheck, RecordingController } from './recordingController'
 
 const PLAYABLE_TIMEOUT_MS = 5000
 
-/** Rejects unless the browser can decode a video frame from the file. */
-async function checkPlayable(blob: Blob): Promise<void> {
+/** Finds out whether the browser can decode a video frame from the file. */
+async function checkPlayable(blob: Blob): Promise<PlayableCheck> {
   const url = URL.createObjectURL(blob)
   const video = document.createElement('video')
   let timeout: ReturnType<typeof setTimeout> | undefined
 
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadeddata = () => {
-        if (video.videoWidth > 0) {
-          resolve()
-        } else {
-          reject(new Error('The recording has no video'))
-        }
-      }
-      video.onerror = () =>
-        reject(new Error('The recording could not be decoded'))
-      timeout = setTimeout(
-        () => reject(new Error('The recording took too long to decode')),
-        PLAYABLE_TIMEOUT_MS
-      )
+    return await new Promise<PlayableCheck>((resolve) => {
+      video.onloadeddata = () =>
+        resolve(video.videoWidth > 0 ? 'playable' : 'empty')
+      video.onerror = () => resolve('empty')
+      // A slow check must not discard a valid recording
+      timeout = setTimeout(() => resolve('unverified'), PLAYABLE_TIMEOUT_MS)
       video.muted = true
       video.preload = 'auto'
       video.src = url
@@ -42,7 +34,8 @@ async function checkPlayable(blob: Blob): Promise<void> {
 
 function createInstance(): RecordingController {
   const { engine } = useAudioStore.getState()
-  const { setPhase, setElapsedTime, setError } = useRecordingStore.getState()
+  const { setPhase, setElapsedTime, setError, setNotice } =
+    useRecordingStore.getState()
   const recorder = new VideoRecorder()
 
   return createRecordingController({
@@ -57,6 +50,7 @@ function createInstance(): RecordingController {
     onPhase: setPhase,
     onElapsed: setElapsedTime,
     onError: setError,
+    onNotice: setNotice,
   })
 }
 
@@ -69,4 +63,19 @@ let instance: RecordingController | null = null
 export function getRecordingController(): RecordingController {
   instance ??= createInstance()
   return instance
+}
+
+/** Starts or stops a recording, showing an error if recording is unavailable. */
+export function toggleRecording(): void {
+  let controller: RecordingController
+  try {
+    controller = getRecordingController()
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error)
+    useRecordingStore
+      .getState()
+      .setError(`Could not set up recording: ${reason}`)
+    return
+  }
+  controller.toggle()
 }

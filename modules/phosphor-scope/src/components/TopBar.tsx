@@ -1,21 +1,15 @@
 import { useRef } from 'react'
 import { useAudioStore, useRecordingStore } from '@/stores'
 import { useRecording } from '@/hooks/useRecording'
+import { Messages } from './Messages'
 import { RecordButton } from './RecordButton'
 
 export function TopBar() {
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const {
-    isLoaded,
-    isPlaying,
-    fileName,
-    error: audioError,
-    loadFile,
-    togglePlayback,
-    stop,
-  } = useAudioStore()
+  const { isLoaded, isPlaying, fileName, loadFile, togglePlayback, stop } =
+    useAudioStore()
   const { elapsedTime } = useRecordingStore()
-  const { phase, error: recordingError } = useRecording()
+  const { phase } = useRecording()
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -109,16 +103,7 @@ export function TopBar() {
         </button>
       </div>
 
-      {/* Errors, laid over the display so that they do not resize it */}
-      {(audioError || recordingError) && (
-        <div
-          role="alert"
-          className="absolute inset-x-0 top-full z-10 px-5 py-2 text-sm text-red-300 bg-red-950 border-b border-red-500"
-        >
-          {audioError && <p>{audioError}</p>}
-          {recordingError && <p>{recordingError}</p>}
-        </div>
-      )}
+      <Messages />
     </header>
   )
 }

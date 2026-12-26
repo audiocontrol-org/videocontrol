@@ -7,6 +7,12 @@ import type {
 
 export type RecordingPhase = 'idle' | 'starting' | 'recording' | 'finalizing'
 
+/**
+ * 'empty': there is no video to decode. 'unverified': the check did not finish
+ * in time, which says nothing about the file.
+ */
+export type PlayableCheck = 'playable' | 'empty' | 'unverified'
+
 export interface RecordingDeps {
   engine: Pick<
     AudioEngine,
@@ -25,12 +31,13 @@ export interface RecordingDeps {
   getFormat: () => VideoFormat
   requestFrame: (cb: (timestamp: number) => void) => number
   cancelFrame: (id: number) => void
-  /** Rejects if the file has no decodable video. */
-  checkPlayable: (blob: Blob) => Promise<void>
+  checkPlayable: (blob: Blob) => Promise<PlayableCheck>
   save: (blob: Blob, filename: string) => void
   onPhase: (phase: RecordingPhase) => void
   onElapsed: (seconds: number) => void
   onError: (message: string) => void
+  /** The file was saved, but something needs saying. */
+  onNotice: (message: string) => void
 }
 
 export interface RecordingController {
@@ -62,6 +69,8 @@ export function createRecordingController(
   let phase: RecordingPhase = 'idle'
   let startAttempt = 0
   let active: ActiveRecording | null = null
+  /** Why drawing ended the current recording early, if it did. */
+  let drawingFailure: string | null = null
 
   function setPhase(next: RecordingPhase): void {
     phase = next
@@ -91,8 +100,9 @@ export function createRecordingController(
   }
 
   /** Acquires everything in one synchronous step, or nothing at all. */
-  function beginRecording(): void {
+  function beginRecording(isCancelled: () => boolean): void {
     let recorderStarted = false
+    drawingFailure = null
     try {
       recorder.setFormat(deps.getFormat())
       const drawFrame = deps.createFrameDrawer()
@@ -114,23 +124,32 @@ export function createRecordingController(
         try {
           drawFrame(timestamp)
         } catch (error) {
-          recorder.cancel()
-          fail(
-            `Recording stopped and was not saved: could not draw the video (${reasonFor(error)})`
-          )
+          // Keep what has been recorded so far
+          drawingFailure = reasonFor(error)
+          stop()
           return
         }
         recording.frameId = deps.requestFrame(onFrame)
       }
       active = recording
       recording.frameId = deps.requestFrame(onFrame)
+      deps.onElapsed(0)
     } catch (error) {
       if (recorderStarted) recorder.cancel()
-      fail(`Could not start recording: ${reasonFor(error)}`)
+      if (isCancelled()) {
+        release()
+      } else {
+        fail(`Could not start recording: ${reasonFor(error)}`)
+      }
       return
     }
 
-    deps.onElapsed(0)
+    // A listener called above may have stopped the recording already
+    if (isCancelled()) {
+      recorder.cancel()
+      release()
+      return
+    }
     setPhase('recording')
   }
 
@@ -158,7 +177,7 @@ export function createRecordingController(
       return
     }
 
-    if (!isCancelled()) beginRecording()
+    if (!isCancelled()) beginRecording(isCancelled)
   }
 
   function stop(): void {
@@ -181,10 +200,19 @@ export function createRecordingController(
   }
 
   async function saveRecording(blob: Blob, filename: string): Promise<void> {
+    let check: PlayableCheck
     try {
-      await deps.checkPlayable(blob)
+      check = await deps.checkPlayable(blob)
     } catch {
-      fail('Recording was too short to contain any video')
+      // The check itself failed, so the file may still be good
+      check = 'unverified'
+    }
+
+    if (check === 'empty') {
+      const cause = drawingFailure
+        ? `. The video could not be drawn (${drawingFailure})`
+        : ''
+      fail(`Recording was too short to contain any video${cause}`)
       return
     }
 
@@ -195,6 +223,19 @@ export function createRecordingController(
       return
     }
     setPhase('idle')
+
+    const notices: string[] = []
+    if (drawingFailure) {
+      notices.push(
+        `Recording stopped early because the video could not be drawn (${drawingFailure}). The part before that was saved.`
+      )
+    }
+    if (check === 'unverified') {
+      notices.push(
+        'The recording was saved, but it could not be checked. Play the file to make sure it is complete.'
+      )
+    }
+    if (notices.length > 0) deps.onNotice(notices.join(' '))
   }
 
   recorder.on('timeupdate', ({ elapsedTime }) => deps.onElapsed(elapsedTime))
@@ -210,7 +251,7 @@ export function createRecordingController(
 
   recorder.on('error', (error) => {
     // A failure to start is also thrown, and reported where it is caught
-    if (phase === 'starting') return
+    if (phase !== 'recording' && phase !== 'finalizing') return
     fail(
       `Recording failed and was not saved. Try recording again. (${error.message})`
     )

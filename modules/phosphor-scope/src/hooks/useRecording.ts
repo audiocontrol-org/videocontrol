@@ -1,7 +1,5 @@
 import { useRecordingStore } from '@/stores'
-import { getRecordingController } from '@/lib/recording'
-
-const toggleRecording = () => getRecordingController().toggle()
+import { toggleRecording } from '@/lib/recording'
 
 export function useRecording() {
   const phase = useRecordingStore((state) => state.phase)

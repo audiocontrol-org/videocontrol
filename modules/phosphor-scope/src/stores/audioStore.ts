@@ -21,12 +21,20 @@ interface AudioActions {
   togglePlayback: () => void
   setSmoothing: (value: number) => void
   setFFTSize: (size: number) => void
+  dismissError: () => void
 }
 
 type AudioStore = AudioState & AudioActions
 
 export const useAudioStore = create<AudioStore>((set, get) => {
   const engine = new AudioEngine()
+
+  // Counted, because a newer error can have the same text
+  let errorVersion = 0
+  const showError = (error: string) => {
+    errorVersion++
+    set({ error })
+  }
 
   // Subscribe to engine events
   engine.on('statechange', (state: AudioEngineState) => {
@@ -42,9 +50,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
   })
 
   engine.on('error', (error) => {
-    set({
-      error: `Could not play the audio. Try again. (${error.message})`,
-    })
+    showError(`Could not play the audio. Try again. (${error.message})`)
   })
 
   engine.on('ended', () => {
@@ -61,15 +67,21 @@ export const useAudioStore = create<AudioStore>((set, get) => {
     error: null,
 
     loadFile: async (file: File) => {
+      // Errors that appear during a slow load are newer than it
+      const versionAtStart = errorVersion
+      const clearRecordingMessages = useRecordingStore
+        .getState()
+        .captureMessages()
+
       try {
         await get().engine.loadFile(file)
       } catch {
         // Replaces the message from the engine's own 'error' event
-        set({ error: `Could not read ${file.name} as audio` })
+        showError(`Could not read ${file.name} as audio`)
         return
       }
-      set({ error: null })
-      useRecordingStore.getState().setError(null)
+      if (versionAtStart === errorVersion) set({ error: null })
+      clearRecordingMessages()
     },
 
     play: () => {
@@ -95,5 +107,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
     setFFTSize: (size: number) => {
       get().engine.setFFTSize(size)
     },
+
+    dismissError: () => set({ error: null }),
   }
 })

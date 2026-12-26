@@ -5,7 +5,11 @@ import type {
   VideoRecorderEventMap,
 } from '@videocontrol/video-core'
 import { createRecordingController } from './recordingController'
-import type { RecordingDeps, RecordingPhase } from './recordingController'
+import type {
+  PlayableCheck,
+  RecordingDeps,
+  RecordingPhase,
+} from './recordingController'
 
 type Listeners<Events> = {
   [K in keyof Events]: Set<(data: Events[K]) => void>
@@ -25,10 +29,10 @@ export function createDestination(): MediaStreamAudioDestinationNode {
   return Object.create(null, { stream: { value: Object.create(null) } })
 }
 
-export function deferred() {
-  let resolve = () => {}
+export function deferred<T = void>() {
+  let resolve: (value: T) => void = () => {}
   let reject: (error: Error) => void = () => {}
-  const promise = new Promise<void>((onResolve, onReject) => {
+  const promise = new Promise<T>((onResolve, onReject) => {
     resolve = onResolve
     reject = onReject
   })
@@ -106,6 +110,7 @@ export function setup() {
   let nextFrameId = 1
   const phases: RecordingPhase[] = ['idle']
   const errors: string[] = []
+  const notices: string[] = []
   const drawFrame = vi.fn((_timestamp: number) => {})
   const deps = {
     engine,
@@ -120,7 +125,9 @@ export function setup() {
     cancelFrame: vi.fn((id: number) => {
       frames.delete(id)
     }),
-    checkPlayable: vi.fn((_blob: Blob) => Promise.resolve()),
+    checkPlayable: vi.fn(
+      (_blob: Blob): Promise<PlayableCheck> => Promise.resolve('playable')
+    ),
     save: vi.fn((_blob: Blob, _filename: string) => {}),
     onPhase: (phase: RecordingPhase) => {
       phases.push(phase)
@@ -128,6 +135,9 @@ export function setup() {
     onElapsed: vi.fn((_seconds: number) => {}),
     onError: (message: string) => {
       errors.push(message)
+    },
+    onNotice: (message: string) => {
+      notices.push(message)
     },
   } satisfies RecordingDeps
 
@@ -141,6 +151,7 @@ export function setup() {
     drawFrame,
     phases,
     errors,
+    notices,
     frames,
     blob,
     emitPlaying,

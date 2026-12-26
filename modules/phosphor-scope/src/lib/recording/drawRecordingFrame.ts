@@ -31,14 +31,16 @@ interface Layer {
 }
 
 interface FilmState {
+  grainLayer: Layer
+  scratchLayer: Layer
+  dustLayer: Layer
+  leakLayer: Layer
   scratches: Scratch[]
   dust: DustParticle[]
 }
 
-function createLayer(width: number, height: number): Layer {
+function createLayer(): Layer {
   const canvas = document.createElement('canvas')
-  canvas.width = width
-  canvas.height = height
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     throw new Error('no 2D canvas context')
@@ -46,10 +48,10 @@ function createLayer(width: number, height: number): Layer {
   return { canvas, ctx }
 }
 
-function resizeLayer({ canvas }: Layer, size: number): void {
-  if (canvas.width !== size || canvas.height !== size) {
-    canvas.width = size
-    canvas.height = size
+function resizeLayer({ canvas }: Layer, width: number, height: number): void {
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width
+    canvas.height = height
   }
 }
 
@@ -139,7 +141,10 @@ function drawScreen(
   }
 }
 
-/** Applies the film effects to the whole frame. */
+/**
+ * Applies the film effects to the whole frame. Each effect clears or covers its
+ * own layer before drawing.
+ */
 function drawFilm(
   ctx: CanvasRenderingContext2D,
   width: number,
@@ -148,42 +153,43 @@ function drawFilm(
   film: FilmSettings,
   state: FilmState
 ): void {
+  const { grainLayer, scratchLayer, dustLayer, leakLayer } = state
+  for (const layer of [grainLayer, scratchLayer, dustLayer, leakLayer]) {
+    resizeLayer(layer, width, height)
+  }
+
   if (film.grain > 0) {
-    const grain = createLayer(width, height)
-    drawFilmGrain(grain.ctx, width, height)
+    drawFilmGrain(grainLayer.ctx, width, height)
     ctx.globalAlpha = film.grain * 0.4
     ctx.globalCompositeOperation = 'overlay'
-    ctx.drawImage(grain.canvas, 0, 0)
+    ctx.drawImage(grainLayer.canvas, 0, 0)
     ctx.globalCompositeOperation = 'source-over'
     ctx.globalAlpha = 1
   }
 
   if (film.scratches > 0) {
-    const scratches = createLayer(width, height)
     state.scratches = drawScratches(
-      scratches.ctx,
+      scratchLayer.ctx,
       width,
       height,
       state.scratches,
       film.scratches
     )
     ctx.globalAlpha = film.scratches
-    ctx.drawImage(scratches.canvas, 0, 0)
+    ctx.drawImage(scratchLayer.canvas, 0, 0)
     ctx.globalAlpha = 1
   }
 
   if (film.dust > 0) {
-    const dust = createLayer(width, height)
-    state.dust = drawDust(dust.ctx, width, height, state.dust, film.dust)
+    state.dust = drawDust(dustLayer.ctx, width, height, state.dust, film.dust)
     ctx.globalAlpha = film.dust
-    ctx.drawImage(dust.canvas, 0, 0)
+    ctx.drawImage(dustLayer.canvas, 0, 0)
     ctx.globalAlpha = 1
   }
 
   if (film.lightLeaks > 0) {
-    const leak = createLayer(width, height)
-    drawLightLeak(leak.ctx, width, height, timestamp, film.lightLeaks)
-    ctx.drawImage(leak.canvas, 0, 0)
+    drawLightLeak(leakLayer.ctx, width, height, timestamp, film.lightLeaks)
+    ctx.drawImage(leakLayer.canvas, 0, 0)
   }
 
   const vignette = ctx.createRadialGradient(
@@ -240,14 +246,22 @@ function applySepia(
 /**
  * Returns a function that draws one video frame to the recording canvas. Each
  * drawer has its own trace and film effect state, so make one per recording.
+ * All canvases are created here, so that a missing context is found at the start.
  */
 export function createFrameDrawer(
   engine: AnalysisSource,
   recorder: FrameTarget
 ): (timestamp: number) => void {
-  const trace = createLayer(0, 0)
-  const screen = createLayer(0, 0)
-  const filmState: FilmState = { scratches: [], dust: [] }
+  const trace = createLayer()
+  const screen = createLayer()
+  const filmState: FilmState = {
+    grainLayer: createLayer(),
+    scratchLayer: createLayer(),
+    dustLayer: createLayer(),
+    leakLayer: createLayer(),
+    scratches: [],
+    dust: [],
+  }
 
   return (timestamp) => {
     // Read on every frame, so that control changes reach the video
@@ -260,8 +274,8 @@ export function createFrameDrawer(
     const layout = layoutBezel(width, height, 0.95)
     const { x: crtX, y: crtY } = layout.crt
     const crtSize = Math.ceil(layout.crt.size)
-    resizeLayer(trace, crtSize)
-    resizeLayer(screen, crtSize)
+    resizeLayer(trace, crtSize, crtSize)
+    resizeLayer(screen, crtSize, crtSize)
 
     drawTrace(trace, crtSize, engine, scope)
     drawScreen(screen, trace, crtSize, scope)

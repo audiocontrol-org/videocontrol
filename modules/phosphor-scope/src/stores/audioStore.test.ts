@@ -1,28 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-
-const audioParts = () => ({ connect: vi.fn(), disconnect: vi.fn() })
-
-function stubAudioContext() {
-  const context = {
-    state: 'running',
-    currentTime: 0,
-    destination: {},
-    resume: vi.fn(() => Promise.resolve()),
-    createAnalyser: () => ({ ...audioParts(), frequencyBinCount: 1024 }),
-    createChannelSplitter: audioParts,
-    createBufferSource: () => ({
-      ...audioParts(),
-      start: vi.fn(),
-      stop: vi.fn(),
-    }),
-    decodeAudioData: vi.fn(() => Promise.resolve({ duration: 5 })),
-  }
-  vi.stubGlobal(
-    'AudioContext',
-    vi.fn(() => context)
-  )
-  return context
-}
+import { stubAudioContext } from '@/test/fakeAudioContext'
 
 /** Lets every pending promise callback run. */
 const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
@@ -63,6 +40,43 @@ describe('audioStore errors', () => {
     expect(useRecordingStore.getState().error).toBeNull()
   })
 
+  it('keeps errors that are newer than the load that succeeds', async () => {
+    const recording = useRecordingStore.getState()
+    recording.setError('Recording failed')
+    recording.setNotice('Saved, but not checked')
+    let finishDecoding = (_buffer: { duration: number }) => {}
+    context.decodeAudioData
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          finishDecoding = resolve
+        })
+      )
+      .mockRejectedValueOnce(new Error('EncodingError'))
+
+    const loading = load('tone.wav')
+    await settle()
+    // The same text again is still a newer error
+    recording.setError('Recording failed')
+    await load('notes.txt')
+    finishDecoding({ duration: 5 })
+    await loading
+
+    expect(useRecordingStore.getState().error).toBe('Recording failed')
+    expect(useRecordingStore.getState().notice).toBeNull()
+    expect(useAudioStore.getState().error).toBe(
+      'Could not read notes.txt as audio'
+    )
+  })
+
+  it('dismisses an error', async () => {
+    context.decodeAudioData.mockRejectedValue(new Error('EncodingError'))
+    await load('notes.txt')
+
+    useAudioStore.getState().dismissError()
+
+    expect(useAudioStore.getState().error).toBeNull()
+  })
+
   it('shows refused playback until playback starts', async () => {
     await load('tone.wav')
     context.state = 'suspended'
@@ -80,16 +94,18 @@ describe('audioStore errors', () => {
   })
 })
 
-describe('recordingStore errors', () => {
-  it('keeps an error until a recording has started', async () => {
+describe('recordingStore messages', () => {
+  it('keeps messages until a recording has started', async () => {
     const { useRecordingStore } = await import('./recordingStore')
-    const { setError, setPhase } = useRecordingStore.getState()
+    const { setError, setNotice, setPhase } = useRecordingStore.getState()
 
     setError('Recording failed')
+    setNotice('Saved, but not checked')
     setPhase('starting')
     expect(useRecordingStore.getState().error).toBe('Recording failed')
 
     setPhase('recording')
     expect(useRecordingStore.getState().error).toBeNull()
+    expect(useRecordingStore.getState().notice).toBeNull()
   })
 })
