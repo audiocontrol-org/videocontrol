@@ -114,7 +114,7 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 **Interfaces:**
 - Produces:
 ```ts
-export const BEZEL: { width: 640; height: 960; crt: { cx: 320; cy: 250; r: 180 } }
+export const BEZEL: { width: 800; height: 960; crt: { cx: 400; cy: 360; r: 280 } }
 export interface BezelLayout { x: number; y: number; width: number; height: number; crt: { x: number; y: number; size: number } }
 export function layoutBezel(areaWidth: number, areaHeight: number, fill: number): BezelLayout
 export function drawBezel(ctx: CanvasRenderingContext2D, layout: BezelLayout): void
@@ -126,19 +126,19 @@ export function drawBezel(ctx: CanvasRenderingContext2D, layout: BezelLayout): v
 ```ts
 it('fits to height in a wide area and centers', () => {
   expect(layoutBezel(1920, 960, 1)).toEqual({
-    x: 640, y: 0, width: 640, height: 960, crt: { x: 780, y: 70, size: 360 },
+    x: 560, y: 0, width: 800, height: 960, crt: { x: 680, y: 80, size: 560 },
   })
 })
 it('fits to width in a narrow area', () => {
   const l = layoutBezel(320, 960, 1)
-  expect([l.width, l.height, l.x, l.y]).toEqual([320, 480, 0, 240])
+  expect([l.width, l.height, l.x, l.y]).toEqual([320, 384, 0, 288])
 })
 it('applies the fill factor', () => {
   expect(layoutBezel(1920, 960, 0.5).height).toBe(480)
 })
 ```
 - [ ] **Step 4: Run them.** Expected: FAIL, module not found.
-- [ ] **Step 5: Implement `layoutBezel` and `drawBezel`.** Draw with Canvas 2D paths only, so there is no image to load: a dark rounded panel with the CRT circle left transparent, a ring around it, four corner screws, and two rows of three plain knobs. No text, brand or trace of the photo's layout.
+- [ ] **Step 5: Implement `layoutBezel` and `drawBezel`.** Draw with Canvas 2D paths only, so there is no image to load: a dark rounded panel with the CRT circle left transparent, a ring around it, four corner screws, and one row of four plain knobs below it. No text, brand or trace of the photo's layout.
 - [ ] **Step 6: Use it in both places.** `ScopeDisplay` and `useRecording` drop their own `PHOTO` constants and call `layoutBezel` (fill `1` on screen, `0.95` when recording). `ScopeDisplay` replaces the `<img>` with a canvas drawn by `drawBezel`. Remove the image loading from `useRecording`. Add `data-testid="scope-trace"` to the main trace canvas.
 - [ ] **Step 7: Verify.** Module tests, `pnpm typecheck` and `pnpm build` pass. Open the app and confirm the trace sits inside the ring.
 - [ ] **Step 8: Commit** `feat(phosphor-scope): replace the scope photo with a drawn bezel`.
