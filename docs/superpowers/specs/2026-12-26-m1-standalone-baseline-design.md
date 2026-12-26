@@ -49,11 +49,11 @@ M1 is the groundwork: the existing code builds and is tested here, without Audio
 | Audiocontrol port at `6ab0d69` | 12 of the 88 package files differ from ours: package renames, plus `@types/node` moved to 22 in phosphor-scope. **There are no fixes to recover.** |
 | CI, top-level LICENSE | None. The root package and README say Apache-2.0; text-overlay's README says MIT. |
 
-These facts come from reading the source. No install, build or test has been run yet, so the first implementation step is to run each and record what fails.
+Install, typecheck, build and all 43 tests pass today on macOS; lint fails only in text-overlay. The implementation plan records the measured starting point.
 
 Known defects to fix in M1:
 
-- `modules/text-overlay/scripts/test-cli.ts` prints failures but exits 0, and looks for `sample.yaml` in the module root when the file is in `docs/`.
+- `modules/text-overlay/scripts/test-cli.ts` crashes on `__dirname` before running any check. Even without the crash it would print failures and still exit 0, and it looks for `sample.yaml` in the module root when the file is in `docs/`.
 - `tsconfig.base.json` sets `allowImportingTsExtensions`, which TypeScript rejects when emitting JavaScript. A video-core build must override it.
 - The README says the repository is archived and that the modules moved to Audiocontrol. They never reached Audiocontrol's main branch.
 - On the phosphor-scope branch, recording silently omits the scope image if it has not finished loading. If the replacement bezel is a loaded image, recording must wait for it or fail with an error.
