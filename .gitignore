@@ -27,6 +27,10 @@ pnpm-debug.log*
 # Test coverage
 coverage/
 
+# Playwright output
+playwright-report/
+test-results/
+
 # Temp files
 tmp/
 .tmp/

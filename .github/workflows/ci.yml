@@ -26,6 +26,15 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm test
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: pnpm --filter @videocontrol/phosphor-scope exec playwright install --with-deps chromium
+      - run: pnpm --filter @videocontrol/phosphor-scope test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: modules/phosphor-scope/playwright-report/
+          if-no-files-found: ignore
 
   text-overlay:
     runs-on: ubuntu-latest

@@ -1,0 +1,171 @@
+import { spawnSync } from 'node:child_process'
+import { SAMPLE_RATE } from '@/e2e/helpers/wav'
+
+const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
+/** 100 ms, which gives frequency bins 10 Hz apart. */
+const WINDOW_SAMPLES = SAMPLE_RATE / 10
+const BIN_HZ = SAMPLE_RATE / WINDOW_SAMPLES
+const COLOR_THRESHOLD = 40
+
+export interface Frame {
+  width: number
+  height: number
+  /** Three bytes per pixel. */
+  rgb: Buffer
+}
+
+function run(tool: 'ffmpeg' | 'ffprobe', args: string[]): Buffer {
+  const result = spawnSync(tool, ['-v', 'error', ...args], {
+    maxBuffer: MAX_OUTPUT_BYTES,
+  })
+  if (result.error) {
+    const missing = 'code' in result.error && result.error.code === 'ENOENT'
+    throw new Error(
+      missing
+        ? `${tool} is not installed. The browser tests need ffmpeg and ffprobe on the PATH to read recordings.`
+        : `Could not run ${tool}: ${result.error.message}`
+    )
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `${tool} failed with status ${result.status}: ${result.stderr.toString().trim()}`
+    )
+  }
+  return result.stdout
+}
+
+function probeVideo(file: string, entries: string, extra: string[]): string {
+  return run('ffprobe', [
+    ...extra,
+    '-select_streams',
+    'v:0',
+    '-show_entries',
+    `stream=${entries}`,
+    '-of',
+    'csv=p=0',
+    file,
+  ])
+    .toString()
+    .trim()
+}
+
+/** Decodes the audio to 48 kHz mono. */
+export function decodeAudio(file: string): Float32Array {
+  const raw = run('ffmpeg', [
+    '-i',
+    file,
+    '-vn',
+    '-ac',
+    '1',
+    '-ar',
+    String(SAMPLE_RATE),
+    '-f',
+    'f32le',
+    '-',
+  ])
+  const samples = new Float32Array(raw.length / 4)
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = raw.readFloatLE(i * 4)
+  }
+  return samples
+}
+
+export function audioSeconds(samples: Float32Array): number {
+  return samples.length / SAMPLE_RATE
+}
+
+/**
+ * The share of the energy within 10 Hz of a frequency, from 0 to 1. The
+ * frequency must be a multiple of 10 Hz. Silence has a share of 0.
+ */
+export function toneShare(samples: Float32Array, hz: number): number {
+  if (hz % BIN_HZ !== 0) {
+    throw new Error(`toneShare needs a multiple of ${BIN_HZ} Hz, not ${hz}`)
+  }
+  if (samples.length < WINDOW_SAMPLES) {
+    throw new Error(`toneShare needs at least ${WINDOW_SAMPLES} samples`)
+  }
+
+  let total = 0
+  let near = 0
+  for (
+    let start = 0;
+    start + WINDOW_SAMPLES <= samples.length;
+    start += WINDOW_SAMPLES
+  ) {
+    const window = samples.subarray(start, start + WINDOW_SAMPLES)
+    for (const value of window) total += value * value
+
+    for (const binHz of [hz - BIN_HZ, hz, hz + BIN_HZ]) {
+      let re = 0
+      let im = 0
+      for (let i = 0; i < WINDOW_SAMPLES; i++) {
+        const angle = (2 * Math.PI * binHz * i) / SAMPLE_RATE
+        re += window[i] * Math.cos(angle)
+        im += window[i] * Math.sin(angle)
+      }
+      // Doubled, because a real signal has the same energy at -binHz
+      near += (2 * (re * re + im * im)) / WINDOW_SAMPLES
+    }
+  }
+
+  return total === 0 ? 0 : near / total
+}
+
+/** Decodes the first frame at or after a time. Throws if there is none. */
+export function decodeFrame(file: string, atSeconds: number): Frame {
+  const [width, height] = probeVideo(file, 'width,height', [])
+    .split(',')
+    .map(Number)
+  // Seeking after -i decodes from the start, as the file has no index
+  const rgb = run('ffmpeg', [
+    '-i',
+    file,
+    '-ss',
+    String(atSeconds),
+    '-frames:v',
+    '1',
+    '-fps_mode',
+    'passthrough',
+    '-pix_fmt',
+    'rgb24',
+    '-f',
+    'rawvideo',
+    '-',
+  ])
+  if (rgb.length === 0 || rgb.length !== width * height * 3) {
+    throw new Error(
+      `No complete frame at ${atSeconds} s in ${file}: got ${rgb.length} bytes for ${width}x${height}`
+    )
+  }
+  return { width, height, rgb }
+}
+
+/** Counts the video frames that can be decoded. */
+export function countFrames(file: string): number {
+  const count = Number(probeVideo(file, 'nb_read_frames', ['-count_frames']))
+  if (!Number.isInteger(count)) {
+    throw new Error(`ffprobe could not count the video frames in ${file}`)
+  }
+  return count
+}
+
+/** The share of pixels where any channel differs by more than 40. */
+export function frameDifference(a: Frame, b: Frame): number {
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new Error(
+      `Cannot compare a ${a.width}x${a.height} frame with a ${b.width}x${b.height} one`
+    )
+  }
+  let changed = 0
+  for (let i = 0; i < a.rgb.length; i += 3) {
+    if (
+      Math.abs(a.rgb[i] - b.rgb[i]) > COLOR_THRESHOLD ||
+      Math.abs(a.rgb[i + 1] - b.rgb[i + 1]) > COLOR_THRESHOLD ||
+      Math.abs(a.rgb[i + 2] - b.rgb[i + 2]) > COLOR_THRESHOLD
+    ) {
+      changed++
+    }
+  }
+  return changed / (a.width * a.height)
+}
