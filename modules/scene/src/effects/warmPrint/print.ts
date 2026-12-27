@@ -4,17 +4,16 @@
  */
 import { smoothNoise } from '../../gl/noise'
 import { normal, poisson, seededRandom, type Random } from '../../random'
+import { stepNumber } from '../../time'
 import { STREAM } from './streams'
 
 /** How often the film changes. */
 const PICTURES_PER_SECOND = 12
-/** A time that is this close to the next picture, in pictures, counts as it. */
-const TOLERANCE = 1e-6
 /** The side of the square of grain, which repeats. */
 export const GRAIN_SIZE = 512
 
 export function pictureNumber(time: number): number {
-  return Math.floor(time * PICTURES_PER_SECOND + TOLERANCE)
+  return stepNumber(time, PICTURES_PER_SECOND)
 }
 
 /** The grain of the print around 0, which is finer for a smaller picture. */
