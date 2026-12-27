@@ -3,5 +3,9 @@
   "compilerOptions": {
     "noEmit": true
   },
-  "include": ["scripts/**/*.ts", "modules/video-core/tsup.config.ts"]
+  "include": [
+    "scripts/**/*.ts",
+    "modules/video-core/tsup.config.ts",
+    "modules/scene/tsup.config.ts"
+  ]
 }
