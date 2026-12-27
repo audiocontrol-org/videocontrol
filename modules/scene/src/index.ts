@@ -4,7 +4,7 @@ export { isObject } from './check'
 export { mixColors, type Rgb } from './color'
 export * from './effects'
 export { filmFrameAt, TICKS_PER_PICTURE, TICKS_PER_SECOND } from './filmTime'
-export { createContext, made } from './gl/context'
+export { assertNotLost, createContext, made } from './gl/context'
 export { createLoudness } from './loudness'
 export { createPaper, type Paper } from './paper/paper'
 export type {
@@ -20,13 +20,14 @@ export { seededRandom, type Random } from './random'
 export {
   checkPicture,
   defineScene,
+  nearestPicture,
   pictureCount,
   type Scene,
   type SceneFiles,
   type Stage,
 } from './scene'
 export { SPACE_WIDTH } from './space'
-export { between, stepNumber, stepped } from './time'
+export { between, stepNumber, stepped, stepTime } from './time'
 export { edgeGlow, glowAt } from './words/glow'
 export { createMeasure } from './fonts/measure'
 export {

@@ -1,13 +1,17 @@
 /** Which picture belongs to a time, and the time to write for a picture. */
-import { pictureCount, stepNumber, type Scene } from '@videocontrol/scene'
+import {
+  nearestPicture,
+  stepNumber,
+  stepTime,
+  type Scene,
+} from '@videocontrol/scene'
 
 /** The picture due at a time in the sound, kept inside the scene. */
 export function frameDueAt(
   seconds: number,
   scene: Pick<Scene, 'frameRate' | 'seconds'>
 ): number {
-  const due = stepNumber(seconds, scene.frameRate)
-  return Math.min(pictureCount(scene) - 1, Math.max(0, due))
+  return nearestPicture(scene, stepNumber(seconds, scene.frameRate))
 }
 
 /** Rounding errors, in the last decimal, that do not count as more. */
@@ -24,6 +28,7 @@ export function timeText(
 ): string {
   const decimals = Math.max(2, Math.floor(Math.log10(frameRate)) + 1)
   const unit = 10 ** decimals
-  const rounded = Math.ceil((frame / frameRate) * unit - TOLERANCE) / unit
+  const time = stepTime(frame, frameRate)
+  const rounded = Math.ceil(time * unit - TOLERANCE) / unit
   return rounded.toFixed(decimals)
 }

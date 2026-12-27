@@ -4,6 +4,7 @@ import {
   createLayer,
   createPaper,
   resizeLayer,
+  stepTime,
   type Scene,
 } from '@videocontrol/scene'
 import { loadFiles } from '@/page/load'
@@ -62,7 +63,7 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
     canvas: finished.canvas,
     draw(frame) {
       checkPicture(scene, frame)
-      const moment = { frame, time: frame / frameRate }
+      const moment = { frame, time: stepTime(frame, frameRate) }
       const picture = sheets.picture(() => drawScene(moment.time))
 
       let [from, to] =

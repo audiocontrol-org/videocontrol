@@ -66,6 +66,11 @@ export function checkPicture(scene: Length, n: number): void {
   }
 }
 
+/** The picture of the scene that is nearest to this number. */
+export function nearestPicture(scene: Length, n: number): number {
+  return Math.min(pictureCount(scene) - 1, Math.max(0, n))
+}
+
 /** Checks a scene and returns it. */
 export function defineScene(scene: Scene): Scene {
   checkSide(scene.width, 'width')

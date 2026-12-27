@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { checkPicture, defineScene, pictureCount, type Scene } from './scene'
+import {
+  checkPicture,
+  defineScene,
+  nearestPicture,
+  pictureCount,
+  type Scene,
+} from './scene'
 
 const SCENE: Scene = {
   width: 1920,
@@ -67,5 +73,14 @@ describe('checkPicture', () => {
         `There is no picture ${n} in this scene, only 0 to 191`
       )
     }
+  })
+})
+
+describe('nearestPicture', () => {
+  it('stays inside the scene', () => {
+    const near = [-5, 0, 100, 191, 192, 900].map((n) =>
+      nearestPicture(SCENE, n)
+    )
+    expect(near).toEqual([0, 0, 100, 191, 191, 191])
   })
 })

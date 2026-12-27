@@ -1,7 +1,7 @@
 /** Writes pictures and their sound to a video file with ffmpeg. */
 import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
-import { checkPicture } from '@videocontrol/scene'
+import { checkPicture, stepTime } from '@videocontrol/scene'
 import type { FrameSource } from '@/browser'
 import { startError } from '@/shared/startError'
 
@@ -34,7 +34,8 @@ function ffmpegArgs({
     ...['-f', 'rawvideo', '-pixel_format', 'rgba'],
     ...['-video_size', `${width}x${height}`],
     ...['-framerate', String(frameRate), '-i', 'pipe:0'],
-    ...['-ss', String(first / frameRate), '-t', String(count / frameRate)],
+    ...['-ss', String(stepTime(first, frameRate))],
+    ...['-t', String(stepTime(count, frameRate))],
     ...['-i', resolve(soundFile), '-map', '0:v:0', '-map', '1:a:0'],
     ...['-vf', VIDEO_FILTERS],
     ...['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'],

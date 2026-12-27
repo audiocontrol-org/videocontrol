@@ -1,5 +1,10 @@
 /** Where the preview is in the scene. While it plays, the sound decides. */
-import { pictureCount, type Scene } from '@videocontrol/scene'
+import {
+  nearestPicture,
+  pictureCount,
+  stepTime,
+  type Scene,
+} from '@videocontrol/scene'
 import { frameDueAt } from '@/page/clock'
 import type { Player } from '@/page/player'
 
@@ -57,9 +62,9 @@ export function createTransport(
   }
 
   async function showPicture(frame: number): Promise<Start> {
-    const kept = Math.min(last, Math.max(0, frame))
-    if (playing) return playFrom(kept / scene.frameRate)
-    at = kept / scene.frameRate
+    const time = stepTime(nearestPicture(scene, frame), scene.frameRate)
+    if (playing) return playFrom(time)
+    at = time
     return 'paused'
   }
 

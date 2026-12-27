@@ -12,11 +12,16 @@ export function stepNumber(seconds: number, perSecond: number): number {
   return Math.floor(seconds * perSecond + TOLERANCE)
 }
 
+/** When a step begins, in seconds. A picture of a scene is such a step. */
+export function stepTime(step: number, perSecond: number): number {
+  return step / perSecond
+}
+
 /** The time of the last step, for what moves only so many times a second. */
 export function stepped(time: number, perSecond: number): number {
   finite(time, 'time')
   aboveZero(perSecond, 'steps per second')
-  return stepNumber(time, perSecond) / perSecond
+  return stepTime(stepNumber(time, perSecond), perSecond)
 }
 
 /** 0 up to from, 1 from to on, and in between a curve with no speed at its ends. */
