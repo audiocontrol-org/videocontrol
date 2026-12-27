@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { sceneFilePath } from '@/files'
+import { parseFiles, sceneFilePath } from '@/files'
 import { fileUrl, modulePath, pathInUrl } from '@/fileUrl'
 
 describe('sceneFilePath', () => {
@@ -15,6 +15,27 @@ describe('sceneFilePath', () => {
         `The path "${path}" must be relative`
       )
     }
+  })
+})
+
+describe('parseFiles', () => {
+  const FILES = { sound: 'a.wav', fonts: { Jost: 'b.woff2' }, images: {} }
+
+  it('returns a good list, with or without words', () => {
+    expect(parseFiles(FILES)).toEqual(FILES)
+    const words = { ...FILES, words: 'c.json' }
+    expect(parseFiles(words)).toEqual(words)
+  })
+
+  it.each([
+    null,
+    [],
+    { ...FILES, sound: undefined },
+    { ...FILES, words: 1 },
+    { ...FILES, fonts: { Jost: 1 } },
+    { ...FILES, images: ['a.png'] },
+  ])('refuses %j', (value) => {
+    expect(() => parseFiles(value)).toThrow('The files of a scene must be')
   })
 })
 

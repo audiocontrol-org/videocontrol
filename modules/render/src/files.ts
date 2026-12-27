@@ -1,6 +1,6 @@
 /** The files of a scene, for Node and for the page. */
 import { dirname, isAbsolute, resolve } from 'node:path'
-import type { SceneFiles } from '@videocontrol/scene'
+import { isObject, type SceneFiles } from '@videocontrol/scene'
 
 /**
  * Where a file of a scene is. Its path is relative to the folder of the scene's
@@ -22,3 +22,25 @@ export const listedPaths = (files: SceneFiles): string[] => [
   ...Object.values(files.fonts),
   ...Object.values(files.images),
 ]
+
+const isPaths = (value: unknown): value is Record<string, string> =>
+  isObject(value) &&
+  Object.values(value).every((path) => typeof path === 'string')
+
+/** Checks the list of files that a page has sent. */
+export function parseFiles(value: unknown): SceneFiles {
+  if (isObject(value)) {
+    const { sound, words, fonts, images } = value
+    if (
+      typeof sound === 'string' &&
+      (words === undefined || typeof words === 'string') &&
+      isPaths(fonts) &&
+      isPaths(images)
+    ) {
+      return { sound, words, fonts, images }
+    }
+  }
+  throw new Error(
+    'The files of a scene must be a sound, fonts and images, each with a path'
+  )
+}

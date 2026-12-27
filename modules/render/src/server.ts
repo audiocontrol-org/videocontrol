@@ -26,6 +26,26 @@ import { listenLocally, ownOrigin } from '@/listen'
 const MODULES = dirname(fileURLToPath(import.meta.url))
 const SCENE_ID = 'virtual:videocontrol-scene'
 
+/** The parts of a server that the plugin of a page may use. */
+export interface SceneSite {
+  readonly sceneFile: string
+  /** Where Vite serves the page. */
+  readonly page: string
+  /** The plugin may empty this list, when a page loads the scene again. */
+  readonly problems: string[]
+  readonly allowFiles: SceneServer['allowFiles']
+}
+
+/** Which page of src/page a server is for, and what only that page needs. */
+export interface PageKind {
+  html: string
+  /** Whether Vite takes note of files that change. */
+  watch: boolean
+  createPlugin?(site: SceneSite): Plugin
+}
+
+export const EXPORT_PAGE: PageKind = { html: 'index.html', watch: false }
+
 export interface SceneServer {
   readonly origin: string
   readonly pageUrl: string
@@ -89,6 +109,14 @@ function sendFiles(sceneFile: string, allowed: ReadonlySet<string>): Plugin {
   }
 }
 
+/** What Vite says, without colors and without its own code and plugins. */
+const readable = (message: string): string =>
+  stripVTControlCharacters(message)
+    .replace(/^(Internal server|Pre-transform) error: /, '')
+    .split('\n')
+    .filter((line) => !/^\s*(at|Plugin:) /.test(line))
+    .join('\n')
+
 /** Vite would start an editor for whoever asks. This comes before it. */
 const refuseEditor: Plugin = {
   name: 'videocontrol:no-editor',
@@ -99,10 +127,17 @@ const refuseEditor: Plugin = {
   },
 }
 
+/** Vite often tells of a problem twice, once with less. Only one is kept. */
 function collecting(problems: string[]): Logger {
   return {
     ...createLogger('silent'),
-    error: (message) => problems.push(stripVTControlCharacters(message)),
+    error(message) {
+      const problem = readable(message)
+      if (problems.some((known) => known.includes(problem))) return
+      const less = problems.findIndex((known) => problem.includes(known))
+      if (less === -1) problems.push(problem)
+      else problems[less] = problem
+    },
   }
 }
 
@@ -124,16 +159,23 @@ const forOwnPage =
     }
   }
 
-export async function startServer(sceneFile: string): Promise<SceneServer> {
+export async function startServer(
+  sceneFile: string,
+  { html, watch, createPlugin }: PageKind
+): Promise<SceneServer> {
   if (!existsSync(sceneFile)) {
     throw new Error(`There is no scene file ${sceneFile}`)
   }
-  const page = modulePath(join(MODULES, 'page/index.html'))
+  const page = modulePath(join(MODULES, 'page', html))
   // Throws for a folder that Vite cannot serve
   modulePath(sceneFile)
   const root = dirname(sceneFile)
   const problems: string[] = []
   const allowed = new Set<string>()
+  function allowFiles(files: SceneFiles): void {
+    allowed.clear()
+    for (const path of listedPaths(files)) allowed.add(path)
+  }
   const vite = await createServer({
     configFile: false,
     envFile: false,
@@ -146,18 +188,20 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
       findModules(sceneFile),
       refuseEditor,
       sendFiles(sceneFile, allowed),
+      createPlugin?.({ sceneFile, page, problems, allowFiles }),
     ],
     // Prepared packages would reload the page when Vite finds another one
     optimizeDeps: { noDiscovery: true, include: [] },
     server: {
       // Vite cannot choose a free port, and its usual one may be in use
       middlewareMode: true,
-      // A scene that is saved during an export must not change it halfway
+      // A page is never changed in parts. The preview is loaded again
       hmr: false,
       ws: false,
       // By default, any page on this computer may read the answers
       cors: false,
-      watch: null,
+      // A scene that is saved during an export must not change it halfway
+      watch: watch ? {} : null,
       fs: { allow: [searchForWorkspaceRoot(root), MODULES] },
     },
   })
@@ -167,10 +211,7 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
       origin,
       pageUrl: `${origin}${page}`,
       problems,
-      allowFiles(files) {
-        allowed.clear()
-        for (const path of listedPaths(files)) allowed.add(path)
-      },
+      allowFiles,
       async close() {
         await close()
         await vite.close()

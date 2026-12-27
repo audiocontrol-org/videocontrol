@@ -1,0 +1,301 @@
+/*
+ * The surround is a gray without any tint, as in a room where film is graded:
+ * a tinted one would change how the colors of the picture look.
+ */
+:root {
+  --surround: #1d1d1d;
+  --raised: #333;
+  --line: #5c5c5c;
+  --quiet: #a3a3a3;
+  --ink: #dedede;
+  --error: #f0b49c;
+  --edge: 24px;
+
+  color-scheme: dark;
+  color: var(--ink);
+  background: var(--surround);
+  font:
+    500 14px/1.4 'Avenir Next',
+    Avenir,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+}
+
+/* The picture, as large as fits. Its sides come from preview.ts */
+#stage {
+  container-type: size;
+  display: grid;
+  align-items: center;
+  flex: 1;
+  min-height: 0;
+  margin: var(--edge) var(--edge) 0;
+}
+
+#stage canvas {
+  display: block;
+  width: min(100cqw, 100cqh * var(--width) / var(--height));
+  aspect-ratio: var(--width) / var(--height);
+  margin: 0 auto;
+}
+
+/* One pixel of the picture for one of the screen, and scrolled if it is larger */
+#stage.exact {
+  align-items: start;
+  overflow: auto;
+}
+
+#stage.exact canvas {
+  --wide: calc(var(--width) * 1px / var(--density));
+  width: var(--wide);
+  /* Whole pixels, because half of one would blur the picture */
+  margin-left: max(0px, round(down, (100cqw - var(--wide)) / 2, 1px));
+  image-rendering: pixelated;
+}
+
+/* The error stands where the picture was */
+#error {
+  height: 100%;
+  overflow: auto;
+}
+
+#error h1 {
+  margin: 0 0 4px;
+  color: var(--error);
+  font-size: 20px;
+  font-weight: 600;
+}
+
+#error pre {
+  max-width: 100ch;
+  margin: 20px 0;
+  font:
+    14px/1.55 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+#place {
+  margin: 0;
+  font-size: 16px;
+}
+
+.hint,
+.quiet {
+  color: var(--quiet);
+}
+
+footer {
+  padding: 8px var(--edge) 16px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 32px;
+}
+
+.keys,
+.time,
+.sizes,
+.picture-settings {
+  display: flex;
+  align-items: center;
+}
+
+.time {
+  align-items: baseline;
+  gap: 10px;
+}
+
+/* The one large thing beside the picture: what is said to the coding agent */
+#time {
+  min-width: 3.2ch;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 40px;
+}
+
+.picture-settings {
+  gap: 4px 16px;
+  margin-left: auto;
+}
+
+#notice {
+  margin: 0;
+}
+
+#notice:not(:empty) {
+  padding-top: 8px;
+}
+
+button {
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:enabled {
+  background: var(--raised);
+}
+
+button:disabled,
+input:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* The first icon lines up with the picture */
+.keys {
+  margin-left: -10px;
+}
+
+.keys button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+}
+
+svg {
+  width: 20px;
+  height: 20px;
+  fill: currentcolor;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+#toggle svg {
+  width: 26px;
+  height: 26px;
+}
+
+.pause {
+  stroke-width: 4;
+}
+
+#toggle:not(.playing) .pause,
+#toggle.playing .play {
+  display: none;
+}
+
+.word {
+  padding: 0 10px;
+}
+
+#copy {
+  align-self: center;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.sizes .word,
+#exact {
+  color: var(--quiet);
+}
+
+.sizes .word[aria-pressed='true'],
+#exact[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--raised);
+}
+
+/* A thin line with a playhead, as wide as the stage */
+#slider {
+  display: block;
+  width: 100%;
+  height: 28px;
+  margin: 0 0 4px;
+  border-radius: 6px;
+  background: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+#slider::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--line);
+}
+
+#slider::-moz-range-track {
+  height: 2px;
+  background: var(--line);
+}
+
+#slider::-webkit-slider-thumb {
+  width: 4px;
+  height: 20px;
+  margin-top: -9px;
+  border-radius: 2px;
+  background: var(--ink);
+  appearance: none;
+}
+
+#slider::-moz-range-thumb {
+  width: 4px;
+  height: 20px;
+  border: 0;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* The ring is around the playhead, where the eye is */
+#slider:focus-visible {
+  outline: none;
+}
+
+#slider:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+#slider:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+@media (max-width: 900px) {
+  :root {
+    --edge: 16px;
+  }
+
+  .picture-settings {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .sizes {
+    margin-left: auto;
+  }
+}

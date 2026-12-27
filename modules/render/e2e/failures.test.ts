@@ -206,10 +206,14 @@ describe('openFrames', () => {
   })
 
   /** Runs in a process of its own, which ends only when nothing is left open. */
-  const openAlone = (sceneFile: string, env: Record<string, string> = {}) =>
+  const openAlone = (
+    sceneFile: string,
+    env: Record<string, string> = {},
+    kind = 'export'
+  ) =>
     run(
       process.execPath,
-      ['--import', 'tsx', 'e2e/helpers/openAndClose.ts', sceneFile],
+      ['--import', 'tsx', 'e2e/helpers/openAndClose.ts', sceneFile, kind],
       {
         cwd: fileURLToPath(new URL('..', import.meta.url)),
         env: { ...process.env, ...env },
@@ -221,7 +225,12 @@ describe('openFrames', () => {
 
   it('leaves nothing open', async () => {
     const { stdout } = await openAlone(EXAMPLE)
-    expect(stdout).toContain('drawn and closed')
+    expect(stdout).toContain('opened and closed')
+  })
+
+  it('leaves nothing open after a preview either', async () => {
+    const { stdout } = await openAlone(EXAMPLE, {}, 'preview')
+    expect(stdout).toContain('opened and closed')
   })
 
   it('runs a scene only in the page, also what is outside of create()', async () => {
@@ -232,7 +241,7 @@ describe('openFrames', () => {
       '(new OffscreenCanvas(4, 4), setInterval(() => {}, 10), {})'
     )
     try {
-      expect((await openAlone(file)).stdout).toContain('drawn and closed')
+      expect((await openAlone(file)).stdout).toContain('opened and closed')
     } finally {
       folder.remove()
     }

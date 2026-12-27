@@ -1,8 +1,9 @@
 /** Draws pictures for Node, which calls window.videocontrol. */
-import { defineScene, type Scene } from '@videocontrol/scene'
+import type { Scene } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
 import type { Outcome, SceneInfo } from '@/page/exportPage'
 import { createHost, type Host } from '@/page/host'
+import { loadScene } from '@/page/loadScene'
 import { createReader } from '@/page/reader'
 import { rendererName } from '@/page/renderer'
 
@@ -17,16 +18,6 @@ async function attempt<Result>(
   } catch (error) {
     return { ok: false, message: errorMessage(error) }
   }
-}
-
-async function loadScene(): Promise<Scene> {
-  const { default: scene } = await import('virtual:videocontrol-scene')
-  if (!scene) {
-    throw new Error(
-      'The file of a scene must have the scene as its default export'
-    )
-  }
-  return defineScene(scene)
 }
 
 const infoOf = ({

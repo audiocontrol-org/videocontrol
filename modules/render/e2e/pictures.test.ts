@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
+import { sha256 } from '@/e2e/helpers/hash'
 import { createSceneFolder, type SceneFolder } from '@/e2e/helpers/scenes'
 
 const EFFECTS = {
@@ -13,9 +13,6 @@ const EFFECTS = {
 const PICTURE = 100
 /** Enough reading for Chrome to move a canvas that it should not move. */
 const OTHERS = 60
-
-const sha256 = (bytes: Buffer) =>
-  createHash('sha256').update(bytes).digest('hex')
 
 describe('the pictures of a scene', () => {
   let folder: SceneFolder

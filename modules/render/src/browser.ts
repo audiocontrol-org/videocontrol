@@ -6,7 +6,7 @@ import type { Page } from 'playwright'
 import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
 import type { Outcome, SceneInfo } from '@/page/exportPage'
-import { startServer, type SceneServer } from '@/server'
+import { EXPORT_PAGE, startServer, type SceneServer } from '@/server'
 import { startUploads, type Uploads } from '@/uploads'
 
 const BYTES_PER_PIXEL = 4
@@ -91,7 +91,7 @@ function createSource(
 export async function openFrames(sceneFile: string): Promise<FrameSource> {
   const closer = createCloser()
   try {
-    const server = await startServer(resolve(sceneFile))
+    const server = await startServer(resolve(sceneFile), EXPORT_PAGE)
     closer.add(server.close)
     const uploads = await startUploads(server.origin)
     closer.add(uploads.close)

@@ -11,6 +11,8 @@ import { createScenePaper } from '@/page/scenePaper'
 
 export interface Host {
   readonly scene: Scene
+  /** The sound of the scene, which may be longer than the scene. */
+  readonly sound: AudioBuffer
   /** Holds the picture that was drawn last. */
   readonly canvas: HTMLCanvasElement
   draw(frame: number): void
@@ -35,7 +37,7 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
   const { frameRate, seed } = scene
   const width = scaled(scene.width, scale, 'width')
   const height = scaled(scene.height, scale, 'height')
-  const loaded = await loadFiles(scene)
+  const { sound, ...loaded } = await loadFiles(scene)
 
   const sheets = createScenePaper(createPaper({ width, height, seed }))
   const drawScene = scene.create({
@@ -56,6 +58,7 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
 
   return {
     scene,
+    sound,
     canvas: finished.canvas,
     draw(frame) {
       checkPicture(scene, frame)

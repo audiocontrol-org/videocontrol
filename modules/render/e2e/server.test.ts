@@ -1,10 +1,12 @@
 import { mkdirSync } from 'node:fs'
-import { get, type OutgoingHttpHeaders } from 'node:http'
+import { request, type OutgoingHttpHeaders } from 'node:http'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSceneFolder, type SceneFolder } from '@/e2e/helpers/scenes'
 import { fileUrl, modulePath } from '@/fileUrl'
-import { startServer, type SceneServer } from '@/server'
+import { PREVIEW_PAGE } from '@/previewPage'
+import { CHANGES_ROUTE, ERROR_ROUTE, FILES_ROUTE } from '@/previewRoutes'
+import { EXPORT_PAGE, startServer, type SceneServer } from '@/server'
 
 interface Answer {
   status?: number
@@ -13,9 +15,14 @@ interface Answer {
 }
 
 /** Unlike fetch, this can ask with any host and origin. */
-const ask = (url: string, headers: OutgoingHttpHeaders = {}) =>
+const ask = (
+  url: string,
+  headers: OutgoingHttpHeaders = {},
+  method = 'GET',
+  body = ''
+) =>
   new Promise<Answer>((resolve, reject) => {
-    get(url, { headers }, (response) => {
+    request(url, { headers, method }, (response) => {
       let text = ''
       response.on('data', (data) => (text += String(data)))
       response.on('end', () =>
@@ -25,7 +32,9 @@ const ask = (url: string, headers: OutgoingHttpHeaders = {}) =>
           text,
         })
       )
-    }).on('error', reject)
+    })
+      .on('error', reject)
+      .end(body)
   })
 
 const FILES = { sound: 'scene.ts', words: 'gone.json', fonts: {}, images: {} }
@@ -39,7 +48,7 @@ describe('the server of a scene', () => {
   beforeAll(async () => {
     folder = createSceneFolder()
     folder.write('secret', 'export const secret = 1')
-    server = await startServer(folder.change('scene', '{}'))
+    server = await startServer(folder.change('scene', '{}'), EXPORT_PAGE)
     server.allowFiles(FILES)
     addresses = [
       server.origin + fileUrl('scene.ts'),
@@ -86,7 +95,7 @@ describe('the server of a scene', () => {
   })
 
   it('gives no file before it has the list, and then those of the last', async () => {
-    const fresh = await startServer(join(folder.path, 'scene.ts'))
+    const fresh = await startServer(join(folder.path, 'scene.ts'), EXPORT_PAGE)
     const statusOf = async (path: string) =>
       (await ask(fresh.origin + fileUrl(path))).status
     try {
@@ -126,9 +135,80 @@ describe('the server of a scene', () => {
       const place = join(folder.path, name)
       mkdirSync(place)
       const file = folder.change(`${name}/scene`, '{}')
-      await expect(startServer(file)).rejects.toThrow(
+      await expect(startServer(file, EXPORT_PAGE)).rejects.toThrow(
         `The path "${file}" must not contain "#" or "?"`
       )
     }
   )
+})
+
+describe('the server of a preview', () => {
+  let folder: SceneFolder
+  let server: SceneServer
+
+  beforeAll(async () => {
+    folder = createSceneFolder()
+    folder.write('secret', 'export const secret = 1')
+    server = await startServer(folder.change('scene', '{}'), PREVIEW_PAGE)
+  })
+  afterAll(async () => {
+    await server.close()
+    folder.remove()
+  })
+
+  const post = (route: string, headers: OutgoingHttpHeaders, body: string) =>
+    ask(server.origin + route, headers, 'POST', body)
+  const list = (sound: string) => JSON.stringify({ ...FILES, sound })
+  const canLoad = async (path: string) =>
+    (await ask(server.origin + fileUrl(path))).status === 200
+
+  it('takes the list of files only from its own page', async () => {
+    for (const headers of [
+      {},
+      { 'Sec-Fetch-Site': 'same-origin' },
+      { Origin: 'http://127.0.0.1:1' },
+      { Origin: 'null' },
+      { Origin: server.origin, 'Sec-Fetch-Site': 'cross-site' },
+      { Origin: server.origin, Host: 'example.org' },
+    ]) {
+      for (const route of [FILES_ROUTE, ERROR_ROUTE]) {
+        const { status } = await post(route, headers, list('secret.ts'))
+        expect(status).toBe(403)
+      }
+    }
+    expect(await canLoad('secret.ts')).toBe(false)
+
+    const own = { Origin: server.origin }
+    expect((await post(FILES_ROUTE, own, list('secret.ts'))).status).toBe(200)
+    expect(await canLoad('secret.ts')).toBe(true)
+    expect((await post(FILES_ROUTE, own, list('scene.ts'))).status).toBe(200)
+    expect(await canLoad('secret.ts')).toBe(false)
+  })
+
+  it('refuses a list that is none, or that leaves the computer open', async () => {
+    const own = { Origin: server.origin }
+    for (const [body, message] of [
+      ['{}', 'must be a sound, fonts and images'],
+      [list('/etc/hosts'), 'must be relative to the folder'],
+      ['x'.repeat(1_000_001), 'too long'],
+    ]) {
+      const { status, text } = await post(FILES_ROUTE, own, body)
+      expect(status).toBe(400)
+      expect(text).toContain(message)
+    }
+    expect(await canLoad('/etc/hosts')).toBe(false)
+  })
+
+  it('tells of changes only its own page', async () => {
+    const { status } = await ask(server.origin + CHANGES_ROUTE, {
+      Origin: 'https://example.org',
+    })
+    expect(status).toBe(403)
+  })
+
+  it('leads from the short address to the page', async () => {
+    const answer = await fetch(`${server.origin}/`)
+    expect(answer.url).toBe(server.pageUrl)
+    expect(await answer.text()).toContain('id="slider"')
+  })
 })

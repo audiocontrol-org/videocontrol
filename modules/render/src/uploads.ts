@@ -1,6 +1,7 @@
 /** Takes pictures from the page, which are too large for Playwright's channel. */
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { readUpTo } from '@/body'
 import { listenLocally } from '@/listen'
 
 export interface Uploads {
@@ -14,22 +15,6 @@ export interface Uploads {
 interface Upload {
   bytes: number
   picture?: Buffer
-}
-
-/** The body of a request, or nothing as soon as it is longer than it may be. */
-async function readUpTo(
-  bytes: number,
-  request: IncomingMessage
-): Promise<Buffer | undefined> {
-  const parts: Buffer[] = []
-  let length = 0
-  for await (const part of request.iterator({ destroyOnReturn: false })) {
-    if (!Buffer.isBuffer(part)) throw new Error('The upload is not binary')
-    length += part.length
-    if (length > bytes) return undefined
-    parts.push(part)
-  }
-  return Buffer.concat(parts)
 }
 
 /** Only a page from this origin that knows the address can post. */

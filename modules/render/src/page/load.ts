@@ -50,10 +50,7 @@ const loadImage = (path: string): Promise<ImageBitmap> =>
 const loadWords = (path: string): Promise<Word[]> =>
   using(path, async (response) => parseWordList(await response.json()))
 
-function loadLoudness(
-  path: string,
-  seconds: number
-): Promise<Stage['loudness']> {
+function loadSound(path: string, seconds: number): Promise<AudioBuffer> {
   return using(path, async (response) => {
     const decoder = new OfflineAudioContext(1, 1, SAMPLE_RATE)
     const sound = await decoder.decodeAudioData(await response.arrayBuffer())
@@ -62,22 +59,30 @@ function loadLoudness(
         `it lasts ${sound.duration.toFixed(3)} s, and the scene ${seconds} s`
       )
     }
-    const channels = Array.from(
-      { length: sound.numberOfChannels },
-      (_value, i) => sound.getChannelData(i)
-    )
-    return createLoudness(channels, sound.sampleRate)
+    return sound
   })
+}
+
+function loudnessOf(sound: AudioBuffer): Stage['loudness'] {
+  const channels = Array.from({ length: sound.numberOfChannels }, (_value, i) =>
+    sound.getChannelData(i)
+  )
+  return createLoudness(channels, sound.sampleRate)
+}
+
+export interface LoadedFiles extends Pick<
+  Stage,
+  'words' | 'images' | 'loudness'
+> {
+  sound: AudioBuffer
 }
 
 export async function loadFiles({
   files,
   seconds,
-}: Pick<Scene, 'files' | 'seconds'>): Promise<
-  Pick<Stage, 'words' | 'images' | 'loudness'>
-> {
-  const [loudness, words, images] = await Promise.all([
-    loadLoudness(files.sound, seconds),
+}: Pick<Scene, 'files' | 'seconds'>): Promise<LoadedFiles> {
+  const [sound, words, images] = await Promise.all([
+    loadSound(files.sound, seconds),
     files.words === undefined ? [] : loadWords(files.words),
     Promise.all(
       Object.entries(files.images).map(
@@ -88,5 +93,10 @@ export async function loadFiles({
       loadFont(family, path)
     ),
   ])
-  return { loudness, words, images: Object.fromEntries(images) }
+  return {
+    sound,
+    loudness: loudnessOf(sound),
+    words,
+    images: Object.fromEntries(images),
+  }
 }
