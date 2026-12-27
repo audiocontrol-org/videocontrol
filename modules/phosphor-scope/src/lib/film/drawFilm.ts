@@ -11,7 +11,6 @@ import type { Scratch } from './scratches'
 /** What the film effects keep from one picture to the next. */
 interface FilmState {
   grain: Layer
-  grainDrawnAt: number
   vignette: Layer
   scratches: Scratch[]
   dust: DustParticle[]
@@ -19,8 +18,6 @@ interface FilmState {
 
 /** The grain is one small tile stretched over the picture, which makes it coarse. */
 const GRAIN_TILE = 256
-/** About 15 changes per second. */
-const GRAIN_INTERVAL_MS = 67
 const GRAIN_OPACITY = 0.6
 
 /** Darkens the edges in an ellipse that passes through the corners. */
@@ -43,7 +40,6 @@ export function createFilmState(): FilmState {
   resizeLayer(grain, GRAIN_TILE, GRAIN_TILE)
   return {
     grain,
-    grainDrawnAt: -Infinity,
     vignette: createLayer(),
     scratches: [],
     dust: [],
@@ -71,10 +67,7 @@ export function drawFilm(
   ctx.clip()
 
   if (film.grain > 0) {
-    if (timestamp - state.grainDrawnAt >= GRAIN_INTERVAL_MS) {
-      drawFilmGrain(state.grain.ctx, GRAIN_TILE, GRAIN_TILE)
-      state.grainDrawnAt = timestamp
-    }
+    drawFilmGrain(state.grain.ctx, GRAIN_TILE, GRAIN_TILE)
     ctx.imageSmoothingEnabled = false
     ctx.globalAlpha = film.grain * GRAIN_OPACITY
     ctx.drawImage(state.grain.canvas, 0, 0, width, height)

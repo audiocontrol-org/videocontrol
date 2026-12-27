@@ -10,7 +10,7 @@ import {
   pictureSize,
   startButton,
   stopButton,
-  waitForFrames,
+  waitForPictures,
 } from '@/e2e/helpers/app'
 import { largestBlockDifference } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
@@ -37,12 +37,12 @@ test('the picture goes on without a jump when a recording stops', async ({
   await page.keyboard.press('1')
   await page.keyboard.press('Space')
   await expectPlaying(page)
-  await waitForFrames(page, 30)
+  await waitForPictures(page, 12)
   await startButton(page).click()
   await expect(stopButton(page)).toBeVisible()
-  await waitForFrames(page, 10)
+  await waitForPictures(page, 4)
   await page.keyboard.press('3')
-  await waitForFrames(page, 60)
+  await waitForPictures(page, 24)
 
   // The middle of the screen, which only the waveform crosses
   const { x, y, size } = layoutBezel(1920, 1080, BEZEL_FILL).crt
@@ -110,7 +110,7 @@ test('a picture that cannot be drawn shows an error until it can', async ({
 })
 
 test('a picture that fails halfway leaves nothing behind', async ({ page }) => {
-  await waitForFrames(page, 30)
+  await waitForPictures(page, 12)
   const before = await capturePicture(page)
 
   // The film's vignette comes near the end, with the picture clipped and moved
@@ -131,7 +131,7 @@ test('a picture that fails halfway leaves nothing behind', async ({ page }) => {
   await expect(alert).toContainText('canvas lost')
   await restore.evaluate((undo) => undo())
   await expect(alert).toHaveCount(0)
-  await waitForFrames(page, 3)
+  await waitForPictures(page, 1)
 
   const after = await capturePicture(page)
   expect(largestBlockDifference(before, after, 120)).toBeLessThan(0.5)
@@ -143,10 +143,10 @@ test('choosing another format does not change a running recording', async ({
   await startButton(page).click()
   await expect(stopButton(page)).toBeVisible()
   await page.getByRole('button', { name: 'Shorts' }).click()
-  await waitForFrames(page, 3)
+  await waitForPictures(page, 1)
   expect(await pictureSize(page)).toEqual({ width: 1920, height: 1080 })
 
   await stopButton(page).click()
-  await waitForFrames(page, 3)
+  await waitForPictures(page, 1)
   expect(await pictureSize(page)).toEqual({ width: 1080, height: 1920 })
 })

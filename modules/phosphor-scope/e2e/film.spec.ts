@@ -13,7 +13,7 @@ import {
   setSlider,
   startButton,
   stopButton,
-  waitForFrames,
+  waitForPictures,
 } from '@/e2e/helpers/app'
 import {
   decodeFrame,
@@ -119,7 +119,7 @@ async function recordAndCapture(
   const downloads = collectDownloads(page)
   await startButton(page).click()
   await expect(stopButton(page)).toBeVisible()
-  await waitForFrames(page, 60)
+  await waitForPictures(page, 24)
   const shown = await capturePicture(page)
   // Otherwise the trace may have faded from the page already
   await expect(stopButton(page)).toBeVisible()
@@ -170,7 +170,7 @@ test('a trace looks the same in the recording', async ({ page }) => {
 test('the page shows the chosen video format', async ({ page }) => {
   await loadTone(page, SILENCE)
   await page.getByRole('button', { name: 'Shorts' }).click()
-  await waitForFrames(page, 3)
+  await waitForPictures(page, 1)
 
   expect(await pictureSize(page)).toEqual({ width: 1080, height: 1920 })
 })
@@ -188,7 +188,7 @@ async function brightnessChanges(
 ): Promise<number[]> {
   const levels: number[][] = areas.map(() => [])
   for (let i = 0; i < 6; i++) {
-    await waitForFrames(page, 10)
+    await waitForPictures(page, 4)
     const picture = await capturePicture(page)
     areas.forEach(({ area }, index) =>
       levels[index].push(regionStats(picture, inPicture(picture, area)).mean[0])
@@ -233,7 +233,7 @@ async function largestBrightenedShare(
   let largest = 0
   const end = Date.now() + 12_000
   while (largest <= enough && Date.now() < end) {
-    await waitForFrames(page, 10)
+    await waitForPictures(page, 4)
     const { rgb } = await capturePicture(page)
     let brighter = 0
     for (let i = 0; i < rgb.length; i += 3) {
@@ -250,7 +250,7 @@ for (const [label, enough] of [
 ] as const) {
   test(`${label} can be seen`, async ({ page }) => {
     await loadTone(page, SILENCE)
-    await waitForFrames(page, 10)
+    await waitForPictures(page, 4)
     const before = await capturePicture(page)
 
     await setSlider(page, label, '1')

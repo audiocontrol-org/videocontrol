@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Download, Locator, Page, TestInfo } from '@playwright/test'
+import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
 import { BEZEL, layoutBezel } from '@/lib/bezel/geometry'
@@ -169,19 +170,30 @@ export async function savedRecording(
   return file
 }
 
-/** Waits until the page has drawn a number of animation frames. */
-export async function waitForFrames(page: Page, count: number): Promise<void> {
+/** Waits until the page has drawn at least this many new pictures. */
+export async function waitForPictures(
+  page: Page,
+  count: number
+): Promise<void> {
   await page.evaluate(
-    (frames) =>
+    ({ pictures, rate }) =>
       new Promise<void>((resolve) => {
-        let left = frames
-        const onFrame = () => {
-          if (left-- === 0) resolve()
-          else requestAnimationFrame(onFrame)
+        // The first change may be due just after this starts to count, so one
+        // more is needed to be sure
+        let left = pictures + 1
+        let filmFrame = NaN
+        const onFrame = (timestamp: number) => {
+          const current = Math.floor((timestamp * rate) / 1000)
+          if (current !== filmFrame && left-- === 0) {
+            resolve()
+            return
+          }
+          filmFrame = current
+          requestAnimationFrame(onFrame)
         }
         requestAnimationFrame(onFrame)
       }),
-    count
+    { pictures: count, rate: FILM_FRAME_RATE }
   )
 }
 

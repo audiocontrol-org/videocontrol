@@ -122,6 +122,12 @@ describe('VideoRecorder recording sessions', () => {
     expect(recorder.isRecording).toBe(true)
   })
 
+  it('captures every change of the canvas, not samples at a fixed rate', () => {
+    recorder.start()
+
+    expect(browser.canvas.captureStream.mock.calls).toEqual([[]])
+  })
+
   it('releases audio tracks if the first frame cannot be drawn', () => {
     const { stream, track } = createAudioStream()
     const fail = () => {

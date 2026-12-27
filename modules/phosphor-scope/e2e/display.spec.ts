@@ -8,7 +8,7 @@ import {
   loadTone,
   logMeasured,
   openApp,
-  waitForFrames,
+  waitForPictures,
 } from '@/e2e/helpers/app'
 import { frameDifference, litShare } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
@@ -20,7 +20,7 @@ import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 /** Long enough that playback never ends before the captures are done. */
 const SECONDS = 20
 /** Enough for earlier traces and the analyser's smoothing to fade out. */
-const SETTLING_FRAMES = 60
+const SETTLING_PICTURES = 24
 /** Shares of the whole picture, of which the screen is about a sixth. */
 const MIN_DIFFERENCE = 0.0005
 
@@ -79,9 +79,9 @@ async function captureWhilePlaying(
   await loadTone(page, wav)
   await page.keyboard.press('Space')
   await expectPlaying(page)
-  await waitForFrames(page, SETTLING_FRAMES)
+  await waitForPictures(page, SETTLING_PICTURES)
   const first = await capturePicture(page)
-  await waitForFrames(page, 5)
+  await waitForPictures(page, 2)
   const second = await capturePicture(page)
   await expectPlaying(page)
   return [first, second]

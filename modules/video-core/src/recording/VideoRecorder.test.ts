@@ -19,11 +19,6 @@ describe('VideoRecorder', () => {
       expect(recorder.format).toBe('youtube')
     })
 
-    it('should accept custom frame rate', () => {
-      const customRecorder = new VideoRecorder({ frameRate: 30 })
-      expect(customRecorder).toBeDefined()
-    })
-
     it('should accept custom bitrate', () => {
       const customRecorder = new VideoRecorder({
         videoBitsPerSecond: 10_000_000,

@@ -1,8 +1,12 @@
 import { create } from 'zustand'
 import { AudioEngine } from '@videocontrol/video-core'
 import type { AudioEngineState } from '@videocontrol/video-core'
+import { sharePerPicture } from '@/lib/filmTime'
 import { createMessageSlot } from './messageSlot'
 import { useRecordingStore } from './recordingStore'
+
+/** The share of the last spectrum that is left after each tick. */
+const SPECTRUM_SMOOTHING = 0.8
 
 interface AudioState {
   engine: AudioEngine
@@ -28,7 +32,10 @@ interface AudioActions {
 type AudioStore = AudioState & AudioActions
 
 export const useAudioStore = create<AudioStore>((set, get) => {
-  const engine = new AudioEngine()
+  // The analyser smooths once for each picture that reads it
+  const engine = new AudioEngine({
+    smoothingTimeConstant: sharePerPicture(SPECTRUM_SMOOTHING),
+  })
 
   const errorSlot = createMessageSlot((error) => set({ error }))
 

@@ -21,6 +21,9 @@ export const VIDEO_FORMATS: Record<VideoFormat, VideoFormatConfig> = {
 
 export const DEFAULT_VIDEO_FORMAT: VideoFormat = 'youtube'
 
+/** Pictures per second, as on film. */
+export const FILM_FRAME_RATE = 24
+
 // Audio types
 
 export interface AudioEngineConfig {
@@ -57,8 +60,6 @@ export type AudioEngineEventType = keyof AudioEngineEventMap
 // Recording types
 
 export interface VideoRecorderConfig {
-  /** Frames per second for recording (default: 24 for film cadence) */
-  frameRate?: number
   /** Video bitrate in bits per second (default: 8000000 = 8 Mbps) */
   videoBitsPerSecond?: number
 }

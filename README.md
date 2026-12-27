@@ -9,7 +9,7 @@ This repository holds the tools only. Each video lives in its own repository and
 | Module                                             | What it does today                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to a WebM file. Other projects can install it.                                                                                                                                         |
-| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file. The page shows the picture exactly as it is recorded.                                                                      |
+| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file. Page and recording show the same 24 pictures per second, like film.                                                        |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video, WebM video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
 Nothing here can yet render a complete music video, in time with its audio, without recording it in real time. No package is published to npm.
@@ -134,7 +134,7 @@ The package also has the entry points `@videocontrol/video-core/audio`, `/record
 
 Oscilloscope app:
 
-- It records in real time. Two recordings of the same audio are not identical, and a slow machine records fewer frames.
+- It records in real time. Two recordings of the same audio are not identical, and a machine that cannot draw 24 pictures per second records fewer frames. The recording still has the right length.
 - Keep its tab visible while it records. Browsers pause drawing in a hidden tab, but the audio goes on, so the picture stands still in that part of the recording.
 - If you choose two audio files in quick succession, the first one can end up loaded.
 

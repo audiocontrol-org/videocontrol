@@ -4,6 +4,7 @@ import type {
 } from '@videocontrol/video-core'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
 import type { Layer } from '@/lib/canvas/layer'
+import { sharePerPicture } from '@/lib/filmTime'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
 import { lissajous } from './lissajous'
@@ -34,7 +35,7 @@ function drawTrace(
   scope: ScopeParams
 ): void {
   ctx.globalCompositeOperation = 'source-over'
-  ctx.fillStyle = `rgba(0, 0, 0, ${1 - scope.persistence})`
+  ctx.fillStyle = `rgba(0, 0, 0, ${1 - sharePerPicture(scope.persistence)})`
   ctx.fillRect(0, 0, size, size)
 
   if (!analysisData) return

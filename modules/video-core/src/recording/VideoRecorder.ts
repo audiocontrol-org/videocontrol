@@ -12,7 +12,6 @@ import type {
 } from '../types'
 import { DEFAULT_VIDEO_FORMAT, VIDEO_FORMATS } from '../types'
 
-const DEFAULT_FRAME_RATE = 24 // Film cadence
 const DEFAULT_VIDEO_BITRATE = 8_000_000 // 8 Mbps
 
 /** A recording from start() until it completes, fails or is cancelled. */
@@ -24,6 +23,9 @@ interface RecordingSession {
 /**
  * VideoRecorder handles canvas capture and video export using MediaRecorder API.
  * Supports multiple aspect ratios and merges audio with video.
+ *
+ * The video gets one frame each time the recording canvas is drawn on, so the
+ * drawing decides the frame rate.
  */
 export class VideoRecorder {
   private session: RecordingSession | null = null
@@ -35,7 +37,6 @@ export class VideoRecorder {
   private _startTime = 0
   private timerInterval: ReturnType<typeof setInterval> | null = null
 
-  private frameRate: number
   private videoBitsPerSecond: number
 
   private readonly events = createEventEmitter<VideoRecorderEventMap>()
@@ -43,7 +44,6 @@ export class VideoRecorder {
   readonly off = this.events.off
 
   constructor(config: VideoRecorderConfig = {}) {
-    this.frameRate = config.frameRate ?? DEFAULT_FRAME_RATE
     this.videoBitsPerSecond = config.videoBitsPerSecond ?? DEFAULT_VIDEO_BITRATE
 
     // Create offscreen canvas for compositing
@@ -141,7 +141,10 @@ export class VideoRecorder {
       this.recordingCanvas.height = height
       drawFirstFrame?.()
 
-      canvasStream = this.recordingCanvas.captureStream(this.frameRate)
+      // Without a frame rate, each change of the canvas is captured once. With
+      // one, the browser samples on a timer of its own. That misses changes,
+      // even if they come at the same rate.
+      canvasStream = this.recordingCanvas.captureStream()
       const combinedStream = audioStream
         ? new MediaStream([
             ...canvasStream.getVideoTracks(),

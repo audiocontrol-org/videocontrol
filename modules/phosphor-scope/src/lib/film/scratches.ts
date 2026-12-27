@@ -1,3 +1,4 @@
+import { TICKS_PER_PICTURE } from '@/lib/filmTime'
 import { ageDirt, dirtColor } from './dirt'
 import type { Dirt } from './dirt'
 
@@ -6,6 +7,9 @@ export interface Scratch extends Dirt {
   width: number
   wobble: number
 }
+
+/** How many appear on average, at an intensity of 1. */
+const SCRATCHES_PER_TICK = 0.08
 
 /**
  * Create a new scratch at a random position.
@@ -36,7 +40,7 @@ export function drawScratches(
   const updated = ageDirt(scratches)
 
   // Occasionally add new scratches
-  if (Math.random() < 0.08 * intensity) {
+  if (Math.random() < SCRATCHES_PER_TICK * TICKS_PER_PICTURE * intensity) {
     updated.push(createScratch(width))
   }
 
