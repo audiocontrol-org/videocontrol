@@ -34,18 +34,18 @@
 
 ## Files
 
-| File | Job |
-| --- | --- |
-| `modules/scene/src/random.ts` | Seeded random numbers |
-| `modules/scene/src/canvas/{layer,noise}.ts` | Moved from the scope app |
-| `modules/scene/src/film/*` | Moved from the scope app, now without memory |
-| `modules/scene/src/paper/{gl,shaders,grain,paper}.ts` | Lit paper sheets |
-| `modules/scene/src/words/{wordList,track,glow}.ts` | Word times, position of the line, brightness |
-| `modules/scene/src/{time,loudness,scene}.ts` | Time helpers, loudness, the scene contract |
-| `modules/render/src/page/*` | The page: loads a scene, draws, previews |
-| `modules/render/src/{server,browser,encode,commands,cli}.ts` | Vite, Playwright, ffmpeg, the commands |
-| `examples/crossing/*` | The comparison scene |
-| `docs/adr/0001-scene-renderer.md` | The decision between A and B |
+| File                                                         | Job                                          |
+| ------------------------------------------------------------ | -------------------------------------------- |
+| `modules/scene/src/random.ts`                                | Seeded random numbers                        |
+| `modules/scene/src/canvas/{layer,noise}.ts`                  | Moved from the scope app                     |
+| `modules/scene/src/film/*`                                   | Moved from the scope app, now without memory |
+| `modules/scene/src/paper/{gl,shaders,grain,paper}.ts`        | Lit paper sheets                             |
+| `modules/scene/src/words/{wordList,track,glow}.ts`           | Word times, position of the line, brightness |
+| `modules/scene/src/{time,loudness,scene}.ts`                 | Time helpers, loudness, the scene contract   |
+| `modules/render/src/page/*`                                  | The page: loads a scene, draws, previews     |
+| `modules/render/src/{server,browser,encode,commands,cli}.ts` | Vite, Playwright, ffmpeg, the commands       |
+| `examples/crossing/*`                                        | The comparison scene                         |
+| `docs/adr/0001-scene-renderer.md`                            | The decision between A and B                 |
 
 The film effects and the word track come before the comparison, unlike in the spec's order, because the comparison scene uses both. Doing them later would mean writing them twice.
 
@@ -66,17 +66,37 @@ export type Point = readonly [x: number, y: number]
 /** x and y of both ends, then the width at each. */
 export type Limb = readonly [number, number, number, number, number, number]
 export type Shape = { poly: readonly Point[] } | { limbs: readonly Limb[] }
-export interface Letter { text: string; x: number; y: number; degrees: number; light: number }
-export interface Lamp { x: number; y: number; reach: number; power: number; tint: Rgb }
+export interface Letter {
+  text: string
+  x: number
+  y: number
+  degrees: number
+  light: number
+}
+export interface Lamp {
+  x: number
+  y: number
+  reach: number
+  power: number
+  tint: Rgb
+}
 
 export interface Paper {
   begin(sky: string, lamp: Lamp): void
   moon(radius: number, color: string): void
   sheet(shape: Shape, look: { color: string; lift: number; glow: number }): void
-  letters(shape: Shape, look: { color: string; light: Rgb; font: string; size: number }, letters: readonly Letter[]): void
+  letters(
+    shape: Shape,
+    look: { color: string; light: Rgb; font: string; size: number },
+    letters: readonly Letter[]
+  ): void
   readonly canvas: OffscreenCanvas
 }
-export function createPaper(options: { width: number; height: number; seed: number }): Paper
+export function createPaper(options: {
+  width: number
+  height: number
+  seed: number
+}): Paper
 ```
 
 Positions are in a space 1280 wide, whatever the output size.
@@ -95,11 +115,28 @@ Positions are in a space 1280 wide, whatever the output size.
 **Interfaces (produces):**
 
 ```ts
-export interface FilmParams { grain: number; weave: number; flicker: number; scratches: number; lightLeaks: number; dust: number; colorFade: number }
+export interface FilmParams {
+  grain: number
+  weave: number
+  flicker: number
+  scratches: number
+  lightLeaks: number
+  dust: number
+  colorFade: number
+}
 /** Everything that the film adds to one picture. Depends only on its arguments. */
 export interface FilmDrawer {
-  weave(frame: number, film: FilmParams, pictureHeight: number): { x: number; y: number }
-  overlay(ctx: CanvasRenderingContext2D, area: { width: number; height: number }, frame: number, film: FilmParams): void
+  weave(
+    frame: number,
+    film: FilmParams,
+    pictureHeight: number
+  ): { x: number; y: number }
+  overlay(
+    ctx: CanvasRenderingContext2D,
+    area: { width: number; height: number },
+    frame: number,
+    film: FilmParams
+  ): void
   grade(frame: number, film: FilmParams): string
 }
 export function createFilmDrawer(seed: number): FilmDrawer
@@ -124,11 +161,26 @@ Today, scratches and dust remember the last picture and use `Math.random`. Then 
 **Interfaces (produces):**
 
 ```ts
-export interface Word { text: string; start: number; end: number; line: number }
+export interface Word {
+  text: string
+  start: number
+  end: number
+  line: number
+}
 export function parseWordList(json: unknown): Word[]
-export interface Track { lettersAt(time: number, centerX: number): PlacedLetter[]; readonly speed: number }
-export interface PlacedLetter { text: string; x: number; word: Word }
-export function createTrack(words: readonly Word[], options: { size: number; spacing: number; measure: (text: string) => number }): Track
+export interface Track {
+  lettersAt(time: number, centerX: number): PlacedLetter[]
+  readonly speed: number
+}
+export interface PlacedLetter {
+  text: string
+  x: number
+  word: Word
+}
+export function createTrack(
+  words: readonly Word[],
+  options: { size: number; spacing: number; measure: (text: string) => number }
+): Track
 export function glowAt(word: Word, time: number, frameRate: number): number
 export function stepped(time: number, perSecond: number): number
 export function between(time: number, from: number, to: number): number // 0 to 1, clamped, eased
@@ -151,30 +203,58 @@ One change: a word must light up in the picture nearest its start. So the rise f
 **Interfaces (produces):**
 
 ```ts
-export interface SceneFiles { sound: string; words?: string; fonts: Record<string, string>; images: Record<string, string> }
+export interface SceneFiles {
+  sound: string
+  words?: string
+  fonts: Record<string, string>
+  images: Record<string, string>
+}
 export interface Stage {
-  width: number; height: number; seed: number
-  paper: Paper; film: FilmDrawer; words: readonly Word[]
+  width: number
+  height: number
+  seed: number
+  paper: Paper
+  film: FilmDrawer
+  words: readonly Word[]
   images: Record<string, ImageBitmap>
   /** From 0 to 1, over the 0.1 s around a time. */
   loudness(time: number): number
 }
 export interface Scene {
-  width: number; height: number; frameRate: number; seconds: number; seed: number
-  files: SceneFiles; film: FilmParams
+  width: number
+  height: number
+  frameRate: number
+  seconds: number
+  seed: number
+  files: SceneFiles
+  film: FilmParams
   /** Returns the function that puts a time on the paper. */
   create(stage: Stage): (time: number) => void
 }
 export function defineScene(scene: Scene): Scene
 
 // modules/render/src/page/host.ts: the only place that finishes a picture
-export interface Host { readonly scene: Scene; readonly canvas: HTMLCanvasElement; draw(frame: number): void }
+export interface Host {
+  readonly scene: Scene
+  readonly canvas: HTMLCanvasElement
+  draw(frame: number): void
+}
 export function createHost(scene: Scene, scale: number): Promise<Host>
 
 // Node side
-export interface FrameSource { readonly scene: SceneInfo; frame(n: number): Promise<Buffer>; close(): Promise<void> }
+export interface FrameSource {
+  readonly scene: SceneInfo
+  frame(n: number): Promise<Buffer>
+  close(): Promise<void>
+}
 export function openFrames(sceneFile: string): Promise<FrameSource>
-export function encode(options: { source: FrameSource; soundFile: string; first: number; count: number; output: string }): Promise<void>
+export function encode(options: {
+  source: FrameSource
+  soundFile: string
+  first: number
+  count: number
+  output: string
+}): Promise<void>
 ```
 
 `Host.draw` calls the scene, copies the paper to the 2D canvas with the weave, lays the film over it, and applies the grade. It is the counterpart of `createPictureDrawer`. Fonts, images, words and sound are loaded before `createHost` resolves.
@@ -210,7 +290,10 @@ export function encode(options: { source: FrameSource; soundFile: string; first:
 
 ```ts
 /** The picture due at a time in the sound, kept inside the scene. */
-export function frameDueAt(seconds: number, scene: Pick<Scene, 'frameRate' | 'seconds'>): number
+export function frameDueAt(
+  seconds: number,
+  scene: Pick<Scene, 'frameRate' | 'seconds'>
+): number
 ```
 
 The owner has agreed that the preview may show fewer pictures than the export. The sound sets the time. After each picture, the page draws the one that is due now, so it skips pictures and never falls behind. It starts at half size. A control offers full size, and the page shows the size and the pictures per second that it reaches.
