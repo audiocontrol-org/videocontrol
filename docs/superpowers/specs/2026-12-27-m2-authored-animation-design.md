@@ -1,6 +1,7 @@
 # M2: authored animation
 
-- **Status:** approved by the owner, with one condition: drawing is tried in TypeScript first, and falls back to Python if that does not work.
+- **Status:** approved by the owner. Drawing in TypeScript was tried first, with Python as the fallback. The owner approved the TypeScript pictures, so the drawing is in TypeScript.
+- **Plan:** [implementation plan](../plans/2026-12-27-m2-authored-animation.md)
 - **Parent:** [direction for M2-M4](2026-12-26-videocontrol-restoration-and-programmatic-video-design.md). Where the two differ, this document wins for M2.
 
 ## What it is for
@@ -44,7 +45,7 @@ Two things move out of M2, compared with the parent document, because nothing ne
 
 ## Approaches
 
-All three draw with Canvas 2D in a browser or something close to it, which is how the scope app already draws. The question is what drives the drawing.
+All three draw in a browser. Shapes, letters and film effects use Canvas 2D, like the scope app, and the lit paper uses WebGL 2, which the drawing test showed to be fast enough. The question is what drives the drawing.
 
 | | What it is | For | Against |
 | --- | --- | --- | --- |
@@ -108,16 +109,16 @@ Tests follow the repository's rules: unit tests, static checks and builds in CI,
 
 ## Risks
 
-- **The look may be hard to match.** The prototype draws its blurs and textures in Python, which is proven to work. So the first step draws the same shapes in TypeScript and sets them beside the prototype's pictures. If the owner finds that they do not look as good, the drawing stays in Python, and this document is revised before anything else is built.
-- **Drawing may be slow.** Blurs at full size are expensive. Speed is measured in the comparison, and a smaller preview is allowed if the page says so.
+- **The look may be hard to match.** The prototype draws its blurs and textures in Python, which is proven to work. So the first step drew the same shapes in TypeScript and set them beside the prototype's pictures. The owner approved them. They were three still pictures, so movement is still to be judged.
+- **Drawing may be slow.** Blurs at full size are expensive. In the drawing test, a picture at 1920x1080 took 58 to 124 ms, which is too slow for 24 a second. So the preview may be smaller and may show fewer pictures per second, as the owner agreed. It stays in time with the sound, and the page says what it shows. The export always has every picture at full size.
 - **Building too much.** The paper style is the only look that M2 supports well. Other looks wait until a video needs them.
 
 ## Order of work
 
-1. The prototype's own shapes drawn in TypeScript, compared by eye with the prototype. This decides between TypeScript and Python
-2. The comparison scene, then the decision between A and B
-3. Shared film effects
-4. Text track, preview page and commands
+1. The prototype's own shapes drawn in TypeScript, compared by eye with the prototype (done)
+2. Lit paper, shared film effects and the text track, which the comparison scene uses
+3. The comparison scene, then the decision between A and B
+4. Preview page and commands
 5. The owner's excerpts, in their own repository
 
 Each step ends with something the owner can look at.
