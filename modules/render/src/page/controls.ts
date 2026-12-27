@@ -1,5 +1,5 @@
 /** The controls around the picture. They only show and ask, and draw nothing. */
-import { pictureCount, type Scene } from '@videocontrol/scene'
+import { lastPicture, type Scene } from '@videocontrol/scene'
 import { timeText } from '@/page/clock'
 import { commandFor, type Command } from '@/page/keys'
 import { SCALES, type Scale } from '@/page/saved'
@@ -124,7 +124,7 @@ export function createControls(requests: Requests): Controls {
   return {
     open(opened, canvas) {
       scene = opened
-      slider.max = String(pictureCount(scene) - 1)
+      slider.max = String(lastPicture(scene))
       setText(part('length'), `of ${scene.seconds.toFixed(2)} s`)
       drawn = `${canvas.width} × ${canvas.height}`
       stage.style.setProperty('--width', String(canvas.width))

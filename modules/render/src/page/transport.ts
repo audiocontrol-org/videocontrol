@@ -1,7 +1,7 @@
 /** Where the preview is in the scene. While it plays, the sound decides. */
 import {
+  lastPicture,
   nearestPicture,
-  pictureCount,
   stepTime,
   type Scene,
 } from '@videocontrol/scene'
@@ -35,7 +35,7 @@ export function createTransport(
   scene: Pick<Scene, 'frameRate' | 'seconds'>,
   player: Player
 ): Transport {
-  const last = pictureCount(scene) - 1
+  const last = lastPicture(scene)
   let at = 0
   let playing = false
   let starts = 0

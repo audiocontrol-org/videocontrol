@@ -58,9 +58,14 @@ export function pictureCount({ frameRate, seconds }: Length): number {
   return Math.round(seconds * frameRate)
 }
 
+/** The number of the last picture, from 0. */
+export function lastPicture(scene: Length): number {
+  return pictureCount(scene) - 1
+}
+
 /** Throws unless the scene has a picture with this number, from 0. */
 export function checkPicture(scene: Length, n: number): void {
-  const last = pictureCount(scene) - 1
+  const last = lastPicture(scene)
   if (!Number.isInteger(n) || n < 0 || n > last) {
     throw new Error(`There is no picture ${n} in this scene, only 0 to ${last}`)
   }
@@ -68,7 +73,7 @@ export function checkPicture(scene: Length, n: number): void {
 
 /** The picture of the scene that is nearest to this number. */
 export function nearestPicture(scene: Length, n: number): number {
-  return Math.min(pictureCount(scene) - 1, Math.max(0, n))
+  return Math.min(lastPicture(scene), Math.max(0, n))
 }
 
 /** Checks a scene and returns it. */

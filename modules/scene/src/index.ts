@@ -20,6 +20,7 @@ export { seededRandom, type Random } from './random'
 export {
   checkPicture,
   defineScene,
+  lastPicture,
   nearestPicture,
   pictureCount,
   type Scene,
