@@ -18,7 +18,8 @@ import { nextPaint } from '@/page/wait'
 let view = { ...FIRST_VIEW }
 let opened: { transport: Transport; follower: Follower } | undefined
 let failed = false
-let problemsBefore = 0
+/** Until the server has told the number, no problem is one of this page. */
+let problemsBefore = Number.MAX_SAFE_INTEGER
 let ticking = false
 
 const rate = createRate()
@@ -143,16 +144,18 @@ function seek(frame: number, done: boolean): void {
 }
 
 async function open(): Promise<void> {
-  const first = await listenForChanges({
+  const connected = listenForChanges({
     onChange({ used }) {
       if (used || failed) location.reload()
     },
     onLost: (lost) => controls.showNotice('lost', lost),
   })
-  document.title = first.name
-  problemsBefore = first.problems
+  // Before any wait, as a page that is left saves its view
   view = readView()
   controls.showView(view.scale, view.exact)
+  const first = await connected
+  document.title = first.name
+  problemsBefore = first.problems
   const scene = await loadScene()
   await sendFiles(scene.files)
   const host = await createHost(scene, view.scale)

@@ -85,6 +85,36 @@ export async function reloadBy(page: Page, change: () => void): Promise<void> {
   await page.waitForFunction(() => !('old' in window))
 }
 
+declare global {
+  interface Window {
+    /** How many files that are not in use the page has heard of. */
+    changes: number
+    /** Whether the page has begun to load again. */
+    leaving: boolean
+  }
+}
+
+/** Counts what the server tells the page, after the page has dealt with it. */
+export const watchChanges = (page: Page) =>
+  page.addInitScript(() => {
+    Object.assign(window, { changes: 0, leaving: false })
+    Reflect.get(window, 'navigation').addEventListener(
+      'navigate',
+      () => (window.leaving = true)
+    )
+    window.EventSource = new Proxy(EventSource, {
+      construct(target, args) {
+        const events: EventSource = Reflect.construct(target, args)
+        events.addEventListener('message', ({ data }) => {
+          const { count, used } = JSON.parse(String(data))
+          // After the page's own listener, which it sets a little later
+          if (count > 0 && !used) setTimeout(() => window.changes++)
+        })
+        return events
+      },
+    })
+  })
+
 /** The SHA-256 of the pixels that the canvas of the page holds. */
 export const canvasHash = (page: Page): Promise<string> =>
   page.locator('canvas').evaluate(async (canvas: HTMLCanvasElement) => {

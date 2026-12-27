@@ -17,6 +17,7 @@ import {
   untilLater,
   untilPlaying,
   untilShown,
+  watchChanges,
   type OpenPreview,
 } from '@/e2e/helpers/previews'
 import {
@@ -98,36 +99,18 @@ async function open(
 
 declare global {
   interface Window {
-    /** How many files that are not in use the page has heard of. */
-    changes: number
-    /** Whether the page has begun to load again. */
-    leaving: boolean
     /** Set by a scene that is being started. */
     created?: boolean
     contexts: AudioContext[]
   }
 }
 
-/** Counts what the server tells the page, after the page has dealt with it. */
-const watchChanges = (page: Page) =>
-  page.addInitScript(() => {
-    Object.assign(window, { changes: 0, leaving: false })
-    Reflect.get(window, 'navigation').addEventListener(
-      'navigate',
-      () => (window.leaving = true)
-    )
-    window.EventSource = new Proxy(EventSource, {
-      construct(target, args) {
-        const events: EventSource = Reflect.construct(target, args)
-        events.addEventListener('message', ({ data }) => {
-          const { count, used } = JSON.parse(String(data))
-          // After the page's own listener, which it sets a little later
-          if (count > 0 && !used) setTimeout(() => window.changes++)
-        })
-        return events
-      },
-    })
-  })
+/** Saves a file that is not in use, and waits until the page has dealt with it. */
+async function saveUnused(page: Page, name: string): Promise<void> {
+  const before = await page.evaluate(() => window.changes)
+  save(name, 'export {}')
+  await page.waitForFunction((before) => window.changes > before, before)
+}
 
 describe('saving a file', () => {
   it('loads the page again at the same time, for each file in use', async () => {
@@ -175,10 +158,7 @@ describe('saving a file', () => {
   it('leaves the page alone for a file that is not in use', async () => {
     const page = await open(undefined, 60, { prepare: watchChanges })
     for (const name of ['notes.txt', 'other.ts']) {
-      const before = await page.evaluate(() => window.changes)
-      save(name, 'export {}')
-      // The page has heard of it, and has done what it does about it
-      await page.waitForFunction((before) => window.changes > before, before)
+      await saveUnused(page, name)
       expect(await page.evaluate(() => window.leaving), name).toBe(false)
     }
   })
@@ -339,6 +319,15 @@ export default { ...scene, create(stage) {
 /** The scene with an error at 3 s. */
 const LATE = drawing("if (time > 3) throw new Error('the real one')")
 
+/** Opens that scene with a module that Vite cannot read, but it can do without. */
+const openWithProblem = (): Promise<Page> =>
+  open(`import('./broken').catch(() => undefined)\n${LATE}`, 60, {
+    async prepare(page) {
+      save('broken.ts', 'const = 1')
+      await watchChanges(page)
+    },
+  })
+
 describe('an error with something else', () => {
   it('is shown with its place in a module of another folder', async () => {
     const shared = createSceneFolder()
@@ -371,16 +360,7 @@ ${drawing('sail({ at: time })')}`,
   })
 
   it('is shown beside a problem of Vite that did not stop the scene', async () => {
-    const page = await open(
-      `import('./broken').catch(() => undefined)
-${LATE}`,
-      60,
-      {
-        async prepare() {
-          save('broken.ts', 'const = 1')
-        },
-      }
-    )
+    const page = await openWithProblem()
     // Another tab, or this one after a break, takes nothing away
     await page.evaluate(
       (route) =>
@@ -411,19 +391,8 @@ ${LATE}`,
   })
 
   it('keeps a problem when a file that is not in use is saved', async () => {
-    const page = await open(
-      `import('./broken').catch(() => undefined)\n${LATE}`,
-      60,
-      {
-        async prepare(page) {
-          save('broken.ts', 'const = 1')
-          await watchChanges(page)
-        },
-      }
-    )
-    const before = await page.evaluate(() => window.changes)
-    save('notes.txt', 'nothing')
-    await page.waitForFunction((before) => window.changes > before, before)
+    const page = await openWithProblem()
+    await saveUnused(page, 'notes.txt')
     await page.locator('#slider').fill('100')
     expect(await errorText(page)).toContain('broken.ts:1:6')
   })
@@ -459,6 +428,42 @@ ${LATE}`,
     expect(await errorText(page)).toContain('The saved view is not usable')
     await page.reload()
     await untilShown(page, 0)
+  })
+
+  it('shows such a view without the problems of an earlier load', async () => {
+    const page = await open("import './lost'")
+    expect(await errorText(page)).toContain('./lost')
+    await page.addInitScript(() => {
+      for (const name of Object.keys(sessionStorage)) {
+        sessionStorage.setItem(name, '{}')
+      }
+    })
+    await page.reload()
+    const text = await errorText(page)
+    expect(text).toContain('The saved view is not usable')
+    expect(text).not.toContain('./lost')
+  })
+})
+
+describe('loading the page again', () => {
+  it('keeps the view, also before the server has said anything', async () => {
+    const page = await open(undefined, undefined, {
+      view: { seconds: 2.5, playing: false, scale: 1, exact: true },
+    })
+    await untilShown(page, 60)
+    let answers = false
+    const asked = new Promise<void>((resolve) => {
+      void page.route(`**${CHANGES_ROUTE}`, async (route) => {
+        if (answers) await route.continue()
+        resolve()
+      })
+    })
+    await page.reload()
+    await asked
+    answers = true
+    await page.reload()
+    await untilShown(page, 60)
+    expect(await page.locator('canvas').getAttribute('width')).toBe('1920')
   })
 })
 
