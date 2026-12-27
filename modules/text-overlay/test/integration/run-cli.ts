@@ -9,16 +9,10 @@ export interface CliResult {
   stderr: string;
 }
 
-/** Run `pnpm cli` as a user would, with extra environment variables. */
-export function runCliWithEnv(
-  env: Record<string, string>,
-  ...args: string[]
-): Promise<CliResult> {
+/** Run `pnpm cli` as a user would. */
+export function runCli(...args: string[]): Promise<CliResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn("pnpm", ["cli", ...args], {
-      cwd: moduleRoot,
-      env: { ...process.env, ...env },
-    });
+    const child = spawn("pnpm", ["cli", ...args], { cwd: moduleRoot });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += String(chunk)));
@@ -26,8 +20,4 @@ export function runCliWithEnv(
     child.on("error", reject);
     child.on("close", (code) => resolve({ code, stdout, stderr }));
   });
-}
-
-export function runCli(...args: string[]): Promise<CliResult> {
-  return runCliWithEnv({}, ...args);
 }

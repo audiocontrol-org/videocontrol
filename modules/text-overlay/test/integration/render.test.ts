@@ -48,7 +48,6 @@ let render: ReturnType<typeof createRenderer>["render"];
 let attempt: ReturnType<typeof createRenderer>["attempt"];
 
 beforeAll(() => {
-  // Short, because the tools started by the CLI make sockets below it
   directory = fs.mkdtempSync(path.join(os.tmpdir(), "to-"));
   ({ render, attempt } = createRenderer(directory));
 });
