@@ -129,7 +129,7 @@ export async function waitForOutcome(
 }
 
 /**
- * Waits for a recording to end with everything stopped and no error, and
+ * Waits for a recording to end with everything stopped and no message, and
  * returns the path of its file. There must be no more downloads than expected.
  */
 export async function savedRecording(
@@ -142,6 +142,7 @@ export async function savedRecording(
   expect(await page.getByRole('alert').allTextContents()).toEqual([])
   await expect(startButton(page)).toBeEnabled()
   await expectStopped(page)
+  expect(await page.getByRole('status').allTextContents()).toEqual([])
 
   const file = testInfo.outputPath(`recording-${expectedCount}.webm`)
   await downloads[expectedCount - 1].saveAs(file)

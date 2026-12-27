@@ -9,7 +9,7 @@ import {
   openApp,
   waitForFrames,
 } from '@/e2e/helpers/app'
-import { frameDifference } from '@/e2e/helpers/media'
+import { frameDifference, litShare } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 
@@ -37,6 +37,30 @@ const SIGNAL_B = makeWav({
   rightHz: 550,
   amplitude: 0.3,
 })
+
+/** The least share of an edge strip that a trace reaching it lights up. */
+const MIN_EDGE_SHARE = 0.01
+
+/**
+ * Tells the mode from where its trace touches the edges of the canvas. The
+ * spectrum has its zero line along the bottom, the waveform starts at the left
+ * edge, and the Lissajous figure touches neither.
+ */
+function modeShown(frame: Frame): string {
+  const { width, height } = frame
+  const strip = Math.round(width * 0.01)
+  const bottom = litShare(frame, {
+    x: 0,
+    y: height - strip,
+    width,
+    height: strip,
+  })
+  const left = litShare(frame, { x: 0, y: 0, width: strip, height })
+  logMeasured(`bottom edge ${bottom}, left edge ${left}`)
+  if (bottom > MIN_EDGE_SHARE) return 'spectrum'
+  if (left > MIN_EDGE_SHARE) return 'waveform'
+  return 'lissajous'
+}
 
 const MODES = [
   { key: '1', name: 'waveform' },
@@ -81,5 +105,7 @@ for (const { key, name } of MODES) {
     expect(fromSilence).toBeGreaterThan(3 * baseline)
     expect(betweenSignals).toBeGreaterThan(MIN_DIFFERENCE)
     expect(betweenSignals).toBeGreaterThan(3 * baseline)
+    expect(modeShown(signalA)).toBe(name)
+    expect(modeShown(signalB)).toBe(name)
   })
 }

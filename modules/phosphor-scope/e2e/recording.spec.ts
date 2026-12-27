@@ -22,20 +22,40 @@ import {
   decodeAudio,
   decodeFrame,
   frameDifference,
+  litShare,
+  rmsLevel,
   toneShare,
 } from '@/e2e/helpers/media'
+import type { Region } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
+import { layoutBezel } from '@/lib/bezel/geometry'
 
 /**
  * Well above the noise between two frames of an unchanged display. Without it, a
  * tiny difference would pass the comparison whenever that noise is close to 0.
  */
 const MIN_MODE_CHANGE = 0.02
+const MIN_SPECTRUM_SHARE = 0.02
+const MIN_LEVEL = 0.3
 
 let downloads: Download[]
 
 function tone(hz: number, seconds: number): Buffer {
   return makeWav({ seconds, leftHz: hz, rightHz: hz, amplitude: 0.8 })
+}
+
+/**
+ * The part of a recorded frame that only the spectrum of a 6000 Hz tone lights
+ * up: the foot of its peak, below the lowest point that the waveform reaches.
+ */
+function peakFoot(frame: { width: number; height: number }): Region {
+  const { x, y, size } = layoutBezel(frame.width, frame.height, 0.95).crt
+  return {
+    x: x + size * 0.75,
+    y: y + size * 0.85,
+    width: size * 0.1,
+    height: size * 0.03,
+  }
 }
 
 test.beforeEach(async ({ page }) => {
@@ -51,10 +71,12 @@ test('records the supplied tone', async ({ page }) => {
   const file = await savedRecording(page, downloads, test.info())
   const audio = decodeAudio(file)
   const share = toneShare(audio, 440)
-  logMeasured(`${audioSeconds(audio)} s, 440 Hz share ${share}`)
+  const level = rmsLevel(audio)
+  logMeasured(`${audioSeconds(audio)} s, 440 Hz share ${share}, level ${level}`)
   expect(audioSeconds(audio)).toBeGreaterThanOrEqual(1.5)
   expect(audioSeconds(audio)).toBeLessThanOrEqual(2.6)
   expect(share).toBeGreaterThan(0.5)
+  expect(level).toBeGreaterThan(MIN_LEVEL)
 })
 
 test('R starts, button stops', async ({ page }) => {
@@ -98,9 +120,15 @@ test('mode change appears in the video', async ({ page }) => {
   const after = decodeFrame(file, 3.2)
   const steady = frameDifference(before, justBefore)
   const change = frameDifference(justBefore, after)
-  logMeasured(`before ${steady}, across the change ${change}`)
+  const footBefore = litShare(justBefore, peakFoot(justBefore))
+  const footAfter = litShare(after, peakFoot(after))
+  logMeasured(
+    `before ${steady}, across the change ${change}, foot of the peak ${footBefore} then ${footAfter}`
+  )
   expect(change).toBeGreaterThan(MIN_MODE_CHANGE)
   expect(change).toBeGreaterThan(3 * steady)
+  expect(footBefore).toBe(0)
+  expect(footAfter).toBeGreaterThan(MIN_SPECTRUM_SHARE)
 })
 
 test('second recording contains nothing from the first', async ({ page }) => {
@@ -112,15 +140,21 @@ test('second recording contains nothing from the first', async ({ page }) => {
   const first = await savedRecording(page, downloads, test.info())
   expect(toneShare(decodeAudio(first), 440)).toBeGreaterThan(0.5)
 
-  await loadTone(page, tone(880, 1.5))
+  await loadTone(page, tone(880, 2))
   await startButton(page).click()
   const second = await savedRecording(page, downloads, test.info(), 2)
   const audio = decodeAudio(second)
   const own = toneShare(audio, 880)
   const earlier = toneShare(audio, 440)
-  logMeasured(`880 Hz share ${own}, 440 Hz share ${earlier}`)
+  const level = rmsLevel(audio)
+  logMeasured(
+    `${audioSeconds(audio)} s, 880 Hz share ${own}, 440 Hz share ${earlier}, level ${level}`
+  )
+  expect(audioSeconds(audio)).toBeGreaterThanOrEqual(1.5)
+  expect(audioSeconds(audio)).toBeLessThanOrEqual(2.6)
   expect(own).toBeGreaterThan(0.5)
   expect(earlier).toBeLessThan(0.05)
+  expect(level).toBeGreaterThan(MIN_LEVEL)
 })
 
 test('starting during playback records from the beginning', async ({
@@ -199,12 +233,14 @@ test('an unreadable file shows an error', async ({ page }) => {
 })
 
 test('a failed start leaves nothing running', async ({ page }) => {
-  await page.evaluate(() => {
-    window.MediaRecorder = new Proxy(window.MediaRecorder, {
+  const original = await page.evaluateHandle(() => {
+    const recorder = window.MediaRecorder
+    window.MediaRecorder = new Proxy(recorder, {
       construct() {
         throw new Error('no recorder for this test')
       },
     })
+    return recorder
   })
   await loadTone(page, tone(440, 30))
   await startButton(page).click()
@@ -215,4 +251,15 @@ test('a failed start leaves nothing running', async ({ page }) => {
   await expect(startButton(page)).toBeEnabled()
   await expectStopped(page)
   expect(downloads).toHaveLength(0)
+
+  // Nothing left over may prevent the next recording
+  await original.evaluate((recorder) => {
+    window.MediaRecorder = recorder
+  })
+  await startButton(page).click()
+  await expect(stopButton(page)).toBeVisible()
+  await page.waitForTimeout(500)
+  await stopButton(page).click()
+  const file = await savedRecording(page, downloads, test.info())
+  expect(countFrames(file)).toBeGreaterThan(0)
 })

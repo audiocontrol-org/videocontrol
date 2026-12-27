@@ -6,6 +6,16 @@ const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
 const WINDOW_SAMPLES = SAMPLE_RATE / 10
 const BIN_HZ = SAMPLE_RATE / WINDOW_SAMPLES
 const COLOR_THRESHOLD = 40
+/** A channel above this is a trace, not the dark screen or its glow. */
+const LIT_THRESHOLD = 100
+
+/** Part of a frame, in pixels. */
+export interface Region {
+  x: number
+  y: number
+  width: number
+  height: number
+}
 
 export interface Frame {
   width: number
@@ -49,14 +59,15 @@ function probeVideo(file: string, entries: string, extra: string[]): string {
     .trim()
 }
 
-/** Decodes the audio to 48 kHz mono. */
+/** Decodes stereo audio to the average of both channels, at 48 kHz. */
 export function decodeAudio(file: string): Float32Array {
   const raw = run('ffmpeg', [
     '-i',
     file,
     '-vn',
-    '-ac',
-    '1',
+    // Halved, because '-ac 1' would make equal channels 3 dB louder
+    '-af',
+    'pan=mono|c0=0.5*c0+0.5*c1',
     '-ar',
     String(SAMPLE_RATE),
     '-f',
@@ -68,6 +79,13 @@ export function decodeAudio(file: string): Float32Array {
     samples[i] = raw.readFloatLE(i * 4)
   }
   return samples
+}
+
+/** The average level: a full-scale sine has 0.707, silence has 0. */
+export function rmsLevel(samples: Float32Array): number {
+  let total = 0
+  for (const value of samples) total += value * value
+  return samples.length === 0 ? 0 : Math.sqrt(total / samples.length)
 }
 
 export function audioSeconds(samples: Float32Array): number {
@@ -148,6 +166,40 @@ export function countFrames(file: string): number {
     throw new Error(`ffprobe could not count the video frames in ${file}`)
   }
   return count
+}
+
+/** The share of a region's pixels that are lit by a trace. */
+export function litShare(frame: Frame, region: Region): number {
+  const left = Math.round(region.x)
+  const top = Math.round(region.y)
+  const right = Math.round(region.x + region.width)
+  const bottom = Math.round(region.y + region.height)
+  if (
+    left < 0 ||
+    top < 0 ||
+    right > frame.width ||
+    bottom > frame.height ||
+    left >= right ||
+    top >= bottom
+  ) {
+    throw new Error(
+      `The region ${JSON.stringify(region)} is empty or outside the ${frame.width}x${frame.height} frame`
+    )
+  }
+
+  let lit = 0
+  for (let y = top; y < bottom; y++) {
+    for (let x = left; x < right; x++) {
+      const i = (y * frame.width + x) * 3
+      if (
+        Math.max(frame.rgb[i], frame.rgb[i + 1], frame.rgb[i + 2]) >
+        LIT_THRESHOLD
+      ) {
+        lit++
+      }
+    }
+  }
+  return lit / ((right - left) * (bottom - top))
 }
 
 /** The share of pixels where any channel differs by more than 40. */
