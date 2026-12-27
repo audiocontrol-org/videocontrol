@@ -31,8 +31,12 @@ function run(tool: "ffmpeg" | "ffprobe", args: string[]): Buffer {
 }
 
 /** Ask ffprobe about the first video stream, as "value,value". */
-function probe(file: string, entries: string, options: string[] = []): number[] {
-  const output = run("ffprobe", [
+function probeText(
+  file: string,
+  entries: string,
+  options: string[] = []
+): string {
+  return run("ffprobe", [
     ...options,
     "-select_streams",
     "v:0",
@@ -41,12 +45,28 @@ function probe(file: string, entries: string, options: string[] = []): number[] 
     "-of",
     "csv=p=0",
     file,
-  ]).toString();
-  const values = output.trim().split(",").map(Number);
+  ])
+    .toString()
+    .trim();
+}
+
+function probe(file: string, entries: string, options: string[] = []): number[] {
+  const output = probeText(file, entries, options);
+  const values = output.split(",").map(Number);
   if (!values.every((value) => Number.isInteger(value) && value > 0)) {
     throw new Error(`ffprobe could not read ${entries} of ${file}: ${output}`);
   }
   return values;
+}
+
+/** Name the codec, such as "prores" or "vp9". */
+export function readCodec(file: string): string {
+  return probeText(file, "codec_name");
+}
+
+/** Name the profile, such as "4444". Codecs number their profiles differently. */
+export function readProfile(file: string): string {
+  return probeText(file, "profile");
 }
 
 /** Count the frames by decoding them, not by trusting the header. */
@@ -57,7 +77,10 @@ export function countFrames(file: string): number {
 /** Decode one frame, counted from 0, to RGBA with straight alpha. */
 export function readRgba(file: string, frame: number): RgbaFrame {
   const [width, height] = probe(file, "width,height");
+  // ffmpeg's own VP9 decoder, the default, leaves out the transparency
+  const decoder = readCodec(file) === "vp9" ? ["-c:v", "libvpx-vp9"] : [];
   const data = run("ffmpeg", [
+    ...decoder,
     "-i",
     file,
     "-vf",

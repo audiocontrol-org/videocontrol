@@ -39,7 +39,8 @@ export function createRenderer(directory: string) {
     const own = path.join(directory, String(++renders));
     fs.mkdirSync(own);
     const projectFile = path.join(own, "project.yaml");
-    const output = path.join(own, "out.mov");
+    const extension = options.includes("--format=webm") ? "webm" : "mov";
+    const output = path.join(own, `out.${extension}`);
     fs.writeFileSync(projectFile, project);
 
     const result = await limited(() =>

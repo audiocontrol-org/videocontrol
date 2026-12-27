@@ -5,7 +5,15 @@ import * as yaml from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SAMPLE_PROJECT } from "@/cli/commands/init";
 import { parseProject, parseYaml } from "@/parser/parse";
-import { countFrames, countPixels, pixelAt, readRgba, type Pixel } from "./media";
+import {
+  countFrames,
+  countPixels,
+  pixelAt,
+  readCodec,
+  readProfile,
+  readRgba,
+  type Pixel,
+} from "./media";
 import { createRenderer } from "./render-cli";
 import { runCli } from "./run-cli";
 
@@ -56,9 +64,21 @@ afterAll(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-describe.concurrent("a 20 frame project with a title on frames 0 to 10", () => {
+describe.concurrent.each([
+  { format: "prores", codec: "prores", profile: "4444" },
+  { format: "webm", codec: "vp9", profile: "Profile 0" },
+])("a 20 frame project with a title on frames 0 to 10, as $format", (expected) => {
   let shared: Promise<string> | undefined;
-  const tiny = () => (shared ??= render(TINY, "--concurrency=2"));
+  const tiny = () =>
+    (shared ??= render(TINY, `--format=${expected.format}`, "--concurrency=2"));
+
+  it("has the format's codec and the project's size", async () => {
+    const video = await tiny();
+
+    expect(readCodec(video)).toBe(expected.codec);
+    expect(readProfile(video)).toBe(expected.profile);
+    expect(readRgba(video, 0)).toMatchObject({ width: 320, height: 180 });
+  });
 
   it("exports the explicit duration", async () => {
     expect(countFrames(await tiny())).toBe(20);

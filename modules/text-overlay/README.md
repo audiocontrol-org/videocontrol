@@ -90,7 +90,7 @@ pnpm cli render project.yaml --range 0:45-1:00
 
 Options:
 - `-o, --output <path>`: Output file path (default: output.mov)
-- `--format <format>`: prores, png-sequence, or webm (default: prores). `webm` currently fails, because the project's Remotion settings name a ProRes profile
+- `--format <format>`: prores, png-sequence, or webm (default: prores). All three keep the transparent background
 - `--range <start-end>`: Part of the project to render; see below
 - `--concurrency <n>`: Parallel render threads (default: 4)
 

@@ -5,13 +5,22 @@
 // All configuration options: https://remotion.dev/docs/config
 
 import { Config } from "@remotion/cli/config";
+import { parseArgs } from "node:util";
 import path from "path";
 import TsconfigPathsPlugin from "tsconfig-paths-webpack-plugin";
 
 Config.setVideoImageFormat("png");
 Config.setPixelFormat("yuva444p10le");
 Config.setCodec("prores");
-Config.setProResProfile("4444");
+// ProRes needs this profile for transparency, also in Remotion Studio. Remotion
+// refuses a ProRes profile with any other codec, such as WebM's.
+const { codec } = parseArgs({
+  options: { codec: { type: "string" } },
+  strict: false,
+}).values;
+if (codec === undefined || codec === "prores") {
+  Config.setProResProfile("4444");
+}
 Config.setMuted(true);
 
 // Configure webpack to resolve @/ alias via tsconfig paths
