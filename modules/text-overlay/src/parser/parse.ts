@@ -10,7 +10,6 @@ import {
   DEFAULT_TRANSITION_SECONDS,
   MISSING_FIELD_MESSAGE,
   ProjectSchema,
-  TRANSITION_KEY,
   type Overlay,
   type OverlayOf,
   type OverlayType,
@@ -58,7 +57,7 @@ export interface ParsedSection extends FrameSpan, ParsedTransition {
  */
 type Parsed<T extends Overlay> = Omit<
   T,
-  "in" | "out" | "sections" | "style" | typeof TRANSITION_KEY
+  "in" | "out" | "sections" | "style" | "transition"
 > &
   FrameSpan &
   ParsedTransition & { style: Style; sections?: ParsedSection[] };
@@ -249,7 +248,7 @@ export function parseProject(content: string): ParsedProject {
     path: YamlPath
   ): ParsedTransition => ({
     transitionTypes: { in: entry, out: exit },
-    transitionInFrames: withPlace([...path, TRANSITION_KEY, "duration"], () =>
+    transitionInFrames: withPlace([...path, "transition", "duration"], () =>
       secondsToFrames(
         seconds,
         fps,
@@ -265,7 +264,7 @@ export function parseProject(content: string): ParsedProject {
       out: end,
       sections,
       style,
-      [TRANSITION_KEY]: ownTransition,
+      transition: ownTransition,
       ...rest
     } = overlay;
     const span = toSpan({ in: start, out: end }, path);

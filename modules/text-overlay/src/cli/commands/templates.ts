@@ -8,6 +8,7 @@ import {
 import {
   SECTIONS_TRANSITION,
   TEMPLATES,
+  TEXT_COLOR,
   type ThemeColor,
 } from "@/templates/template-info";
 import { TIMECODE_FORMATS } from "@/utils/timing";
@@ -50,7 +51,7 @@ export function describeTemplates(): string[] {
     const { description, properties } = TEMPLATES[type];
     const schemas = new Map<string, ZodTypeAny>(Object.entries(option.shape));
     const defaults = new Map<string, unknown>(
-      Object.entries(TEMPLATES[type].defaults)
+      Object.entries({ color: TEXT_COLOR, ...TEMPLATES[type].defaults })
     );
 
     return [

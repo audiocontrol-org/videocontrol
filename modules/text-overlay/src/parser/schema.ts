@@ -99,12 +99,6 @@ const TransitionSchema = z.object({
     .default(DEFAULT_TRANSITION_SECONDS),
 }).strict();
 
-/** The key of a transition in a project file */
-export const TRANSITION_KEY = "transition";
-
-/** The setting that everything with a transition has */
-const TransitionSetting = { [TRANSITION_KEY]: TransitionSchema.optional() };
-
 /**
  * Arbitrary CSS properties (camelCase keys, string/number values)
  */
@@ -123,7 +117,7 @@ const SectionSchema = z.object({
   text: z.string(),
   in: TimecodeSchema.optional(),
   out: TimecodeSchema.optional(),
-  ...TransitionSetting,
+  transition: TransitionSchema.optional(),
   style: StyleSchema.optional(),
 }).strict();
 
@@ -135,7 +129,7 @@ const BaseOverlaySchema = z.object({
   title: z.string().optional(),
   in: TimecodeSchema,
   out: TimecodeSchema,
-  ...TransitionSetting,
+  transition: TransitionSchema.optional(),
   font: z.string().optional(),
   color: z.string().optional(),
   backgroundColor: z.string().optional(),
@@ -224,7 +218,7 @@ const ThemeSchema = z.object({
  */
 const DefaultsSchema = z.object({
   font: z.string().optional().default("Inter"),
-  ...TransitionSetting,
+  transition: TransitionSchema.optional(),
   style: StyleSchema.optional(),
 }).strict();
 

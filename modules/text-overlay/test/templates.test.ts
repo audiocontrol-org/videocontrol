@@ -32,3 +32,11 @@ it("gives the defaults and requirements of the project format", () => {
   );
   expect(linesAbout("parameter")).toContain("• label (required): Parameter name");
 });
+
+it("lists the text color only for templates that use it", () => {
+  const color = "• color: Text color (default: theme.text)";
+  for (const type of ["title", "lower-third", "callout", "parameter"]) {
+    expect(linesAbout(type), type).toContain(color);
+  }
+  expect(linesAbout("code").join("\n")).not.toContain("color:");
+});

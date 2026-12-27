@@ -19,8 +19,8 @@ interface Scenario {
   name: string;
   width: number;
   height: number;
-  /** The frame to compare, and the number of frames in the project */
-  frame: number;
+  /** The frames to compare, and the number of frames in the project */
+  compared: number[];
   frames: number;
   project: string;
   /**
@@ -35,7 +35,7 @@ const AT_REST: Scenario = {
   name: "every overlay type",
   width: 1280,
   height: 720,
-  frame: 0,
+  compared: [0],
   frames: 30,
   project: `project:
   name: All types
@@ -89,7 +89,8 @@ overlays:
 };
 
 /**
- * Every overlay type and three sections, 4 frames into transitions of 10. The
+ * Every overlay type and three sections. All enter in the first 10 frames and
+ * leave in the last 10, and one frame of each is compared. On frame 4, the
  * typewriter needs the right frame rate: it has typed 6 letters at 12 fps, but
  * only 1 at 60 fps.
  */
@@ -97,8 +98,8 @@ const IN_TRANSITION: Scenario = {
   name: "transitions and sections",
   width: 960,
   height: 640,
-  frame: 4,
-  frames: 13,
+  compared: [4, 22],
+  frames: 26,
   project: `project:
   name: Transitions
   resolution: [960, 640]
@@ -109,15 +110,16 @@ overlays:
   - type: callout
     title: Callout
     in: 0
-    out: 13
+    out: 26
     fontSize: 40
     position: [60, 40]
-    transition: { in: slide-left, duration: 0.833 }
+    transition: { in: slide-left, out: slide-up, duration: 0.833 }
   - type: lower-third
     title: Speaker
     in: 0
-    out: 13
+    out: 26
     position: top-right
+    transition: { in: cut, out: slide-right, duration: 0.833 }
     sections:
       - text: Fading line
         transition: { in: fade, duration: 0.833 }
@@ -130,24 +132,24 @@ overlays:
       const a = 1;
       // second line
     in: 0
-    out: 13
+    out: 26
     fontSize: 22
     position: [40, 180]
-    transition: { in: slide-right, duration: 0.833 }
+    transition: { in: slide-right, out: fade, duration: 0.833 }
   - type: title
     title: Typewriter
     in: 0
-    out: 13
+    out: 26
     fontSize: 50
-    transition: { in: typewriter }
+    transition: { in: typewriter, out: fade, duration: 0.833 }
   - type: parameter
     label: Gain
     value: "-6.2"
     unit: dB
     in: 0
-    out: 13
+    out: 26
     position: [680, 320]
-    transition: { in: fade, duration: 0.833 }
+    transition: { in: fade, out: slide-down, duration: 0.833 }
 `,
   regions: {
     callout: { x: 0, y: 0, width: 480, height: 150 },
@@ -217,7 +219,11 @@ async function showFullSize(page: Page, { width, height }: Scenario) {
 }
 
 /** Click the seek bar, which is at the bottom and 12 pixels from each side. */
-async function seek(page: Page, { width, height, frame, frames }: Scenario) {
+async function seek(
+  page: Page,
+  { width, height, frames }: Scenario,
+  frame: number
+) {
   const margin = 12;
   const share = frame / (frames - 1);
   await page.mouse.click(margin + (width - 2 * margin) * share, height - 17);
@@ -228,32 +234,39 @@ for (const scenario of [AT_REST, IN_TRANSITION]) {
     page,
   }) => {
     test.setTimeout(180_000);
-    const { width, height, frame, project, regions } = scenario;
+    const { width, height, compared, project, regions } = scenario;
+    const [first, last] = [Math.min(...compared), Math.max(...compared)];
     const images = await createRenderer(
       fs.mkdtempSync(path.join(directory, "render-"))
-    ).render(project, "--format=png-sequence", `--range=${frame}-${frame}`);
-    const [image] = fs.readdirSync(images);
-    const rendered = readRgba(path.join(images, image), 0);
+    ).render(project, "--format=png-sequence", `--range=${first}-${last}`);
+    const imageNames = fs.readdirSync(images).sort();
 
     await page.setViewportSize({ width, height });
     await openEditor(page, project);
     await expect(page.locator(`.${COMPOSITION_CLASS}`)).toBeVisible();
     await showFullSize(page, scenario);
-    if (frame > 0) await seek(page, scenario);
-    // The highlighted code is the last thing to appear
-    await expect(page.locator("pre.shiki")).toBeVisible();
-    const screenshot = test.info().outputPath("preview.png");
-    await page.screenshot({ path: screenshot });
-    const preview = readRgba(screenshot, 0);
+    for (const frame of compared) {
+      if (frame > 0) await seek(page, scenario, frame);
+      // The highlighted code is the last thing to appear
+      await expect(page.locator("pre.shiki")).toBeVisible();
+      const screenshot = test.info().outputPath(`preview-${frame}.png`);
+      await page.screenshot({ path: screenshot });
+      const preview = readRgba(screenshot, 0);
+      const image = path.join(images, imageNames[frame - first]);
+      const rendered = readRgba(image, 0);
 
-    for (const [type, region] of Object.entries(regions)) {
-      expect
-        .soft(differentShare(rendered, preview, region), type)
-        .toBeLessThan(MAX_DIFFERENT_SHARE);
-    }
-    if (test.info().errors.length > 0) {
-      await test.info().attach("preview", { path: screenshot });
-      await test.info().attach("render", { path: path.join(images, image) });
+      for (const [type, region] of Object.entries(regions)) {
+        expect
+          .soft(
+            differentShare(rendered, preview, region),
+            `${type} on frame ${frame}`
+          )
+          .toBeLessThan(MAX_DIFFERENT_SHARE);
+      }
+      if (test.info().errors.length > 0) {
+        await test.info().attach(`preview-${frame}`, { path: screenshot });
+        await test.info().attach(`render-${frame}`, { path: image });
+      }
     }
   });
 }

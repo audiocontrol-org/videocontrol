@@ -6,6 +6,7 @@ import { describeTemplates } from "@/cli/commands/templates";
 import { OverlayComposition } from "@/composition/OverlayComposition";
 import { parseProject } from "@/parser/parse";
 import { CodePanel } from "@/templates/Code";
+import { TEMPLATES } from "@/templates/template-info";
 
 const video = vi.hoisted(() => ({ frame: 0 }));
 
@@ -17,7 +18,7 @@ vi.mock("remotion", async (importOriginal) => ({
 }));
 
 const REQUIRED = { title: "Text", label: "Label", value: "Text" };
-const TYPES = ["title", "lower-third", "callout", "code", "parameter"];
+const TYPES = Object.keys(TEMPLATES);
 const PLACED = TYPES.filter((type) => type !== "title");
 
 /** Settings for one overlay, which lasts 90 frames and has no transition. */

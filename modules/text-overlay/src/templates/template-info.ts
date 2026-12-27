@@ -29,8 +29,6 @@ interface TemplateInfo<T extends OverlayType> {
    */
   defaults: {
     transitionTypes: TransitionPair;
-    /** Left out if the template does not use the overlay's color */
-    color?: ThemeColor;
     backgroundColor?: string | ThemeColor;
   };
   /**
@@ -45,12 +43,13 @@ const FONT_SIZE = "Font size in pixels";
 const COLOR = "Text color";
 const BACKGROUND = "Background color";
 
+/** The color of text in every template that has the `color` setting */
 export const TEXT_COLOR = { theme: "text" } satisfies ThemeColor;
 
 export const TEMPLATES = {
   title: {
     description: "Centered title text with optional subtitle",
-    defaults: { transitionTypes: FADE, color: TEXT_COLOR },
+    defaults: { transitionTypes: FADE },
     properties: {
       title: "Main title text",
       subtitle: "Text below the title",
@@ -62,7 +61,6 @@ export const TEMPLATES = {
     description: "Name/title bar, by default at the bottom of the screen",
     defaults: {
       transitionTypes: { in: "slide-up", out: "slide-down" },
-      color: TEXT_COLOR,
       backgroundColor: { theme: "secondary" },
     },
     properties: {
@@ -79,7 +77,6 @@ export const TEMPLATES = {
     description: "Positioned label with optional arrow pointing to target",
     defaults: {
       transitionTypes: FADE,
-      color: TEXT_COLOR,
       backgroundColor: { theme: "secondary" },
     },
     properties: {
@@ -111,7 +108,6 @@ export const TEMPLATES = {
     description: "Key-value-unit display for showing measurements or settings",
     defaults: {
       transitionTypes: FADE,
-      color: TEXT_COLOR,
       backgroundColor: { theme: "secondary" },
     },
     properties: {
