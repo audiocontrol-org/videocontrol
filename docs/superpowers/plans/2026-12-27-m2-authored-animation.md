@@ -297,6 +297,8 @@ export function encode(options: {
 - [ ] **Step 5:** Break it on purpose: one unseeded number in the scene, then a sound shifted by 0.1 s. See the right test fail each time, and restore.
 - [ ] **Step 6:** Add the root script `render:example`. Run it, and send the owner the video. Commit: `feat(render): export a scene to a video file`.
 
+- [ ] **Step 7:** Take the story out of the names in `modules/scene`: `Paper.moon` becomes `Paper.glowingDisc`, and the `sky` of `Paper.begin` becomes `background`, with the names inside the module to match. No pixel may change. Search the shared modules for other names that come from a story. Commit: `refactor(scene): name things by the material, not the story`.
+
 ### Task 5: Compare with HyperFrames and decide
 
 **Files:** Create `docs/adr/0001-scene-renderer.md`. The trial itself stays in the scratch folder.
@@ -361,7 +363,7 @@ The scene is `scene.ts` in the current folder unless one is named. `render` show
 
 This happens outside this repository. Ask the owner before creating a repository for the video.
 
-- [ ] **Step 1:** Rewrite the two approved excerpts as scenes that install the packed modules. The shapes and movements come from the prototype's `looks/*.py`. Put what only this video needs there, not in `modules/scene`.
+- [ ] **Step 1:** Rewrite the two approved excerpts as scenes that install the packed modules. The shapes and movements come from the prototype's `looks/*.py`. Put what only this video needs there, not in `modules/scene`. In that repository, keep three things apart: the style (colors, light, lettering, effects, how things move), pieces that another story could use (figures, trees, clouds, layers, scene changes), and what belongs to this video alone. The pieces take their look from the style. M3 decides from them what to share.
 - [ ] **Step 2:** Show the owner the lettering in Jost beside the prototype's, and let them choose.
 - [ ] **Step 3:** Render both excerpts. Compare with the prototype's videos at the times of its pictures, then ask the owner whether they look as good. Both use `warmPrint`, the effect that the owner chose.
 - [ ] **Step 4:** Fix what the owner names, with a review after each round. M2 is done when the owner agrees.

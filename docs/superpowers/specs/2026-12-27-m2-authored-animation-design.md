@@ -38,10 +38,28 @@ Every movement in the prototype follows from the time in the song alone. Nothing
 - The music video itself. It gets its own repository, with its song, lyrics and scenes. No lyrics, songs or recordings come here.
 - Finding the word times in a recording. The prototype did it with speech models that need Python and a large download. M2 reads the finished list. Making the list may become a tool in M3.
 - A visual editor or timeline.
+- Styles and story pieces as shared parts. That is M3.
 - Portrait and square versions of a scene. That is M3.
 - Replacing Remotion in `text-overlay`.
 
 Two things move out of M2, compared with the parent document, because nothing needs them yet: analysis of separate instrument tracks, and simulations that must replay from the start. Loudness over time stays in, as the one feature taken from the sound itself.
+
+## What is shared, and at which level
+
+The owner expects to make more videos that tell a story in cut paper or felt with film effects, and to build up a set of visual styles over time. More videos about waves and a beach are unlikely. So the parts are kept at four levels, and each level knows nothing about those below it in this table:
+
+| Level | Examples | Where it lives |
+| --- | --- | --- |
+| Machinery and materials | Lit paper, later perhaps felt, visual effects, words timed to singing, preview, export | This repository, in M2 |
+| Styles | Which material, colors, light, lettering, effects with their settings, and how things move, such as paper in 12 steps per second | This repository, from M3 on |
+| Story pieces | Jointed figures, trees, hills, clouds, layers at different speeds, changes from one scene to the next | This repository, from M3 on |
+| One video | Its places, people, words and events | The video's own repository |
+
+A style says how everything looks, and a story piece says what is there. So a story piece takes its colors, light and material from the style that it is given, and never fixes them itself. Then a figure made for one video can appear in another style.
+
+M2 builds only the first level. Styles and story pieces are first written for the owner's video, in its own repository, but apart from what only that video needs. M3 then moves the useful ones here. A shared form for styles is settled when there is a second style to test it with, because one example cannot show what differs.
+
+For M2 this means two things. Names in the shared modules come from the material, not from a story: a glowing disc, not a moon, and a background, not a sky. And nothing outside the paper drawing itself may assume that paper is the only material.
 
 ## Approaches
 
