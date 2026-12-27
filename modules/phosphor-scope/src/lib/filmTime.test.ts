@@ -1,8 +1,7 @@
 import { FILM_FRAME_RATE } from '@videocontrol/video-core'
-import { stubAudioContext } from '@videocontrol/video-core/test'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createFakeContext, createTarget } from '@/lib/canvas/canvas.fakes'
-import { useAudioStore, useScopeStore } from '@/stores'
+import { useScopeStore } from '@/stores'
 import { drawDust } from './film/dust'
 import { drawScratches } from './film/scratches'
 import type { Scratch } from './film/scratches'
@@ -20,7 +19,7 @@ function alphaOf(color: unknown): number {
 describe('effects at the film frame rate', () => {
   beforeEach(() => {
     vi.stubGlobal('document', {
-      createElement: () => ({ getContext: createFakeContext }),
+      createElement: () => ({ getContext: () => createFakeContext() }),
     })
   })
 
@@ -76,17 +75,7 @@ describe('effects at the film frame rate', () => {
     expect(Math.abs(shownFor / (5.5 / TUNED_RATE) - 1)).toBeLessThan(0.08)
   })
 
-  it('the spectrum follows the sound as fast as on a page at 60 fps', () => {
-    const context = stubAudioContext()
-    useAudioStore.getState().engine.init()
-    const [{ value: analyser }] = context.createAnalyser.mock.results
-
-    // The analyser smooths each time that a picture reads it
-    const leftAfterOneSecond = analyser.smoothingTimeConstant ** FILM_FRAME_RATE
-    expect(leftAfterOneSecond).toBeCloseTo(0.8 ** TUNED_RATE, 8)
-  })
-
-  it('a trace fades as fast as on a page at 60 fps', () => {
+  it('a trace fades by the time that passes', () => {
     const colors: unknown[] = []
     vi.stubGlobal('document', {
       createElement: () => {
@@ -99,9 +88,17 @@ describe('effects at the film frame rate', () => {
     })
     const drawScreen = createScreenDrawer()
     const { params } = useScopeStore.getInitialState()
-    drawScreen(createTarget(), 100, null, { ...params, persistence: 0.9 })
+    const screen = {
+      width: 100,
+      height: 100,
+      center: { x: 50, y: 50 },
+      baseline: 90,
+    }
+    const sounds = [1, 30].map((ticks) => ({ analysisData: null, ticks }))
+    drawScreen(createTarget(), screen, sounds, { ...params, persistence: 0.9 })
 
-    const leftAfterOneSecond = (1 - alphaOf(colors[0])) ** FILM_FRAME_RATE
-    expect(leftAfterOneSecond).toBeCloseTo(0.9 ** TUNED_RATE, 5)
+    const left = colors.slice(0, 2).map((color) => 1 - alphaOf(color))
+    expect(left[0]).toBeCloseTo(0.9, 10)
+    expect(left[1]).toBeCloseTo(0.9 ** 30, 10)
   })
 })

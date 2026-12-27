@@ -10,6 +10,7 @@ import {
   inPicture,
   loadTone,
   logMeasured,
+  onGlass,
   openApp,
   playButton,
   savedRecording,
@@ -31,8 +32,6 @@ import {
 } from '@/e2e/helpers/media'
 import type { Region } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
-import { layoutBezel } from '@/lib/bezel/geometry'
-import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /**
  * Well above the noise between two frames of an unchanged display. Without it, a
@@ -53,13 +52,7 @@ function tone(hz: number, seconds: number): Buffer {
  * up: the foot of its peak, below the lowest point that the waveform reaches.
  */
 function peakFoot(frame: { width: number; height: number }): Region {
-  const { x, y, size } = layoutBezel(frame.width, frame.height, BEZEL_FILL).crt
-  return {
-    x: x + size * 0.75,
-    y: y + size * 0.85,
-    width: size * 0.1,
-    height: size * 0.03,
-  }
+  return onGlass(frame, { x: 0.75, y: 0.86, width: 0.1, height: 0.03 })
 }
 
 /** Records for a while, and returns the path of the saved file. */

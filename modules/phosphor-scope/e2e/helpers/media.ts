@@ -207,6 +207,24 @@ export function regionStats(
   return { mean, deviation: Math.sqrt(variance) }
 }
 
+function requireSameSize(a: Frame, b: Frame): void {
+  if (a.width !== b.width || a.height !== b.height) {
+    throw new Error(
+      `Cannot compare a ${a.width}x${a.height} frame with a ${b.width}x${b.height} one`
+    )
+  }
+}
+
+/** What the first frame adds to the second one, with no change as 128. */
+export function difference(a: Frame, b: Frame): Frame {
+  requireSameSize(a, b)
+  const rgb = Buffer.alloc(a.rgb.length)
+  for (let i = 0; i < rgb.length; i++) {
+    rgb[i] = Math.max(0, Math.min(255, 128 + a.rgb[i] - b.rgb[i]))
+  }
+  return { ...a, rgb }
+}
+
 /**
  * Splits two pictures into square blocks, and returns the largest difference
  * between the mean levels of a channel in the same block.
@@ -257,11 +275,7 @@ export function largestLineDifference(
 
 /** The share of pixels where any channel differs by more than 40. */
 export function frameDifference(a: Frame, b: Frame): number {
-  if (a.width !== b.width || a.height !== b.height) {
-    throw new Error(
-      `Cannot compare a ${a.width}x${a.height} frame with a ${b.width}x${b.height} one`
-    )
-  }
+  requireSameSize(a, b)
   let changed = 0
   for (let i = 0; i < a.rgb.length; i += 3) {
     if (

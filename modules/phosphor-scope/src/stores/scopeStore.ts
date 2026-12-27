@@ -16,13 +16,12 @@ export interface ScopeParams {
 }
 
 export const useScopeStore = createParamStore<ScopeParams>({
-  // Default values from original
   mode: 'waveform',
   color: 'green',
   persistence: 0.85,
-  glowIntensity: 1.5,
-  beamWidth: 2.0,
-  bloomRadius: 12,
+  glowIntensity: 2.5,
+  beamWidth: 2.5,
+  bloomRadius: 10,
   gain: 1.0,
   density: 1.0,
   scanlineAlpha: 0.08,

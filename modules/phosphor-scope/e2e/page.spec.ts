@@ -6,6 +6,7 @@ import {
   expectPlaying,
   loadTone,
   logMeasured,
+  onGlass,
   openApp,
   pictureSize,
   startButton,
@@ -14,8 +15,7 @@ import {
 } from '@/e2e/helpers/app'
 import { largestBlockDifference } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
-import { layoutBezel } from '@/lib/bezel/geometry'
-import { BEZEL_FILL } from '@/lib/picture/drawPicture'
+import { layoutFrame } from '@/lib/frame/geometry'
 
 const TONE = makeWav({
   seconds: 30,
@@ -45,11 +45,15 @@ test('the picture goes on without a jump when a recording stops', async ({
   await waitForPictures(page, 24)
 
   // The middle of the screen, which only the waveform crosses
-  const { x, y, size } = layoutBezel(1920, 1080, BEZEL_FILL).crt
+  const area = onGlass(
+    { width: 1920, height: 1080 },
+    { x: 0.3, y: 0.4, width: 0.2, height: 0.2 }
+  )
   const middle = {
-    x: Math.round(x + size * 0.3),
-    y: Math.round(y + size * 0.4),
-    size: Math.round(size * 0.2),
+    x: Math.round(area.x),
+    y: Math.round(area.y),
+    width: Math.round(area.width),
+    height: Math.round(area.height),
   }
   // Read inside the page, because the jump may last for only a few frames
   const levels = await page.getByTestId('picture').evaluate(
@@ -69,8 +73,8 @@ test('the picture goes on without a jump when a recording stops', async ({
           const { data } = ctx.getImageData(
             area.x,
             area.y,
-            area.size,
-            area.size
+            area.width,
+            area.height
           )
           let level = 0
           for (let i = 1; i < data.length; i += 4) {
@@ -114,7 +118,7 @@ test('a picture that fails halfway leaves nothing behind', async ({ page }) => {
   const before = await capturePicture(page)
 
   // The film's vignette comes near the end, with the picture clipped and moved
-  const { width } = layoutBezel(before.width, before.height, BEZEL_FILL)
+  const { width } = layoutFrame(before.width, before.height)
   const restore = await page.evaluateHandle((vignetteWidth) => {
     const { drawImage } = CanvasRenderingContext2D.prototype
     CanvasRenderingContext2D.prototype.drawImage = new Proxy(drawImage, {

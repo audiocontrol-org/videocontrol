@@ -7,16 +7,16 @@ export const lissajous: Trace = {
     lineJoin: 'round',
     lineCap: 'round',
     hotspotWidth: 0.3,
-    hotspotAlpha: 0.5,
+    hotspotAlpha: 0.8,
   },
-  getPoints({ timeDomainLeft, timeDomainRight }, size, { gain, density }) {
+  getPoints({ timeDomainLeft, timeDomainRight }, screen, { gain, density }) {
     const points: Point[] = []
     const count = Math.min(timeDomainLeft.length, timeDomainRight.length)
-    const center = size / 2
+    const { center } = screen
     for (let i = 0; i < count; i += sampleStep(density)) {
       points.push({
-        x: center + deflect(timeDomainLeft[i], gain, size),
-        y: center - deflect(timeDomainRight[i], gain, size),
+        x: center.x + deflect(timeDomainLeft[i], gain, screen),
+        y: center.y - deflect(timeDomainRight[i], gain, screen),
       })
     }
     return points

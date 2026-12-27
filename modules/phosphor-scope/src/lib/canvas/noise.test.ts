@@ -2,9 +2,9 @@ import { expect, it } from 'vitest'
 import { fillNoise } from './noise'
 
 /** The largest change, and the share of the pixels that change. */
-function measure(amount: number): { largest: number; share: number } {
+function measure(levels: number): { largest: number; share: number } {
   const pixels = new Uint8ClampedArray(40_000)
-  fillNoise(pixels, amount)
+  fillNoise(pixels, levels)
   // Their alpha is the change over black or white
   const changes = Array.from(pixels).filter((_value, i) => i % 4 === 3)
   return {
@@ -14,7 +14,7 @@ function measure(amount: number): { largest: number; share: number } {
 }
 
 it('has an effect that grows from the first step of the slider', () => {
-  const steps = [0.005, 0.01, 0.015, 0.02].map((amount) => measure(amount))
+  const steps = [0.6, 1.25, 1.9, 2.5].map((levels) => measure(levels))
 
   expect(steps[0].share).toBeGreaterThan(0.05)
   for (let i = 1; i < steps.length; i++) {
@@ -22,6 +22,6 @@ it('has an effect that grows from the first step of the slider', () => {
   }
 })
 
-it('stays faint at the default', () => {
-  expect(measure(0.02).largest).toBeLessThanOrEqual(3)
+it('stays within the levels', () => {
+  expect(measure(2.5).largest).toBeLessThanOrEqual(3)
 })

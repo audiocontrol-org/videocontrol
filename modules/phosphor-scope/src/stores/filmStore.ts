@@ -11,12 +11,11 @@ export interface FilmParams {
 }
 
 export const useFilmStore = createParamStore<FilmParams>({
-  // Default values from original
   grain: 0.4,
   weave: 0.4,
-  flicker: 0.15,
+  flicker: 0.1,
   scratches: 0.3,
   lightLeaks: 0.3,
   dust: 0.5,
-  colorFade: 0.15,
+  colorFade: 0.05,
 })

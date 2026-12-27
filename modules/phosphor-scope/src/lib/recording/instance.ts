@@ -1,4 +1,5 @@
 import { VideoRecorder, errorMessage } from '@videocontrol/video-core'
+import { getFrameImage } from '@/lib/frame'
 import { createPictureSource } from '@/lib/picture/pictureSource'
 import type { PictureSource } from '@/lib/picture/pictureSource'
 import {
@@ -10,6 +11,8 @@ import {
 import { createRecordingController } from './recordingController'
 import type { PlayableCheck, RecordingController } from './recordingController'
 
+/** Fine film grain needs this much. With half of it, up to half is lost. */
+const VIDEO_BITRATE = 16_000_000
 const PLAYABLE_TIMEOUT_MS = 5000
 
 /** Finds out whether the browser can decode a video frame from the file. */
@@ -47,21 +50,24 @@ function createInstance(): Instance {
   const { engine } = useAudioStore.getState()
   const { setPhase, setElapsedTime, setError, setNotice } =
     useRecordingStore.getState()
-  const recorder = new VideoRecorder()
+  const recorder = new VideoRecorder({
+    videoBitsPerSecond: VIDEO_BITRATE,
+  })
   const getFormat = () => useRecordingStore.getState().format
 
-  const picture = createPictureSource(() => ({
+  const readSettings = () => ({
     // Choosing another format does not change a recording that is running
     format: recorder.isRecording ? recorder.format : getFormat(),
-    // A recording's first picture is drawn before its own playback starts, when
-    // earlier playback may still be running
-    analysisData:
-      engine.isPlaying && useRecordingStore.getState().phase !== 'starting'
-        ? engine.getAnalysisData()
-        : null,
     scope: useScopeStore.getState().params,
     film: useFilmStore.getState().params,
-  }))
+  })
+  // A recording's first picture is drawn before its own playback starts, when
+  // earlier playback may still be running
+  const readSound = () =>
+    engine.isPlaying && useRecordingStore.getState().phase !== 'starting'
+      ? engine.getAnalysisData()
+      : null
+  const picture = createPictureSource(readSettings, readSound, getFrameImage())
 
   const controller = createRecordingController({
     engine,

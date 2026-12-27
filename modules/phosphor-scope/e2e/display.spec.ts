@@ -5,23 +5,24 @@ import {
   capturePicture,
   disableRandomEffects,
   expectPlaying,
+  inPicture,
   loadTone,
   logMeasured,
+  onGlass,
   openApp,
+  setSlider,
   waitForPictures,
 } from '@/e2e/helpers/app'
-import { frameDifference, litShare } from '@/e2e/helpers/media'
+import { frameDifference, litShare, regionStats } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
-import { layoutBezel } from '@/lib/bezel/geometry'
 import { DISPLAY_MODES } from '@/lib/displayModes'
-import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /** Long enough that playback never ends before the captures are done. */
 const SECONDS = 20
 /** Enough for earlier traces and the analyser's smoothing to fade out. */
 const SETTLING_PICTURES = 24
-/** Shares of the whole picture, of which the screen is about a sixth. */
+/** Shares of the whole picture, of which the screen is about an eighth. */
 const MIN_DIFFERENCE = 0.0005
 
 const SILENCE = makeWav({
@@ -52,19 +53,10 @@ const MIN_LIT_SHARE = 0.004
  * Lissajous figure reaches neither.
  */
 function modeShown(frame: Frame): VisualizationMode {
-  const { x, y, size } = layoutBezel(frame.width, frame.height, BEZEL_FILL).crt
-  const bottom = litShare(frame, {
-    x: x + size * 0.3,
-    y: y + size * 0.9,
-    width: size * 0.4,
-    height: size * 0.05,
-  })
-  const right = litShare(frame, {
-    x: x + size * 0.92,
-    y: y + size * 0.4,
-    width: size * 0.04,
-    height: size * 0.2,
-  })
+  const [bottom, right] = [
+    { x: 0.3, y: 0.94, width: 0.4, height: 0.05 },
+    { x: 0.92, y: 0.4, width: 0.04, height: 0.2 },
+  ].map((area) => litShare(frame, onGlass(frame, area)))
   logMeasured(`bottom ${bottom}, right ${right}`)
   if (bottom > MIN_LIT_SHARE) return 'spectrum'
   if (right > MIN_LIT_SHARE) return 'waveform'
@@ -112,3 +104,50 @@ for (const { key, mode: name } of DISPLAY_MODES) {
     expect(modeShown(signalB)).toBe(name)
   })
 }
+
+test('silence lies on the center line of the grid', async ({ page }) => {
+  await openApp(page)
+  await disableRandomEffects(page)
+  await page.keyboard.press('1')
+  const [, picture] = await captureWhilePlaying(page, SILENCE)
+
+  // A column between two lines of the grid
+  const { x, y } = inPicture(picture, { x: 458, y: 513, width: 0, height: 0 })
+  const green = (row: number) =>
+    picture.rgb[(row * picture.width + Math.round(x)) * 3 + 1]
+  const rows = Array.from({ length: 200 }, (_, i) => Math.round(y) - 100 + i)
+  const brightest = rows.reduce((a, b) => (green(b) > green(a) ? b : a))
+  logMeasured(
+    `the line is at ${brightest}, level ${green(brightest)}, not ${y}`
+  )
+  expect(green(brightest)).toBeGreaterThan(100)
+  expect(Math.abs(brightest - y)).toBeLessThanOrEqual(1.5)
+})
+
+test('the glow reaches beyond the trace, and a steady trace stays green', async ({
+  page,
+}) => {
+  await openApp(page)
+  await disableRandomEffects(page)
+  await page.keyboard.press('1')
+  await loadTone(page, SILENCE)
+  await page.keyboard.press('Space')
+
+  const beside: number[] = []
+  for (const glow of ['0', '3']) {
+    await setSlider(page, 'Glow Intensity', glow)
+    await waitForPictures(page, SETTLING_PICTURES)
+    const picture = await capturePicture(page)
+    const area = { x: 430, y: 497, width: 55, height: 6 }
+    beside.push(regionStats(picture, inPicture(picture, area)).mean[1])
+
+    const line = inPicture(picture, { ...area, y: 511.5, height: 3 })
+    const [red, green] = regionStats(picture, line).mean
+    logMeasured(
+      `glow ${glow}: beside the line ${beside}, red ${red}, green ${green}`
+    )
+    expect(green).toBeGreaterThan(100)
+    expect(red).toBeLessThan(green * 0.8)
+  }
+  expect(beside[1]).toBeGreaterThan(beside[0] + 5)
+})

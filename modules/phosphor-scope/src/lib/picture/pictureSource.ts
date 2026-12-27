@@ -1,8 +1,10 @@
 import { FILM_FRAME_RATE, VIDEO_FORMATS } from '@videocontrol/video-core'
-import type { VideoFormat } from '@videocontrol/video-core'
+import type { AudioAnalysisData, VideoFormat } from '@videocontrol/video-core'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
 import { createPictureDrawer } from './drawPicture'
 import type { PictureInputs } from './drawPicture'
+import { createSoundSampler } from './soundSampler'
+import type { Sound } from './soundSampler'
 
 export interface PictureSource {
   /**
@@ -15,35 +17,45 @@ export interface PictureSource {
   restart(): void
 }
 
+/** What the user chooses. */
+export type PictureSettings = Omit<PictureInputs, 'sounds'> & {
+  format: VideoFormat
+}
+
 /**
  * The one source of pictures for the page and the recording. Sharing it, and
  * not only the drawing code, keeps random effects and fading traces the same
  * in both.
  */
 export function createPictureSource(
-  readInputs: () => PictureInputs & { format: VideoFormat }
+  readSettings: () => PictureSettings,
+  readSound: () => AudioAnalysisData | null,
+  photo: CanvasImageSource
 ): PictureSource {
   // The output is new each time too, because a draw that fails halfway can leave
   // any of the canvases clipped or moved
   const createCanvases = () => ({
     output: createLayer(),
-    drawPicture: createPictureDrawer(),
+    drawPicture: createPictureDrawer(photo),
   })
   const createClock = () => ({ startedAt: NaN, filmFrame: -1 })
   let canvases = createCanvases()
   let clock = createClock()
+  let sampler = createSoundSampler(readSound)
   let shownOn = new WeakSet<CanvasRenderingContext2D>()
   let failed = false
 
-  function render(timestamp: number): void {
-    const { format, ...inputs } = readInputs()
+  function render(timestamp: number, sounds: Sound[]): void {
+    const { format, ...settings } = readSettings()
     const { width, height } = VIDEO_FORMATS[format]
     const { output, drawPicture } = canvases
     resizeLayer(output, width, height)
-    drawPicture(output.ctx, timestamp, inputs)
+    drawPicture(output.ctx, timestamp, { ...settings, sounds })
   }
 
   function draw(timestamp: number): void {
+    // Also between two pictures, so that each shows several traces
+    sampler.sample(timestamp)
     if (Number.isNaN(clock.startedAt)) clock.startedAt = timestamp
     // Counted from the start, so that the rate stays exact however late the
     // animation frames are
@@ -51,13 +63,14 @@ export function createPictureSource(
     const filmFrame = Math.floor((elapsed * FILM_FRAME_RATE) / 1000)
     if (filmFrame <= clock.filmFrame) return
 
+    const sounds = sampler.take()
     const failedBefore = failed
     failed = true
-    render(timestamp)
+    render(timestamp, sounds)
     if (failedBefore) {
       // Drawing works again. New canvases for each failed attempt would pile up.
       canvases = createCanvases()
-      render(timestamp)
+      render(timestamp, sounds)
     }
     failed = false
     clock.filmFrame = filmFrame
@@ -76,6 +89,7 @@ export function createPictureSource(
     restart() {
       canvases = createCanvases()
       clock = createClock()
+      sampler = createSoundSampler(readSound)
       failed = false
     },
   }

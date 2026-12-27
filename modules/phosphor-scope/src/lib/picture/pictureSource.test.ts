@@ -8,6 +8,7 @@ describe('createPictureSource', () => {
   let brokenCanvases: boolean
   /** Of the screen and the film. */
   let noise: number
+  let photo: HTMLCanvasElement
   const drawImage = () =>
     vi.fn(() => {
       if (brokenCanvases) throw new Error('canvas lost')
@@ -18,9 +19,8 @@ describe('createPictureSource', () => {
     getContext: () =>
       availableContexts-- > 0 ? createFakeContext(drawImage()) : null,
   }))
-  const readInputs = vi.fn(() => ({
+  const readSettings = vi.fn(() => ({
     format: 'square' as const,
-    analysisData: null,
     scope: { ...useScopeStore.getInitialState().params, noiseAmount: noise },
     film: {
       ...useFilmStore.getInitialState().params,
@@ -37,6 +37,7 @@ describe('createPictureSource', () => {
     brokenCanvases = false
     noise = 1
     vi.stubGlobal('document', { createElement })
+    photo = document.createElement('canvas')
   })
 
   afterEach(() => {
@@ -45,20 +46,20 @@ describe('createPictureSource', () => {
 
   /** The moments at which a page with this refresh rate gets a new picture. */
   function newPictures(refreshRate: number, seconds: number, start = 0) {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const page = createTarget()
     const moments: number[] = []
     for (let i = 0; i <= refreshRate * seconds; i++) {
       const timestamp = start + (i * 1000) / refreshRate
-      const before = readInputs.mock.calls.length
+      const before = readSettings.mock.calls.length
       source.drawFrame(page, timestamp)
-      if (readInputs.mock.calls.length > before) moments.push(timestamp)
+      if (readSettings.mock.calls.length > before) moments.push(timestamp)
     }
     return moments
   }
 
   it('gives every canvas the same picture, once', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const page = createTarget()
     const recording = createTarget()
     const drawEverywhere = (timestamp: number) => {
@@ -69,7 +70,7 @@ describe('createPictureSource', () => {
     drawEverywhere(1000)
     drawEverywhere(1000)
     drawEverywhere(1040)
-    expect(readInputs).toHaveBeenCalledTimes(1)
+    expect(readSettings).toHaveBeenCalledTimes(1)
     for (const ctx of [page, recording])
       expect(ctx.drawImage).toHaveBeenCalledTimes(1)
     for (const { canvas } of [page, recording]) {
@@ -77,20 +78,20 @@ describe('createPictureSource', () => {
     }
 
     drawEverywhere(1042)
-    expect(readInputs).toHaveBeenCalledTimes(2)
+    expect(readSettings).toHaveBeenCalledTimes(2)
     for (const ctx of [page, recording])
       expect(ctx.drawImage).toHaveBeenCalledTimes(2)
   })
 
   it('gives a new canvas the picture that is being held', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     source.drawFrame(createTarget(), 1000)
     const late = createTarget()
 
     source.drawFrame(late, 1010)
 
     expect(late.drawImage).toHaveBeenCalledTimes(1)
-    expect(readInputs).toHaveBeenCalledTimes(1)
+    expect(readSettings).toHaveBeenCalledTimes(1)
   })
 
   it.each([60, 120, 144])('makes 24 pictures per second at %i Hz', (hz) => {
@@ -111,20 +112,30 @@ describe('createPictureSource', () => {
     ).toBeLessThanOrEqual(1)
   })
 
+  it('collects the sound between two pictures', () => {
+    const readSound = vi.fn(() => null)
+    const source = createPictureSource(readSettings, readSound, photo)
+    const page = createTarget()
+    for (let i = 0; i < 60; i++) source.drawFrame(page, (i * 1000) / 60)
+
+    expect(readSettings).toHaveBeenCalledTimes(24)
+    expect(readSound).toHaveBeenCalledTimes(60)
+  })
+
   it('skips the pictures that a late animation frame has missed', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const page = createTarget()
     source.drawFrame(page, 0)
     // The time of picture 12, and then just before and after that of picture 13
     source.drawFrame(page, 510)
     source.drawFrame(page, 540)
-    expect(readInputs).toHaveBeenCalledTimes(2)
+    expect(readSettings).toHaveBeenCalledTimes(2)
     source.drawFrame(page, 542)
-    expect(readInputs).toHaveBeenCalledTimes(3)
+    expect(readSettings).toHaveBeenCalledTimes(3)
   })
 
   it('holds the first picture of a restart until its next film frame', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const page = createTarget()
     source.drawFrame(page, 1000)
     source.restart()
@@ -132,14 +143,14 @@ describe('createPictureSource', () => {
     // The browser's time for an animation frame can be before the restart
     source.drawFrame(page, 1025)
     source.drawFrame(page, 1071)
-    expect(readInputs).toHaveBeenCalledTimes(2)
+    expect(readSettings).toHaveBeenCalledTimes(2)
 
     source.drawFrame(page, 1072)
-    expect(readInputs).toHaveBeenCalledTimes(3)
+    expect(readSettings).toHaveBeenCalledTimes(3)
   })
 
   it('creates every canvas before the first frame', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const target = createTarget()
     createElement.mockClear()
 
@@ -150,7 +161,7 @@ describe('createPictureSource', () => {
   })
 
   it('restarts with new canvases, also within the same animation frame', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const target = createTarget()
     source.drawFrame(target, 10)
     createElement.mockClear()
@@ -159,11 +170,11 @@ describe('createPictureSource', () => {
     source.drawFrame(target, 10)
 
     expect(createElement).toHaveBeenCalled()
-    expect(readInputs).toHaveBeenCalledTimes(2)
+    expect(readSettings).toHaveBeenCalledTimes(2)
   })
 
   it('creates new canvases once after drawing has failed for a while', () => {
-    const source = createPictureSource(readInputs)
+    const source = createPictureSource(readSettings, () => null, photo)
     const target = createTarget()
     createElement.mockClear()
     source.restart()
@@ -176,17 +187,17 @@ describe('createPictureSource', () => {
     }
     brokenCanvases = false
     source.drawFrame(target, 1000)
-    readInputs.mockClear()
+    readSettings.mockClear()
     source.drawFrame(target, 1050)
 
-    expect(readInputs).toHaveBeenCalledTimes(1)
+    expect(readSettings).toHaveBeenCalledTimes(1)
     expect(createElement).toHaveBeenCalledTimes(canvasesPerStart)
   })
 
   it.each([0, 1, 2, 3, 4, 5, 6, 7])(
     'fails to restart if only %i contexts are available',
     (count) => {
-      const source = createPictureSource(readInputs)
+      const source = createPictureSource(readSettings, () => null, photo)
       availableContexts = count
 
       expect(() => source.restart()).toThrow(

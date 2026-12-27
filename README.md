@@ -9,7 +9,7 @@ This repository holds the tools only. Each video lives in its own repository and
 | Module                                             | What it does today                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to a WebM file. Other projects can install it.                                                                                                                                         |
-| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file. Page and recording show the same 24 pictures per second, like film.                                                        |
+| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a photographed oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file. Page and recording show the same 24 pictures per second, like film.                                                 |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video, WebM video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
 Nothing here can yet render a complete music video, in time with its audio, without recording it in real time. No package is published to npm.
@@ -155,5 +155,7 @@ The [migration record](docs/migration/README.md) lists each source and what was 
 ## License
 
 Videocontrol is licensed under [Apache-2.0](LICENSE).
+
+The oscilloscope's frame in `modules/phosphor-scope` is a photo by the project's author, under the same license.
 
 `modules/text-overlay` depends on [Remotion](https://www.remotion.dev), which is not open source. Its [license](https://www.remotion.dev/docs/license) requires some companies to buy one. Read it before you use that module. The other modules do not use Remotion.

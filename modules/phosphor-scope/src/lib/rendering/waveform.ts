@@ -6,15 +6,15 @@ export const waveform: Trace = {
     lineJoin: 'round',
     lineCap: 'round',
     hotspotWidth: 0.4,
-    hotspotAlpha: 0.5,
+    hotspotAlpha: 0.8,
   },
-  getPoints({ timeDomainLeft }, size, { gain, density }) {
+  getPoints({ timeDomainLeft }, screen, { gain, density }) {
     const points: Point[] = []
     const count = timeDomainLeft.length
     for (let i = 0; i < count; i += sampleStep(density)) {
       points.push({
-        x: (i / count) * size,
-        y: size / 2 - deflect(timeDomainLeft[i], gain, size),
+        x: (i / count) * screen.width,
+        y: screen.center.y - deflect(timeDomainLeft[i], gain, screen),
       })
     }
     return points

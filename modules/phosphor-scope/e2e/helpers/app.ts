@@ -4,8 +4,7 @@ import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
 import { SAMPLE_RATE } from '@/e2e/helpers/wav'
-import { BEZEL, layoutBezel } from '@/lib/bezel/geometry'
-import { BEZEL_FILL } from '@/lib/picture/drawPicture'
+import { GLASS, layoutFrame, toPicture } from '@/lib/frame/geometry'
 
 /** Slider labels and how many sliders have each one. */
 const RANDOM_EFFECTS: [label: string, count: number][] = [
@@ -19,8 +18,8 @@ const RANDOM_EFFECTS: [label: string, count: number][] = [
   ['Color Fade', 1],
 ]
 
-/** A part of the bezel's panel without an edge, in the bezel's own units. */
-export const PANEL: Region = { x: 200, y: 660, width: 400, height: 60 }
+/** A smooth part of the surround beside the glass, in pixels of the photo. */
+export const PANEL: Region = { x: 130, y: 300, width: 30, height: 400 }
 
 export const STOP_TITLE = 'Stop Recording (R)'
 
@@ -44,6 +43,8 @@ export async function openApp(page: Page): Promise<void> {
   }, SAMPLE_RATE)
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
   await page.goto('/')
+  // The app appears once its photo is loaded
+  await expect(page.locator('input[type="file"]')).toBeAttached()
 }
 
 export async function chooseFile(
@@ -241,17 +242,23 @@ export async function capturePicture(page: Page): Promise<Frame> {
   return decodeFrame(file, 0)
 }
 
-/** Finds an area given in the bezel's units in a picture. */
+/** Finds an area given in pixels of the photo in a picture. */
 export function inPicture(
   { width, height }: Pick<Frame, 'width' | 'height'>,
   area: Region
 ): Region {
-  const bezel = layoutBezel(width, height, BEZEL_FILL)
-  const scale = bezel.width / BEZEL.width
-  return {
-    x: bezel.x + area.x * scale,
-    y: bezel.y + area.y * scale,
-    width: area.width * scale,
-    height: area.height * scale,
-  }
+  return toPicture(layoutFrame(width, height), area)
+}
+
+/** Finds an area given in shares of the glass in a picture. */
+export function onGlass(
+  frame: Pick<Frame, 'width' | 'height'>,
+  area: Region
+): Region {
+  return inPicture(frame, {
+    x: GLASS.x + area.x * GLASS.width,
+    y: GLASS.y + area.y * GLASS.height,
+    width: area.width * GLASS.width,
+    height: area.height * GLASS.height,
+  })
 }

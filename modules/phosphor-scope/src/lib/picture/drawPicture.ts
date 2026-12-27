@@ -1,5 +1,3 @@
-import type { AudioAnalysisData } from '@videocontrol/video-core'
-import { drawBezel, layoutBezel } from '@/lib/bezel'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
 import {
   calculateWeave,
@@ -7,16 +5,17 @@ import {
   drawFilm,
   getFilmGrade,
 } from '@/lib/film'
+import { GLASS, GRID, drawFrame, layoutFrame, toPicture } from '@/lib/frame'
+import type { FrameLayout, Rect } from '@/lib/frame'
 import { createScreenDrawer } from '@/lib/rendering'
+import type { Screen } from '@/lib/rendering'
 import type { FilmParams, ScopeParams } from '@/stores'
-
-/** The share of the picture that the bezel fills. */
-export const BEZEL_FILL = 0.95
+import type { Sound } from './soundSampler'
 
 /** Everything that decides what the picture looks like at one moment. */
 export interface PictureInputs {
-  /** Null while nothing plays. */
-  analysisData: AudioAnalysisData | null
+  /** The sound since the last picture. */
+  sounds: Sound[]
   scope: ScopeParams
   film: FilmParams
 }
@@ -27,6 +26,28 @@ export type PictureDrawer = (
   inputs: PictureInputs
 ) => void
 
+/** The screen covers the glass in whole pixels. The frame lies over its edge. */
+function placeScreen(layout: FrameLayout): { area: Rect; screen: Screen } {
+  const glass = toPicture(layout, GLASS)
+  const grid = toPicture(layout, GRID)
+  const x = Math.floor(glass.x)
+  const y = Math.floor(glass.y)
+  const width = Math.ceil(glass.x + glass.width) - x
+  const height = Math.ceil(glass.y + glass.height) - y
+  return {
+    area: { x, y, width, height },
+    screen: {
+      width,
+      height,
+      center: {
+        x: grid.x + grid.width / 2 - x,
+        y: grid.y + grid.height / 2 - y,
+      },
+      baseline: grid.y + grid.height - y,
+    },
+  }
+}
+
 /**
  * Returns a function that draws the complete picture and fills the target
  * canvas. This is the only place that puts the picture together. The page and
@@ -36,24 +57,24 @@ export type PictureDrawer = (
  * Each drawer keeps its own fading trace, scratches and dust. All canvases are
  * created here, so that a missing context is found at the start.
  */
-export function createPictureDrawer(): PictureDrawer {
+export function createPictureDrawer(photo: CanvasImageSource): PictureDrawer {
   const picture = createLayer()
-  const screen = createLayer()
-  const bezel = createLayer()
+  const glass = createLayer()
+  const frame = createLayer()
   const drawScreen = createScreenDrawer()
   const filmState = createFilmState()
 
-  return (target, timestamp, { analysisData, scope, film }) => {
+  return (target, timestamp, { sounds, scope, film }) => {
     const { width, height } = target.canvas
-    const layout = layoutBezel(width, height, BEZEL_FILL)
-    const { x: crtX, y: crtY } = layout.crt
-    const crtSize = Math.ceil(layout.crt.size)
+    const layout = layoutFrame(width, height)
+    const { area, screen } = placeScreen(layout)
 
     resizeLayer(picture, width, height)
-    resizeLayer(screen, crtSize, crtSize)
-    if (resizeLayer(bezel, width, height)) drawBezel(bezel.ctx, layout)
+    resizeLayer(glass, area.width, area.height)
+    // Scaling the photo is slow, so it is done once for each size
+    if (resizeLayer(frame, width, height)) drawFrame(frame.ctx, photo, layout)
 
-    drawScreen(screen.ctx, crtSize, analysisData, scope)
+    drawScreen(glass.ctx, screen, sounds, scope)
 
     const { ctx } = picture
     ctx.fillStyle = '#000000'
@@ -64,15 +85,8 @@ export function createPictureDrawer(): PictureDrawer {
     ctx.save()
     ctx.translate(weave.x, weave.y)
 
-    // The screen is circular, with the bezel over its edge
-    ctx.save()
-    ctx.beginPath()
-    ctx.arc(crtX + crtSize / 2, crtY + crtSize / 2, crtSize / 2, 0, Math.PI * 2)
-    ctx.clip()
-    ctx.drawImage(screen.canvas, crtX, crtY, crtSize, crtSize)
-    ctx.restore()
-
-    ctx.drawImage(bezel.canvas, 0, 0)
+    ctx.drawImage(glass.canvas, area.x, area.y)
+    ctx.drawImage(frame.canvas, 0, 0)
     ctx.translate(layout.x, layout.y)
     drawFilm(ctx, filmState, layout, timestamp, film)
     ctx.restore()

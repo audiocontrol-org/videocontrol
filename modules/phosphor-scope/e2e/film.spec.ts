@@ -8,6 +8,7 @@ import {
   inPicture,
   loadTone,
   logMeasured,
+  onGlass,
   openApp,
   pictureSize,
   savedRecording,
@@ -18,6 +19,7 @@ import {
 } from '@/e2e/helpers/app'
 import {
   decodeFrame,
+  difference,
   frameDifference,
   largestBlockDifference,
   largestLineDifference,
@@ -26,8 +28,6 @@ import {
 } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
-import { layoutBezel } from '@/lib/bezel/geometry'
-import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /** Silence leaves only the film effects moving. */
 const SILENCE = makeWav({
@@ -47,25 +47,19 @@ const STEADY_TONE = makeWav({
   rightHz: 375,
   amplitude: 0.8,
 })
-/** The middle of the screen, in the bezel's own units. */
-const TRACE_AREA: Region = { x: 250, y: 300, width: 300, height: 120 }
+/** The middle of the glass, in shares of it. */
+const TRACE_AREA: Region = { x: 0.25, y: 0.35, width: 0.5, height: 0.3 }
 
-/** Areas without a trace or an edge, in the bezel's own units. */
+/** Areas without a trace or an edge, in pixels of the photo. */
 const AREAS: { name: string; area: Region }[] = [
-  { name: 'dark screen', area: { x: 340, y: 130, width: 120, height: 100 } },
+  { name: 'dark screen', area: { x: 430, y: 372, width: 58, height: 58 } },
   { name: 'panel', area: PANEL },
 ]
 
-const LOOKS: { name: string; settings: [label: string, value: string][] }[] = [
-  { name: 'grain', settings: [['Grain', '0.4']] },
-  {
-    name: 'grain and color fade',
-    settings: [
-      // More would differ between any two frames by almost the limit
-      ['Grain', '0.5'],
-      ['Color Fade', '0.5'],
-    ],
-  },
+const LOOKS: { name: string; grain: string; colorFade: string }[] = [
+  { name: 'grain', grain: '0.4', colorFade: '0' },
+  // More grain would differ between any two frames by almost the limit
+  { name: 'grain and color fade', grain: '0.5', colorFade: '0.5' },
 ]
 
 /** Brightness levels out of 255 by which the two pictures may differ. */
@@ -75,35 +69,38 @@ const BLOCK_SIZE = 120
 /** Grain that is plainly there. Without it, dark areas measure below 1. */
 const MIN_GRAIN = 2
 
-/** How far around the edges of the bezel to compare single lines of pixels. */
+/** How far around an edge to compare single lines of pixels. */
 const EDGE_REACH = 8
-/** Grain and compression give up to 4. A shift by 1 pixel or a blur gives 12. */
+/** Grain and compression give up to 5. A shift by 1 pixel or a blur gives 24. */
 const MAX_EDGE_DIFFERENCE = 7
 /**
  * The share of pixels that may differ plainly when a trace is on the screen.
- * Compression alone gives 0.005, and a shift by one pixel gives 0.025.
+ * Compression alone gives 0.006.
  */
 const MAX_TRACE_DIFFERENCE = 0.01
 
-/** Compares the pixels across the left and the top edge of the bezel. */
+/** Two sharp yellow edges on the panel, in pixels of the photo. */
+const UPRIGHT_EDGE: Region = { x: 1508, y: 500, width: 0, height: 260 }
+const LEVEL_EDGE: Region = { x: 300, y: 49, width: 500, height: 0 }
+
+/** Compares the pixels across an upright and a level edge in the photo. */
 function edgeDifference(a: Frame, b: Frame): number {
-  const { x, y, width, height } = layoutBezel(a.width, a.height, BEZEL_FILL)
+  const upright = inPicture(a, UPRIGHT_EDGE)
+  const level = inPicture(a, LEVEL_EDGE)
   const across = 2 * EDGE_REACH
-  const left = {
-    x: Math.round(x) - EDGE_REACH,
-    y: y + height * 0.2,
-    width: across,
-    height: height * 0.6,
-  }
-  const top = {
-    x: x + width * 0.2,
-    y: Math.round(y) - EDGE_REACH,
-    width: width * 0.6,
-    height: across,
-  }
   return Math.max(
-    largestLineDifference(a, b, left, 'columns'),
-    largestLineDifference(a, b, top, 'rows')
+    largestLineDifference(
+      a,
+      b,
+      { ...upright, x: Math.round(upright.x) - EDGE_REACH, width: across },
+      'columns'
+    ),
+    largestLineDifference(
+      a,
+      b,
+      { ...level, y: Math.round(level.y) - EDGE_REACH, height: across },
+      'rows'
+    )
   )
 }
 
@@ -138,16 +135,22 @@ function expectSamePicture(shown: Frame, recorded: Frame): void {
   expect(edges).toBeLessThan(MAX_EDGE_DIFFERENCE)
 }
 
-for (const { name, settings } of LOOKS) {
+for (const { name, grain, colorFade } of LOOKS) {
   test(`${name} looks the same in the recording`, async ({ page }) => {
     await loadTone(page, SILENCE)
-    for (const [label, value] of settings) await setSlider(page, label, value)
+    await setSlider(page, 'Color Fade', colorFade)
+    await waitForPictures(page, 1)
+    const plain = await capturePicture(page)
+    await setSlider(page, 'Grain', grain)
     const { shown, recorded } = await recordAndCapture(page)
 
     expectSamePicture(shown, recorded)
+    // The photo has a texture of its own, so only what is added to it counts
     for (const { name: areaName, area } of AREAS) {
       const [onPage, inVideo] = [shown, recorded].map(
-        (frame) => regionStats(frame, inPicture(frame, area)).deviation
+        (frame) =>
+          regionStats(difference(frame, plain), inPicture(frame, area))
+            .deviation
       )
       logMeasured(`${areaName}: grain ${onPage} on page, ${inVideo} in video`)
       expect(onPage, areaName).toBeGreaterThan(MIN_GRAIN)
@@ -162,7 +165,7 @@ test('a trace looks the same in the recording', async ({ page }) => {
 
   expectSamePicture(shown, recorded)
   const difference = frameDifference(shown, recorded)
-  const lit = litShare(shown, inPicture(shown, TRACE_AREA))
+  const lit = litShare(shown, onGlass(shown, TRACE_AREA))
   logMeasured(`${difference} of the pixels differ, ${lit} of the trace is lit`)
   expect(lit).toBeGreaterThan(0.05)
   expect(difference).toBeLessThan(MAX_TRACE_DIFFERENCE)
@@ -178,8 +181,9 @@ test('the page shows the chosen video format', async ({ page }) => {
 
 /** Thin strips across edges, whose brightness changes when the edge moves. */
 const EDGES: { name: string; area: Region }[] = [
-  { name: 'frame', area: { x: 300, y: -3, width: 200, height: 6 } },
-  { name: 'screen', area: { x: 390, y: 77, width: 20, height: 6 } },
+  { name: 'frame', area: { ...LEVEL_EDGE, y: 46, height: 6 } },
+  // The crests of the steady tone, between two lines of the grid
+  { name: 'trace', area: { x: 300, y: 308, width: 500, height: 6 } },
 ]
 
 /** How much the mean level of each area changes over a few pictures. */
@@ -211,8 +215,10 @@ test('film flicker changes the brightness of the picture by itself', async ({
   expect(flickering).toBeGreaterThan(1)
 })
 
-test('gate weave moves the frame and the screen', async ({ page }) => {
-  await loadTone(page, SILENCE)
+test('gate weave moves the frame and the trace', async ({ page }) => {
+  await loadTone(page, STEADY_TONE)
+  await page.keyboard.press('Space')
+  await waitForPictures(page, 24)
 
   const measure = () => brightnessChanges(page, EDGES)
   const still = await measure()
