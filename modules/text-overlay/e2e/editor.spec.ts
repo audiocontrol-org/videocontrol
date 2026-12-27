@@ -36,7 +36,8 @@ async function openEditor(page: Page, yamlContent: string): Promise<string[]> {
     ([key, value]) => localStorage.setItem(key, value),
     [STORAGE_KEY, JSON.stringify({ state: { yamlContent }, version: 0 })]
   );
-  await page.goto("/editor.html");
+  // The load event waits for Monaco, which one test holds back
+  await page.goto("/editor.html", { waitUntil: "domcontentloaded" });
   return outsideRequests;
 }
 
@@ -81,18 +82,28 @@ test("loads without network access", async ({ page }) => {
 });
 
 const UNCLOSED_QUOTES = [
-  { name: "the end of the file", nextLine: "  duration: 10" },
-  { name: "a later quote", nextLine: '  duration: "0:10"' },
+  {
+    name: "the end of the file",
+    lines: ["project:", "  framerate: 30", '  name: "Test', "  duration: 10"],
+  },
+  {
+    name: "a later quote",
+    lines: [
+      "overlays:",
+      "  - type: title",
+      '    title: "Hello World',
+      '    subtitle: "Welcome to Text Overlay"',
+      '    in: "0:01"',
+      '    out: "0:06"',
+    ],
+  },
 ];
 
-for (const { name, nextLine } of UNCLOSED_QUOTES) {
+for (const { name, lines } of UNCLOSED_QUOTES) {
   test(`marks a syntax error on its line when the string runs to ${name}`, async ({
     page,
   }) => {
-    await openEditor(
-      page,
-      ["project:", "  framerate: 30", '  name: "Test', nextLine, "overlays: []"].join("\n")
-    );
+    await openEditor(page, lines.join("\n"));
 
     await expect(page.getByText("Parse Error")).toBeVisible();
     await expect(page.getByText("Line 3:")).toBeVisible();
@@ -119,6 +130,22 @@ test("shows the project's explicit duration", async ({ page }) => {
   await openEditor(page, PROJECT);
 
   await expect(page.getByText("0:00 / 0:10", { exact: true })).toBeVisible();
+});
+
+test("shows a message while Monaco loads", async ({ page }) => {
+  let finishLoading = () => {};
+  const loading = new Promise<void>((resolve) => (finishLoading = resolve));
+  await page.route(/setup-monaco/, async (route) => {
+    await loading;
+    await route.continue();
+  });
+  await openEditor(page, PROJECT);
+
+  const message = page.getByText("Loading editor");
+  await expect(message).toBeVisible();
+  finishLoading();
+  await expect(page.locator(".monaco-editor .view-lines")).toBeVisible();
+  await expect(message).toBeHidden();
 });
 
 test("shows an error when Monaco cannot be loaded", async ({ page }) => {

@@ -1,5 +1,8 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { findLocationForPath, locateErrors } from "@/editor/lib/error-to-markers";
+import { useEditorStore } from "@/editor/stores/editorStore";
 import type { YamlPath } from "@/parser/errors";
 import { ParseError, parseProject } from "@/parser/parse";
 
@@ -25,16 +28,29 @@ const PROJECT = [
   "        out: 60", //                                  17
 ];
 
-/** The errors shown for the project with some of its lines replaced. */
-function errorsFor(changes: Record<number, string>) {
-  const yaml = PROJECT.map((line, index) => changes[index] ?? line).join("\n");
+/** The error from parsing a project, or undefined if it is valid. */
+function parseErrorOf(yaml: string): ParseError | undefined {
   try {
     parseProject(yaml);
   } catch (err) {
-    if (err instanceof ParseError) return locateErrors(err, yaml);
+    if (err instanceof ParseError) return err;
     throw err;
   }
-  throw new Error("The project is valid");
+  return undefined;
+}
+
+/** The errors shown for a project that is not valid. */
+function errorsIn(yaml: string) {
+  const error = parseErrorOf(yaml);
+  if (!error) throw new Error("The project is valid");
+  return locateErrors(error, yaml);
+}
+
+/** The errors shown for the project with some of its lines replaced. */
+function errorsFor(changes: Record<number, string>) {
+  return errorsIn(
+    PROJECT.map((line, index) => changes[index] ?? line).join("\n")
+  );
 }
 
 describe("findLocationForPath", () => {
@@ -128,5 +144,151 @@ describe("locateErrors", () => {
       line: 3,
       message: expect.not.stringContaining("may not be closed"),
     });
+  });
+});
+
+it("locates errors in a file that starts with a byte order mark", () => {
+  const yaml = `\uFEFF${PROJECT.join("\n")}\n    misspelled: 1`;
+  expect(errorsIn(yaml)).toMatchObject([{ line: 18, column: 4 }]);
+});
+
+/** Each way to remove one closing quote that leaves a syntax error. */
+function unclosedQuoteCases(name: string, project: string) {
+  const lines = project.split("\n");
+  return lines.flatMap((text, line) => {
+    if (!/"[^"]*"$/.test(text)) return [];
+    const yaml = lines
+      .map((other, index) => (index === line ? text.slice(0, -1) : other))
+      .join("\n");
+    // Without a line, the text is still YAML and the error is not about syntax
+    return parseErrorOf(yaml)?.line === undefined
+      ? []
+      : [{ name, line, text: text.trim(), yaml }];
+  });
+}
+
+const UNCLOSED = [
+  ...unclosedQuoteCases(
+    "the default project",
+    useEditorStore.getState().yamlContent
+  ),
+  ...unclosedQuoteCases(
+    "docs/sample.yaml",
+    fs.readFileSync(path.resolve(__dirname, "../docs/sample.yaml"), "utf-8")
+  ),
+];
+
+describe(`an unclosed quote, in ${UNCLOSED.length} places`, () => {
+  it.each(["the default project", "docs/sample.yaml"])("covers %s", (name) => {
+    expect(UNCLOSED.filter((item) => item.name === name)).not.toEqual([]);
+  });
+
+  it.each(UNCLOSED)("is marked in $name at $text", ({ line, yaml }) => {
+    const errors = errorsIn(yaml);
+    expect(errors).toHaveLength(1);
+    expect(errors[0].line).toBe(line);
+    expect(errors[0].message).toContain("may not be closed");
+  });
+});
+
+it("says so when it cannot tell whether a quote is unclosed", () => {
+  const yaml = [
+    "overlays:",
+    '  - title: "Hello',
+    '    subtitle: ", World"',
+    "    in: 0",
+  ].join("\n");
+  const error = parseErrorOf(yaml);
+  expect(error?.line).toBeGreaterThan(1);
+  expect(errorsIn(yaml)).toMatchObject([
+    {
+      line: error?.line,
+      message: expect.stringContaining("may be an unclosed quote on an earlier"),
+    },
+  ]);
+});
+
+describe("closed quotes", () => {
+  it.each([
+    ["a Windows path", ['  name: "C:\\Users"'], 1],
+    ["an unknown escape", ['  name: "a\\qb"'], 1],
+    ["an escape on a string's second line", ['  name: "a', '    b\\qb"'], 2],
+    ["an error after a two-line string", ['  name: "two', '    lines"', "  bad"], 4],
+    [
+      "an error after a two-line string with a comment",
+      ['  name: "two', '    lines" # note', "  bad"],
+      4,
+    ],
+    [
+      "an error after a two-line string in a list",
+      ['  name: ["two', '    lines", x]', "  bad"],
+      4,
+    ],
+  ])("are not blamed for %s", (_case, lines, line) => {
+    const [error] = errorsIn(
+      ["project:", ...lines, "  duration: 10", "overlays: []"].join("\n")
+    );
+    expect(error.message).not.toContain("may not be closed");
+    expect(error.line).toBe(line);
+  });
+});
+
+describe("empty list items", () => {
+  const GOOD = ["- type: title", "  in: 0", "  out: 90"];
+  const BAD = [...GOOD, "  misspelled: 1"];
+  const indent = (lines: string[], by: string) =>
+    lines.map((line) => by + line);
+  const overlays = (items: string[]) =>
+    ["project:", "  name: Test", "overlays:", ...indent(items, "  ")].join("\n");
+  const sections = (items: string[]) =>
+    overlays([...GOOD, "  sections:", ...indent(items, "    ")]);
+
+  describe.each(["-", "- null", "- ~"])("%s", (empty) => {
+    it.each([
+      ["first", [empty, ...GOOD, ...BAD]],
+      ["in the middle", [...GOOD, empty, ...BAD]],
+      ["last", [...GOOD, ...BAD, empty]],
+      ["among others", [empty, ...GOOD, "- null", empty, ...BAD, "-"]],
+    ])("does not move the errors of overlays when %s", (_where, items) => {
+      const yaml = overlays(items);
+      const error = errorsIn(yaml).find(({ message }) =>
+        message.includes("misspelled")
+      );
+      expect(yaml.split("\n")[error?.line ?? 0]).toBe("    misspelled: 1");
+    });
+
+    it.each([
+      ["first", [empty, "- text: One", "- text: Two", "  bad: 1"]],
+      ["in the middle", ["- text: One", empty, "- text: Two", "  bad: 1"]],
+      ["last", ["- text: One", "- text: Two", "  bad: 1", empty]],
+    ])("does not move the errors of sections when %s", (_where, items) => {
+      const yaml = sections(items);
+      const error = errorsIn(yaml).find(({ message }) =>
+        message.includes('"bad"')
+      );
+      expect(yaml.split("\n")[error?.line ?? 0]).toBe("        bad: 1");
+    });
+  });
+
+  it("are marked on their list when they have no text of their own", () => {
+    expect(errorsIn(overlays([...GOOD, "-"]))).toMatchObject([{ line: 2 }]);
+    expect(errorsIn(overlays([...GOOD, "- null"]))).toMatchObject([{ line: 6 }]);
+  });
+});
+
+describe("keys without a value", () => {
+  it("do not move later keys in braces", () => {
+    const yaml = "{ draft, title: 5, empty: , in: 3 }";
+    const columnOf = (key: string) => findLocationForPath(yaml, [key])?.column;
+    expect(columnOf("draft")).toBe(2);
+    expect(columnOf("title")).toBe(9);
+    expect(columnOf("empty")).toBe(19);
+    expect(columnOf("in")).toBe(28);
+  });
+
+  it("do not move later keys written with a question mark", () => {
+    const yaml = "? draft\n? title\n: 5\nin: 3";
+    expect(findLocationForPath(yaml, ["title"])?.line).toBe(1);
+    expect(findLocationForPath(yaml, ["in"])?.line).toBe(3);
   });
 });

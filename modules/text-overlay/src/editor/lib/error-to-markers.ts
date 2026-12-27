@@ -12,17 +12,22 @@ interface Location {
 
 /** A value or key in the YAML text, as js-yaml read it. */
 interface YamlNode {
-  /** Offset where js-yaml started reading, before any space or line break */
+  /** Offset where js-yaml started reading, before any space or comment */
   start: number;
-  /** Line it ended on, or undefined if a syntax error came first */
-  endLine?: number;
+  /** Offset after its text, or undefined if a syntax error came first */
+  end?: number;
   value?: unknown;
-  /** For a mapping, its keys and values in turn */
+  /** For a mapping, its keys and values. A missing value has no node. */
   children: YamlNode[];
 }
 
-/** List every node in the order it starts, up to the first syntax error. */
-function readNodes(yamlContent: string): YamlNode[] {
+interface ReadResult {
+  /** Every node in the order it starts, up to the first syntax error */
+  nodes: YamlNode[];
+  syntaxError?: string;
+}
+
+function readNodes(yamlContent: string): ReadResult {
   const nodes: YamlNode[] = [];
   const open: YamlNode[] = [];
 
@@ -38,23 +43,29 @@ function readNodes(yamlContent: string): YamlNode[] {
         }
         const node = open.pop();
         if (node) {
-          node.endLine = state.line;
+          node.end = state.position;
           node.value = state.result;
         }
       },
     });
   } catch (err) {
-    // The parser has already reported it. The nodes read so far are the result
     if (!(err instanceof yaml.YAMLException)) throw err;
+    return { nodes, syntaxError: err.reason };
   }
 
-  return nodes;
+  return { nodes };
 }
 
-/** Find where a node's text starts, after any space or line break. */
+/** Find where a node's text starts, after any space or comment. */
+function textStart(node: YamlNode, yamlContent: string): number {
+  const skipped = /^(?:\s|#.*)*/.exec(yamlContent.slice(node.start));
+  return node.start + (skipped?.[0].length ?? 0);
+}
+
 function locate(node: YamlNode, yamlContent: string): Location {
-  const space = /^\s*/.exec(yamlContent.slice(node.start))?.[0].length ?? 0;
-  const linesBefore = yamlContent.slice(0, node.start + space).split("\n");
+  const linesBefore = yamlContent
+    .slice(0, textStart(node, yamlContent))
+    .split("\n");
   return {
     line: linesBefore.length - 1,
     column: linesBefore[linesBefore.length - 1].length,
@@ -73,6 +84,41 @@ function unwrap(node: YamlNode): YamlNode {
 }
 
 /**
+ * Find the node of a list item. js-yaml makes none for an item with no text,
+ * such as a bare "-", so items are matched by counting those that have a value.
+ */
+function findItem(list: YamlNode, index: number): YamlNode | undefined {
+  const { value: items, children } = list;
+  if (!Array.isArray(items)) return undefined;
+  if (children.length === items.length) return children[index];
+
+  const hasValue = (value: unknown) => value !== null;
+  if (!hasValue(items[index])) return undefined;
+  const position = items.slice(0, index).filter(hasValue).length;
+  const item = children.filter(({ value }) => hasValue(value)).at(position);
+  return item?.value === items[index] ? item : undefined;
+}
+
+/** Find the nodes of a key and its value. Either can be missing. */
+function findEntry(
+  mapping: YamlNode,
+  name: string,
+  yamlContent: string
+): { key?: YamlNode; value?: YamlNode } {
+  const { children } = mapping;
+  let index = 0;
+  while (index < children.length) {
+    const key = children[index];
+    const hasValue = /^(?:\s|#.*)*:/.test(yamlContent.slice(key.end));
+    if (String(key.value) === name) {
+      return { key, value: hasValue ? children.at(index + 1) : undefined };
+    }
+    index += hasValue ? 2 : 1;
+  }
+  return {};
+}
+
+/**
  * Find the key or list item at a path, such as ["overlays", 0, "in"]. If it is
  * missing, find the closest one that contains it.
  */
@@ -80,59 +126,69 @@ export function findLocationForPath(
   yamlContent: string,
   path: YamlPath
 ): Location | undefined {
-  const [root] = readNodes(yamlContent);
-  if (!root) return undefined;
-
-  let current: YamlNode | undefined = root;
+  let current: YamlNode | undefined = readNodes(yamlContent).nodes.at(0);
   let found: YamlNode | undefined;
   for (const key of path) {
     if (!current) break;
-    const { value, children }: YamlNode = unwrap(current);
-    if (Array.isArray(value)) {
-      const item = typeof key === "number" ? children[key] : undefined;
-      if (!item) break;
-      found = item;
-      current = item;
+    const container: YamlNode = unwrap(current);
+    if (typeof key === "number") {
+      current = findItem(container, key);
+      found = current ?? found;
     } else {
-      const index = children.findIndex(
-        (child, i) => i % 2 === 0 && String(child.value) === String(key)
-      );
-      if (index === -1) break;
-      found = children[index];
-      // A key written as "? key" can have no value
-      current = children.at(index + 1);
+      const entry = findEntry(container, key, yamlContent);
+      current = entry.value;
+      found = entry.key ?? found;
     }
   }
 
   return found && locate(found, yamlContent);
 }
 
+/** What YAML allows after a closing quote, up to the end of the line. */
+const AFTER_CLOSING_QUOTE = /^[^\S\n]*(?:$|[\n,\]}:]|(?<=\s)#)/;
+
 /**
  * Find the quote that a syntax error probably comes from. An unclosed string
- * runs on to a later quote, or to the end of the file, and js-yaml reports the
- * error there.
+ * runs on to the next quote, which was meant to open another string, so the
+ * text of that string follows it. Without a next quote, it never ends.
+ *
+ * A quoted string over several lines that ends normally is probably intended,
+ * so it is not blamed, but it makes the cause of the error uncertain.
  */
-function findUnclosedQuote(
-  yamlContent: string,
-  errorLine: number
-): Location | undefined {
-  const node = readNodes(yamlContent)
-    .filter(({ start }) => /^\s*["']/.test(yamlContent.slice(start)))
-    .at(-1);
-  if (!node) return undefined;
+function findUnclosedQuote(yamlContent: string): {
+  location?: Location;
+  isUncertain: boolean;
+} {
+  const { nodes, syntaxError = "" } = readNodes(yamlContent);
 
-  const location = locate(node, yamlContent);
-  const runsIntoError =
-    node.endLine === undefined ||
-    (node.endLine === errorLine && location.line < errorLine);
-  return runsIntoError ? location : undefined;
+  const multiline = nodes.filter(
+    (node) =>
+      typeof node.value === "string" &&
+      /^["'][^]*\n/.test(
+        yamlContent.slice(textStart(node, yamlContent), node.end)
+      )
+  );
+  const runsOn = multiline.find(
+    ({ end }) => !AFTER_CLOSING_QUOTE.test(yamlContent.slice(end))
+  );
+  const neverEnds = /^unexpected end of .* quoted scalar$/.test(syntaxError)
+    ? nodes.at(-1)
+    : undefined;
+
+  const node = runsOn ?? neverEnds;
+  return {
+    location: node && locate(node, yamlContent),
+    isUncertain: !node && multiline.length > 0,
+  };
 }
 
 /** Split a parse error into one error per problem, each with its location. */
 export function locateErrors(
   error: ParseError,
-  yamlContent: string
+  source: string
 ): EditorError[] {
+  // js-yaml's offsets do not count a byte order mark
+  const yamlContent = source.replace(/^\uFEFF/, "");
   if (error.issues.length > 0) {
     return error.issues.map(({ message, path }) => ({
       message,
@@ -141,11 +197,14 @@ export function locateErrors(
   }
 
   const { message, line, column } = error;
-  const quote =
-    line === undefined ? undefined : findUnclosedQuote(yamlContent, line);
-  return quote
-    ? [{ message: `This quote may not be closed. ${message}`, ...quote }]
-    : [{ message, line, column }];
+  const { location, isUncertain } = findUnclosedQuote(yamlContent);
+  if (location) {
+    return [{ message: `This quote may not be closed. ${message}`, ...location }];
+  }
+  const hint = isUncertain
+    ? "The cause may be an unclosed quote on an earlier line. "
+    : "";
+  return [{ message: hint + message, line, column }];
 }
 
 /**

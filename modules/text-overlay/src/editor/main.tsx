@@ -10,6 +10,11 @@ if (!container) {
 }
 
 const root = createRoot(container);
+root.render(
+  <p role="status" className="h-screen p-4 bg-gray-900 text-gray-300">
+    Loading editor...
+  </p>
+);
 
 // Monaco comes before the app, which cannot work without it. It is loaded
 // dynamically because a failed static import would leave the page blank.
