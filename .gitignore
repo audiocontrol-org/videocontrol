@@ -31,6 +31,10 @@ coverage/
 playwright-report/
 test-results/
 
+# Rendered and recorded video
+*.mov
+*.webm
+
 # Temp files
 tmp/
 .tmp/

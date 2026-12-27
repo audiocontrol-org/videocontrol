@@ -6,6 +6,9 @@ build
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+# What the README's example commands write
+/frames/
+/my-project.yaml
 package-lock.json
 # Ignore projects directory
 /projects/
