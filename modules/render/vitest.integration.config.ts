@@ -8,6 +8,8 @@ export default defineConfig({
     include: ['e2e/**/*.test.ts'],
     // Some tests count the processes that they have started
     pool: 'forks',
+    // They share one graphics chip, and some measure time
+    poolOptions: { forks: { maxForks: 4, minForks: 1 } },
     globalSetup: './e2e/helpers/makeSound.ts',
     testTimeout: 120_000,
     hookTimeout: 120_000,

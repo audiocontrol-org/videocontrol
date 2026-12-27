@@ -204,13 +204,17 @@ describe('playing', () => {
             done(performance.now())
           }).observe(canvas, { attributes: true })
         })
+      const slider = document.querySelector('input')
       const shares: number[] = []
       for (let i = 0; i < 3; i++) {
+        // From the beginning, so that the scene does not end meanwhile
+        if (slider) slider.value = '0'
+        slider?.dispatchEvent(new Event('input'))
         const first = await nextShown()
-        for (let n = 0; n < 7; n++) await nextShown()
+        for (let n = 0; n < 4; n++) await nextShown()
         const last = await nextShown()
         canvas.getContext('2d')?.getImageData(0, 0, 1, 1)
-        shares.push((performance.now() - last) / ((last - first) / 8))
+        shares.push((performance.now() - last) / ((last - first) / 5))
       }
       return Math.min(...shares)
     })
