@@ -30,3 +30,18 @@ export function seededRandom(seed: number, ...keys: number[]): Random {
     return mix(state) / 4294967296
   }
 }
+
+/** A number from the normal distribution around 0, with a deviation of 1. */
+export function normal(random: Random): number {
+  return (
+    Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+  )
+}
+
+/** How many events happen, when the mean is so many (Poisson). */
+export function poisson(random: Random, mean: number): number {
+  const none = Math.exp(-mean)
+  let count = 0
+  for (let p = random(); p > none; p *= random()) count++
+  return count
+}

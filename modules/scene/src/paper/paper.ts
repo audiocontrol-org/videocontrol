@@ -2,6 +2,7 @@
 import { atLeastZero, wholeAboveZero, wholeNumber } from '../check'
 import { parseColor } from '../color'
 import { borrowing } from '../gl/borrow'
+import { createContext } from '../gl/context'
 import { createLayered } from '../gl/layered'
 import { createNoiseTexture } from '../gl/noise'
 import type { Target } from '../gl/targets'
@@ -57,12 +58,7 @@ export function createPaper({
   wholeAboveZero(width, 'width')
   wholeAboveZero(height, 'height')
   wholeNumber(seed, 'seed')
-  const canvas = new OffscreenCanvas(width, height)
-  const gl = canvas.getContext('webgl2', {
-    preserveDrawingBuffer: true,
-    antialias: false,
-  })
-  if (!gl) throw new Error('Paper needs WebGL 2, which is not available here')
+  const { canvas, gl } = createContext(width, height, 'Paper')
 
   const scale = width / SPACE_WIDTH
   const workshop = createWorkshop(gl, { width, height, scale })

@@ -76,6 +76,14 @@ describe('projector', () => {
     expect(callsFor(500, [900])).toEqual(alone)
   })
 
+  it('has new grain on each picture', () => {
+    const grain = (frame: number) =>
+      callsFor(frame, []).filter((call) => call.includes('putImageData'))
+
+    expect(grain(500)).toHaveLength(1)
+    expect(grain(501)).not.toEqual(grain(500))
+  })
+
   it('draws another picture for another seed', () => {
     expect(callsFor(500, [], 8)).not.toEqual(callsFor(500, [], 7))
   })
