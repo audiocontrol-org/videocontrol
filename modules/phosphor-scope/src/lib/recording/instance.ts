@@ -32,13 +32,18 @@ async function checkPlayable(blob: Blob): Promise<PlayableCheck> {
   }
 }
 
-function createInstance(): RecordingController {
+interface Instance {
+  controller: RecordingController
+  recorder: VideoRecorder
+}
+
+function createInstance(): Instance {
   const { engine } = useAudioStore.getState()
   const { setPhase, setElapsedTime, setError, setNotice } =
     useRecordingStore.getState()
   const recorder = new VideoRecorder()
 
-  return createRecordingController({
+  const controller = createRecordingController({
     engine,
     recorder,
     createFrameDrawer: () => createFrameDrawer(engine, recorder),
@@ -52,9 +57,10 @@ function createInstance(): RecordingController {
     onError: setError,
     onNotice: setNotice,
   })
+  return { controller, recorder }
 }
 
-let instance: RecordingController | null = null
+let instance: Instance | null = null
 
 /**
  * The app's only recording controller, shared by every control that starts or
@@ -62,7 +68,13 @@ let instance: RecordingController | null = null
  */
 export function getRecordingController(): RecordingController {
   instance ??= createInstance()
-  return instance
+  return instance.controller
+}
+
+/** The canvas that is being recorded, or null when nothing is. */
+export function getRecordedPicture(): HTMLCanvasElement | null {
+  if (useRecordingStore.getState().phase !== 'recording') return null
+  return instance?.recorder.getRecordingCanvas() ?? null
 }
 
 /** Starts or stops a recording, showing an error if recording is unavailable. */

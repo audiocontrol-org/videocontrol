@@ -33,7 +33,7 @@ export function calculateLightLeak(
 
   return {
     visible: true,
-    opacity: leakIntensity * 0.3,
+    opacity: leakIntensity * 1.2,
     hue,
     x,
     y,

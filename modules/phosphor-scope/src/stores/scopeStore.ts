@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { VisualizationMode, PhosphorColor } from '@videocontrol/video-core'
 
-interface ScopeParams {
+export interface ScopeParams {
   mode: VisualizationMode
   color: PhosphorColor
   persistence: number

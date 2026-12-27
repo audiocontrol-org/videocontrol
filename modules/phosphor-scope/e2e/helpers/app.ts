@@ -47,6 +47,18 @@ export async function loadTone(page: Page, wav: Buffer): Promise<void> {
   await expect(page.getByText(name, { exact: true })).toBeVisible()
 }
 
+/** Sets the only slider with a label, and gives the shortcuts back their focus. */
+export async function setSlider(
+  page: Page,
+  label: string,
+  value: string
+): Promise<void> {
+  const slider = page.getByRole('slider', { name: label, exact: true })
+  await slider.fill(value)
+  await expect(slider).toHaveValue(value)
+  await slider.blur()
+}
+
 /** Sets every effect that changes from frame to frame to 0. */
 export async function disableRandomEffects(page: Page): Promise<void> {
   for (const [name, count] of RANDOM_EFFECTS) {
@@ -166,22 +178,22 @@ export async function waitForFrames(page: Page, count: number): Promise<void> {
   )
 }
 
-/** Reads the pixels of the trace canvas. */
-export async function captureTrace(page: Page): Promise<Frame> {
-  const trace = await page.getByTestId('scope-trace').evaluate((element) => {
+/** Reads the pixels of the picture that the page shows. */
+export async function capturePicture(page: Page): Promise<Frame> {
+  const picture = await page.getByTestId('picture').evaluate((element) => {
     if (!(element instanceof HTMLCanvasElement)) {
-      throw new Error('The scope trace is not a canvas')
+      throw new Error('The picture is not a canvas')
     }
     const ctx = element.getContext('2d')
-    if (!ctx) throw new Error('The scope trace has no 2D canvas context')
+    if (!ctx) throw new Error('The picture has no 2D canvas context')
 
     const { width, height } = element
     const { data } = ctx.getImageData(0, 0, width, height)
-    let rgb = ''
+    const rgb: string[] = []
     for (let i = 0; i < data.length; i += 4) {
-      rgb += String.fromCharCode(data[i], data[i + 1], data[i + 2])
+      rgb.push(String.fromCharCode(data[i], data[i + 1], data[i + 2]))
     }
-    return { width, height, rgb: btoa(rgb) }
+    return { width, height, rgb: btoa(rgb.join('')) }
   })
-  return { ...trace, rgb: Buffer.from(trace.rgb, 'base64') }
+  return { ...picture, rgb: Buffer.from(picture.rgb, 'base64') }
 }

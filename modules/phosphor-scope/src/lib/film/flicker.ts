@@ -38,15 +38,22 @@ export function calculateFlicker(timestamp: number, intensity: number): number {
   return Math.max(0.4, Math.min(1.5, f))
 }
 
+/** The picture height at which an intensity of 1 moves it by up to 0.68 px. */
+const WEAVE_REFERENCE_HEIGHT = 1000
+
 /**
  * Calculate gate weave offset.
- * Combines multiple frequencies for organic movement.
+ * Combines multiple frequencies for organic movement. The offset is in pixels
+ * and grows with the picture, so that every size moves alike.
  */
 export function calculateWeave(
   timestamp: number,
-  intensity: number
+  intensity: number,
+  pictureHeight: number
 ): { x: number; y: number } {
   if (intensity <= 0) return { x: 0, y: 0 }
+
+  const scale = (intensity * pictureHeight) / WEAVE_REFERENCE_HEIGHT
 
   const t = timestamp * 0.001
 
@@ -54,13 +61,13 @@ export function calculateWeave(
     (Math.sin(t * 3.7) * 0.3 +
       Math.sin(t * 7.1) * 0.15 +
       Math.sin(t * 13.3) * 0.05) *
-    intensity
+    scale
 
   const y =
     (Math.sin(t * 4.3) * 0.4 +
       Math.sin(t * 9.7) * 0.2 +
       Math.sin(t * 11.1) * 0.08) *
-    intensity
+    scale
 
   return { x, y }
 }

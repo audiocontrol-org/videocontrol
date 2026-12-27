@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import {
-  captureTrace,
+  capturePicture,
   disableRandomEffects,
   expectPlaying,
   loadTone,
@@ -12,12 +12,15 @@ import {
 import { frameDifference, litShare } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
+import { layoutBezel } from '@/lib/bezel/geometry'
+import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /** Long enough that playback never ends before the captures are done. */
 const SECONDS = 20
 /** Enough for earlier traces and the analyser's smoothing to fade out. */
 const SETTLING_FRAMES = 60
-const MIN_DIFFERENCE = 0.002
+/** Shares of the whole picture, of which the screen is about a sixth. */
+const MIN_DIFFERENCE = 0.0005
 
 const SILENCE = makeWav({
   seconds: SECONDS,
@@ -38,27 +41,31 @@ const SIGNAL_B = makeWav({
   amplitude: 0.3,
 })
 
-/** The least share of an edge strip that a trace reaching it lights up. */
-const MIN_EDGE_SHARE = 0.01
+/** The least share of a strip that a trace crossing it lights up. */
+const MIN_LIT_SHARE = 0.004
 
 /**
- * Tells the mode from where its trace touches the edges of the canvas. The
- * spectrum has its zero line along the bottom, the waveform starts at the left
- * edge, and the Lissajous figure touches neither.
+ * Tells the mode from where its trace crosses the screen. The spectrum has its
+ * zero line along the bottom, the waveform runs to the right edge, and the
+ * Lissajous figure reaches neither.
  */
 function modeShown(frame: Frame): string {
-  const { width, height } = frame
-  const strip = Math.round(width * 0.01)
+  const { x, y, size } = layoutBezel(frame.width, frame.height, BEZEL_FILL).crt
   const bottom = litShare(frame, {
-    x: 0,
-    y: height - strip,
-    width,
-    height: strip,
+    x: x + size * 0.3,
+    y: y + size * 0.9,
+    width: size * 0.4,
+    height: size * 0.05,
   })
-  const left = litShare(frame, { x: 0, y: 0, width: strip, height })
-  logMeasured(`bottom edge ${bottom}, left edge ${left}`)
-  if (bottom > MIN_EDGE_SHARE) return 'spectrum'
-  if (left > MIN_EDGE_SHARE) return 'waveform'
+  const right = litShare(frame, {
+    x: x + size * 0.92,
+    y: y + size * 0.4,
+    width: size * 0.04,
+    height: size * 0.2,
+  })
+  logMeasured(`bottom ${bottom}, right ${right}`)
+  if (bottom > MIN_LIT_SHARE) return 'spectrum'
+  if (right > MIN_LIT_SHARE) return 'waveform'
   return 'lissajous'
 }
 
@@ -77,9 +84,9 @@ async function captureWhilePlaying(
   await page.keyboard.press('Space')
   await expectPlaying(page)
   await waitForFrames(page, SETTLING_FRAMES)
-  const first = await captureTrace(page)
+  const first = await capturePicture(page)
   await waitForFrames(page, 5)
-  const second = await captureTrace(page)
+  const second = await capturePicture(page)
   await expectPlaying(page)
   return [first, second]
 }

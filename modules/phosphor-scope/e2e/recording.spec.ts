@@ -29,6 +29,7 @@ import {
 import type { Region } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 import { layoutBezel } from '@/lib/bezel/geometry'
+import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /**
  * Well above the noise between two frames of an unchanged display. Without it, a
@@ -49,7 +50,7 @@ function tone(hz: number, seconds: number): Buffer {
  * up: the foot of its peak, below the lowest point that the waveform reaches.
  */
 function peakFoot(frame: { width: number; height: number }): Region {
-  const { x, y, size } = layoutBezel(frame.width, frame.height, 0.95).crt
+  const { x, y, size } = layoutBezel(frame.width, frame.height, BEZEL_FILL).crt
   return {
     x: x + size * 0.75,
     y: y + size * 0.85,

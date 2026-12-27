@@ -168,8 +168,12 @@ export function countFrames(file: string): number {
   return count
 }
 
-/** The share of a region's pixels that are lit by a trace. */
-export function litShare(frame: Frame, region: Region): number {
+/** Calls back with the offset of each pixel in a region. */
+function forEachPixel(
+  frame: Frame,
+  region: Region,
+  visit: (offset: number) => void
+): void {
   const left = Math.round(region.x)
   const top = Math.round(region.y)
   const right = Math.round(region.x + region.width)
@@ -186,20 +190,41 @@ export function litShare(frame: Frame, region: Region): number {
       `The region ${JSON.stringify(region)} is empty or outside the ${frame.width}x${frame.height} frame`
     )
   }
-
-  let lit = 0
   for (let y = top; y < bottom; y++) {
-    for (let x = left; x < right; x++) {
-      const i = (y * frame.width + x) * 3
-      if (
-        Math.max(frame.rgb[i], frame.rgb[i + 1], frame.rgb[i + 2]) >
-        LIT_THRESHOLD
-      ) {
-        lit++
-      }
-    }
+    for (let x = left; x < right; x++) visit((y * frame.width + x) * 3)
   }
-  return lit / ((right - left) * (bottom - top))
+}
+
+/** The share of a region's pixels that are lit by a trace. */
+export function litShare(frame: Frame, region: Region): number {
+  let lit = 0
+  let total = 0
+  const { rgb } = frame
+  forEachPixel(frame, region, (i) => {
+    total++
+    if (Math.max(rgb[i], rgb[i + 1], rgb[i + 2]) > LIT_THRESHOLD) lit++
+  })
+  return lit / total
+}
+
+/** A region's mean level per channel, and how much its brightness varies. */
+export function regionStats(
+  frame: Frame,
+  region: Region
+): { mean: number[]; deviation: number } {
+  const sums = [0, 0, 0]
+  const levels: number[] = []
+  forEachPixel(frame, region, (i) => {
+    const pixel = [frame.rgb[i], frame.rgb[i + 1], frame.rgb[i + 2]]
+    pixel.forEach((value, channel) => (sums[channel] += value))
+    levels.push((pixel[0] + pixel[1] + pixel[2]) / 3)
+  })
+  const mean = sums.map((sum) => sum / levels.length)
+  const middle = (mean[0] + mean[1] + mean[2]) / 3
+  const variance =
+    levels.reduce((sum, level) => sum + (level - middle) ** 2, 0) /
+    levels.length
+  return { mean, deviation: Math.sqrt(variance) }
 }
 
 /** The share of pixels where any channel differs by more than 40. */

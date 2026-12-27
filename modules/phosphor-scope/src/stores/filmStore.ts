@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-interface FilmParams {
+export interface FilmParams {
   grain: number
   weave: number
   flicker: number

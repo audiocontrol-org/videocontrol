@@ -9,6 +9,7 @@ function createContext() {
   })
   const gradient = () => ({ addColorStop: () => {} })
   const methods: Record<string, unknown> = {
+    canvas: { width: 160, height: 90 },
     createImageData: pixels,
     getImageData: (_x: number, _y: number, width: number, height: number) =>
       pixels(width, height),
@@ -31,14 +32,9 @@ describe('createFrameDrawer', () => {
 
   function createRecorder() {
     const canvas = document.createElement('canvas')
-    canvas.width = 160
-    canvas.height = 90
     const ctx = canvas.getContext('2d')
     if (!ctx) throw new Error('The test needs a context for the recorder')
-    return {
-      getRecordingCanvas: () => canvas,
-      getRecordingContext: () => ctx,
-    }
+    return { getRecordingContext: () => ctx }
   }
 
   beforeEach(() => {
@@ -68,7 +64,7 @@ describe('createFrameDrawer', () => {
     expect(createElement).not.toHaveBeenCalled()
   })
 
-  it.each([0, 1, 2, 3, 4, 5])(
+  it.each([0, 1, 2, 3, 4, 5, 6])(
     'fails at the start if only %i contexts are available',
     (count) => {
       const recorder = createRecorder()
