@@ -16,7 +16,6 @@ export default {
       colors: {
         phosphor,
         crt: {
-          bg: '#0a0a0a',
           panel: '#141414',
           border: '#2a2a2a',
         },

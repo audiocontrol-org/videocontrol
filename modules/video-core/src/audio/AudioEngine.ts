@@ -342,7 +342,8 @@ export class AudioEngine {
 
   /**
    * Play from the beginning through the speakers and into a recording
-   * destination, with nothing of earlier sound in the analysis data. The context must already be running: await resume() first.
+   * destination, with nothing of earlier sound in the analysis data. The context
+   * must already be running: await resume() first.
    * Returns a cleanup function that disconnects the recording destination and
    * stops playback. It does nothing once that playback has ended or been
    * replaced.

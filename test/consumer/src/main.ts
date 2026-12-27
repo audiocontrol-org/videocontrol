@@ -1,5 +1,7 @@
 import {
   AudioEngine,
+  DEFAULT_VIDEO_FORMAT,
+  FILM_FRAME_RATE,
   VideoRecorder,
   VIDEO_FORMATS,
   createEventEmitter,
@@ -20,7 +22,8 @@ const subpathEngine: SubpathAudioEngine = new AudioEngine()
 const recorder: VideoRecorder = new SubpathVideoRecorder()
 const subpathRecorder: SubpathVideoRecorder = new VideoRecorder()
 
-const format: VideoFormat = recorder.format
+const formats: VideoFormat[] = [recorder.format, DEFAULT_VIDEO_FORMAT]
+const [format] = formats
 const rootConfig: VideoFormatConfig = VIDEO_FORMATS[format]
 const subpathConfig: VideoFormatConfig = SUBPATH_VIDEO_FORMATS[format]
 const durations: number[] = [engine.duration, subpathEngine.duration]
@@ -46,6 +49,8 @@ document.body.textContent = JSON.stringify({
   rootConfig,
   subpathConfig,
   durations,
+  formats,
+  pictureSeconds: 1 / FILM_FRAME_RATE,
   recording,
   messages,
   alpha: ctx.globalAlpha,

@@ -23,51 +23,60 @@ export interface PictureSource {
 export function createPictureSource(
   readInputs: () => PictureInputs & { format: VideoFormat }
 ): PictureSource {
-  // The output is new for each start too, because a draw that fails halfway can
-  // leave any of the canvases clipped or moved
-  const start = () => ({
+  // The output is new each time too, because a draw that fails halfway can leave
+  // any of the canvases clipped or moved
+  const createCanvases = () => ({
     output: createLayer(),
     drawPicture: createPictureDrawer(),
-    shownOn: new WeakSet<CanvasRenderingContext2D>(),
-    startedAt: NaN,
-    filmFrame: -1,
   })
-  let current = start()
+  const createClock = () => ({ startedAt: NaN, filmFrame: -1 })
+  let canvases = createCanvases()
+  let clock = createClock()
+  let shownOn = new WeakSet<CanvasRenderingContext2D>()
   let failed = false
 
-  function restart(): void {
-    current = start()
-    failed = false
+  function render(timestamp: number): void {
+    const { format, ...inputs } = readInputs()
+    const { width, height } = VIDEO_FORMATS[format]
+    const { output, drawPicture } = canvases
+    resizeLayer(output, width, height)
+    drawPicture(output.ctx, timestamp, inputs)
   }
 
   function draw(timestamp: number): void {
-    if (failed) restart()
-    if (Number.isNaN(current.startedAt)) current.startedAt = timestamp
+    if (Number.isNaN(clock.startedAt)) clock.startedAt = timestamp
     // Counted from the start, so that the rate stays exact however late the
     // animation frames are
-    const elapsed = timestamp - current.startedAt
+    const elapsed = timestamp - clock.startedAt
     const filmFrame = Math.floor((elapsed * FILM_FRAME_RATE) / 1000)
-    if (filmFrame <= current.filmFrame) return
+    if (filmFrame <= clock.filmFrame) return
 
-    const { format, ...inputs } = readInputs()
-    const { width, height } = VIDEO_FORMATS[format]
-    resizeLayer(current.output, width, height)
+    const failedBefore = failed
     failed = true
-    current.drawPicture(current.output.ctx, timestamp, inputs)
+    render(timestamp)
+    if (failedBefore) {
+      // Drawing works again. New canvases for each failed attempt would pile up.
+      canvases = createCanvases()
+      render(timestamp)
+    }
     failed = false
-    current.filmFrame = filmFrame
-    current.shownOn = new WeakSet()
+    clock.filmFrame = filmFrame
+    shownOn = new WeakSet()
   }
 
   return {
     drawFrame(target, timestamp) {
       draw(timestamp)
-      const { output, shownOn } = current
       if (shownOn.has(target)) return
-      resizeLayer(target, output.canvas.width, output.canvas.height)
-      target.drawImage(output.canvas, 0, 0)
+      const { canvas } = canvases.output
+      resizeLayer(target, canvas.width, canvas.height)
+      target.drawImage(canvas, 0, 0)
       shownOn.add(target)
     },
-    restart,
+    restart() {
+      canvases = createCanvases()
+      clock = createClock()
+      failed = false
+    },
   }
 }

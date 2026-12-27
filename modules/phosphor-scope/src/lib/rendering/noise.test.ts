@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest'
-import { addNoise } from './noise'
+import { fillNoise } from './noise'
 
 /** The largest change, and the share of the pixels that change. */
 function measure(amount: number): { largest: number; share: number } {
-  const pixels = new Uint8ClampedArray(40_000).fill(100)
-  addNoise(pixels, amount)
-  const changes = Array.from(pixels, (value) => Math.abs(value - 100))
+  const pixels = new Uint8ClampedArray(40_000)
+  fillNoise(pixels, amount)
+  // Their alpha is the change over black or white
+  const changes = Array.from(pixels).filter((_value, i) => i % 4 === 3)
   return {
     largest: Math.max(...changes),
     share: changes.filter((change) => change > 0).length / changes.length,

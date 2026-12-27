@@ -86,6 +86,27 @@ const FILM_SLIDERS: SliderOptions<keyof FilmParams>[] = [
   { name: 'colorFade', label: 'Color Fade', min: 0, max: 0.5, step: 0.01 },
 ]
 
+interface SliderListProps<Name extends string> {
+  sliders: SliderOptions<Name>[]
+  values: Record<Name, number>
+  onChange: (name: Name, value: number) => void
+}
+
+function SliderList<Name extends string>({
+  sliders,
+  values,
+  onChange,
+}: SliderListProps<Name>) {
+  return sliders.map(({ name, ...options }) => (
+    <Slider
+      key={name}
+      {...options}
+      value={values[name]}
+      onChange={(value) => onChange(name, value)}
+    />
+  ))
+}
+
 export function ControlPanel() {
   const scope = useScopeStore()
   const film = useFilmStore()
@@ -111,26 +132,20 @@ export function ControlPanel() {
 
         {SCOPE_SECTIONS.map(({ title, sliders }) => (
           <Section key={title} title={title}>
-            {sliders.map(({ name, ...options }) => (
-              <Slider
-                key={name}
-                {...options}
-                value={scope.params[name]}
-                onChange={(value) => scope.set(name, value)}
-              />
-            ))}
+            <SliderList
+              sliders={sliders}
+              values={scope.params}
+              onChange={scope.set}
+            />
           </Section>
         ))}
 
         <Section title="Film FX">
-          {FILM_SLIDERS.map(({ name, ...options }) => (
-            <Slider
-              key={name}
-              {...options}
-              value={film.params[name]}
-              onChange={(value) => film.set(name, value)}
-            />
-          ))}
+          <SliderList
+            sliders={FILM_SLIDERS}
+            values={film.params}
+            onChange={film.set}
+          />
         </Section>
 
         <Section title="Record">

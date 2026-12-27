@@ -5,18 +5,26 @@ import { createPictureSource } from './pictureSource'
 
 describe('createPictureSource', () => {
   let availableContexts: number
+  let brokenCanvases: boolean
+  /** Of the screen and the film. */
+  let noise: number
+  const drawImage = () =>
+    vi.fn(() => {
+      if (brokenCanvases) throw new Error('canvas lost')
+    })
   const createElement = vi.fn(() => ({
     width: 0,
     height: 0,
-    getContext: () => (availableContexts-- > 0 ? createFakeContext() : null),
+    getContext: () =>
+      availableContexts-- > 0 ? createFakeContext(drawImage()) : null,
   }))
   const readInputs = vi.fn(() => ({
     format: 'square' as const,
     analysisData: null,
-    scope: useScopeStore.getInitialState().params,
+    scope: { ...useScopeStore.getInitialState().params, noiseAmount: noise },
     film: {
       ...useFilmStore.getInitialState().params,
-      grain: 1,
+      grain: noise,
       scratches: 1,
       dust: 1,
       lightLeaks: 1,
@@ -26,6 +34,8 @@ describe('createPictureSource', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     availableContexts = Infinity
+    brokenCanvases = false
+    noise = 1
     vi.stubGlobal('document', { createElement })
   })
 
@@ -94,6 +104,8 @@ describe('createPictureSource', () => {
   })
 
   it('stays at 24 pictures per second for an hour', () => {
+    // It takes long to make for this many pictures
+    noise = 0
     expect(
       Math.abs(newPictures(59.94, 3600).length - 3600 * 24)
     ).toBeLessThanOrEqual(1)
@@ -150,7 +162,28 @@ describe('createPictureSource', () => {
     expect(readInputs).toHaveBeenCalledTimes(2)
   })
 
-  it.each([0, 1, 2, 3, 4, 5, 6])(
+  it('creates new canvases once after drawing has failed for a while', () => {
+    const source = createPictureSource(readInputs)
+    const target = createTarget()
+    createElement.mockClear()
+    source.restart()
+    const canvasesPerStart = createElement.mock.calls.length
+    createElement.mockClear()
+
+    brokenCanvases = true
+    for (let i = 0; i < 20; i++) {
+      expect(() => source.drawFrame(target, i * 50)).toThrow('canvas lost')
+    }
+    brokenCanvases = false
+    source.drawFrame(target, 1000)
+    readInputs.mockClear()
+    source.drawFrame(target, 1050)
+
+    expect(readInputs).toHaveBeenCalledTimes(1)
+    expect(createElement).toHaveBeenCalledTimes(canvasesPerStart)
+  })
+
+  it.each([0, 1, 2, 3, 4, 5, 6, 7])(
     'fails to restart if only %i contexts are available',
     (count) => {
       const source = createPictureSource(readInputs)

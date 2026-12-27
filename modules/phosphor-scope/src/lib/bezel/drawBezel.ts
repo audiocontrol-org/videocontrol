@@ -33,9 +33,10 @@ function outline(ctx: CanvasRenderingContext2D, inset: number, radius: number) {
 /** Panel with a hole where the CRT shows through. */
 function drawPanel(ctx: CanvasRenderingContext2D) {
   const { cx, cy, r } = BEZEL.crt
+  const edge = () => outline(ctx, 4, 28)
 
   ctx.beginPath()
-  outline(ctx, 4, 28)
+  edge()
   ctx.moveTo(cx + r, cy)
   ctx.arc(cx, cy, r, 0, FULL_TURN)
   ctx.fillStyle = verticalGradient(ctx, 0, BEZEL.height, '#202020', '#111111')
@@ -44,7 +45,7 @@ function drawPanel(ctx: CanvasRenderingContext2D) {
   ctx.lineWidth = 3
   ctx.strokeStyle = '#333333'
   ctx.beginPath()
-  outline(ctx, 4, 28)
+  edge()
   ctx.stroke()
 
   ctx.lineWidth = 2

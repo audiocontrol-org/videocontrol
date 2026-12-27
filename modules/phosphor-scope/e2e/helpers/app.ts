@@ -3,6 +3,7 @@ import type { Download, Locator, Page, TestInfo } from '@playwright/test'
 import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
+import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { BEZEL, layoutBezel } from '@/lib/bezel/geometry'
 import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
@@ -18,6 +19,9 @@ const RANDOM_EFFECTS: [label: string, count: number][] = [
   ['Color Fade', 1],
 ]
 
+/** A part of the bezel's panel without an edge, in the bezel's own units. */
+export const PANEL: Region = { x: 200, y: 660, width: 400, height: 60 }
+
 export const STOP_TITLE = 'Stop Recording (R)'
 
 let filesLoaded = 0
@@ -27,8 +31,17 @@ export function logMeasured(description: string): void {
   console.log(`${test.info().title}: ${description}`)
 }
 
-/** Opens the app without its web fonts, so that no test needs the network. */
+/**
+ * Opens the app without its web fonts, so that no test needs the network. The
+ * audio runs at the rate of the test tones, not at that of the audio device,
+ * because some tones look steady only at their own rate.
+ */
 export async function openApp(page: Page): Promise<void> {
+  await page.addInitScript((sampleRate) => {
+    window.AudioContext = new Proxy(AudioContext, {
+      construct: (target, [options]) => new target({ sampleRate, ...options }),
+    })
+  }, SAMPLE_RATE)
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
   await page.goto('/')
 }

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
-import type { Download } from '@playwright/test'
+import type { Download, Page } from '@playwright/test'
 import {
+  PANEL,
   chooseFile,
   collectDownloads,
   disableRandomEffects,
@@ -61,6 +62,23 @@ function peakFoot(frame: { width: number; height: number }): Region {
   }
 }
 
+/** Records for a while, and returns the path of the saved file. */
+async function record(
+  page: Page,
+  milliseconds: number,
+  {
+    start = () => startButton(page).click(),
+    stop = () => stopButton(page).click(),
+    count = 1,
+  } = {}
+): Promise<string> {
+  await start()
+  await expect(stopButton(page)).toBeVisible()
+  await page.waitForTimeout(milliseconds)
+  await stop()
+  return savedRecording(page, downloads, test.info(), count)
+}
+
 test.beforeEach(async ({ page }) => {
   downloads = collectDownloads(page)
   await openApp(page)
@@ -84,23 +102,17 @@ test('records the supplied tone', async ({ page }) => {
 
 test('R starts, button stops', async ({ page }) => {
   await loadTone(page, tone(440, 30))
-  await page.keyboard.press('r')
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(1000)
-  await stopButton(page).click()
-
-  const file = await savedRecording(page, downloads, test.info())
+  const file = await record(page, 1000, {
+    start: () => page.keyboard.press('r'),
+  })
   expect(countFrames(file)).toBeGreaterThan(0)
 })
 
 test('button starts, R stops', async ({ page }) => {
   await loadTone(page, tone(440, 30))
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(1000)
-  await page.keyboard.press('r')
-
-  const file = await savedRecording(page, downloads, test.info())
+  const file = await record(page, 1000, {
+    stop: () => page.keyboard.press('r'),
+  })
   expect(countFrames(file)).toBeGreaterThan(0)
 })
 
@@ -136,11 +148,7 @@ test('mode change appears in the video', async ({ page }) => {
 
 test('second recording contains nothing from the first', async ({ page }) => {
   await loadTone(page, tone(440, 30))
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(1000)
-  await stopButton(page).click()
-  const first = await savedRecording(page, downloads, test.info())
+  const first = await record(page, 1000)
   expect(toneShare(decodeAudio(first), 440)).toBeGreaterThan(0.5)
 
   await loadTone(page, tone(880, 2))
@@ -165,11 +173,7 @@ test('a recording starts without the sound of an earlier one', async ({
 }) => {
   await page.keyboard.press('3')
   await loadTone(page, tone(6000, 30))
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(1000)
-  await stopButton(page).click()
-  const first = await savedRecording(page, downloads, test.info())
+  const first = await record(page, 1000)
   const peak = decodeFrame(first, 0.7)
   expect(litShare(peak, peakFoot(peak))).toBeGreaterThan(MIN_SPECTRUM_SHARE)
 
@@ -191,15 +195,10 @@ test('a recording starts without the sound of an earlier one', async ({
 test('the first video frame shows the scope', async ({ page }) => {
   await loadTone(page, tone(440, 30))
   for (let recording = 1; recording <= 4; recording++) {
-    await startButton(page).click()
-    await expect(stopButton(page)).toBeVisible()
-    await page.waitForTimeout(400)
-    await stopButton(page).click()
-    const file = await savedRecording(page, downloads, test.info(), recording)
+    const file = await record(page, 400, { count: recording })
     const levels = [0, 0.3].map((seconds) => {
       const frame = decodeFrame(file, seconds)
-      const panel = inPicture(frame, { x: 200, y: 660, width: 400, height: 60 })
-      return regionStats(frame, panel).mean[1]
+      return regionStats(frame, inPicture(frame, PANEL)).mean[1]
     })
     logMeasured(`panel level ${levels[0]} at first, then ${levels[1]}`)
     expect(levels[1]).toBeGreaterThan(5)
@@ -226,12 +225,9 @@ test('starting during playback records from the beginning', async ({
 test('Space ends the recording and saves it', async ({ page }) => {
   await loadTone(page, tone(440, 30))
   // The record button keeps the focus, and Space must not press it again
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(1000)
-  await page.keyboard.press('Space')
-
-  const file = await savedRecording(page, downloads, test.info())
+  const file = await record(page, 1000, {
+    stop: () => page.keyboard.press('Space'),
+  })
   expect(countFrames(file)).toBeGreaterThan(0)
 })
 
@@ -260,12 +256,7 @@ test('an immediate stop gives a playable file or an error', async ({
 
 test('a stop after half a second gives a playable file', async ({ page }) => {
   await loadTone(page, tone(440, 30))
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(500)
-  await stopButton(page).click()
-
-  const file = await savedRecording(page, downloads, test.info())
+  const file = await record(page, 500)
   const frames = countFrames(file)
   logMeasured(`${frames} frames`)
   expect(frames).toBeGreaterThan(0)
@@ -306,10 +297,6 @@ test('a failed start leaves nothing running', async ({ page }) => {
   await original.evaluate((recorder) => {
     window.MediaRecorder = recorder
   })
-  await startButton(page).click()
-  await expect(stopButton(page)).toBeVisible()
-  await page.waitForTimeout(500)
-  await stopButton(page).click()
-  const file = await savedRecording(page, downloads, test.info())
+  const file = await record(page, 500)
   expect(countFrames(file)).toBeGreaterThan(0)
 })

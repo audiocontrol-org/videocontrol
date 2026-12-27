@@ -8,7 +8,7 @@ import { sharePerPicture } from '@/lib/filmTime'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
 import { lissajous } from './lissajous'
-import { addNoise } from './noise'
+import { createNoiseDrawer } from './noise'
 import { spectrum } from './spectrum'
 import { strokeBeam } from './strokeBeam'
 import type { Trace } from './trace'
@@ -59,7 +59,8 @@ function drawGlass(
   ctx: CanvasRenderingContext2D,
   trace: Layer,
   size: number,
-  scope: ScopeParams
+  scope: ScopeParams,
+  drawNoise: ReturnType<typeof createNoiseDrawer>
 ): void {
   ctx.fillStyle = '#0a0a0a'
   ctx.fillRect(0, 0, size, size)
@@ -83,9 +84,7 @@ function drawGlass(
   }
 
   if (scope.noiseAmount > 0) {
-    const image = ctx.getImageData(0, 0, size, size)
-    addNoise(image.data, scope.noiseAmount)
-    ctx.putImageData(image, 0, 0)
+    drawNoise(ctx, size, scope.noiseAmount)
   }
 }
 
@@ -95,10 +94,11 @@ function drawGlass(
  */
 export function createScreenDrawer(): ScreenDrawer {
   const trace = createLayer()
+  const drawNoise = createNoiseDrawer()
 
   return (target, size, analysisData, scope) => {
     resizeLayer(trace, size, size)
     drawTrace(trace, size, analysisData, scope)
-    drawGlass(target, trace, size, scope)
+    drawGlass(target, trace, size, scope, drawNoise)
   }
 }

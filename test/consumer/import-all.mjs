@@ -3,6 +3,8 @@ const expected = {
     'AudioEngine',
     'VideoRecorder',
     'VIDEO_FORMATS',
+    'DEFAULT_VIDEO_FORMAT',
+    'FILM_FRAME_RATE',
     'createEventEmitter',
     'errorMessage',
     'formatElapsedTime',
@@ -11,7 +13,11 @@ const expected = {
   ],
   '@videocontrol/video-core/audio': ['AudioEngine'],
   '@videocontrol/video-core/recording': ['VideoRecorder'],
-  '@videocontrol/video-core/types': ['VIDEO_FORMATS'],
+  '@videocontrol/video-core/types': [
+    'VIDEO_FORMATS',
+    'DEFAULT_VIDEO_FORMAT',
+    'FILM_FRAME_RATE',
+  ],
 }
 
 const root = await import('@videocontrol/video-core')

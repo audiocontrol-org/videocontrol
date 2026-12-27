@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 import {
+  PANEL,
   capturePicture,
   collectDownloads,
   disableRandomEffects,
@@ -52,7 +53,7 @@ const TRACE_AREA: Region = { x: 250, y: 300, width: 300, height: 120 }
 /** Areas without a trace or an edge, in the bezel's own units. */
 const AREAS: { name: string; area: Region }[] = [
   { name: 'dark screen', area: { x: 340, y: 130, width: 120, height: 100 } },
-  { name: 'panel', area: { x: 200, y: 660, width: 400, height: 60 } },
+  { name: 'panel', area: PANEL },
 ]
 
 const LOOKS: { name: string; settings: [label: string, value: string][] }[] = [
