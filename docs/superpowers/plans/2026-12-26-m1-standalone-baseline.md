@@ -16,6 +16,7 @@
 - `remotion` and `@remotion/*` never appear in the root install or root lockfile.
 - `private: true` stays on every package. Nothing is published.
 - No git hooks. No AI attribution in commits or pull requests.
+- CI runs static checks, builds and unit tests only. Integration tests (browser, rendering, CLI processes, packaging) are a separate suite, run locally with `pnpm test:integration`. `pnpm test` never starts one.
 - No `any`, `as Type` or `@ts-ignore` in new code; no class inheritance; inject dependencies through interfaces. Existing test mocks may keep their casts.
 - No silent fallbacks: throw or show an error that says what is missing.
 - Use `@/` imports in `phosphor-scope` and `text-overlay`. `video-core` keeps its existing relative imports.
@@ -38,14 +39,19 @@ Each suite has its own command and an explicit `include` or `testDir`, because V
 
 | Suite | Runner and discovery | Command, run in the module |
 | --- | --- | --- |
+| **Unit (CI and local)** | | |
 | video-core unit | Vitest, `src/**/*.test.ts` (already configured) | `pnpm test` |
 | Scope unit | Vitest, `src/**/*.test.ts` | `pnpm test` |
+| Overlay unit | Vitest, `test/*.test.ts` | `pnpm test` |
+| **Integration (local only)** | | |
 | Scope browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
-| Overlay unit and CLI | Vitest, `test/*.test.ts` | `pnpm test` |
-| Overlay rendering | Vitest, `test/render/**/*.test.ts`, in `vitest.render.config.ts` | `pnpm test:render` |
+| Outside consumer | `scripts/check-consumer.ts` | `pnpm check:consumer`, at the root |
+| Overlay CLI and rendering | Vitest, `test/integration/**/*.test.ts`, in `vitest.integration.config.ts` | `pnpm test:cli`, `pnpm test:render` |
 | Overlay browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
 
-Add `vitest` (video-core's version) and `@playwright/test` as dev dependencies of each module that uses them, and update that module's lockfile: the root one for scope, text-overlay's own for overlay. Install browsers with `pnpm exec playwright install --with-deps chromium` from the module, so the browser matches its installed version.
+`pnpm test:integration` runs a whole integration suite: at the root, the consumer check and the scope browser tests; in `modules/text-overlay`, its CLI, rendering and browser tests.
+
+Add `vitest` (video-core's version) and `@playwright/test` as dev dependencies of each module that uses them, and update that module's lockfile: the root one for scope, text-overlay's own for overlay. Install browsers with `pnpm exec playwright install chromium` from the module, so the browser matches its installed version.
 
 ## Measured starting point
 
@@ -267,7 +273,7 @@ export function createRecordingController(deps: RecordingDeps): { start(): Promi
 
 **Files:**
 - Create in `modules/phosphor-scope/`: `playwright.config.ts`, `e2e/helpers/wav.ts`, `e2e/helpers/media.ts`, `e2e/helpers/app.ts`, `e2e/display.spec.ts`, `e2e/recording.spec.ts`
-- Modify: `modules/phosphor-scope/package.json`, `src/components/ui/Slider.tsx`, `.github/workflows/ci.yml`, `.gitignore`
+- Modify: `modules/phosphor-scope/package.json`, `src/components/ui/Slider.tsx`, `.gitignore`
 
 **Interfaces:**
 - Produces:
@@ -293,17 +299,16 @@ export async function disableRandomEffects(page: Page): Promise<void>
   - `an unreadable file shows an error`, after which loading a valid file works.
   - `a failed start leaves nothing running`: replace `MediaRecorder` with one whose constructor throws. The alert is visible, playback is stopped, and there is no download.
 - [ ] **Step 4: Prove the tests can fail.** Temporarily make `drawWaveform` return immediately, then leave out the recording destination connection, then make `createFrameDrawer` read the settings once instead of on every frame, then make `checkPlayable` always return `playable`. The matching test must fail each time (tone comparison, recorded tone, mode change, immediate stop). Revert each and record the results in the commit body.
-- [ ] **Step 5: Add to the CI `default` job:** install `ffmpeg`, `pnpm --filter @videocontrol/phosphor-scope exec playwright install --with-deps chromium`, and `pnpm --filter @videocontrol/phosphor-scope test:e2e`, uploading the Playwright report on failure.
-- [ ] **Step 6: Commit** `test(phosphor-scope): verify display and recording in a browser`, push, and confirm CI passes.
+- [ ] **Step 5: Commit** `test(phosphor-scope): verify display and recording in a browser`, push, and confirm the existing CI jobs still pass. These tests do not run in CI.
 
 ### Task 7: Make video-core installable
 
 **Files:**
 - Create: `modules/video-core/tsup.config.ts`, `LICENSE`, `modules/video-core/LICENSE`, `scripts/check-consumer.ts`, `test/consumer/{package.json,tsconfig.json,tsconfig.nodenext.json,index.html,src/main.ts,import-all.mjs}`
-- Modify: `modules/video-core/package.json`, root `package.json`, `.github/workflows/ci.yml`
+- Modify: `modules/video-core/package.json`, root `package.json`
 
 **Interfaces:**
-- Produces: root script `check:consumer` = `tsx scripts/check-consumer.ts`.
+- Produces: root scripts `check:consumer` = `tsx scripts/check-consumer.ts`, and `test:integration`, which runs `check:consumer` and then the scope's `test:e2e`.
 
 - [ ] **Step 1: Write the consumer project.** `main.ts` imports `AudioEngine`, `VideoRecorder` and `VIDEO_FORMATS` from the package root and from their subpaths, and uses each with an explicit type annotation. `import-all.mjs` imports all four entry points in plain Node and throws if an expected export is missing. Development dependencies: `typescript` and `vite`, at the repository's versions.
 - [ ] **Step 2: Write `scripts/check-consumer.ts`.** Pack video-core into a temporary directory; copy `test/consumer` to a temporary directory outside the repository; install the tarball and dependencies there; then run `tsc --noEmit` with `bundler` resolution, again with `nodenext`, `vite build`, and `node import-all.mjs`. Run those four in parallel. Before them, assert:
@@ -315,12 +320,12 @@ export async function disableRandomEffects(page: Page): Promise<void>
 - [ ] **Step 4: Package it.** Use tsup, with four entries (`index`, `audio/index`, `recording/index`, `types/index`), ESM, `splitting: true`, `clean: true`, and declaration options `composite: false`, `incremental: false`, `allowImportingTsExtensions: false`. In `package.json`: `files: ["dist"]`, `license: "Apache-2.0"`, scripts `build` and `prepack` = `tsup`, and a `publishConfig` that points `main`, `types` and all four `exports` at `dist`. The top-level fields keep pointing at `src`. This exact setup was prototyped and imports correctly in Node.
 - [ ] **Step 5: Add the license.** `LICENSE` is the unmodified Apache-2.0 text from `https://www.apache.org/licenses/LICENSE-2.0.txt`; `modules/video-core/LICENSE` is a copy. Set `"license": "Apache-2.0"` in every `package.json`.
 - [ ] **Step 6: Run `pnpm check:consumer`.** Expected: PASS.
-- [ ] **Step 7: Add `check:consumer` to the CI `default` job. Commit** `build(video-core): produce an installable package`.
+- [ ] **Step 7: Add the root `test:integration` script and run it. Commit** `build(video-core): produce an installable package`.
 
 ### Task 8: Make the overlay format and CLI consistent
 
 **Files:**
-- Create in `modules/text-overlay/`: `vitest.config.ts`, `test/parse.test.ts`, `test/cli.test.ts`, `src/utils/range.ts`
+- Create in `modules/text-overlay/`: `vitest.config.ts`, `vitest.integration.config.ts`, `test/parse.test.ts`, `test/integration/cli.test.ts`, `src/utils/range.ts`
 - Modify: `src/parser/schema.ts`, `src/parser/parse.ts`, `src/utils/timing.ts`, `src/Root.tsx`, `src/cli/commands/{init,render,templates}.ts`, `src/cli/index.ts`, `docs/sample.yaml`, `README.md`, `package.json`
 - Delete: `scripts/test-cli.ts`, `tsconfig.cli.json`
 
@@ -331,7 +336,7 @@ export async function disableRandomEffects(page: Page): Promise<void>
 export function parseRange(range: string, fps: number, durationInFrames: number): { startFrame: number; endFrame: number }
 export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ```
-- Scripts: `test` = `vitest run`; `test:cli` = `vitest run test/cli.test.ts`, replacing the crashing script.
+- Scripts: `test` = `vitest run` (unit tests only); `test:cli` = `vitest run -c vitest.integration.config.ts cli`, replacing the crashing script.
 
 - [ ] **Step 1: Write failing parser tests:**
   - `rejects an unknown key and names it`, for an unknown key at the top level and in `project`, `defaults`, `theme`, an overlay, a section and a transition. The message contains the key name.
@@ -358,18 +363,18 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
   - `render.ts` uses `parseRange`. A frame-number end is included, as today. A timecode end is a moment, so the last frame is the one before it: `0:45-1:00` gives exactly 15 seconds and may end at the project's end. Today it gives one extra frame. Say this in the `--range` help text and README.
   - Fix `init`, `templates`, `docs/sample.yaml` (use `title:`; transitions use `in:` and `out:`; remove `text:` from the parameter overlay) and the README.
   - Remove `bin` and `build:cli`. Printed and documented commands become `pnpm cli …`, run from `modules/text-overlay`. The README states the separate install, the Apache-2.0 license for this code, and that Remotion has its own non-open-source license.
-- [ ] **Step 5: Run `pnpm test && pnpm typecheck`.** Expected: PASS.
-- [ ] **Step 6: Add `pnpm test` to the CI `text-overlay` job. Commit** `fix(text-overlay): reject unknown keys and use one project duration`.
+- [ ] **Step 5: Run `pnpm test`, `pnpm test:cli` and `pnpm typecheck`.** Expected: PASS.
+- [ ] **Step 6: Add `pnpm test` (unit tests only) to the CI `text-overlay` job. Commit** `fix(text-overlay): reject unknown keys and use one project duration`.
 
 ### Task 9: Verify rendered overlays
 
 **Files:**
-- Create in `modules/text-overlay/`: `test/render/render.test.ts`, `test/render/media.ts`, `test/fixtures/tiny.yaml`, `vitest.render.config.ts`
-- Modify: `package.json`, `.github/workflows/ci.yml`
+- Create in `modules/text-overlay/`: `test/integration/render.test.ts`, `test/integration/media.ts`, `test/fixtures/tiny.yaml`
+- Modify: `package.json`
 
 **Interfaces:**
 - Consumes: Task 8's CLI and `SAMPLE_PROJECT`.
-- Produces: script `test:render`; `readRgba(file: string, frame: number): { width: number; height: number; data: Buffer }` in `media.ts`.
+- Produces: script `test:render` = `vitest run -c vitest.integration.config.ts render`; `readRgba(file: string, frame: number): { width: number; height: number; data: Buffer }` in `media.ts`.
 
 - [ ] **Step 1: Write the fixture.** `tiny.yaml`: 320×180, 30 fps, `duration: "0:00.667"` (20 frames), and one title, `Tiny`, on frames 0 to 10 with `cut` transitions.
 - [ ] **Step 2: Write the tests.** All rendering goes through `pnpm cli render`.
@@ -379,14 +384,13 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
   - `renders a generated project`: `init`, `validate`, then `render --range 45-49` yields exactly 5 frames.
   - `shows the sample's title, callout and code text`: for each, render one frame in the middle of the overlay from the sample, and from a copy whose `title` is a single space. The original has at least 500 more pixels with alpha of 250 or more.
 - [ ] **Step 3: Run `pnpm test:render`.** Expected: PASS. Then temporarily restore the old duration calculation in `Root.tsx`; the first test must fail with 10 frames. Revert.
-- [ ] **Step 4: Add to the CI `text-overlay` job:** `ffmpeg`, Chromium system libraries through `pnpm exec playwright install --with-deps chromium`, and `pnpm test:render`.
-- [ ] **Step 5: Commit** `test(text-overlay): verify exported frames, text and alpha`.
+- [ ] **Step 4: Commit** `test(text-overlay): verify exported frames, text and alpha`.
 
 ### Task 10: Fix the overlay editor
 
 **Files:**
 - Create in `modules/text-overlay/`: `src/editor/lib/setup-monaco.ts`, `playwright.config.ts`, `e2e/editor.spec.ts`
-- Modify: `vite.config.ts`, `src/editor/main.tsx`, `package.json`, `.github/workflows/ci.yml`
+- Modify: `vite.config.ts`, `src/editor/main.tsx`, `package.json`, `.github/workflows/ci.yml` (editor build only)
 
 - [ ] **Step 1: Write the failing browser tests** against the production build at `/editor.html`. Block and record every request that does not go to the local server. Seed the editor through its saved state: `localStorage["text-overlay-editor"] = {"state":{"yamlContent": …},"version":0}`.
   - `loads without network access`: the editor and preview are visible, and no outside request was attempted.
@@ -395,7 +399,7 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 - [ ] **Step 2: Run `pnpm build:editor`.** Expected: FAIL with `Could not resolve entry module "index.html"`.
 - [ ] **Step 3: Implement.** Set `build.rollupOptions.input` to `editor.html`. `setup-monaco.ts` imports `monaco-editor`, supplies its editor worker through Vite's `?worker` import, and calls `loader.config({ monaco })`; `main.tsx` imports it first. Move `monaco-editor` to `dependencies`. If the parser reports a syntax error on a different line than the marker shows, correct it in `error-to-markers.ts`.
 - [ ] **Step 4: Run `pnpm build:editor && pnpm test:e2e`.** Expected: PASS.
-- [ ] **Step 5: Add both to the CI `text-overlay` job, then confirm every suite in the "Test suites" table runs only its own files. Commit** `fix(text-overlay): build the editor and bundle Monaco`.
+- [ ] **Step 5: Add `pnpm build:editor`, but not the browser tests, to the CI `text-overlay` job. Add the module's `test:integration` script (`test:cli`, `test:render`, `test:e2e`). Then confirm every suite in the "Test suites" table runs only its own files. Commit** `fix(text-overlay): build the editor and bundle Monaco`.
 
 ### Task 11: Documentation, migration record and final verification
 
@@ -404,11 +408,11 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 - Rewrite: `README.md`
 - Modify: `CLAUDE.md`
 
-- [ ] **Step 1: README.** Remove the deprecation notice. Cover: what videocontrol is; that videos live in their own repositories and install it; what each module does today; prerequisites (Node 22, pnpm 8.15.1, ffmpeg for tests); root and text-overlay setup and test commands; installing a packed video-core from another project; the license and the Remotion exception; and the spec's section 9 limitations. Do not call it production-ready.
+- [ ] **Step 1: README.** Remove the deprecation notice. Cover: what videocontrol is; that videos live in their own repositories and install it; what each module does today; prerequisites (Node 22, pnpm 8.15.1; ffmpeg and Chromium for integration tests); root and text-overlay setup; unit tests against local integration tests, and when to run each; installing a packed video-core from another project; the license and the Remotion exception; and the spec's section 9 limitations. Do not call it production-ready.
 - [ ] **Step 2: CLAUDE.md.** Add the no-videos rule, the text-overlay split, and that tests must be able to fail for the thing they name.
 - [ ] **Step 3: Migration record.** One table: source, exact commit, disposition (recovered, deferred or excluded), and reason. Include both feature branches, the Audiocontrol port (`6ab0d69`, nothing to recover), its demo tooling (deferred), both canvas-video revisions (deferred to M3), `oletizi/video-control` (separate MIT copy, unchanged) and the photo (excluded).
 - [ ] **Step 4: Reference images.** Capture the three scope modes with signal A and random effects off, plus one sample overlay still. Look at each image before committing it.
-- [ ] **Step 5: Verify from two fresh clones of the pushed commit, in parallel**, running every command in each CI job. Then confirm:
+- [ ] **Step 5: Verify from two fresh clones of the pushed commit, in parallel**, running every command in each CI job **and both `pnpm test:integration` suites**, since CI does not run those. Record the results in the pull request. Then confirm:
   - `gh pr checks` is green;
   - `git log origin/main..HEAD --oneline -- '*oscilloscope.png'` prints nothing;
   - every command in both READMEs has been run as written.

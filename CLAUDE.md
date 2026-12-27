@@ -65,6 +65,9 @@ Visualizers should implement a common interface for:
 
 ## Testing
 
+- **CI runs unit tests only**, plus static checks and builds. Never add browser, rendering, CLI-process or packaging tests to CI: they bog it down.
+- Integration tests are a separate suite, run locally on fast machines with `pnpm test:integration`. Run it before merging changes to recording, rendering or packaging.
+- `pnpm test` runs unit tests only and never starts a browser.
 - Use Vitest for unit tests
-- Playwright for E2E tests
+- Playwright for browser integration tests
 - Test audio processing with mock data
