@@ -12,7 +12,10 @@ export function TopBar() {
   const { phase } = useRecording()
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
+    // Otherwise choosing the same file again would not count as a change
+    input.value = ''
     if (file) {
       await loadFile(file)
     }

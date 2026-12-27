@@ -43,9 +43,10 @@ export function createShortcutHandler({
       return
     }
 
-    // Space: play/pause
+    // Space: play/pause, once per press
     if (e.code === 'Space') {
       e.preventDefault()
+      if (e.repeat) return
       if (isLoaded) {
         togglePlayback()
       }

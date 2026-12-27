@@ -50,6 +50,15 @@ describe('keyboard shortcuts', () => {
     expect(event.preventDefault).not.toHaveBeenCalled()
   })
 
+  it('toggles playback once while Space is held down', () => {
+    press(' ')
+    const event = press(' ', { repeat: true })
+
+    expect(actions.togglePlayback).toHaveBeenCalledTimes(1)
+    // Otherwise the page would scroll, or a focused button would be pressed
+    expect(event.preventDefault).toHaveBeenCalled()
+  })
+
   it.each(['metaKey', 'ctrlKey', 'altKey'] as const)(
     'leaves combinations with %s to the browser',
     (modifier) => {
