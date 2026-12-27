@@ -34,14 +34,17 @@ function outputName(options: string[]): string {
 }
 
 /**
- * Run `pnpm cli render` on projects written below the directory. `attempt`
- * reports what happened; `render` expects success and returns the output's path.
+ * Run `pnpm cli render` on projects written below the directory. `render`
+ * expects success and returns the output's path.
  */
 export function createRenderer(directory: string) {
   const limited = createLimiter(PARALLEL_RENDERS);
   let renders = 0;
 
-  const attempt = async (project: string, ...options: string[]) => {
+  const render = async (
+    project: string,
+    ...options: string[]
+  ): Promise<string> => {
     const own = path.join(directory, String(++renders));
     fs.mkdirSync(own);
     const projectFile = path.join(own, "project.yaml");
@@ -51,14 +54,6 @@ export function createRenderer(directory: string) {
     const result = await limited(() =>
       runCli("render", projectFile, "-o", output, ...options)
     );
-    return { result, output };
-  };
-
-  const render = async (
-    project: string,
-    ...options: string[]
-  ): Promise<string> => {
-    const { result, output } = await attempt(project, ...options);
     if (result.code !== 0) {
       throw new Error(
         `render exited with ${result.code}:\n${result.stdout}\n${result.stderr}`
@@ -67,5 +62,5 @@ export function createRenderer(directory: string) {
     return output;
   };
 
-  return { attempt, render };
+  return { render };
 }

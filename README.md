@@ -76,12 +76,12 @@ Run the first group in the repository root, and the second in `modules/text-over
 **`pnpm test`** runs unit tests only. It never starts a browser or a render. Run it while you work.
 
 - At the root, it covers audio playback and analysis, recording sessions, the recording controls, keyboard shortcuts and the layout of the scope.
-- In `text-overlay`, it covers reading and checking YAML, frame ranges, error positions and syntax highlighting.
+- In `text-overlay`, it covers reading and checking YAML, frame ranges, transitions, error positions and syntax highlighting.
 
 **`pnpm test:integration`** starts real browsers, renders and processes, and is slower.
 
 - At the root, it packs `video-core`, installs it in a temporary project outside the repository and uses it there. It then runs the oscilloscope app in Chromium, compares what it draws for different signals, and decodes the files it records.
-- In `text-overlay`, it runs the command-line tool, renders short videos and checks their length, text and transparency, then runs the editor in Chromium.
+- In `text-overlay`, it runs the command-line tool, renders short videos and checks their length, text and transparency, then runs the editor in Chromium and compares its preview with a render.
 
 CI runs the static checks, builds and unit tests, but no integration tests. **Run both integration suites before merging a change to recording, rendering or packaging**, because CI cannot notice if one of these breaks.
 

@@ -1,5 +1,6 @@
 import type { ZodError, ZodIssue } from "zod";
 import { MISSING_FIELD_MESSAGE } from "@/parser/schema";
+import { overlayName } from "@/utils/overlay-name";
 
 /** Location of a value in a project file, such as ["overlays", 0, "in"]. */
 export type YamlPath = ReadonlyArray<string | number>;
@@ -37,7 +38,7 @@ export function describePath(path: YamlPath, source: unknown): string {
   }
 
   const id = valueAt(source, ["overlays", index, "id"]);
-  const overlay = `Overlay ${typeof id === "string" ? id : `#${index + 1}`}`;
+  const overlay = `Overlay ${overlayName(typeof id === "string" ? id : undefined, index)}`;
   const [child, childIndex, ...childRest] = rest;
   if (child === "sections" && typeof childIndex === "number") {
     return [overlay, `section ${childIndex + 1}`, ...childRest].join(", ");

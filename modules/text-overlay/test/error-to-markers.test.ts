@@ -107,6 +107,7 @@ describe("locateErrors", () => {
     ["an out before its in", { 12: "    in: 120" }, 13],
     ["an out after the end", { 9: "    out: 900" }, 9],
     ["a section's out after the end", { 17: "        out: 900" }, 17],
+    ["an unknown language", { 5: "    type: code\n    syntax: nope" }, 6],
   ])("locates %s", (_case, changes, line) => {
     const errors = errorsFor(changes);
     expect(errors).toHaveLength(1);

@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { describe, expect, it } from "vitest";
-import { SAMPLE_PROJECT } from "@/cli/commands/init";
+import { SAMPLE_PROJECT } from "@/sample-project";
 import { useEditorStore } from "@/editor/stores/editorStore";
 import { ParseError, parseProject } from "@/parser/parse";
 import { parseRange } from "@/utils/range";
@@ -143,6 +143,63 @@ describe("numbers that cannot be drawn", () => {
   it("accepts a transition that takes no time", () => {
     const yaml = projectYaml({ overlayLines: ["transition:", "  duration: 0"] });
     expect(parseProject(yaml).overlays[0].transitionInFrames).toBe(0);
+  });
+});
+
+describe("numbers of frames that cannot be counted", () => {
+  const HUGE = "9".repeat(400);
+
+  it.each([
+    ["a frame number", { end: HUGE }, "Overlay intro, out: Invalid timecode"],
+    ["a quoted frame number", { end: `"${HUGE}"` }, "Overlay intro, out: Invalid timecode"],
+    ["a time", { end: `"${HUGE}:00"` }, "Overlay intro, out: Invalid timecode"],
+    ["a duration", { duration: HUGE }, "project, duration: Invalid duration"],
+  ])("are rejected in %s", (_case, times, message) => {
+    expect(() => parseProject(projectYaml(times))).toThrow(message);
+  });
+
+  it.each([
+    ["its times", '"0:05"', "Overlay intro, out: Invalid timecode"],
+    ["its transition", "90", "Overlay intro, transition, duration: Invalid"],
+  ])("are rejected when the framerate makes them from %s", (_case, end, message) => {
+    const yaml = projectYaml({ end }).replace(
+      "  name: Test",
+      "  name: Test\n  framerate: 1.0e+308"
+    );
+    expect(() => parseProject(yaml)).toThrow(message);
+  });
+});
+
+describe("code settings", () => {
+  const codeYaml = (...settings: string[]) =>
+    projectYaml({ overlayLines: settings }).replace("type: title", "type: code");
+
+  it("rejects every name that Shiki does not know, at its place", () => {
+    const parse = () =>
+      parseProject(codeYaml("syntax: not-a-language", "theme: not-a-theme"));
+    expect(parse).toThrow(ParseError);
+    expect(parse).toThrow(
+      expect.objectContaining({
+        issues: [
+          {
+            message:
+              'Overlay intro, syntax: Shiki has no language "not-a-language"',
+            path: ["overlays", 0, "syntax"],
+          },
+          {
+            message: 'Overlay intro, theme: Shiki has no theme "not-a-theme"',
+            path: ["overlays", 0, "theme"],
+          },
+        ],
+      })
+    );
+  });
+
+  it("accepts names that Shiki knows, and none at all", () => {
+    expect(() => parseProject(codeYaml())).not.toThrow();
+    expect(() =>
+      parseProject(codeYaml("syntax: rust", "theme: nord"))
+    ).not.toThrow();
   });
 });
 
@@ -296,9 +353,8 @@ describe("shipped projects", () => {
     }
   });
 
-  it("the editor's default project parses", () => {
-    const { yamlContent } = useEditorStore.getState();
-    expect(parseProject(yamlContent).project.name).toBe("Demo Project");
+  it("the editor starts with SAMPLE_PROJECT", () => {
+    expect(useEditorStore.getState().yamlContent).toBe(SAMPLE_PROJECT);
   });
 });
 

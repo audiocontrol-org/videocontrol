@@ -1,3 +1,4 @@
+import { errorReason } from "@/utils/error-reason";
 import { isFrameNumber, parseTimecode } from "@/utils/timing";
 
 export interface FrameRange {
@@ -26,7 +27,7 @@ export function parseRange(
     try {
       return parseTimecode(value, fps);
     } catch (err) {
-      return fail(err instanceof Error ? err.message : String(err));
+      return fail(errorReason(err));
     }
   };
 

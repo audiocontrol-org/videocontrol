@@ -53,9 +53,12 @@ const PositionPresetSchema = z.enum([
 
 const PixelPositionSchema = z.tuple([z.number(), z.number()]);
 
+/** The ways to write a position, for people */
+export const POSITION_FORMATS = `${PositionPresetSchema.options.join(", ")}, or [x, y] in pixels`;
+
 const PositionSchema = z.union([PositionPresetSchema, PixelPositionSchema], {
   errorMap: () => ({
-    message: `Expected ${PositionPresetSchema.options.join(", ")}, or [x, y] in pixels`,
+    message: `Expected ${POSITION_FORMATS}`,
   }),
 });
 
@@ -72,6 +75,9 @@ const TransitionTypeSchema = z.enum([
   "typewriter",
 ]);
 
+/** How long a transition takes when the project does not say */
+export const DEFAULT_TRANSITION_SECONDS = 0.25;
+
 /**
  * Transition configuration
  */
@@ -83,7 +89,7 @@ const TransitionSchema = z.object({
     .finite(TRANSITION_DURATION_MESSAGE)
     .nonnegative(TRANSITION_DURATION_MESSAGE)
     .optional()
-    .default(0.25),
+    .default(DEFAULT_TRANSITION_SECONDS),
 }).strict();
 
 /**
@@ -220,8 +226,8 @@ const ProjectConfigSchema = z.object({
  */
 export const ProjectSchema = z.object({
   project: ProjectConfigSchema,
-  defaults: DefaultsSchema.optional(),
-  theme: ThemeSchema.optional(),
+  defaults: DefaultsSchema.default({}),
+  theme: ThemeSchema.default({}),
   overlays: z.array(OverlaySchema),
 }).strict();
 
@@ -232,13 +238,11 @@ export type PositionPreset = z.infer<typeof PositionPresetSchema>;
 export type PixelPosition = z.infer<typeof PixelPositionSchema>;
 export type TransitionType = z.infer<typeof TransitionTypeSchema>;
 export type Transition = z.infer<typeof TransitionSchema>;
+export type Style = z.infer<typeof StyleSchema>;
 export type Overlay = z.infer<typeof OverlaySchema>;
+export type OverlayType = Overlay["type"];
+export type OverlayOf<T extends OverlayType> = Extract<Overlay, { type: T }>;
 export type Section = z.infer<typeof SectionSchema>;
-export type TitleOverlay = z.infer<typeof TitleOverlaySchema>;
-export type LowerThirdOverlay = z.infer<typeof LowerThirdOverlaySchema>;
-export type CalloutOverlay = z.infer<typeof CalloutOverlaySchema>;
-export type CodeOverlay = z.infer<typeof CodeOverlaySchema>;
-export type ParameterOverlay = z.infer<typeof ParameterOverlaySchema>;
 export type Theme = z.infer<typeof ThemeSchema>;
 export type Defaults = z.infer<typeof DefaultsSchema>;
 export type ProjectConfig = z.infer<typeof ProjectConfigSchema>;

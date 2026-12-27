@@ -62,21 +62,27 @@ it("validate exits 1 and names a misspelled key", async () => {
   expect(result.stderr).toContain('Overlay tiny: Unknown key "titel"');
 });
 
-it.each([
-  ["language", "syntax: not-a-language", 'Shiki has no language "not-a-language"'],
-  ["theme", "theme: not-a-theme", 'Shiki has no theme "not-a-theme"'],
-])("validate exits 1 for an unknown code %s", async (_kind, setting, problem) => {
+const UNKNOWN_NAMES = [
+  ["language", "syntax: nope", 'syntax: Shiki has no language "nope"'],
+  ["theme", "theme: nope", 'theme: Shiki has no theme "nope"'],
+];
+
+it.each(
+  ["validate", "render"].flatMap((command) =>
+    UNKNOWN_NAMES.map((names) => [command, ...names])
+  )
+)("%s exits 1 for an unknown code %s", async (command, _kind, setting, problem) => {
   const project = path.join(directory, "project.yaml");
   fs.writeFileSync(
     project,
     TINY_PROJECT.replace("type: title", `type: code\n    ${setting}`)
   );
 
-  const result = await runCli("validate", project);
+  const result = await runCli(command, project);
 
   expect(result.code).toBe(1);
-  expect(result.stderr).toContain(`Overlay tiny: ${problem}`);
-  expect(result.stdout).not.toContain("Validation passed");
+  expect(result.stderr).toContain(`Overlay tiny, ${problem}`);
+  expect(result.stdout).not.toMatch(/Validation passed|Bundling/);
 });
 
 it.each(["validate", "render"])(

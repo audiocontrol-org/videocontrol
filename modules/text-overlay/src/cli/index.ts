@@ -5,6 +5,8 @@ import { renderCommand } from "./commands/render.js";
 import { validateCommand } from "./commands/validate.js";
 import { templatesCommand } from "./commands/templates.js";
 import { initCommand } from "./commands/init.js";
+import { DEFAULT_FORMAT, RENDER_FORMATS } from "@/render-formats";
+import { errorReason } from "@/utils/error-reason";
 
 function parseConcurrency(value: string): string {
   if (!/^[1-9]\d*$/.test(value)) {
@@ -24,8 +26,8 @@ program
   .option("-o, --output <path>", "Output file path", "output.mov")
   .addOption(
     new Option("--format <format>", "Output format")
-      .choices(["prores", "png-sequence", "webm"])
-      .default("prores")
+      .choices(Object.keys(RENDER_FORMATS))
+      .default(DEFAULT_FORMAT)
   )
   .option(
     "--range <start-end>",
@@ -59,6 +61,6 @@ program
   .action(initCommand);
 
 program.parseAsync().catch((err: unknown) => {
-  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+  console.error(`Error: ${errorReason(err)}`);
   process.exitCode = 1;
 });

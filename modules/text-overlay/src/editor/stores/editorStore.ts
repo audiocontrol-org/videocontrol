@@ -2,42 +2,8 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { locateErrors } from "@/editor/lib/error-to-markers";
 import { parseProject, type ParsedProject, ParseError } from "@/parser/parse";
-
-const DEFAULT_YAML = `project:
-  name: "Demo Project"
-  resolution: [1920, 1080]
-  framerate: 30
-  duration: "0:15"
-
-defaults:
-  font: "Inter"
-  transition:
-    in: fade
-    out: fade
-    duration: 0.25
-
-theme:
-  primary: "#3B82F6"
-  secondary: "#1E293B"
-  text: "#F8FAFC"
-  accent: "#F59E0B"
-
-overlays:
-  - id: intro
-    type: title
-    title: "Hello World"
-    subtitle: "Welcome to Text Overlay"
-    in: "0:01"
-    out: "0:06"
-
-  - id: presenter
-    type: lower-third
-    title: "Demo User"
-    subtitle: "Text Overlay Editor"
-    in: "0:07"
-    out: "0:12"
-    position: bottom-left
-`;
+import { SAMPLE_PROJECT } from "@/sample-project";
+import { errorReason } from "@/utils/error-reason";
 
 /** An error to show. Its line and column count from 0. */
 export interface EditorError {
@@ -59,7 +25,7 @@ interface EditorState {
 export const useEditorStore = create<EditorState>()(
   persist(
     (set, get) => ({
-      yamlContent: DEFAULT_YAML,
+      yamlContent: SAMPLE_PROJECT,
       parsedProject: null,
       lastValidProject: null,
       parseErrors: [],
@@ -69,7 +35,7 @@ export const useEditorStore = create<EditorState>()(
       },
 
       parseCurrentContent: () => {
-        const { yamlContent, lastValidProject } = get();
+        const { yamlContent } = get();
 
         try {
           const parsed = parseProject(yamlContent);
@@ -79,21 +45,15 @@ export const useEditorStore = create<EditorState>()(
             parseErrors: [],
           });
         } catch (err) {
-          const errors: EditorError[] = [];
+          const parseErrors =
+            err instanceof ParseError
+              ? locateErrors(err, yamlContent)
+              : [{ message: errorReason(err) }];
 
-          if (err instanceof ParseError) {
-            errors.push(...locateErrors(err, yamlContent));
-          } else if (err instanceof Error) {
-            errors.push({ message: err.message });
-          } else {
-            errors.push({ message: String(err) });
-          }
-
+          // lastValidProject stays, so that the preview keeps showing it
           set({
             parsedProject: null,
-            parseErrors: errors,
-            // Keep lastValidProject for graceful degradation
-            lastValidProject,
+            parseErrors,
           });
         }
       },

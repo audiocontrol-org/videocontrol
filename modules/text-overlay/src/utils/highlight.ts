@@ -6,16 +6,28 @@ import {
   isSpecialTheme,
 } from "shiki";
 
-/** Say which of the names Shiki does not know. Empty if it knows both. */
-export function describeUnknownNames(lang: string, theme: string): string[] {
-  const problems: string[] = [];
+/** A setting of a code overlay whose value Shiki does not know. */
+export interface UnknownName {
+  setting: "syntax" | "theme";
+  problem: string;
+}
+
+/** Find which of the names Shiki does not know. Empty if it knows both. */
+export function findUnknownNames(lang: string, theme: string): UnknownName[] {
+  const unknown: UnknownName[] = [];
   if (!isSpecialLang(lang) && !Object.hasOwn(bundledLanguages, lang)) {
-    problems.push(`Shiki has no language "${lang}"`);
+    unknown.push({
+      setting: "syntax",
+      problem: `Shiki has no language "${lang}"`,
+    });
   }
   if (!isSpecialTheme(theme) && !Object.hasOwn(bundledThemes, theme)) {
-    problems.push(`Shiki has no theme "${theme}"`);
+    unknown.push({
+      setting: "theme",
+      problem: `Shiki has no theme "${theme}"`,
+    });
   }
-  return problems;
+  return unknown;
 }
 
 /**
@@ -28,9 +40,9 @@ export async function highlight(
   lang: string,
   theme: string
 ): Promise<string> {
-  const problems = describeUnknownNames(lang, theme);
-  if (problems.length > 0) {
-    throw new Error(problems.join("; "));
+  const unknown = findUnknownNames(lang, theme);
+  if (unknown.length > 0) {
+    throw new Error(unknown.map(({ problem }) => problem).join("; "));
   }
   return codeToHtml(code, { lang, theme });
 }

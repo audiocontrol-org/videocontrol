@@ -3,6 +3,7 @@ import { Player } from "@remotion/player";
 import { OverlayComposition } from "@/composition/OverlayComposition";
 import { useEditorStore } from "@/editor/stores/editorStore";
 import { ErrorOverlay } from "@/editor/components/ErrorOverlay";
+import { Pane } from "@/editor/components/Pane";
 
 export const PreviewPane: React.FC = () => {
   const { parsedProject, lastValidProject, parseErrors } = useEditorStore();
@@ -11,31 +12,25 @@ export const PreviewPane: React.FC = () => {
   const project = parsedProject ?? lastValidProject;
 
   return (
-    <div className="h-full w-full flex flex-col bg-gray-900">
-      <div className="px-4 py-2 bg-gray-800 border-b border-gray-700 text-sm text-gray-300 font-medium">
-        Preview
-      </div>
+    <Pane title="Preview">
       <div className="flex-1 flex items-center justify-center p-4 relative">
         {project ? (
-          <>
-            <div className="w-full max-w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl">
-              <Player
-                component={OverlayComposition}
-                inputProps={{ project }}
-                durationInFrames={project.project.durationInFrames}
-                fps={project.project.fps}
-                compositionWidth={project.project.width}
-                compositionHeight={project.project.height}
-                controls
-                loop
-                style={{
-                  width: "100%",
-                  height: "100%",
-                }}
-              />
-            </div>
-            {parseErrors.length > 0 && <ErrorOverlay errors={parseErrors} />}
-          </>
+          <div className="w-full max-w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl">
+            <Player
+              component={OverlayComposition}
+              inputProps={{ project }}
+              durationInFrames={project.project.durationInFrames}
+              fps={project.project.fps}
+              compositionWidth={project.project.width}
+              compositionHeight={project.project.height}
+              controls
+              loop
+              style={{
+                width: "100%",
+                height: "100%",
+              }}
+            />
+          </div>
         ) : (
           <div className="text-gray-500 text-center">
             <svg
@@ -52,10 +47,10 @@ export const PreviewPane: React.FC = () => {
               />
             </svg>
             <p>Enter valid YAML to see preview</p>
-            {parseErrors.length > 0 && <ErrorOverlay errors={parseErrors} />}
           </div>
         )}
+        <ErrorOverlay errors={parseErrors} />
       </div>
-    </div>
+    </Pane>
   );
 };

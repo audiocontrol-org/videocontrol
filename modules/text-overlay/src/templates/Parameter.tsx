@@ -1,83 +1,51 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
-import { getTransitionState } from "@/transitions";
-import type { ParsedParameterOverlay, ParsedTransition } from "@/parser/parse";
-import type { Theme } from "@/parser/schema";
-import { getPositionStyles, defaultFontStyles, monoFontStyles } from "@/templates/shared";
+import { AbsoluteFill } from "remotion";
+import {
+  mainTextStyle,
+  monoFontStyles,
+  panelColor,
+  placedStyle,
+  secondaryTextStyle,
+  useOverlayTransition,
+  type TemplateProps,
+} from "@/templates/shared";
+import { TEMPLATES } from "@/templates/template-info";
 
-export interface ParameterProps {
-  overlay: ParsedParameterOverlay;
-  theme: Theme;
-  defaultTransition?: ParsedTransition;
-  defaultStyle?: Record<string, string | number>;
-}
+const { defaults } = TEMPLATES.parameter;
 
-export const Parameter: React.FC<ParameterProps> = ({
+/** Sizes of the label and the unit, compared with the value */
+const LABEL_RATIO = 7 / 15;
+const UNIT_RATIO = 0.6;
+
+export const Parameter: React.FC<TemplateProps<"parameter">> = ({
   overlay,
   theme,
-  defaultTransition,
-  defaultStyle,
 }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { visible, motion } = useOverlayTransition(overlay);
 
-  const transitionIn = overlay.transition?.in ?? defaultTransition?.in ?? "fade";
-  const transitionOut = overlay.transition?.out ?? defaultTransition?.out ?? "fade";
-  const transitionFrames = overlay.transitionInFrames;
-
-  // Use title as alternative to label
-  const displayLabel = overlay.title ?? overlay.label;
-  const mainText = `${displayLabel}: ${overlay.value}${overlay.unit ?? ""}`;
-
-  const state = getTransitionState({
-    frame,
-    startFrame: overlay.inFrame,
-    endFrame: overlay.outFrame,
-    transitionFrames,
-    transitionIn,
-    transitionOut,
-    text: mainText,
-    fps,
-  });
-
-  if (!state.visible) {
+  if (!visible) {
     return null;
   }
 
-  const positionStyles = getPositionStyles(overlay.position, "center");
-
-  // Handle the transform from position preset vs transition
-  const baseTransform = positionStyles.transform || "";
-  const transitionTransform = state.transform !== "none" ? state.transform : "";
-  const combinedTransform = [baseTransform, transitionTransform].filter(Boolean).join(" ");
-
-  const containerStyle: React.CSSProperties = {
-    ...positionStyles,
-    opacity: state.opacity,
-    transform: combinedTransform || undefined,
-  };
+  const fontSize = overlay.fontSize ?? defaults.fontSize;
 
   const wrapperStyle: React.CSSProperties = {
     display: "flex",
     flexDirection: "column",
     alignItems: "flex-start",
-    backgroundColor: overlay.backgroundColor ?? theme.secondary,
+    backgroundColor: panelColor(overlay, theme),
     borderRadius: 10,
     padding: "16px 24px",
     boxShadow: "0 4px 20px rgba(0, 0, 0, 0.3)",
     borderLeft: `4px solid ${theme.accent}`,
   };
 
-  const labelStyle: React.CSSProperties = {
-    ...defaultFontStyles,
-    fontSize: (overlay.fontSize ?? 24) * 0.7,
-    fontWeight: 400,
-    color: overlay.color ?? theme.text,
-    opacity: 0.7,
+  const labelStyle = secondaryTextStyle(overlay, theme, {
+    fontSize: fontSize * LABEL_RATIO,
     textTransform: "uppercase",
     letterSpacing: "0.1em",
     marginBottom: 4,
-  };
+  });
 
   const valueContainerStyle: React.CSSProperties = {
     display: "flex",
@@ -86,28 +54,21 @@ export const Parameter: React.FC<ParameterProps> = ({
     gap: 8,
   };
 
-  const valueStyle: React.CSSProperties = {
+  const valueStyle = mainTextStyle(overlay, theme, {
     ...monoFontStyles,
-    fontSize: overlay.fontSize ?? 36,
+    fontSize,
     fontWeight: 600,
-    color: overlay.color ?? theme.text,
-    ...(defaultStyle as React.CSSProperties),
-    ...(overlay.style as React.CSSProperties),
-  };
+  });
 
-  const unitStyle: React.CSSProperties = {
-    ...defaultFontStyles,
-    fontSize: (overlay.fontSize ?? 36) * 0.6,
-    fontWeight: 400,
-    color: overlay.color ?? theme.text,
-    opacity: 0.7,
-  };
+  const unitStyle = secondaryTextStyle(overlay, theme, {
+    fontSize: fontSize * UNIT_RATIO,
+  });
 
   return (
     <AbsoluteFill>
-      <div style={containerStyle}>
+      <div style={placedStyle(overlay.position ?? defaults.position, motion)}>
         <div style={wrapperStyle}>
-          <div style={labelStyle}>{displayLabel}</div>
+          <div style={labelStyle}>{overlay.title ?? overlay.label}</div>
           <div style={valueContainerStyle}>
             <div style={valueStyle}>{overlay.value}</div>
             {overlay.unit && <div style={unitStyle}>{overlay.unit}</div>}

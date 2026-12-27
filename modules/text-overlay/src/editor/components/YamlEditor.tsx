@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 import Editor, { type OnMount } from "@monaco-editor/react";
 import type * as Monaco from "monaco-editor";
+import { Pane } from "@/editor/components/Pane";
 import { useEditorStore } from "@/editor/stores/editorStore";
 import { debounce } from "@/editor/lib/debounce";
 import { errorsToMarkers } from "@/editor/lib/error-to-markers";
@@ -52,10 +53,7 @@ export const YamlEditor: React.FC = () => {
   }, [parseErrors]);
 
   return (
-    <div className="h-full w-full flex flex-col bg-gray-900">
-      <div className="px-4 py-2 bg-gray-800 border-b border-gray-700 text-sm text-gray-300 font-medium">
-        YAML Editor
-      </div>
+    <Pane title="YAML Editor">
       <div className="flex-1">
         <Editor
           height="100%"
@@ -77,6 +75,6 @@ export const YamlEditor: React.FC = () => {
           }}
         />
       </div>
-    </div>
+    </Pane>
   );
 };

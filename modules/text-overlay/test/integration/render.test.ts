@@ -3,8 +3,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as yaml from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { SAMPLE_PROJECT } from "@/cli/commands/init";
 import { parseProject, parseYaml } from "@/parser/parse";
+import { SAMPLE_PROJECT } from "@/sample-project";
+import { TEMPLATES } from "@/templates/template-info";
 import {
   countFrames,
   countPixels,
@@ -13,6 +14,7 @@ import {
   readProfile,
   readRgba,
   type Pixel,
+  type RgbaFrame,
 } from "./media";
 import { createRenderer } from "./render-cli";
 import { runCli } from "./run-cli";
@@ -53,11 +55,10 @@ const brightInk = (pixel: Pixel): boolean =>
 
 let directory: string;
 let render: ReturnType<typeof createRenderer>["render"];
-let attempt: ReturnType<typeof createRenderer>["attempt"];
 
 beforeAll(() => {
   directory = fs.mkdtempSync(path.join(os.tmpdir(), "to-"));
-  ({ render, attempt } = createRenderer(directory));
+  ({ render } = createRenderer(directory));
 });
 
 afterAll(() => {
@@ -138,6 +139,92 @@ describe.concurrent("--range 45-49", () => {
   });
 });
 
+it.concurrent("writing a template's default size changes nothing", async () => {
+  const project = (withSizes: boolean) =>
+    yaml.dump({
+      project: { name: "Sizes" },
+      defaults: { transition: { in: "cut", out: "cut" } },
+      overlays: Object.entries(TEMPLATES).map(([type, info], index) => ({
+        type,
+        title: "Text",
+        ...(type === "parameter" ? { label: "", value: "1", unit: "dB" } : {}),
+        ...(type === "title" ? {} : { position: [100, 170 * index] }),
+        ...(withSizes ? { fontSize: info.defaults.fontSize } : {}),
+        in: 0,
+        out: 1,
+      })),
+    });
+
+  const [left, written] = await Promise.all(
+    [project(false), project(true)].map(async (content) =>
+      readRgba(await render(content, "--concurrency=1"), 0)
+    )
+  );
+
+  expect(countPixels(left, brightInk)).toBeGreaterThan(1000);
+  expect(written.data.equals(left.data)).toBe(true);
+});
+
+describe.concurrent("a section enters like an overlay", () => {
+  const FRAMES = 12;
+
+  /** Render a section that enters over 12 frames, in a panel that does not. */
+  const enter = (transition: string) =>
+    render(
+      `project:
+  name: Section
+  resolution: [640, 480]
+overlays:
+  - type: lower-third
+    in: 0
+    out: 30
+    position: [20, 200]
+    fontSize: 40
+    transition: { in: cut, out: cut }
+    sections:
+      - text: HHHHHHHHHH
+        transition: { in: ${transition}, duration: 0.4 }
+`,
+      "--concurrency=2"
+    );
+
+  /** The box around the bright pixels. */
+  function inkBox(frame: RgbaFrame) {
+    const xs: number[] = [];
+    const ys: number[] = [];
+    countPixels(frame, (pixel, x, y) => {
+      // The amber bar beside the panel is not text
+      const isText = brightInk(pixel) && pixel.blue > 150;
+      if (isText) {
+        xs.push(x);
+        ys.push(y);
+      }
+      return isText;
+    });
+    return { right: Math.max(...xs), top: Math.min(...ys) };
+  }
+
+  it("slides 100 pixels and slows down", async () => {
+    const video = await enter("slide-up");
+    const { top } = inkBox(readRgba(video, FRAMES));
+
+    // A quarter of the way in time leaves 0.75 cubed of the distance
+    const offset = inkBox(readRgba(video, FRAMES / 4)).top - top;
+    expect(Math.abs(offset - 100 * 0.75 ** 3)).toBeLessThanOrEqual(1.5);
+  });
+
+  it("types 20 characters a second and keeps the size of its panel", async () => {
+    const video = await enter("typewriter");
+    const [typing, done] = [6, 20].map((frame) => readRgba(video, frame));
+    const panel = (frame: RgbaFrame) => countPixels(frame, opaque);
+
+    // 4 of its 10 letters after 6 frames, which start 50 pixels from the left
+    const share = (inkBox(typing).right - 50) / (inkBox(done).right - 50);
+    expect(Math.abs(share - 0.4)).toBeLessThan(0.03);
+    expect(panel(typing)).toBe(panel(done));
+  });
+});
+
 describe.concurrent("shows the sample's text", () => {
   const sample = parseProject(SAMPLE_PROJECT);
 
@@ -186,32 +273,5 @@ describe.concurrent("shows the sample's text", () => {
     // A panel behind the text grows with the title even if no letters are
     // drawn, so look for the letters themselves too
     expect(added(brightInk)).toBeGreaterThanOrEqual(100);
-  });
-});
-
-describe.concurrent("code that cannot be highlighted", () => {
-  it.each([
-    ["language", "bad-syntax", "syntax: not-a-language", "not-a-language"],
-    ["theme", "bad-theme", "theme: not-a-theme", "not-a-theme"],
-  ])("fails the render for an unknown %s", async (kind, id, setting, name) => {
-    const project = `project:
-  name: Broken code
-  resolution: [320, 180]
-overlays:
-  - id: ${id}
-    type: code
-    title: const a = 1;
-    in: 0
-    out: 5
-    ${setting}
-`;
-
-    const { result, output } = await attempt(project);
-
-    expect(result.code).toBe(1);
-    const messages = result.stdout + result.stderr;
-    expect(messages).toContain(`Overlay ${id}: cannot highlight code`);
-    expect(messages).toContain(name);
-    expect(fs.existsSync(output), `no ${kind}, so no video`).toBe(false);
   });
 });

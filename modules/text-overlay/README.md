@@ -181,7 +181,7 @@ Positioned label with optional arrow pointing to a target.
 ```
 
 ### Code
-Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and `theme` to `github-dark`; a language or theme that Shiki does not know fails the render.
+Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and `theme` to `github-dark`; a language or theme that Shiki does not know is an error, in the editor, `validate` and `render` alike.
 
 ```yaml
 - type: code
@@ -197,7 +197,7 @@ Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and
 ```
 
 ### Parameter
-Key-value display for measurements or settings.
+Key-value display for measurements or settings. `fontSize` is the size of the value, 36 by default. The label and the unit keep their proportions to it.
 
 ```yaml
 - type: parameter
@@ -215,7 +215,8 @@ A lower-third can have several sections that appear at different times. Use the 
 
 - Each section can have its own `in`, which must be before the overlay's `out`. Without one, it appears with the overlay.
 - All sections disappear together, with the overlay. A section accepts its own `out`, but it has no effect.
-- A section's own `transition` sets how it appears. Without one, it uses the overlay's.
+- A section's own `transition` sets how it appears. Without one, it uses the overlay's. It slides and types exactly as an overlay does.
+- The panel has room for every section from the start, so it does not grow.
 
 ```yaml
 - type: lower-third
@@ -273,7 +274,7 @@ An overlay can have an entry (`in`) and an exit (`out`) transition:
 | `slide-down` | Slide in from above |
 | `slide-left` | Slide in from right |
 | `slide-right` | Slide in from left |
-| `typewriter` | Characters appear one by one. Only as the `in` of a title, callout or lower-third; elsewhere it acts like `cut` |
+| `typewriter` | Characters appear one by one. 20 per second, whatever the `duration`. Only as the `in` of a title, callout, lower-third or section; elsewhere it acts like `cut` |
 
 ```yaml
 transition:

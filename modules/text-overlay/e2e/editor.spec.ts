@@ -100,6 +100,15 @@ test("marks each validation error on its line", async ({ page }) => {
   await expect.poll(() => markedLines(page)).toEqual(["3", "8"]);
 });
 
+test("marks a language that Shiki does not know on its line", async ({
+  page,
+}) => {
+  await openEditor(page, PROJECT.replace("type: code", "type: code\n    syntax: nope"));
+
+  await expect(page.getByText('Shiki has no language "nope"')).toBeVisible();
+  await expect.poll(() => markedLines(page)).toEqual(["7"]);
+});
+
 test("recovers from a saved framerate of 0", async ({ page }) => {
   await openEditor(page, PROJECT.replace("name: Test", "name: Test\n  framerate: 0"));
 

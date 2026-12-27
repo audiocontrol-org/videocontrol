@@ -6,37 +6,32 @@
 
 import { Config } from "@remotion/cli/config";
 import { parseArgs } from "node:util";
-import path from "path";
 import TsconfigPathsPlugin from "tsconfig-paths-webpack-plugin";
+import { IMAGE_FORMAT, RENDER_FORMATS } from "@/render-formats";
 
-Config.setVideoImageFormat("png");
-Config.setPixelFormat("yuva444p10le");
-Config.setCodec("prores");
+// What Remotion Studio renders. The CLI passes the options of its own format.
+const { prores } = RENDER_FORMATS;
+
+Config.setVideoImageFormat(IMAGE_FORMAT);
+Config.setPixelFormat(prores.pixelFormat);
+Config.setCodec(prores.codec);
 // ProRes needs this profile for transparency, also in Remotion Studio. Remotion
 // refuses a ProRes profile with any other codec, such as WebM's.
 const { codec } = parseArgs({
   options: { codec: { type: "string" } },
   strict: false,
 }).values;
-if (codec === undefined || codec === "prores") {
-  Config.setProResProfile("4444");
+if (codec === undefined || codec === prores.codec) {
+  Config.setProResProfile(prores.proResProfile);
 }
+// Overlays have no audio
 Config.setMuted(true);
 
-// Configure webpack to resolve @/ alias via tsconfig paths
-Config.overrideWebpackConfig((config) => {
-  return {
-    ...config,
-    resolve: {
-      ...config.resolve,
-      plugins: [
-        ...(config.resolve?.plugins ?? []),
-        new TsconfigPathsPlugin(),
-      ],
-      alias: {
-        ...config.resolve?.alias,
-        "@": path.resolve(__dirname, "src"),
-      },
-    },
-  };
-});
+// Webpack finds "@/" imports through the paths in tsconfig.json
+Config.overrideWebpackConfig((config) => ({
+  ...config,
+  resolve: {
+    ...config.resolve,
+    plugins: [...(config.resolve?.plugins ?? []), new TsconfigPathsPlugin()],
+  },
+}));

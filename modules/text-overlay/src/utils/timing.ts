@@ -21,6 +21,28 @@ export function unquotedDecimalMessage(written: string): string {
   return `Invalid timecode ${written}: an unquoted number is a frame number and must be whole. For seconds, use a quoted decimal${example}`;
 }
 
+/** The ways to write a time, for people */
+export const TIMECODE_FORMATS = "MM:SS.mmm, SS.mmm, or a frame number";
+
+/** Refuse a number of frames that is infinite or too large to be exact. */
+function requireCountable(frames: number, label: string): number {
+  if (!Number.isSafeInteger(frames)) {
+    throw new Error(
+      `${label}: the number of frames must be finite, and at most ${Number.MAX_SAFE_INTEGER}`
+    );
+  }
+  return frames;
+}
+
+/** Convert seconds to a number of frames. The label starts any error. */
+export function secondsToFrames(
+  seconds: number,
+  fps: number,
+  label: string
+): number {
+  return requireCountable(Math.round(seconds * fps), label);
+}
+
 /** Read "MM:SS.mmm" or "SS.mmm" as seconds. The label starts any error. */
 function parseSeconds(text: string, label: string, expected: string): number {
   const trimmed = text.trim();
@@ -54,19 +76,18 @@ export function parseTimecode(timecode: string | number, fps: number): number {
     if (!Number.isInteger(timecode) || timecode < 0) {
       throw new Error(unquotedDecimalMessage(String(timecode)));
     }
-    return timecode;
+    return requireCountable(timecode, `Invalid timecode ${timecode}`);
   }
 
+  const label = `Invalid timecode "${timecode}"`;
   if (isFrameNumber(timecode)) {
-    return parseInt(timecode, 10);
+    return requireCountable(parseInt(timecode, 10), label);
   }
-
-  const seconds = parseSeconds(
-    timecode,
-    `Invalid timecode "${timecode}"`,
-    "MM:SS.mmm, SS.mmm, or a frame number"
+  return secondsToFrames(
+    parseSeconds(timecode, label, TIMECODE_FORMATS),
+    fps,
+    label
   );
-  return Math.round(seconds * fps);
 }
 
 /**
@@ -92,49 +113,9 @@ export function parseDuration(duration: string | number, fps: number): number {
   if (seconds < 0) {
     throw new Error(`${label}: a duration cannot be negative`);
   }
-  const frames = secondsToFrames(seconds, fps);
-  if (!Number.isFinite(frames)) {
-    throw new Error(`${label}: a duration must be a finite number of seconds`);
-  }
+  const frames = secondsToFrames(seconds, fps, label);
   if (frames === 0) {
     throw new Error(`${label}: a duration must be at least one frame`);
   }
   return frames;
-}
-
-/**
- * Convert frame number to timecode string (MM:SS.mmm)
- */
-export function framesToTimecode(frames: number, fps: number): string {
-  const totalSeconds = frames / fps;
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  const formatted = seconds.toFixed(3).padStart(6, "0");
-  return `${minutes}:${formatted}`;
-}
-
-/**
- * Convert seconds to frame count
- */
-export function secondsToFrames(seconds: number, fps: number): number {
-  return Math.round(seconds * fps);
-}
-
-/**
- * Convert frames to seconds
- */
-export function framesToSeconds(frames: number, fps: number): number {
-  return frames / fps;
-}
-
-/**
- * Calculate total duration from an array of items with outFrame properties
- */
-export function calculateDurationFromOverlays(
-  overlays: Array<{ outFrame: number }>
-): number {
-  if (overlays.length === 0) {
-    return 0;
-  }
-  return Math.max(...overlays.map((o) => o.outFrame));
 }

@@ -2,6 +2,7 @@ import React from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "@/editor/App";
 import { LoadError } from "@/editor/components/LoadError";
+import { errorReason } from "@/utils/error-reason";
 import "@/editor/index.css";
 
 const container = document.getElementById("root");
@@ -27,8 +28,6 @@ import("@/editor/lib/setup-monaco").then(
     ),
   (cause: unknown) => {
     console.error(cause);
-    root.render(
-      <LoadError reason={cause instanceof Error ? cause.message : String(cause)} />
-    );
+    root.render(<LoadError reason={errorReason(cause)} />);
   }
 );
