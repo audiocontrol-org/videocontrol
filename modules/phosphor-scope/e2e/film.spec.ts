@@ -72,7 +72,8 @@ const MIN_GRAIN = 2
 
 /**
  * How many frames to measure for looks with grain, which is new in each frame.
- * Their mean shows what stays, and one frame alone is sometimes far off.
+ * Their mean shows what stays, and one frame alone is sometimes far off. A fault
+ * in only a few of the frames is made smaller by the mean, and may pass.
  */
 const GRAINY_FRAMES = 12
 
