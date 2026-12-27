@@ -2,6 +2,7 @@
  * Noise for textures that repeat: random values, made soft and then brought to
  * a known strength.
  */
+import { normalWeights } from '../normalWeights'
 import type { Random } from '../random'
 import { createTexture } from './targets'
 
@@ -12,10 +13,7 @@ function blurWrapped(
   sigma: number
 ): Float32Array {
   const radius = Math.ceil(sigma * 3)
-  const weights = Array.from({ length: 2 * radius + 1 }, (_, i) =>
-    Math.exp((-0.5 * (i - radius) ** 2) / sigma ** 2)
-  )
-  const total = weights.reduce((sum, weight) => sum + weight)
+  const { weights, total } = normalWeights(radius, sigma)
   const wrap = (i: number) => ((i % size) + size) % size
 
   const pass = (from: Float32Array, dx: number, dy: number): Float32Array => {

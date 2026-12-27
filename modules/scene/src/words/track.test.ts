@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createTrack, type PlacedLetter, type Track } from './track'
-import type { Word } from './wordList'
+import { parseWordList, type Word } from './wordList'
 
 const word = (text: string, start: number, end: number, line: number) => ({
   text,
@@ -105,6 +105,67 @@ describe('createTrack', () => {
     expect(letters.map((letter) => letter.x - letters[0].x)).toEqual(
       [0, 12, 20].map((x) => expect.closeTo(x, 9))
     )
+  })
+
+  it('gives a decomposed accent no place or spacing of its own', () => {
+    // An "e" with its accent after it, which is drawn 10 units wide
+    const accented = 'e\u0301'
+    const letters = createTrack([word(`${accented}x`, 1, 2, 0)], {
+      size: 20,
+      spacing: 2,
+      measure: (text) => 10 * text.replaceAll('\u0301', '').length,
+    }).lettersAt(0, CENTER)
+
+    expect(letters.map((letter) => letter.text)).toEqual([accented, 'x'])
+    expect(letters[1].x - letters[0].x).toBeCloseTo(12, 9)
+  })
+
+  it('counts an accented letter once in the width of a line', () => {
+    const spaced = (text: string) => trackOf([word(text, 1, 2, 0)], 5).speed
+
+    // Two letters of 10 units and two spacings, in one second
+    expect(spaced('e\u0301x')).toBeCloseTo(measure('e\u0301x') + 2 * 5, 9)
+  })
+
+  it.each([0, -1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a width of %d for a word, and names the word',
+    (width) => {
+      const made = () =>
+        createTrack(WORDS, {
+          size: 20,
+          spacing: 0,
+          measure: (text) => (text === 'zin' ? width : measure(text)),
+        })
+
+      expect(made).toThrow('width of word 2 ("zin")')
+    }
+  )
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'refuses a width of %d for a part of a line',
+    (width) => {
+      const made = () =>
+        createTrack(WORDS, {
+          size: 20,
+          spacing: 0,
+          measure: (text) => (text === 'blorp ' ? width : measure(text)),
+        })
+
+      expect(made).toThrow('width of the text "blorp "')
+    }
+  )
+
+  it.each<[string, Partial<Word>]>([
+    ['start', { start: Number.NaN }],
+    ['end', { end: Number.POSITIVE_INFINITY }],
+    ['line', { line: Number.NaN }],
+    ['line', { line: 0.5 }],
+  ])('refuses a %s that is no good, as parseWordList does', (field, change) => {
+    const words = [WORDS[0], { ...WORDS[1], ...change }]
+    const message = `The ${field} of word 2 ("zin") must be`
+
+    expect(() => trackOf(words)).toThrow(message)
+    expect(() => parseWordList(words)).toThrow(message)
   })
 
   it('takes the median over the lines as its speed', () => {

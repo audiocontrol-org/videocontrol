@@ -16,7 +16,8 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Errors name a word by its place in the list, counted from 1. */
-const named = (number: number, text: string) => `word ${number} ("${text}")`
+export const named = (number: number, text: string, noun = 'word') =>
+  `${noun} ${number} ("${text}")`
 
 function numberOf(
   entry: Record<string, unknown>,
@@ -24,12 +25,10 @@ function numberOf(
   who: string
 ): number {
   const value = entry[field]
-  const name = `${field} of ${who}`
   if (typeof value !== 'number') {
     const given = JSON.stringify(value)
-    throw new Error(`The ${name} must be a number, not ${given}`)
+    throw new Error(`The ${field} of ${who} must be a number, not ${given}`)
   }
-  finite(value, name)
   return value
 }
 
@@ -47,15 +46,22 @@ function wordOf(entry: unknown, number: number): Word {
   const start = numberOf(entry, 'start', who)
   const end = numberOf(entry, 'end', who)
   const line = numberOf(entry, 'line', who)
-  wholeNumber(line, `line of ${who}`)
   return { text, start, end, line }
 }
 
-/** Throws unless the words have a length and follow each other. */
+function checkNumbers(word: Word, who: string): void {
+  finite(word.start, `start of ${who}`)
+  finite(word.end, `end of ${who}`)
+  finite(word.line, `line of ${who}`)
+  wholeNumber(word.line, `line of ${who}`)
+}
+
+/** Throws unless the words have good times and lines and follow each other. */
 export function checkWordOrder(words: readonly Word[]): void {
   if (words.length === 0) throw new Error('The word list is empty')
   words.forEach((word, i) => {
-    const who = `Word ${i + 1} ("${word.text}")`
+    checkNumbers(word, named(i + 1, word.text))
+    const who = named(i + 1, word.text, 'Word')
     if (word.end <= word.start) {
       throw new Error(`${who} must end after it starts`)
     }

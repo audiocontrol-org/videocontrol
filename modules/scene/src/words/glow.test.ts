@@ -16,7 +16,8 @@ describe('glowAt', () => {
         // Starts all over a picture, none of them exactly half way
         const start = (240 + i * 7 + (i + 0.25) / 200) / rate
         let n = 0
-        while (glowAt(word(start), n / rate, rate) < 0.72) n++
+        // The bound is past every start, so that a glow that stays low fails
+        while (n < 2000 && glowAt(word(start), n / rate, rate) < 0.72) n++
 
         expect(n).toBe(Math.round(start * rate))
       }

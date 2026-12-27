@@ -4,7 +4,9 @@
  * prototype that the owner approved.
  */
 import { aboveZero, atLeastZero, finite } from '../check'
-import { checkWordOrder, type Word } from './wordList'
+import { normalWeights } from '../normalWeights'
+import { characters } from './characters'
+import { checkWordOrder, named, type Word } from './wordList'
 
 /** A letter on the line. X is its middle. */
 export interface PlacedLetter {
@@ -61,7 +63,7 @@ function linesOf(words: readonly Word[], options: TrackOptions): Line[] {
   })
   return groups.map((group) => {
     const text = group.map((word) => word.text).join(' ')
-    const gaps = Array.from(text).length * options.spacing
+    const gaps = characters(text).length * options.spacing
     return { words: group, text, width: options.measure(text) + gaps }
   })
 }
@@ -84,17 +86,17 @@ function layOut(
   const marks: Mark[] = []
   let lineX = 0
   lines.forEach((line, i) => {
-    const characters = Array.from(line.text)
+    const whole = characters(line.text)
     // Each letter is placed by the text up to it, so that kerning counts
     const before = (k: number) =>
-      lineX + measure(characters.slice(0, k).join('')) + k * spacing
+      lineX + measure(whole.slice(0, k).join('')) + k * spacing
     let k = 0
     for (const word of line.words) {
       marks.push({
         time: word.start + IN_MIDDLE,
         x: before(k) + measure(word.text) / 2,
       })
-      for (const text of Array.from(word.text)) {
+      for (const text of characters(word.text)) {
         letters.push({ text, x: before(k) + measure(text) / 2, word })
         k++
       }
@@ -107,6 +109,24 @@ function layOut(
     lineX += Math.max(line.width + LINE_GAP * size, line.width + speed * pause)
   })
   return { letters, marks }
+}
+
+/**
+ * Measure, but a width that would draw a wrong picture in silence is an error.
+ * A word must have a width, and a part of a line may have none.
+ */
+function checkedMeasure(
+  words: readonly Word[],
+  measure: TrackOptions['measure']
+): TrackOptions['measure'] {
+  words.forEach((word, i) => {
+    aboveZero(measure(word.text), `width of ${named(i + 1, word.text)}`)
+  })
+  return (text) => {
+    const width = measure(text)
+    atLeastZero(width, `width of the text "${text}"`)
+    return width
+  }
 }
 
 /** Straight from mark to mark, and at a steady speed outside of them. */
@@ -133,21 +153,16 @@ function straight(marks: Mark[], speed: number, time: number): number {
  * line is straight, and smoothing would not change it.
  */
 function smoothPath(marks: Mark[], speed: number): (time: number) => number {
-  const offsets = Array.from(
-    { length: 2 * REACH + 1 },
-    (_value, i) => (i - REACH) * STEP
-  )
-  const weights = offsets.map((at) => Math.exp(-0.5 * (at / SMOOTHING) ** 2))
-  const total = weights.reduce((sum, weight) => sum + weight, 0)
+  const { weights, total } = normalWeights(REACH, SMOOTHING / STEP)
 
   const start = marks[0].time - REACH * STEP
   const span = marks[marks.length - 1].time + REACH * STEP - start
   const places = Array.from(
     { length: Math.ceil(span / STEP) + 1 },
     (_value, i) =>
-      offsets.reduce(
-        (sum, offset, k) =>
-          sum + weights[k] * straight(marks, speed, start + i * STEP + offset),
+      weights.reduce(
+        (sum, weight, k) =>
+          sum + weight * straight(marks, speed, start + (i + k - REACH) * STEP),
         0
       ) / total
   )
@@ -168,11 +183,13 @@ export function createTrack(
   aboveZero(options.size, 'letter size')
   atLeastZero(options.spacing, 'letter spacing')
 
-  const lines = linesOf(words, options)
+  const measure = checkedMeasure(words, options.measure)
+  const checked = { ...options, measure }
+  const lines = linesOf(words, checked)
   const speed = median(
     lines.map((line) => line.width / (endOf(line) - startOf(line)))
   )
-  const { letters, marks } = layOut(speed, lines, options)
+  const { letters, marks } = layOut(speed, lines, checked)
   const placeAt = smoothPath(marks, speed)
 
   return {

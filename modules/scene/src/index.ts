@@ -16,5 +16,10 @@ export type {
 export { seededRandom, type Random } from './random'
 export { between, stepped } from './time'
 export { edgeGlow, glowAt } from './words/glow'
-export { createTrack, type PlacedLetter, type Track } from './words/track'
+export {
+  createTrack,
+  type PlacedLetter,
+  type Track,
+  type TrackOptions,
+} from './words/track'
 export { parseWordList, type Word } from './words/wordList'
