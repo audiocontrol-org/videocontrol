@@ -3,6 +3,7 @@ import type { Mock } from 'vitest'
 
 export interface FakeMediaRecorder {
   state: RecordingState
+  mimeType: string
   start: Mock<[], void>
   stop: Mock<[], void>
   ondataavailable: ((event: { data: Blob }) => void) | null
@@ -17,9 +18,15 @@ export interface FakeMediaRecorder {
 export function stubMediaRecorder() {
   let latest: FakeMediaRecorder | null = null
 
-  function createMediaRecorder(): FakeMediaRecorder {
+  let recordedType: string | null = null
+
+  function createMediaRecorder(
+    _stream?: MediaStream,
+    options?: MediaRecorderOptions
+  ): FakeMediaRecorder {
     const instance: FakeMediaRecorder = {
       state: 'inactive',
+      mimeType: recordedType ?? options?.mimeType ?? '',
       start: vi.fn(() => {
         instance.state = 'recording'
       }),
@@ -61,6 +68,10 @@ export function stubMediaRecorder() {
     createMediaRecorder,
     canvas,
     videoTrack,
+    /** Makes the browser report another type than it was asked for. */
+    recordsAs(mimeType: string): void {
+      recordedType = mimeType
+    },
     /** Each recording gets its own MediaRecorder; this returns the last one. */
     latest(): FakeMediaRecorder {
       if (!latest) throw new Error('No MediaRecorder was created')

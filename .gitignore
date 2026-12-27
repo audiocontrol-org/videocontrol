@@ -34,6 +34,7 @@ test-results/
 # Rendered and recorded video
 *.mov
 *.webm
+*.mp4
 
 # Temp files
 tmp/

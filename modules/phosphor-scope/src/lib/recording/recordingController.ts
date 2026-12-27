@@ -2,6 +2,7 @@ import { errorMessage } from '@videocontrol/video-core'
 import type {
   AudioEngine,
   AudioEngineState,
+  RecordingFileType,
   VideoFormat,
   VideoRecorder,
 } from '@videocontrol/video-core'
@@ -50,6 +51,9 @@ export interface RecordingController {
   toggle(): void
 }
 
+const WEBM_NOTICE =
+  'This browser cannot record MP4, so the file is WebM. Instagram does not accept WebM files. Record in a current Chrome to get MP4.'
+
 /** What must be released when a recording ends, however it ends. */
 interface ActiveRecording {
   stopPlayback: () => void
@@ -70,6 +74,7 @@ export function createRecordingController(
   let active: ActiveRecording | null = null
   /** Why drawing ended the current recording early, if it did. */
   let drawingFailure: string | null = null
+  let fileType: RecordingFileType | null = null
 
   function setPhase(next: RecordingPhase): void {
     phase = next
@@ -150,6 +155,8 @@ export function createRecordingController(
       return
     }
     setPhase('recording')
+    // Before a long recording, not only once it is saved
+    if (fileType === 'webm') deps.onNotice(WEBM_NOTICE)
   }
 
   async function start(): Promise<void> {
@@ -224,6 +231,7 @@ export function createRecordingController(
     setPhase('idle')
 
     const notices: string[] = []
+    if (fileType === 'webm') notices.push(WEBM_NOTICE)
     if (drawingFailure) {
       notices.push(
         `Recording stopped early because the video could not be drawn (${drawingFailure}). The part before that was saved.`
@@ -236,6 +244,10 @@ export function createRecordingController(
     }
     if (notices.length > 0) deps.onNotice(notices.join(' '))
   }
+
+  recorder.on('start', (started) => {
+    fileType = started.fileType
+  })
 
   recorder.on('timeupdate', ({ elapsedTime }) => deps.onElapsed(elapsedTime))
 

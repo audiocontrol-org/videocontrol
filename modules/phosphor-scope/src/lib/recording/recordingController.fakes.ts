@@ -2,6 +2,7 @@ import { createEventEmitter } from '@videocontrol/video-core'
 import type {
   AudioEngineEventMap,
   AudioEngineState,
+  RecordingFileType,
   VideoRecorderEventMap,
 } from '@videocontrol/video-core'
 import { vi } from 'vitest'
@@ -26,7 +27,7 @@ export function createDestination(): MediaStreamAudioDestinationNode {
   return Object.create(null, { stream: { value: Object.create(null) } })
 }
 
-export function setup() {
+export function setup(fileType: RecordingFileType = 'mp4') {
   const engineEvents = createEventEmitter<AudioEngineEventMap>()
   const recorderEvents = createEventEmitter<VideoRecorderEventMap>()
   let engineListenerCount = 0
@@ -58,9 +59,10 @@ export function setup() {
   }
   const recorder = {
     setFormat: vi.fn(),
-    start: vi.fn((_stream?: MediaStream, drawFirstFrame?: () => void) =>
+    start: vi.fn((_stream?: MediaStream, drawFirstFrame?: () => void) => {
       drawFirstFrame?.()
-    ),
+      recorderEvents.emit('start', { format: 'square', fileType })
+    }),
     stop: vi.fn(),
     cancel: vi.fn(),
     on: recorderEvents.on,
@@ -121,7 +123,11 @@ export function setup() {
     emitElapsed: (elapsedTime: number) =>
       recorderEvents.emit('timeupdate', { elapsedTime }),
     complete: () =>
-      recorderEvents.emit('complete', { blob, filename: 'recording.webm' }),
+      recorderEvents.emit('complete', {
+        blob,
+        filename: `recording.${fileType}`,
+        fileType,
+      }),
     runFrame: (timestamp: number) => {
       const callbacks = [...frames.values()]
       frames.clear()

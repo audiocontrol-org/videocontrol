@@ -1,7 +1,12 @@
 import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { readSize, runMediaTool } from '@/test/media/ffmpeg'
 
-export { countFrames, frameTimes } from '@/test/media/ffmpeg'
+export {
+  countFrames,
+  frameTimes,
+  readSize,
+  showEntries,
+} from '@/test/media/ffmpeg'
 
 /** 100 ms, which gives frequency bins 10 Hz apart. */
 const WINDOW_SAMPLES = SAMPLE_RATE / 10

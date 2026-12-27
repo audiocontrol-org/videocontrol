@@ -64,6 +64,9 @@ export interface VideoRecorderConfig {
   videoBitsPerSecond?: number
 }
 
+/** Also the extension of the file. */
+export type RecordingFileType = 'mp4' | 'webm'
+
 export interface VideoRecorderState {
   isRecording: boolean
   format: VideoFormat
@@ -71,9 +74,9 @@ export interface VideoRecorderState {
 }
 
 export interface VideoRecorderEventMap {
-  start: { format: VideoFormat }
+  start: { format: VideoFormat; fileType: RecordingFileType }
   stop: void
-  complete: { blob: Blob; filename: string }
+  complete: { blob: Blob; filename: string; fileType: RecordingFileType }
   error: Error
   timeupdate: { elapsedTime: number }
 }

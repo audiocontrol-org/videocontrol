@@ -21,8 +21,35 @@ describe('recording controller', () => {
     ])
     expect(t.recorder.setFormat).toHaveBeenCalledWith('square')
     expect(t.deps.save).toHaveBeenCalledTimes(1)
-    expect(t.deps.save).toHaveBeenCalledWith(t.blob, 'recording.webm')
+    expect(t.deps.save).toHaveBeenCalledWith(t.blob, 'recording.mp4')
     expect(t.errors).toEqual([])
+  })
+
+  it('says that a WebM file is not for Instagram, at the start and once saved', async () => {
+    const t = setup('webm')
+    const warning = expect.stringMatching(/file is WebM.*Instagram/)
+
+    await t.controller.start()
+    expect(t.phases.at(-1)).toBe('recording')
+    expect(t.notices).toEqual([warning])
+
+    t.controller.stop()
+    t.complete()
+    await settle()
+    expect(t.notices).toEqual([warning, warning])
+    expect(t.errors).toEqual([])
+  })
+
+  it('says nothing about an MP4 file', async () => {
+    const t = setup('mp4')
+
+    await t.controller.start()
+    t.controller.stop()
+    t.complete()
+    await settle()
+
+    expect(t.deps.save).toHaveBeenCalledTimes(1)
+    expect(t.notices).toEqual([])
   })
 
   it('stays finalizing until the file has been checked', async () => {

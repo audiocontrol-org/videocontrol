@@ -9,6 +9,7 @@ import {
   formatElapsedTime,
   get2dContext,
   toError,
+  type RecordingFileType,
   type VideoFormat,
   type VideoFormatConfig,
 } from '@videocontrol/video-core'
@@ -30,8 +31,12 @@ const durations: number[] = [engine.duration, subpathEngine.duration]
 const recording: boolean = subpathRecorder.isRecording
 
 // The listeners must get the type of their event's data
-const stopRecorder: () => void = recorder.on('complete', ({ blob, filename }) =>
-  console.log(blob.size.toFixed(), filename.trim())
+const stopRecorder: () => void = recorder.on(
+  'complete',
+  ({ blob, filename, fileType }) => {
+    const type: RecordingFileType = fileType
+    console.log(blob.size.toFixed(), filename.trim(), type)
+  }
 )
 const events = createEventEmitter<{ count: number }>()
 events.on('count', (count) => console.log(count.toFixed()))

@@ -234,8 +234,8 @@ describe('VideoRecorder recording sessions', () => {
   })
 
   it('releases tracks if MediaRecorder.start() throws', () => {
-    browser.MediaRecorder.mockImplementationOnce(() => {
-      const instance = browser.createMediaRecorder()
+    browser.MediaRecorder.mockImplementationOnce((...args) => {
+      const instance = browser.createMediaRecorder(...args)
       instance.start.mockImplementation(() => {
         throw new Error('Cannot encode')
       })

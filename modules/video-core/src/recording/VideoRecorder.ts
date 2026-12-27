@@ -4,7 +4,9 @@ import {
   get2dContext,
   toError,
 } from '../shared'
+import { chooseMimeType, fileTypeOf } from './fileType'
 import type {
+  RecordingFileType,
   VideoFormat,
   VideoRecorderConfig,
   VideoRecorderState,
@@ -143,6 +145,7 @@ export class VideoRecorder {
 
     try {
       this.requireBrowserSupport()
+      const mimeType = chooseMimeType()
       const format = this._format
       const { width, height } = this.getFormatDimensions()
       this.recordingCanvas.width = width
@@ -160,11 +163,11 @@ export class VideoRecorder {
           ])
         : canvasStream
 
-      const mimeType = this.detectBestCodec()
       const mediaRecorder = new MediaRecorder(combinedStream, {
         mimeType,
         videoBitsPerSecond: this.videoBitsPerSecond,
       })
+      const fileType = fileTypeOf(mediaRecorder.mimeType)
       const chunks: Blob[] = []
       session = { mediaRecorder, releaseTracks }
 
@@ -185,8 +188,10 @@ export class VideoRecorder {
           return
         }
         this.events.emit('complete', {
-          blob: new Blob(chunks, { type: mimeType }),
-          filename: this.generateFilename(format),
+          // The browser may have chosen another level than it was asked for
+          blob: new Blob(chunks, { type: mediaRecorder.mimeType }),
+          filename: this.generateFilename(format, fileType),
+          fileType,
         })
       }
 
@@ -205,7 +210,7 @@ export class VideoRecorder {
       this._startTime = Date.now()
 
       this.startTimer()
-      this.events.emit('start', { format })
+      this.events.emit('start', { format, fileType })
     } catch (error) {
       // A 'start' listener may have replaced this session before throwing
       if (session !== null && this.session === session) {
@@ -299,17 +304,12 @@ export class VideoRecorder {
     )
   }
 
-  private detectBestCodec(): string {
-    // VP9 has better quality than VP8
-    const codec = ['vp9', 'vp8']
-      .map((video) => `video/webm;codecs=${video},opus`)
-      .find((mimeType) => MediaRecorder.isTypeSupported(mimeType))
-    return codec ?? 'video/webm'
-  }
-
-  private generateFilename(format: VideoFormat): string {
+  private generateFilename(
+    format: VideoFormat,
+    fileType: RecordingFileType
+  ): string {
     const timestamp = Date.now()
-    return `phosphor-${format}-${timestamp}.webm`
+    return `phosphor-${format}-${timestamp}.${fileType}`
   }
 
   private startTimer(): void {

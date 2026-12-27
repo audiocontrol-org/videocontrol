@@ -11,8 +11,11 @@ import {
 import { createRecordingController } from './recordingController'
 import type { PlayableCheck, RecordingController } from './recordingController'
 
-/** Fine film grain needs this much. With half of it, up to half is lost. */
-const VIDEO_BITRATE = 16_000_000
+/**
+ * Fine film grain needs this much. Encoders use 40 to 80 % of it at 24 pictures
+ * per second. Instagram accepts up to 25 Mbit/s.
+ */
+const VIDEO_BITRATE = 20_000_000
 const PLAYABLE_TIMEOUT_MS = 5000
 
 /** Finds out whether the browser can decode a video frame from the file. */

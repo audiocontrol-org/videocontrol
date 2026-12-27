@@ -10,6 +10,12 @@ const DEFAULT_FFT_SIZE = 2048
 const DEFAULT_SMOOTHING = 0.8
 
 /**
+ * Not the rate of the audio device: browsers cannot encode AAC, the sound of MP4
+ * files, above 48 kHz, and Instagram does not accept more.
+ */
+const SAMPLE_RATE = 48_000
+
+/**
  * AudioEngine handles audio loading, playback, and analysis using Web Audio API.
  * Provides stereo channel splitting for Lissajous visualization and FFT data
  * for spectrum analysis.
@@ -51,7 +57,7 @@ export class AudioEngine {
   init(): void {
     if (this.audioContext) return
 
-    this.audioContext = new AudioContext()
+    this.audioContext = new AudioContext({ sampleRate: SAMPLE_RATE })
     this.splitter = this.audioContext.createChannelSplitter(2)
     this.createAnalysers(this.audioContext, this.splitter)
   }

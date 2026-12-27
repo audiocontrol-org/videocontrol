@@ -2,7 +2,6 @@ import { expect, test } from '@playwright/test'
 import type { Download, Locator, Page, TestInfo } from '@playwright/test'
 import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
-import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { GLASS, layoutFrame, toPicture } from '@/lib/frame/geometry'
 
 /** Slider labels and how many sliders have each one. */
@@ -65,17 +64,10 @@ async function observePictures(page: Page): Promise<void> {
 }
 
 /**
- * Opens the app without its web fonts, so that no test needs the network. The
- * audio runs at the rate of the test tones, not at that of the audio device,
- * because some tones look steady only at their own rate.
+ * Opens the app without its web fonts, so that no test needs the network.
  */
 export async function openApp(page: Page): Promise<void> {
   await observePictures(page)
-  await page.addInitScript((sampleRate) => {
-    window.AudioContext = new Proxy(AudioContext, {
-      construct: (target, [options]) => new target({ sampleRate, ...options }),
-    })
-  }, SAMPLE_RATE)
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.abort())
   await page.goto('/')
   // The app appears once its photo is loaded
@@ -213,8 +205,11 @@ export async function savedRecording(
   await expectStopped(page)
   expect(await page.getByRole('status').allTextContents()).toEqual([])
 
-  const file = testInfo.outputPath(`recording-${expectedCount}.webm`)
-  await downloads[expectedCount - 1].saveAs(file)
+  const download = downloads[expectedCount - 1]
+  const file = testInfo.outputPath(
+    `${expectedCount}-${download.suggestedFilename()}`
+  )
+  await download.saveAs(file)
   expect(downloads).toHaveLength(expectedCount)
   return file
 }

@@ -31,7 +31,7 @@ describe('AudioEngine', () => {
 
     it('should initialize audio context on init()', () => {
       engine.init()
-      expect(AudioContext).toHaveBeenCalled()
+      expect(AudioContext).toHaveBeenCalledWith({ sampleRate: 48_000 })
       expect(context.createAnalyser).toHaveBeenCalledTimes(2)
       expect(context.createChannelSplitter).toHaveBeenCalledWith(2)
     })

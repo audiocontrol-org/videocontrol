@@ -8,8 +8,8 @@ This repository holds the tools only. Each video lives in its own repository and
 
 | Module                                             | What it does today                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to a WebM file. Other projects can install it.                                                                                                                                         |
-| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a photographed oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file. Page and recording show the same 24 pictures per second, like film.                                                 |
+| [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to an MP4 file, or to WebM if the browser cannot record MP4. Other projects can install it.                                                                                            |
+| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a photographed oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as an MP4 file (H.264 and AAC). Page and recording show the same 24 pictures per second, like film.                                 |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video, WebM video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
 Nothing here can yet render a complete music video, in time with its audio, without recording it in real time. No package is published to npm.
@@ -135,6 +135,8 @@ The package also has the entry points `@videocontrol/video-core/audio`, `/record
 Oscilloscope app:
 
 - It records in real time. Two recordings of the same audio are not identical, and a machine that cannot draw 24 pictures per second records fewer frames. The recording still has the right length.
+- A browser that cannot record MP4 records WebM, which Instagram does not accept. The app says so when the recording starts and when it is saved.
+- In Chrome, a minute of recording takes about 125 MB. [Instagram's rules for uploads by other apps](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) allow 300 MB per reel. The MP4 file is fragmented, which those rules do not mention.
 - A recording has 24 frames per second on average, but they are not evenly spaced. Each frame is recorded when the page draws it, so on a 60 Hz display the gaps alternate between about 33 and 50 ms. Video editors see a variable frame rate, and some convert such a file when they import it.
 - Keep its tab visible while it records. Browsers pause drawing in a hidden tab, but the audio goes on, so the picture stands still in that part of the recording.
 - If you choose two audio files in quick succession, the first one can end up loaded.
