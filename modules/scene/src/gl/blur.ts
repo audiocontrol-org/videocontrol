@@ -1,4 +1,5 @@
 /** Gaussian blur of a picture. */
+import { atLeastZero } from '../check'
 import type { Pass } from './pass'
 import { FRAGMENT_HEAD } from './program'
 import type { Target, Targets } from './targets'
@@ -11,7 +12,8 @@ const COPY = `${FRAGMENT_HEAD} uniform sampler2D a; void main(){ o=texture(a,uv)
 /**
  * Returns a blurred copy of the source, to be released by the caller. Sigma is
  * in pixels of the source. Large blurs are made on a smaller copy, which looks
- * the same, so the result can be smaller than the source.
+ * the same, so the result can be smaller than the source. A sigma of 0 gives a
+ * plain copy.
  */
 export function blurred(
   run: Pass,
@@ -19,6 +21,14 @@ export function blurred(
   source: Target,
   sigma: number
 ): Target {
+  atLeastZero(sigma, 'blur sigma')
+  // No neighbor has any weight below this, and the shader would divide 0 by 0
+  // at 0
+  if (sigma < 0.1) {
+    const copy = targets.take(source.width, source.height)
+    run(COPY, copy, { a: source })
+    return copy
+  }
   const shrink = Math.max(1, 2 ** Math.floor(Math.log2(sigma / 5)))
   const sized = (by: number) =>
     targets.take(Math.ceil(source.width / by), Math.ceil(source.height / by))

@@ -1,25 +1,27 @@
 /** The fragment shaders of paper. Their numbers make the approved look. */
 import { FRAGMENT_HEAD } from '../gl/program'
 
+/** What the sky and the sheets share: the paper's grain, and the lamp's light. */
+const LIT_PAPER = `uniform sampler2D grain; uniform vec2 grainAt,grainSize,size,lamp; uniform float s,reach,power;
+float grainHere(){ return texture(grain,(uv*size+grainAt)/grainSize).r; }
+float nearLamp(){ vec2 d=(uv*size/s-lamp)*vec2(1.,1.12); return exp(-pow(length(d)/reach,1.3)); }`
+
 /** The sky: paper of one color, lit around the lamp. */
-export const SKY = `${FRAGMENT_HEAD} uniform sampler2D grain; uniform vec3 colour,tint; uniform vec2 grainAt,grainSize,size,lamp; uniform float s,reach,power;
-void main(){ vec2 d=(uv*size/s-lamp)*vec2(1.,1.12); float g=exp(-pow(length(d)/reach,1.3))*power;
-vec3 c=clamp(colour*(1.+texture(grain,(uv*size+grainAt)/grainSize).r),0.,1.); o=vec4(clamp(c*(.34+1.5*g)+pow(g,1.6)*tint,0.,1.),1.); }`
+export const SKY = `${FRAGMENT_HEAD} uniform vec3 colour,tint; ${LIT_PAPER}
+void main(){ float g=nearLamp()*power;
+vec3 c=clamp(colour*(1.+grainHere()),0.,1.); o=vec4(clamp(c*(.34+1.5*g)+pow(g,1.6)*tint,0.,1.),1.); }`
 
 /** One sheet: its shadow on what is below, then the paper, then light through it. */
 export const SHEET = `${FRAGMENT_HEAD}
-uniform sampler2D img, m, far, near, soft, wide, grain; uniform vec3 colour; uniform vec2 grainAt, grainSize, size;
-uniform float lift, s, glow, reach, power; uniform vec2 lamp;
+uniform sampler2D img, m, far, near, soft, wide; uniform vec3 colour; uniform float lift, glow; ${LIT_PAPER}
 void main(){
   vec3 c = texture(img,uv).rgb; float k = texture(m,uv).a;
   float f = texture(far, uv-vec2(7.,9.)*lift*s*px).a, n = texture(near, uv-vec2(2.5,3.)*s*px).a;
   c *= 1.-min(f*.34+n*.26,.6);
   vec2 q = max(1.,floor(1.2*s+.5))*px;
   float edge = texture(soft,uv+q).a - texture(soft,uv-q).a;
-  float t = texture(grain,(uv*size+grainAt)/grainSize).r;
-  vec3 paper = clamp(colour*(1.+t-edge*.42),0.,1.);
-  vec2 at = uv*size/s; vec2 d = (at-lamp)*vec2(1.,1.12);
-  float near2 = exp(-pow(length(d)/reach,1.3));
+  vec3 paper = clamp(colour*(1.+grainHere()-edge*.42),0.,1.);
+  float near2 = nearLamp();
   float rim = clamp(1.15-1.3*clamp(texture(wide,uv).a*2.-1.,0.,1.),0.,1.);
   paper = clamp(paper*(1.+glow*power*(.9*near2+.75*rim*pow(near2,.6))),0.,1.);
   o = vec4(mix(c,paper,k),1.);

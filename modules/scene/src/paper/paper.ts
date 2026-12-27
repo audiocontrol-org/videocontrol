@@ -1,9 +1,17 @@
 /** Lit paper sheets, laid one on another and drawn with WebGL 2. */
+import { atLeastZero } from '../check'
 import { parseColor } from '../color'
+import { borrowing } from '../gl/borrow'
 import { createLayered } from '../gl/layered'
 import { createNoiseTexture } from '../gl/noise'
 import type { Target } from '../gl/targets'
 import { createWorkshop } from '../gl/workshop'
+import {
+  checkedLamp,
+  checkedLook,
+  checkShape,
+  type CheckedLook,
+} from './checks'
 import { GRAIN_SIZE, grainPlace, paperGrain, SKY_SHEET } from './grain'
 import { paintDisc, paintLetters, paintShape } from './paint'
 import { ADD_LIGHT, LIT_HOLES, SHEET, SKY, WITHOUT } from './shaders'
@@ -11,6 +19,11 @@ import type { Lamp, Letter, LetterLook, Shape, SheetLook } from './types'
 
 /** The width of the space in which positions are given. */
 const SPACE_WIDTH = 1280
+
+/** The values that place the lamp's light in a shader. */
+function lampValues({ x, y, reach, power }: Lamp) {
+  return { lamp: [x, y], reach, power } as const
+}
 
 /**
  * A picture is one begin() and then sheets from back to front. All colors are
@@ -70,92 +83,99 @@ export function createPaper({
     return started
   }
 
-  function laySheet(mask: Target, { color, lift, glow }: SheetLook): void {
+  const borrow = <Result>(draw: (keep: (target: Target) => Target) => Result) =>
+    borrowing(workshop.release, draw)
+
+  function laySheet(mask: Target, { colour, lift, glow }: CheckedLook): void {
     const picture = present()
-    const { lamp, touch } = picture
-    const blur = (sigma: number) => workshop.blurred(mask, sigma * scale)
-    const far = blur(8 * lift)
-    const near = blur(2.2)
-    const soft = blur(1.1)
-    const wide = glow > 0 ? blur(17) : null
-    layered.apply(SHEET, {
-      ...grained,
-      m: mask,
-      far,
-      near,
-      soft,
-      wide: wide ?? mask,
-      colour: parseColor(color),
-      grainAt: grainPlace(seed, ++picture.sheets, touch),
-      lift,
-      glow,
-      reach: lamp.reach,
-      power: lamp.power,
-      lamp: [lamp.x, lamp.y],
+    borrow((keep) => {
+      const blur = (sigma: number) =>
+        keep(workshop.blurred(mask, sigma * scale))
+      layered.apply(SHEET, {
+        ...grained,
+        ...lampValues(picture.lamp),
+        m: mask,
+        far: blur(8 * lift),
+        near: blur(2.2),
+        soft: blur(1.1),
+        wide: glow > 0 ? blur(17) : mask,
+        colour,
+        grainAt: grainPlace(seed, ++picture.sheets, picture.touch),
+        lift,
+        glow,
+      })
     })
-    workshop.release(far, near, soft, ...(wide ? [wide] : []))
   }
 
   return {
     begin(sky, lamp, touch) {
       layered.apply(SKY, {
         ...grained,
+        ...lampValues(checkedLamp(lamp)),
         colour: parseColor(sky),
         tint: lamp.tint,
         grainAt: grainPlace(seed, SKY_SHEET, touch),
-        lamp: [lamp.x, lamp.y],
-        reach: lamp.reach,
-        power: lamp.power,
       })
       started = { lamp, touch, sheets: SKY_SHEET }
     },
 
     moon(radius, color) {
       const { lamp } = present()
-      const disc = workshop.painted((pen) =>
-        paintDisc(pen, lamp.x, lamp.y, radius)
-      )
-      const halo = workshop.blurred(disc, radius * 0.5 * scale)
-      layered.apply(ADD_LIGHT, {
-        m: halo,
-        colour: lamp.tint,
-        k: lamp.power,
-        red: 0,
+      atLeastZero(radius, 'moon radius')
+      const look = checkedLook({ color, lift: 0.2, glow: 0 })
+      borrow((keep) => {
+        const disc = keep(
+          workshop.painted((pen) => paintDisc(pen, lamp.x, lamp.y, radius))
+        )
+        const halo = keep(workshop.blurred(disc, radius * 0.5 * scale))
+        layered.apply(ADD_LIGHT, {
+          m: halo,
+          colour: lamp.tint,
+          k: lamp.power,
+          red: 0,
+        })
+        laySheet(disc, look)
       })
-      laySheet(disc, { color, lift: 0.2, glow: 0 })
-      workshop.release(disc, halo)
     },
 
     sheet(shape, look) {
       present()
-      const mask = workshop.painted((pen) => paintShape(pen, shape))
-      laySheet(mask, look)
-      workshop.release(mask)
+      checkShape(shape)
+      const checked = checkedLook(look)
+      borrow((keep) => {
+        const mask = keep(workshop.painted((pen) => paintShape(pen, shape)))
+        laySheet(mask, checked)
+      })
     },
 
     letters(shape, look, letters) {
       present()
-      const sheet = workshop.painted((pen) => paintShape(pen, shape))
-      const cut = workshop.painted((pen) => paintLetters(pen, look, letters))
-      const holed = workshop.take()
-      workshop.run(WITHOUT, holed, { a: sheet, b: cut })
-      laySheet(holed, { color: look.color, lift: 1.7, glow: 0 })
-      layered.apply(LIT_HOLES, {
-        sheet,
-        cut,
-        colour: parseColor(look.color),
-        light: look.light,
+      checkShape(shape)
+      const checked = checkedLook({ color: look.color, lift: 1.7, glow: 0 })
+      borrow((keep) => {
+        const sheet = keep(workshop.painted((pen) => paintShape(pen, shape)))
+        const cut = keep(
+          workshop.painted((pen) => paintLetters(pen, look, letters))
+        )
+        const holed = keep(workshop.take())
+        workshop.run(WITHOUT, holed, { a: sheet, b: cut })
+        laySheet(holed, checked)
+        layered.apply(LIT_HOLES, {
+          sheet,
+          cut,
+          colour: checked.colour,
+          light: look.light,
+        })
+        // Some of the light spills onto the paper around the letters
+        const spill = keep(workshop.blurred(cut, 13 * scale))
+        const [red, green, blue] = look.light
+        layered.apply(ADD_LIGHT, {
+          m: spill,
+          colour: [red, green * 0.82, blue * 0.5],
+          k: 0.68,
+          red: 1,
+        })
       })
-      // Some of the light spills onto the paper around the letters
-      const spill = workshop.blurred(cut, 13 * scale)
-      const [red, green, blue] = look.light
-      layered.apply(ADD_LIGHT, {
-        m: spill,
-        colour: [red, green * 0.82, blue * 0.5],
-        k: 0.68,
-        red: 1,
-      })
-      workshop.release(sheet, cut, holed, spill)
     },
 
     get canvas() {

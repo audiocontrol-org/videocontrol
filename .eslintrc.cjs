@@ -26,7 +26,7 @@ module.exports = {
   overrides: [
     {
       // A picture depends only on the scene, its files, its seed and the time
-      files: ['modules/scene/src/**/*.ts', 'examples/**/*.ts'],
+      files: ['modules/scene/src/**/*.{ts,tsx}', 'examples/**/*.{ts,tsx}'],
       rules: {
         'no-restricted-properties': [
           'error',
