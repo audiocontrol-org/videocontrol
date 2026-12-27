@@ -1,8 +1,9 @@
-import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { readSize, runMediaTool } from '@/test/media/ffmpeg'
+import { SAMPLE_RATE } from '@/test/media/wav'
 
 export {
   countFrames,
+  decodeAudio,
   frameTimes,
   readSize,
   showEntries,
@@ -28,28 +29,6 @@ export interface Frame {
   height: number
   /** Three bytes per pixel. */
   rgb: Buffer
-}
-
-/** Decodes stereo audio to the average of both channels, at 48 kHz. */
-export function decodeAudio(file: string): Float32Array {
-  const raw = runMediaTool('ffmpeg', [
-    '-i',
-    file,
-    '-vn',
-    // Halved, because '-ac 1' would make equal channels 3 dB louder
-    '-af',
-    'pan=mono|c0=0.5*c0+0.5*c1',
-    '-ar',
-    String(SAMPLE_RATE),
-    '-f',
-    'f32le',
-    '-',
-  ])
-  const samples = new Float32Array(raw.length / 4)
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = raw.readFloatLE(i * 4)
-  }
-  return samples
 }
 
 /** The average level: a full-scale sine has 0.707, silence has 0. */
