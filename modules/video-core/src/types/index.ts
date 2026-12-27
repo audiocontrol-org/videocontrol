@@ -8,17 +8,21 @@ export type VideoFormat = 'youtube' | 'shorts' | 'instagram' | 'square'
 
 export interface VideoFormatConfig {
   name: string
-  aspectRatio: string
   width: number
   height: number
 }
 
 export const VIDEO_FORMATS: Record<VideoFormat, VideoFormatConfig> = {
-  youtube: { name: 'YouTube', aspectRatio: '16:9', width: 1920, height: 1080 },
-  shorts: { name: 'Shorts', aspectRatio: '9:16', width: 1080, height: 1920 },
-  instagram: { name: 'Instagram', aspectRatio: '4:5', width: 1080, height: 1350 },
-  square: { name: 'Square', aspectRatio: '1:1', width: 1080, height: 1080 },
+  youtube: { name: 'YouTube', width: 1920, height: 1080 },
+  shorts: { name: 'Shorts', width: 1080, height: 1920 },
+  instagram: { name: 'Instagram', width: 1080, height: 1350 },
+  square: { name: 'Square', width: 1080, height: 1080 },
 }
+
+export const DEFAULT_VIDEO_FORMAT: VideoFormat = 'youtube'
+
+/** Pictures per second, as on film. */
+export const FILM_FRAME_RATE = 24
 
 // Audio types
 
@@ -44,12 +48,6 @@ export interface AudioEngineState {
   fileName: string | null
 }
 
-export type AudioEngineEventType =
-  | 'statechange'
-  | 'ended'
-  | 'loaded'
-  | 'error'
-
 export interface AudioEngineEventMap {
   statechange: AudioEngineState
   ended: void
@@ -57,14 +55,17 @@ export interface AudioEngineEventMap {
   error: Error
 }
 
+export type AudioEngineEventType = keyof AudioEngineEventMap
+
 // Recording types
 
 export interface VideoRecorderConfig {
-  /** Frames per second for recording (default: 24 for film cadence) */
-  frameRate?: number
   /** Video bitrate in bits per second (default: 8000000 = 8 Mbps) */
   videoBitsPerSecond?: number
 }
+
+/** Also the extension of the file. */
+export type RecordingFileType = 'mp4' | 'webm'
 
 export interface VideoRecorderState {
   isRecording: boolean
@@ -72,17 +73,12 @@ export interface VideoRecorderState {
   elapsedTime: number
 }
 
-export type VideoRecorderEventType =
-  | 'start'
-  | 'stop'
-  | 'complete'
-  | 'error'
-  | 'timeupdate'
-
 export interface VideoRecorderEventMap {
-  start: { format: VideoFormat }
+  start: { format: VideoFormat; fileType: RecordingFileType }
   stop: void
-  complete: { blob: Blob; filename: string }
+  complete: { blob: Blob; filename: string; fileType: RecordingFileType }
   error: Error
   timeupdate: { elapsedTime: number }
 }
+
+export type VideoRecorderEventType = keyof VideoRecorderEventMap

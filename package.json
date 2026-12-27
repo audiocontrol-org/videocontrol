@@ -8,9 +8,13 @@
     "build": "pnpm -r build",
     "clean": "pnpm -r clean",
     "dev": "pnpm -r --parallel dev",
-    "test": "pnpm -r test",
+    "test": "pnpm check:duplicates && pnpm -r test",
     "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
+    "check:duplicates": "jscpd --config .jscpd.json modules scripts && jscpd --config .jscpd.tests.json modules test",
+    "check:isolation": "tsx scripts/assert-isolation.ts root",
+    "check:consumer": "tsx scripts/check-consumer.ts",
+    "test:integration": "pnpm check:consumer && pnpm --filter @videocontrol/phosphor-scope test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\""
   },
@@ -24,15 +28,17 @@
   "author": "Orion Letizi",
   "license": "Apache-2.0",
   "engines": {
-    "node": ">=18",
+    "node": ">=22",
     "pnpm": ">=8"
   },
   "packageManager": "pnpm@8.15.1",
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "@typescript-eslint/eslint-plugin": "^6.19.0",
     "@typescript-eslint/parser": "^6.19.0",
     "eslint": "^8.56.0",
     "eslint-config-prettier": "^9.1.0",
+    "jscpd": "5.4.4",
     "prettier": "^3.2.4",
     "tsx": "^4.7.0",
     "typescript": "^5.3.3"

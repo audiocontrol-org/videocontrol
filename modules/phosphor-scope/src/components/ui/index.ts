@@ -1,3 +1,4 @@
+export { Button } from './Button'
 export { Slider } from './Slider'
 export { ButtonGroup } from './ButtonGroup'
 export { ColorSwatch } from './ColorSwatch'

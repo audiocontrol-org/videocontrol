@@ -4,9 +4,12 @@
 
 Video Control is a collection of tools for generating music videos that respond to uploaded audio. Each visualizer is a separate module in the monorepo.
 
+**This repository holds tools, never videos.** Each real video lives in its own repository and installs videocontrol. Do not commit music videos, songs, lyrics or recordings here. Examples are tiny and synthetic: generated tones and simple shapes.
+
 ## Architecture
 
-- **Monorepo structure** using pnpm workspaces
+- **Two install roots.** The root pnpm workspace holds every module except `modules/text-overlay`, which has its own `pnpm-workspace.yaml`, lockfile and dependencies (React 19, Remotion). Run its commands from its own directory.
+- **Remotion stays out of the root.** `remotion` and `@remotion/*` must never appear in the root install or root lockfile. Remotion is not open source. `pnpm check:isolation` checks this, in a checkout where text-overlay is not installed.
 - **Modules** live in `modules/` directory
 - **Shared code** in `modules/video-core/` for audio analysis, recording infrastructure
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
@@ -14,7 +17,7 @@ Video Control is a collection of tools for generating music videos that respond 
 ## Technical Standards
 
 - **TypeScript** with strict mode
-- **React 18** for UI components
+- **React 18** for UI components (React 19 in `text-overlay`)
 - **Vite** for bundling
 - **Tailwind CSS** for styling
 - **Zustand** for state management
@@ -28,6 +31,9 @@ Video Control is a collection of tools for generating music videos that respond 
 - Keep files under 300-500 lines
 - Use composition over inheritance
 - Interface-first design for cross-boundary contracts
+- **Never write the same logic twice.** Find the existing code and share it, or extract it first. Similar code that must stay in step counts as duplicate, even if it is not identical.
+- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`.
+- **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
 
 ## Module Structure
 
@@ -65,6 +71,11 @@ Visualizers should implement a common interface for:
 
 ## Testing
 
+- **CI runs unit tests only**, plus static checks and builds. Never add browser, rendering, CLI-process or packaging tests to CI: they bog it down.
+- Integration tests are a separate suite, run locally on fast machines with `pnpm test:integration`. Run it before merging changes to recording, rendering or packaging.
+- `pnpm test` runs unit tests only and never starts a browser.
+- The root `pnpm test` first runs `pnpm check:duplicates`, which covers every module and fails on copied code. Fix a finding by sharing the code, never by an exclusion or a higher limit. It cannot see logic that was rewritten in other words, so reviews must.
 - Use Vitest for unit tests
-- Playwright for E2E tests
+- Playwright for browser integration tests
+- **A test must be able to fail for the thing it names.** Break the behavior on purpose and see the test fail before you trust it.
 - Test audio processing with mock data

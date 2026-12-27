@@ -1,91 +1,64 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { parseProject } from "../../parser/parse.js";
-import { parseTimecode } from "../../utils/timing.js";
+import { loadProject, summarize } from "@/cli/load-project";
+import { COMPOSITION_ID } from "@/composition/video-settings";
+import { formatArguments, type RenderFormatName } from "@/render-formats";
+import { errorReason } from "@/utils/error-reason";
+import { parseRange } from "@/utils/range";
 
 export interface RenderOptions {
   output: string;
-  format: "prores" | "png-sequence" | "webm";
+  format: RenderFormatName;
   range?: string;
   concurrency: string;
+}
+
+/** Where one render writes the project it passes to Remotion. */
+export function propsFilePath(): string {
+  return path.join(os.tmpdir(), `remotion-props-${randomUUID()}.json`);
 }
 
 export async function renderCommand(
   projectPath: string,
   options: RenderOptions
 ): Promise<void> {
-  // Validate project file exists
-  if (!fs.existsSync(projectPath)) {
-    console.error(`Error: Project file not found: ${projectPath}`);
-    process.exit(1);
-  }
+  const project = loadProject(projectPath);
+  const { fps, durationInFrames } = project.project;
+  const range =
+    options.range !== undefined
+      ? parseRange(options.range, fps, durationInFrames)
+      : undefined;
 
-  // Read and parse project
-  const content = fs.readFileSync(projectPath, "utf-8");
-  let project;
-
-  try {
-    project = parseProject(content);
-  } catch (err) {
-    console.error("Error parsing project file:");
-    console.error(err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  }
-
-  console.log(`📹 Rendering: ${project.project.name}`);
-  console.log(`   Resolution: ${project.project.width}x${project.project.height}`);
-  console.log(`   Duration: ${project.project.durationInFrames} frames @ ${project.project.fps}fps`);
-  console.log(`   Overlays: ${project.overlays.length}`);
+  console.log("📹 Rendering");
+  summarize(project).forEach((line) => console.log(`   ${line}`));
 
   // Build remotion render command
   const args: string[] = ["remotion", "render"];
 
-  // Composition ID
-  args.push("TextOverlay");
+  args.push(COMPOSITION_ID);
 
   // Output path
   const outputPath = path.resolve(options.output);
   args.push("--output", outputPath);
 
-  // Format-specific options
-  switch (options.format) {
-    case "prores":
-      args.push("--codec", "prores");
-      args.push("--prores-profile", "4444");
-      args.push("--pixel-format", "yuva444p10le");
-      break;
-    case "png-sequence":
-      args.push("--image-format", "png");
-      args.push("--sequence");
-      break;
-    case "webm":
-      args.push("--codec", "vp9");
-      args.push("--pixel-format", "yuva420p");
-      break;
-  }
+  args.push(...formatArguments(options.format));
 
   // Frame range
-  if (options.range) {
-    const [start, end] = options.range.split("-");
-    if (start && end) {
-      const startFrame = parseTimecode(start, project.project.fps);
-      const endFrame = parseTimecode(end, project.project.fps);
-      args.push("--frames", `${startFrame}-${endFrame}`);
-    }
+  if (range) {
+    args.push("--frames", `${range.startFrame}-${range.endFrame}`);
   }
 
   // Concurrency
   args.push("--concurrency", options.concurrency);
 
   // Write project data to temp file to avoid shell escaping issues
-  const propsFile = path.join(os.tmpdir(), `remotion-props-${Date.now()}.json`);
-  fs.writeFileSync(propsFile, JSON.stringify({ project }));
+  // "wx" fails rather than overwriting a file that is already there
+  const propsFile = propsFilePath();
+  fs.writeFileSync(propsFile, JSON.stringify({ project }), { flag: "wx" });
   args.push("--props", propsFile);
-
-  // Mute audio (overlays don't have audio)
-  args.push("--muted");
 
   console.log(`\n🎬 Starting render...`);
 
@@ -97,8 +70,10 @@ export async function renderCommand(
   const cleanup = () => {
     try {
       fs.unlinkSync(propsFile);
-    } catch {
-      // Ignore cleanup errors
+    } catch (err) {
+      console.warn(
+        `Warning: could not delete ${propsFile}: ${errorReason(err)}`
+      );
     }
   };
 

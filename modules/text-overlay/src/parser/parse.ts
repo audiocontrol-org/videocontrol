@@ -1,85 +1,71 @@
 import * as yaml from "js-yaml";
-import { ZodError } from "zod";
 import {
+  describePath,
+  describeZodError,
+  valueAt,
+  type ParseIssue,
+  type YamlPath,
+} from "@/parser/errors";
+import {
+  DEFAULT_TRANSITION_SECONDS,
+  MISSING_FIELD_MESSAGE,
   ProjectSchema,
+  type Overlay,
+  type OverlayOf,
+  type OverlayType,
   type Project,
-  type TitleOverlay,
-  type LowerThirdOverlay,
-  type CalloutOverlay,
-  type CodeOverlay,
-  type ParameterOverlay,
-  type TransitionType,
-  type Section,
+  type Style,
+  type Theme,
+  type Timecode,
+  type Transition,
 } from "@/parser/schema";
-import { parseTimecode, parseDuration, calculateDurationFromOverlays } from "@/utils/timing";
+import {
+  templateTransition,
+  type TransitionPair,
+} from "@/templates/template-info";
+import { errorReason } from "@/utils/error-reason";
+import { findUnknownNames } from "@/utils/highlight";
+import {
+  parseDuration,
+  parseTimecode,
+  secondsToFrames,
+  unquotedDecimalMessage,
+} from "@/utils/timing";
 
-/**
- * Parsed section with frame-based timing
- */
-export interface ParsedSection {
+/** The frames something is on screen: from inFrame, and before outFrame. */
+interface FrameSpan {
+  inFrame: number;
+  outFrame: number;
+}
+
+/** A transition with its duration in frames. */
+interface ParsedTransition {
+  transitionTypes: TransitionPair;
+  transitionInFrames: number;
+}
+
+/** A section with its settings worked out, as the templates use them. */
+export interface ParsedSection extends FrameSpan, ParsedTransition {
   text: string;
-  inFrame: number;
-  outFrame: number;
-  durationInFrames: number;
-  transitionInFrames: number;
-  transition?: ParsedTransition;
-  style?: Record<string, string | number>;
+  /** Its own styles only, to apply after those of its overlay */
+  style?: Style;
 }
 
 /**
- * Base parsed overlay fields
+ * An overlay with its settings worked out: its times and its transition, also
+ * when they come from a default, and the project's styles below its own.
  */
-interface ParsedOverlayBase {
-  inFrame: number;
-  outFrame: number;
-  durationInFrames: number;
-  transitionInFrames: number;
-  sections?: ParsedSection[];
-}
+type Parsed<T extends Overlay> = Omit<
+  T,
+  "in" | "out" | "sections" | "style" | "transition"
+> &
+  FrameSpan &
+  ParsedTransition & { style: Style; sections?: ParsedSection[] };
 
-/**
- * Parsed title overlay
- */
-export type ParsedTitleOverlay = Omit<TitleOverlay, "in" | "out" | "sections"> & ParsedOverlayBase;
+export type ParsedOverlayOf<T extends OverlayType> = Parsed<OverlayOf<T>>;
 
-/**
- * Parsed lower-third overlay
- */
-export type ParsedLowerThirdOverlay = Omit<LowerThirdOverlay, "in" | "out" | "sections"> & ParsedOverlayBase;
-
-/**
- * Parsed callout overlay
- */
-export type ParsedCalloutOverlay = Omit<CalloutOverlay, "in" | "out" | "sections"> & ParsedOverlayBase;
-
-/**
- * Parsed code overlay
- */
-export type ParsedCodeOverlay = Omit<CodeOverlay, "in" | "out" | "sections"> & ParsedOverlayBase;
-
-/**
- * Parsed parameter overlay
- */
-export type ParsedParameterOverlay = Omit<ParameterOverlay, "in" | "out" | "sections"> & ParsedOverlayBase;
-
-/**
- * Union of all parsed overlay types
- */
-export type ParsedOverlay =
-  | ParsedTitleOverlay
-  | ParsedLowerThirdOverlay
-  | ParsedCalloutOverlay
-  | ParsedCodeOverlay
-  | ParsedParameterOverlay;
-
-/**
- * Parsed transition with proper types
- */
-export interface ParsedTransition {
-  in: TransitionType;
-  out: TransitionType;
-  duration: number;
-}
+/** An overlay of any type. */
+export type ParsedOverlay = { [T in OverlayType]: ParsedOverlayOf<T> }[OverlayType];
 
 /**
  * Result of parsing a project file
@@ -92,67 +78,57 @@ export interface ParsedProject {
     fps: number;
     durationInFrames: number;
   };
-  defaults: {
-    font: string;
-    transition?: ParsedTransition;
-    style?: Record<string, string | number>;
-  };
-  theme: {
-    primary: string;
-    secondary: string;
-    text: string;
-    accent: string;
-  };
+  theme: Theme;
   overlays: ParsedOverlay[];
 }
 
 /**
- * Parse error with location information
+ * Parse error with location information: a line and column for a syntax error,
+ * or a list of issues with their paths for invalid content
  */
 export class ParseError extends Error {
   constructor(
     message: string,
     public readonly line?: number,
     public readonly column?: number,
-    public readonly path?: string[]
+    public readonly issues: ReadonlyArray<ParseIssue> = []
   ) {
     super(message);
     this.name = "ParseError";
   }
 }
 
-/**
- * Format Zod errors into human-readable messages
- */
-function formatZodError(error: ZodError): string {
-  const messages = error.errors.map((err) => {
-    const path = err.path.join(".");
-    let message = err.message;
-
-    // Provide more helpful messages for common error types
-    if (err.code === "invalid_union") {
-      message = "Expected a timecode string (e.g., \"0:30.000\", \"45.5\") or frame number";
-    } else if (err.code === "invalid_type") {
-      if (err.expected === "string") {
-        message = `Expected a string, got ${err.received}`;
-      } else if (err.expected === "number") {
-        message = `Expected a number, got ${err.received}`;
-      } else if (err.received === "undefined") {
-        message = `Required field is missing`;
-      } else {
-        message = `Expected ${err.expected}, got ${err.received}`;
-      }
-    } else if (err.code === "invalid_literal") {
-      message = `Expected "${err.expected}", got "${err.received}"`;
-    } else if (err.code === "invalid_enum_value") {
-      const options = (err as { options?: string[] }).options?.join(", ") ?? "unknown";
-      message = `Invalid value. Expected one of: ${options}`;
-    }
-
-    return `  - ${path}: ${message}`;
-  });
-  return `Validation errors:\n${messages.join("\n")}`;
+/** Create the error for a single problem at a path. */
+function errorAt(path: YamlPath, message: string): ParseError {
+  return new ParseError(message, undefined, undefined, [{ message, path }]);
 }
+
+/** Create the error for a list of problems in the content. */
+function invalidContent(issues: ParseIssue[]): ParseError {
+  const lines = issues.map(({ message }) => `  - ${message}`);
+  return new ParseError(
+    `Validation errors:\n${lines.join("\n")}`,
+    undefined,
+    undefined,
+    issues
+  );
+}
+
+/**
+ * Reads unquoted decimals as the text the author wrote. YAML turns 45.0 into
+ * the number 45, which as a time would silently mean frame 45, not 45 seconds.
+ */
+const DECIMALS_AS_TEXT = yaml.DEFAULT_SCHEMA.extend({
+  implicit: [
+    new yaml.Type("tag:yaml.org,2002:float", {
+      kind: "scalar",
+      resolve: (text: unknown) =>
+        typeof text === "string" &&
+        /^[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(text),
+      construct: (text: unknown) => text,
+    }),
+  ],
+});
 
 /**
  * Parse YAML content into a validated Project
@@ -176,160 +152,177 @@ export function parseYaml(content: string): Project {
   const result = ProjectSchema.safeParse(parsed);
 
   if (!result.success) {
-    throw new ParseError(formatZodError(result.error));
+    throw invalidContent(describeZodError(result.error, parsed));
   }
 
   return result.data;
 }
 
 /**
+ * The project's styles that apply to a type of overlay. Its font does not reach
+ * code, which would lose its fixed letter width.
+ */
+function defaultStyleFor(type: OverlayType, style: Style = {}): Style {
+  if (type !== "code") return style;
+  const rest = { ...style };
+  delete rest.fontFamily;
+  return rest;
+}
+
+/**
  * Parse and process a project file into render-ready format
  */
 export function parseProject(content: string): ParsedProject {
-  const project = parseYaml(content);
+  const { project, defaults, theme, overlays: written } = parseYaml(content);
 
-  const fps = project.project.framerate;
-  const [width, height] = project.project.resolution;
+  const fps = project.framerate;
+  const [width, height] = project.resolution;
 
-  // Apply defaults
-  const defaultTransition = project.defaults?.transition
-    ? {
-        in: project.defaults.transition.in as TransitionType,
-        out: project.defaults.transition.out as TransitionType,
-        duration: project.defaults.transition.duration,
-      }
-    : undefined;
-
-  const defaults = {
-    font: project.defaults?.font ?? "Inter",
-    transition: defaultTransition,
-    style: project.defaults?.style,
-  };
-
-  const theme = {
-    primary: project.theme?.primary ?? "#3B82F6",
-    secondary: project.theme?.secondary ?? "#1E293B",
-    text: project.theme?.text ?? "#F8FAFC",
-    accent: project.theme?.accent ?? "#F59E0B",
-  };
-
-  // Process overlays with frame-based timing
-  const overlays: ParsedOverlay[] = project.overlays.map((overlay, index) => {
-    const inFrame = parseTimecode(overlay.in, fps);
-    const outFrame = parseTimecode(overlay.out, fps);
-    const overlayDuration = outFrame - inFrame;
-
-    // Get transition duration in frames
-    const transitionDuration =
-      overlay.transition?.duration ?? defaults.transition?.duration ?? 0.25;
-    const transitionInFrames = Math.round(transitionDuration * fps);
-
-    // Validate timing
-    if (inFrame < 0) {
-      throw new ParseError(
-        `Overlay ${overlay.id ?? index}: "in" time cannot be negative`
-      );
+  const source = yaml.load(content, { schema: DECIMALS_AS_TEXT });
+  const withPlace = (path: YamlPath, parse: () => number): number => {
+    try {
+      return parse();
+    } catch (err) {
+      throw errorAt(path, `${describePath(path, source)}: ${errorReason(err)}`);
     }
+  };
+  const toFrames = (timecode: Timecode, path: YamlPath): number =>
+    withPlace(path, () => {
+      const text = valueAt(source, path);
+      if (typeof timecode === "number" && typeof text === "string") {
+        throw new Error(unquotedDecimalMessage(text));
+      }
+      return parseTimecode(timecode, fps);
+    });
+
+  const { duration } = project;
+  const explicitDuration =
+    duration !== undefined
+      ? withPlace(["project", "duration"], () => parseDuration(duration, fps))
+      : undefined;
+
+  /** Read when an overlay, or a section of one, is on screen. */
+  const toSpan = (
+    times: { in?: Timecode; out?: Timecode },
+    path: YamlPath,
+    overlay?: FrameSpan
+  ): FrameSpan => {
+    const place = describePath(path, source);
+    const inPath = [...path, "in"];
+    const outPath = [...path, "out"];
+    const read = (
+      timecode: Timecode | undefined,
+      timePath: YamlPath,
+      inherited: number | undefined
+    ): number => {
+      if (timecode !== undefined) return toFrames(timecode, timePath);
+      if (inherited !== undefined) return inherited;
+      throw errorAt(
+        timePath,
+        `${describePath(timePath, source)}: ${MISSING_FIELD_MESSAGE}`
+      );
+    };
+    const inFrame = read(times.in, inPath, overlay?.inFrame);
+    const outFrame = read(times.out, outPath, overlay?.outFrame);
+
     if (outFrame <= inFrame) {
-      throw new ParseError(
-        `Overlay ${overlay.id ?? index}: "out" time must be after "in" time`
+      throw errorAt(outPath, `${place}: "out" time must be after "in" time`);
+    }
+    if (overlay && inFrame >= overlay.outFrame) {
+      throw errorAt(
+        inPath,
+        `${place}: "in" time must be before the "out" time of its overlay, or the section is never drawn`
       );
     }
+    if (explicitDuration !== undefined && outFrame > explicitDuration) {
+      throw errorAt(
+        outPath,
+        `${place} ends at frame ${outFrame}, after the project's duration of ${explicitDuration} frames`
+      );
+    }
+    return { inFrame, outFrame };
+  };
 
-    // Process sections with inheritance from parent
-    const parsedSections: ParsedSection[] | undefined = overlay.sections?.map(
-      (section: Section) => {
-        // Inherit in/out from parent if not specified
-        const sectionInFrame = section.in !== undefined
-          ? parseTimecode(section.in, fps)
-          : inFrame;
-        const sectionOutFrame = section.out !== undefined
-          ? parseTimecode(section.out, fps)
-          : outFrame;
-        const sectionDuration = sectionOutFrame - sectionInFrame;
+  const withFrames = (
+    { in: entry, out: exit, duration: seconds }: Transition,
+    path: YamlPath
+  ): ParsedTransition => ({
+    transitionTypes: { in: entry, out: exit },
+    transitionInFrames: withPlace([...path, "transition", "duration"], () =>
+      secondsToFrames(
+        seconds,
+        fps,
+        `Invalid transition duration ${seconds}`
+      )
+    ),
+  });
 
-        // Inherit transition from parent if not specified
-        const sectionTransition = section.transition ?? overlay.transition;
-        const sectionTransitionDuration =
-          sectionTransition?.duration ?? defaults.transition?.duration ?? 0.25;
-        const sectionTransitionInFrames = Math.round(sectionTransitionDuration * fps);
-
-        const parsedTransition: ParsedTransition | undefined = sectionTransition
-          ? {
-              in: sectionTransition.in as TransitionType,
-              out: sectionTransition.out as TransitionType,
-              duration: sectionTransition.duration,
-            }
-          : undefined;
-
-        return {
-          text: section.text,
-          inFrame: sectionInFrame,
-          outFrame: sectionOutFrame,
-          durationInFrames: sectionDuration,
-          transitionInFrames: sectionTransitionInFrames,
-          transition: parsedTransition,
-          style: section.style,
-        };
-      }
-    );
-
-    // Destructure to remove in/out and add frame-based timing
-    // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    const { in: _in, out: _out, sections: _sections, ...rest } = overlay;
+  const overlays = written.map((overlay, index): ParsedOverlay => {
+    const path = ["overlays", index];
+    const {
+      in: start,
+      out: end,
+      sections,
+      style,
+      transition: ownTransition,
+      ...rest
+    } = overlay;
+    const span = toSpan({ in: start, out: end }, path);
+    const transition = ownTransition ??
+      defaults.transition ?? {
+        ...templateTransition(overlay),
+        duration: DEFAULT_TRANSITION_SECONDS,
+      };
 
     return {
       ...rest,
-      inFrame,
-      outFrame,
-      durationInFrames: overlayDuration,
-      transitionInFrames,
-      sections: parsedSections,
-    } as ParsedOverlay;
+      ...span,
+      ...withFrames(transition, path),
+      style: { ...defaultStyleFor(overlay.type, defaults.style), ...style },
+      sections: sections?.map((section, sectionIndex) => {
+        const sectionPath = [...path, "sections", sectionIndex];
+        return {
+          text: section.text,
+          ...toSpan(section, sectionPath, span),
+          ...withFrames(section.transition ?? transition, sectionPath),
+          style: section.style,
+        };
+      }),
+    };
   });
 
-  // Calculate duration: use explicit duration if provided, otherwise derive from overlays
-  let durationInFrames: number;
-  if (project.project.duration !== undefined) {
-    durationInFrames = parseDuration(project.project.duration, fps);
-  } else if (overlays.length > 0) {
-    durationInFrames = calculateDurationFromOverlays(overlays);
-  } else {
-    throw new ParseError("Project has no overlays and no explicit duration");
+  const unknownNames = overlays.flatMap((overlay, index) =>
+    overlay.type === "code"
+      ? findUnknownNames(overlay.syntax, overlay.theme).map(
+          ({ setting, problem }) => {
+            const path = ["overlays", index, setting];
+            return { message: `${describePath(path, source)}: ${problem}`, path };
+          }
+        )
+      : []
+  );
+  if (unknownNames.length > 0) {
+    throw invalidContent(unknownNames);
+  }
+
+  if (explicitDuration === undefined && overlays.length === 0) {
+    throw errorAt(
+      ["overlays"],
+      "Project has no overlays and no explicit duration"
+    );
   }
 
   return {
     project: {
-      name: project.project.name,
+      name: project.name,
       width,
       height,
       fps,
-      durationInFrames,
+      durationInFrames:
+        explicitDuration ??
+        Math.max(...overlays.map(({ outFrame }) => outFrame)),
     },
-    defaults,
     theme,
     overlays,
   };
-}
-
-/**
- * Validate a YAML file without full parsing
- * Returns list of validation errors, or empty array if valid
- */
-export function validateYaml(content: string): string[] {
-  const errors: string[] = [];
-
-  try {
-    parseProject(content);
-  } catch (err) {
-    if (err instanceof ParseError) {
-      errors.push(err.message);
-    } else if (err instanceof Error) {
-      errors.push(`Unexpected error: ${err.message}`);
-    } else {
-      errors.push(`Unknown error: ${String(err)}`);
-    }
-  }
-
-  return errors;
 }

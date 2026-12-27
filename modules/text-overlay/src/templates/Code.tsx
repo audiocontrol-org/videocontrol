@@ -1,95 +1,66 @@
 import React, { useEffect, useState } from "react";
 import {
   AbsoluteFill,
-  useCurrentFrame,
-  useVideoConfig,
   continueRender,
   delayRender,
+  cancelRender,
+  getRemotionEnvironment,
 } from "remotion";
-import { codeToHtml } from "shiki";
-import { getTransitionState } from "@/transitions";
-import type { ParsedCodeOverlay, ParsedTransition } from "@/parser/parse";
-import type { Theme } from "@/parser/schema";
-import { getPositionStyles, monoFontStyles } from "@/templates/shared";
+import {
+  monoFontStyles,
+  panelColor,
+  placedStyle,
+  useOverlayTransition,
+  type TemplateProps,
+} from "@/templates/shared";
+import { errorReason } from "@/utils/error-reason";
+import { highlight } from "@/utils/highlight";
 
-export interface CodeProps {
-  overlay: ParsedCodeOverlay;
-  theme: Theme;
-  defaultTransition?: ParsedTransition;
-  defaultStyle?: Record<string, string | number>;
+interface CodeProps extends TemplateProps<"code"> {
+  /** How error messages refer to this overlay */
+  name: string;
 }
 
-export const Code: React.FC<CodeProps> = ({ overlay, theme, defaultTransition, defaultStyle }) => {
-  const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const [html, setHtml] = useState<string | null>(null);
-  const [handle] = useState(() => delayRender("Loading syntax highlighting"));
+const errorStyle: React.CSSProperties = {
+  ...monoFontStyles,
+  justifyContent: "center",
+  padding: 40,
+  fontSize: 36,
+  color: "#FFFFFF",
+  backgroundColor: "#7F1D1D",
+};
 
-  const transitionIn = overlay.transition?.in ?? defaultTransition?.in ?? "fade";
-  const transitionOut = overlay.transition?.out ?? defaultTransition?.out ?? "fade";
-  const transitionFrames = overlay.transitionInFrames;
+interface CodePanelProps extends TemplateProps<"code"> {
+  /** The code, highlighted */
+  html: string;
+}
 
-  const codeText = overlay.title ?? "";
+/** A panel with code that is already highlighted. */
+export const CodePanel: React.FC<CodePanelProps> = ({
+  overlay,
+  theme,
+  html,
+}) => {
+  const { visible, motion } = useOverlayTransition(overlay);
 
-  useEffect(() => {
-    const loadHighlighting = async () => {
-      try {
-        const highlighted = await codeToHtml(codeText, {
-          lang: overlay.syntax ?? "typescript",
-          theme: overlay.theme ?? "github-dark",
-        });
-        setHtml(highlighted);
-        continueRender(handle);
-      } catch (err) {
-        console.error("Syntax highlighting error:", err);
-        // Fall back to plain text
-        setHtml(`<pre><code>${escapeHtml(codeText)}</code></pre>`);
-        continueRender(handle);
-      }
-    };
-
-    loadHighlighting();
-  }, [codeText, overlay.syntax, overlay.theme, handle]);
-
-  const state = getTransitionState({
-    frame,
-    startFrame: overlay.inFrame,
-    endFrame: overlay.outFrame,
-    transitionFrames,
-    transitionIn,
-    transitionOut,
-    text: codeText,
-    fps,
-  });
-
-  if (!state.visible || !html) {
+  if (!visible) {
     return null;
   }
 
-  const positionStyles = getPositionStyles(overlay.position, "center");
-
-  // Handle the transform from position preset vs transition
-  const baseTransform = positionStyles.transform || "";
-  const transitionTransform = state.transform !== "none" ? state.transform : "";
-  const combinedTransform = [baseTransform, transitionTransform].filter(Boolean).join(" ");
-
   const containerStyle: React.CSSProperties = {
-    ...positionStyles,
-    opacity: state.opacity,
-    transform: combinedTransform || undefined,
+    ...placedStyle(overlay.position, motion),
     maxWidth: "80%",
   };
 
   const codeContainerStyle: React.CSSProperties = {
     ...monoFontStyles,
-    fontSize: overlay.fontSize ?? 18,
-    backgroundColor: overlay.backgroundColor ?? "rgba(30, 30, 30, 0.95)",
+    fontSize: overlay.fontSize,
+    backgroundColor: panelColor(overlay, theme),
     borderRadius: 12,
     padding: "24px 32px",
     boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
     overflow: "hidden",
-    ...(defaultStyle as React.CSSProperties),
-    ...(overlay.style as React.CSSProperties),
+    ...overlay.style,
   };
 
   return (
@@ -104,14 +75,57 @@ export const Code: React.FC<CodeProps> = ({ overlay, theme, defaultTransition, d
   );
 };
 
-/**
- * Escape HTML entities for fallback rendering
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}
+export const Code: React.FC<CodeProps> = ({ overlay, name, theme }) => {
+  const [html, setHtml] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Error | null>(null);
+  const [handle] = useState(() => delayRender("Loading syntax highlighting"));
+
+  const { title: codeText = "", syntax, theme: codeTheme } = overlay;
+
+  useEffect(() => {
+    // Set when the code or its settings change before highlighting finishes
+    let superseded = false;
+
+    const loadHighlighting = async () => {
+      try {
+        const highlighted = await highlight(codeText, syntax, codeTheme);
+        if (superseded) return;
+        setFailure(null);
+        setHtml(highlighted);
+        continueRender(handle);
+      } catch (cause) {
+        if (superseded) return;
+        const error = new Error(
+          `Overlay ${name}: cannot highlight code with syntax "${syntax}" and theme "${codeTheme}": ${errorReason(cause)}`
+        );
+        // The editor's preview shows the error
+        setFailure(error);
+        // A render stops here. The preview has no render to cancel, and
+        // cancelRender would only throw where nothing catches it
+        if (getRemotionEnvironment().isRendering) {
+          cancelRender(error);
+        }
+      }
+    };
+
+    loadHighlighting();
+    return () => {
+      superseded = true;
+    };
+  }, [codeText, name, syntax, codeTheme, handle]);
+
+  // Release the render if the overlay is removed while still highlighting.
+  // Not on a change of code or settings: the next highlight is still to come
+  useEffect(() => () => continueRender(handle), [handle]);
+
+  // Shown on every frame, so the preview does not wait for the overlay
+  if (failure) {
+    return (
+      <AbsoluteFill style={errorStyle}>
+        <div>{failure.message}</div>
+      </AbsoluteFill>
+    );
+  }
+
+  return html && <CodePanel overlay={overlay} theme={theme} html={html} />;
+};

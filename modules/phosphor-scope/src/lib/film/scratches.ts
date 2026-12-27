@@ -1,16 +1,20 @@
-export interface Scratch {
+import { TICKS_PER_PICTURE } from '@/lib/filmTime'
+import { ageDirt, dirtColor } from './dirt'
+import type { Dirt } from './dirt'
+
+export interface Scratch extends Dirt {
   x: number
   width: number
-  opacity: number
-  life: number
   wobble: number
-  bright: boolean
 }
+
+/** How many appear on average, at an intensity of 1. */
+const SCRATCHES_PER_TICK = 0.08
 
 /**
  * Create a new scratch at a random position.
  */
-export function createScratch(width: number): Scratch {
+function createScratch(width: number): Scratch {
   return {
     x: Math.random() * width,
     width: 0.5 + Math.random() * 1.5,
@@ -32,27 +36,18 @@ export function drawScratches(
   scratches: Scratch[],
   intensity: number
 ): Scratch[] {
-  ctx.clearRect(0, 0, width, height)
-
   // Age out old scratches
-  const updated = scratches.filter((s) => s.life-- > 0)
+  const updated = ageDirt(scratches)
 
   // Occasionally add new scratches
-  if (Math.random() < 0.08 * intensity) {
+  if (Math.random() < SCRATCHES_PER_TICK * TICKS_PER_PICTURE * intensity) {
     updated.push(createScratch(width))
   }
 
   // Draw scratches as vertical lines
   updated.forEach((s) => {
     ctx.beginPath()
-    const alpha = s.opacity * (s.life / 10)
-
-    if (s.bright) {
-      ctx.strokeStyle = `rgba(255, 250, 240, ${alpha})`
-    } else {
-      ctx.strokeStyle = `rgba(20, 15, 10, ${alpha})`
-    }
-
+    ctx.strokeStyle = dirtColor(s, s.opacity * (s.life / 10))
     ctx.lineWidth = s.width
 
     // Slightly wobbly vertical line

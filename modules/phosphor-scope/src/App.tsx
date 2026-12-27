@@ -39,8 +39,10 @@ export function App() {
       dragCounter = 0
       setIsDragging(false)
 
+      // Any type, because browsers do not know the type of every audio file.
+      // loadFile reports a file that it cannot read.
       const file = e.dataTransfer?.files[0]
-      if (file && file.type.startsWith('audio/')) {
+      if (file) {
         await loadFile(file)
       }
     },

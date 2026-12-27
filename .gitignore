@@ -27,6 +27,15 @@ pnpm-debug.log*
 # Test coverage
 coverage/
 
+# Playwright output
+playwright-report/
+test-results/
+
+# Rendered and recorded video
+*.mov
+*.webm
+*.mp4
+
 # Temp files
 tmp/
 .tmp/

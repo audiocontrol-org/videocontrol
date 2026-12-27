@@ -11,5 +11,7 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // Otherwise every test run would reload the page
+    watch: { ignored: ['**/playwright-report/**', '**/test-results/**'] },
   },
 })

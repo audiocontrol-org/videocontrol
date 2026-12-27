@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { AudioEngine } from '@videocontrol/video-core'
 import type { AudioEngineState } from '@videocontrol/video-core'
+import { createMessageSlot } from './messageSlot'
+import { useRecordingStore } from './recordingStore'
 
 interface AudioState {
   engine: AudioEngine
@@ -9,6 +11,7 @@ interface AudioState {
   fileName: string | null
   duration: number
   currentTime: number
+  error: string | null
 }
 
 interface AudioActions {
@@ -17,14 +20,16 @@ interface AudioActions {
   pause: () => void
   stop: () => void
   togglePlayback: () => void
-  setSmoothing: (value: number) => void
   setFFTSize: (size: number) => void
+  dismissError: () => void
 }
 
 type AudioStore = AudioState & AudioActions
 
 export const useAudioStore = create<AudioStore>((set, get) => {
   const engine = new AudioEngine()
+
+  const errorSlot = createMessageSlot((error) => set({ error }))
 
   // Subscribe to engine events
   engine.on('statechange', (state: AudioEngineState) => {
@@ -35,10 +40,12 @@ export const useAudioStore = create<AudioStore>((set, get) => {
       duration: state.duration,
       currentTime: state.currentTime,
     })
+    // Playback that starts replaces an earlier error
+    if (state.isPlaying) set({ error: null })
   })
 
-  engine.on('ended', () => {
-    set({ isPlaying: false })
+  engine.on('error', (error) => {
+    errorSlot.show(`Could not play the audio. Try again. (${error.message})`)
   })
 
   return {
@@ -48,9 +55,24 @@ export const useAudioStore = create<AudioStore>((set, get) => {
     fileName: null,
     duration: 0,
     currentTime: 0,
+    error: null,
 
     loadFile: async (file: File) => {
-      await get().engine.loadFile(file)
+      // Errors that appear during a slow load are newer than it
+      const clearError = errorSlot.capture()
+      const clearRecordingMessages = useRecordingStore
+        .getState()
+        .captureMessages()
+
+      try {
+        await get().engine.loadFile(file)
+      } catch {
+        // Replaces the message from the engine's own 'error' event
+        errorSlot.show(`Could not read ${file.name} as audio`)
+        return
+      }
+      clearError()
+      clearRecordingMessages()
     },
 
     play: () => {
@@ -69,12 +91,10 @@ export const useAudioStore = create<AudioStore>((set, get) => {
       get().engine.togglePlayback()
     },
 
-    setSmoothing: (value: number) => {
-      get().engine.setSmoothingTimeConstant(value)
-    },
-
     setFFTSize: (size: number) => {
       get().engine.setFFTSize(size)
     },
+
+    dismissError: () => set({ error: null }),
   }
 })

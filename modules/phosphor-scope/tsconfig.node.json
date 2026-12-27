@@ -1,0 +1,22 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/e2e/*": ["./e2e/*"],
+      "@/test/media/*": ["../../test/media/*"],
+      "@/*": ["./src/*"]
+    },
+    "types": ["node"]
+  },
+  "include": [
+    "e2e/**/*",
+    "src/**/*.test.ts",
+    "src/**/*.fakes.ts",
+    "src/test/**/*",
+    "src/vite-env.d.ts",
+    "playwright.config.ts",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

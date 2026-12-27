@@ -5,7 +5,6 @@ interface SliderProps {
   max: number
   step: number
   onChange: (value: number) => void
-  formatValue?: (value: number) => string
 }
 
 export function Slider({
@@ -15,16 +14,20 @@ export function Slider({
   max,
   step,
   onChange,
-  formatValue = (v) => v.toString(),
 }: SliderProps) {
+  // As many decimals as the step has
+  const decimals = String(step).split('.')[1]?.length ?? 0
   return (
     <div className="mb-3">
       <div className="flex justify-between text-xs mb-1">
         <label className="text-gray-500">{label}</label>
-        <span className="text-gray-400 font-mono">{formatValue(value)}</span>
+        <span className="text-gray-400 font-mono">
+          {value.toFixed(decimals)}
+        </span>
       </div>
       <input
         type="range"
+        aria-label={label}
         min={min}
         max={max}
         step={step}

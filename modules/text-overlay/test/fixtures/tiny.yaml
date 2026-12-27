@@ -1,0 +1,14 @@
+project:
+  name: Tiny
+  resolution: [320, 180]
+  framerate: 30
+  duration: "0:00.667"
+overlays:
+  - id: tiny
+    type: title
+    title: Tiny
+    in: 0
+    out: 10
+    transition:
+      in: cut
+      out: cut

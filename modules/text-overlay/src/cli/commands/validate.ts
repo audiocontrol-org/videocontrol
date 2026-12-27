@@ -1,48 +1,24 @@
-import * as fs from "node:fs";
-import { parseProject, validateYaml } from "../../parser/parse.js";
+import { loadProject, summarize } from "@/cli/load-project";
+import { overlayName } from "@/utils/overlay-name";
+
+const MAX_TITLE_LENGTH = 30;
+
+function shorten(text: string): string {
+  return text.length > MAX_TITLE_LENGTH
+    ? `${text.slice(0, MAX_TITLE_LENGTH)}...`
+    : text;
+}
 
 export async function validateCommand(projectPath: string): Promise<void> {
-  // Validate project file exists
-  if (!fs.existsSync(projectPath)) {
-    console.error(`Error: Project file not found: ${projectPath}`);
-    process.exit(1);
-  }
+  const project = loadProject(projectPath);
 
-  // Read project file
-  const content = fs.readFileSync(projectPath, "utf-8");
-
-  // Validate
-  const errors = validateYaml(content);
-
-  if (errors.length > 0) {
-    console.error("❌ Validation failed:\n");
-    errors.forEach((err) => console.error(`  ${err}`));
-    process.exit(1);
-  }
-
-  // Parse to show summary
-  try {
-    const project = parseProject(content);
-
-    console.log("✅ Validation passed\n");
-    console.log(`Project: ${project.project.name}`);
-    console.log(`Resolution: ${project.project.width}x${project.project.height}`);
-    console.log(`Framerate: ${project.project.fps}fps`);
-    console.log(`Duration: ${project.project.durationInFrames} frames`);
-    console.log(`Overlays: ${project.overlays.length}`);
-    console.log("");
-
-    // List overlays
-    console.log("Overlays:");
-    project.overlays.forEach((overlay, i) => {
-      const id = overlay.id ?? `#${i + 1}`;
-      const frames = `${overlay.inFrame}-${overlay.outFrame}`;
-      const displayText = overlay.title ?? "";
-      console.log(`  [${overlay.type}] ${id}: "${displayText.slice(0, 30)}${displayText.length > 30 ? "..." : ""}" (frames ${frames})`);
-    });
-  } catch (err) {
-    console.error("❌ Validation failed:");
-    console.error(err instanceof Error ? err.message : String(err));
-    process.exit(1);
-  }
+  console.log("✅ Validation passed\n");
+  summarize(project).forEach((line) => console.log(line));
+  console.log("\nOverlays:");
+  project.overlays.forEach((overlay, index) => {
+    const name = overlayName(overlay.id, index);
+    const title = shorten(overlay.title ?? "");
+    const frames = `${overlay.inFrame}-${overlay.outFrame}`;
+    console.log(`  [${overlay.type}] ${name}: "${title}" (frames ${frames})`);
+  });
 }

@@ -3,4 +3,5 @@
 
 export * from './audio'
 export * from './recording'
+export * from './shared'
 export * from './types'

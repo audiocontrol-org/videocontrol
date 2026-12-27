@@ -1,0 +1,18 @@
+{
+  "pattern": "**/*.{ts,tsx,mjs}",
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/*.test.ts",
+    "**/*.fakes.ts",
+    "**/test/**",
+    "**/e2e/**"
+  ],
+  "format": ["tsx"],
+  "formatsExts": { "tsx": ["ts", "tsx", "mjs"] },
+  "minTokens": 50,
+  "minLines": 5,
+  "threshold": 0,
+  "reporters": ["console"]
+}
