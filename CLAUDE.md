@@ -4,9 +4,12 @@
 
 Video Control is a collection of tools for generating music videos that respond to uploaded audio. Each visualizer is a separate module in the monorepo.
 
+**This repository holds tools, never videos.** Each real video lives in its own repository and installs videocontrol. Do not commit music videos, songs, lyrics or recordings here. Examples are tiny and synthetic: generated tones and simple shapes.
+
 ## Architecture
 
-- **Monorepo structure** using pnpm workspaces
+- **Two install roots.** The root pnpm workspace holds every module except `modules/text-overlay`, which has its own `pnpm-workspace.yaml`, lockfile and dependencies (React 19, Remotion). Run its commands from its own directory.
+- **Remotion stays out of the root.** `remotion` and `@remotion/*` must never appear in the root install or root lockfile. Remotion is not open source. `pnpm check:isolation` checks this, in a checkout where text-overlay is not installed.
 - **Modules** live in `modules/` directory
 - **Shared code** in `modules/video-core/` for audio analysis, recording infrastructure
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
@@ -14,7 +17,7 @@ Video Control is a collection of tools for generating music videos that respond 
 ## Technical Standards
 
 - **TypeScript** with strict mode
-- **React 18** for UI components
+- **React 18** for UI components (React 19 in `text-overlay`)
 - **Vite** for bundling
 - **Tailwind CSS** for styling
 - **Zustand** for state management
@@ -70,4 +73,5 @@ Visualizers should implement a common interface for:
 - `pnpm test` runs unit tests only and never starts a browser.
 - Use Vitest for unit tests
 - Playwright for browser integration tests
+- **A test must be able to fail for the thing it names.** Break the behavior on purpose and see the test fail before you trust it.
 - Test audio processing with mock data

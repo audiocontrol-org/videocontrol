@@ -178,7 +178,7 @@ M1 claims support only for Linux in CI and the owner's macOS setup, which is che
 
 ## 9. Known limitations accepted in M1
 
-- Editor markers for schema errors, as opposed to YAML syntax errors, appear on line 1.
+- Editor markers appear on the relevant line, for schema errors as well as YAML syntax errors. Some unclosed quotes cannot be located exactly; the message then says so.
 - Text-overlay still depends on Remotion.
 - Phosphor-scope records in real time, and two recordings of the same song will not be identical.
 
