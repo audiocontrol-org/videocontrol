@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { between, stepped } from './time'
+import { between, stepped, stepsUntil } from './time'
 
 describe('stepped', () => {
   it('holds the time until the next step', () => {
@@ -26,6 +26,23 @@ describe('stepped', () => {
     [1, Number.POSITIVE_INFINITY],
   ])('refuses time %d at %d steps a second', (time, perSecond) => {
     expect(() => stepped(time, perSecond)).toThrow('must be')
+  })
+})
+
+describe('stepsUntil', () => {
+  it('counts a step that has only begun', () => {
+    expect([0, 1.99, 2, 2.01].map((t) => stepsUntil(t, 24))).toEqual([
+      0, 48, 48, 49,
+    ])
+  })
+
+  it('counts n at n / 30, also when rounding made it more', () => {
+    const wrong = Array.from({ length: 5001 }, (_value, n) => n).filter(
+      (n) =>
+        stepsUntil(n / 30, 30) !== n ||
+        stepsUntil(62.4 + n / 30 - 62.4, 30) !== n
+    )
+    expect(wrong).toEqual([])
   })
 })
 

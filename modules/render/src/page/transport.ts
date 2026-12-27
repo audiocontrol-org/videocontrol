@@ -5,7 +5,7 @@ import {
   stepTime,
   type Scene,
 } from '@videocontrol/scene'
-import { frameDueAt } from '@/page/clock'
+import { frameDueAt } from '@/clock'
 import type { Player } from '@/page/player'
 
 /**

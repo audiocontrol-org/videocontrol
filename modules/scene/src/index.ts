@@ -28,7 +28,7 @@ export {
   type Stage,
 } from './scene'
 export { SPACE_WIDTH } from './space'
-export { between, stepNumber, stepped, stepTime } from './time'
+export { between, stepNumber, stepped, stepsUntil, stepTime } from './time'
 export { edgeGlow, glowAt } from './words/glow'
 export { createMeasure } from './fonts/measure'
 export {

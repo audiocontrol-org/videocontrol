@@ -15,9 +15,21 @@ function playwrightVersion(): string {
   return version
 }
 
+/**
+ * It is left to the caller to close the browser on Ctrl+C and the like:
+ * Playwright would end the process before others have cleaned up. When Node ends
+ * in any other way, the browser does too.
+ */
+const OPTIONS = {
+  args: GRAPHICS_ARGS,
+  handleSIGINT: false,
+  handleSIGTERM: false,
+  handleSIGHUP: false,
+}
+
 export async function launchBrowser(): Promise<Browser> {
   try {
-    return await chromium.launch({ args: GRAPHICS_ARGS })
+    return await chromium.launch(OPTIONS)
   } catch (error) {
     if (!errorMessage(error).includes("Executable doesn't exist")) throw error
     const version = playwrightVersion()

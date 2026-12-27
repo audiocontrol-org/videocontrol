@@ -18,19 +18,3 @@ export interface Change {
   /** Whether the scene uses what has changed, as far as the server knows. */
   used: boolean
 }
-
-/** An error as the browser gives it. */
-export interface ThrownError {
-  message: string
-  stack: string
-  /** How many problems Vite had before the page loaded the scene. */
-  problemsBefore: number
-}
-
-/** An error as the page shows it. */
-export interface ErrorInfo {
-  /** With what Vite could not load. */
-  message: string
-  /** Where in the scene's own code the error was, such as "scene.ts:12:5". */
-  place?: string
-}

@@ -20,6 +20,15 @@ describe('createCloser', () => {
     expect(closed).toEqual(['second', 'first'])
   })
 
+  it('closes at once what comes when all is closed', async () => {
+    const { closed, closer } = setup()
+    const closing = closer.abandon()
+    closer.add(async () => void closed.push('late'))
+    await closer.abandon()
+    await closing
+    expect(closed).toEqual(['second', 'first', 'late'])
+  })
+
   it('keeps errors to itself after another error, then and later', async () => {
     const { closed, closer } = setup()
     await closer.abandon()

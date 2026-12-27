@@ -1,14 +1,12 @@
 /** Talks with the server of the preview. */
 import { isObject, type SceneFiles } from '@videocontrol/scene'
-import { toError } from '@videocontrol/video-core'
 import {
   CHANGES_ROUTE,
   ERROR_ROUTE,
   FILES_ROUTE,
   type Change,
-  type ErrorInfo,
-  type ThrownError,
 } from '@/previewRoutes'
+import { thrownParts, type ErrorInfo, type ThrownError } from '@/thrown'
 
 async function post(route: string, body: string): Promise<unknown> {
   const response = await fetch(route, { method: 'POST', body })
@@ -26,8 +24,7 @@ export async function explain(
   thrown: unknown,
   problemsBefore: number
 ): Promise<ErrorInfo> {
-  const { message, stack = '' } = toError(thrown)
-  const error: ThrownError = { message, stack, problemsBefore }
+  const error: ThrownError = { ...thrownParts(thrown), problemsBefore }
   const info = await post(ERROR_ROUTE, JSON.stringify(error))
   if (!isObject(info) || typeof info.message !== 'string') {
     throw new Error('The server of the preview gave no answer about an error')

@@ -1,11 +1,11 @@
 /** Draws pictures for Node, which calls window.videocontrol. */
 import type { Scene } from '@videocontrol/scene'
-import { errorMessage } from '@videocontrol/video-core'
 import type { Outcome, SceneInfo } from '@/page/exportPage'
 import { createHost, type Host } from '@/page/host'
 import { loadScene } from '@/page/loadScene'
 import { createReader } from '@/page/reader'
 import { rendererName } from '@/page/renderer'
+import { thrownParts } from '@/thrown'
 
 let loaded: Scene | undefined
 let opened: { host: Host; read: (canvas: HTMLCanvasElement) => ImageData }
@@ -16,7 +16,7 @@ async function attempt<Result>(
   try {
     return { ok: true, result: await work() }
   } catch (error) {
-    return { ok: false, message: errorMessage(error) }
+    return { ok: false, error: thrownParts(error) }
   }
 }
 

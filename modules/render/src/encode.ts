@@ -1,16 +1,22 @@
-/** Writes pictures and their sound to a video file with ffmpeg. */
-import { spawn } from 'node:child_process'
+/** Writes pictures to a file with ffmpeg: a video with its sound, or one. */
 import { resolve } from 'node:path'
 import { checkPicture, stepTime } from '@videocontrol/scene'
 import type { FrameSource } from '@/browser'
-import { startError } from '@/shared/startError'
+import { startFfmpeg } from '@/ffmpeg'
 
-export interface EncodeOptions {
+interface Pictures {
   source: Pick<FrameSource, 'scene' | 'frame'>
-  soundFile: string
   /** The number of the first picture, and how many there are. */
   first: number
   count: number
+  /** Called with the number of pictures that are done, after each. */
+  onPicture?(done: number): void
+  /** Ends ffmpeg at once, and the work with an error. */
+  stop?: AbortSignal
+}
+
+export interface EncodeOptions extends Pictures {
+  soundFile: string
   output: string
 }
 
@@ -21,19 +27,41 @@ const VIDEO_FILTERS = [
   'setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv',
 ].join()
 
-function ffmpegArgs({
-  source: { scene },
-  soundFile,
-  first,
-  count,
-  output,
-}: EncodeOptions): string[] {
-  const { width, height, frameRate } = scene
-  return [
-    ...['-v', 'error', '-y'],
+/** Draws the pictures and has ffmpeg make a file of them, as its options say. */
+async function sendPictures(
+  { source, first, count, onPicture, stop }: Pictures,
+  options: string[]
+): Promise<void> {
+  const { scene } = source
+  if (!(count > 0)) throw new Error(`Cannot write ${count} pictures`)
+  checkPicture(scene, first)
+  checkPicture(scene, first + count - 1)
+  stop?.throwIfAborted()
+  const ffmpeg = startFfmpeg([
     ...['-f', 'rawvideo', '-pixel_format', 'rgba'],
-    ...['-video_size', `${width}x${height}`],
-    ...['-framerate', String(frameRate), '-i', 'pipe:0'],
+    ...['-video_size', `${scene.width}x${scene.height}`],
+    ...['-framerate', String(scene.frameRate), '-i', 'pipe:0'],
+    ...options,
+  ])
+  stop?.addEventListener('abort', ffmpeg.stop)
+  try {
+    for (let done = 0; done < count; done++) {
+      await ffmpeg.write(await source.frame(first + done))
+      onPicture?.(done + 1)
+    }
+    await ffmpeg.finish()
+  } catch (error) {
+    await ffmpeg.stop()
+    throw error
+  } finally {
+    stop?.removeEventListener('abort', ffmpeg.stop)
+  }
+}
+
+export function encode(options: EncodeOptions): Promise<void> {
+  const { source, soundFile, first, count, output } = options
+  const { frameRate } = source.scene
+  return sendPictures(options, [
     ...['-ss', String(stepTime(first, frameRate))],
     ...['-t', String(stepTime(count, frameRate))],
     ...['-i', resolve(soundFile), '-map', '0:v:0', '-map', '1:a:0'],
@@ -41,67 +69,20 @@ function ffmpegArgs({
     ...['-c:v', 'libx264', '-crf', '18', '-preset', 'medium'],
     ...['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'],
     resolve(output),
-  ]
+  ])
 }
 
-interface Ffmpeg {
-  /** Resolves when ffmpeg has taken the bytes. */
-  write(bytes: Buffer): Promise<void>
-  /** Ends the input and waits for the file. */
-  finish(): Promise<void>
-  stop(): Promise<void>
+export interface PictureOptions extends Pick<Pictures, 'source' | 'stop'> {
+  picture: number
+  output: string
 }
 
-function startFfmpeg(args: string[]): Ffmpeg {
-  const child = spawn('ffmpeg', args, { stdio: ['pipe', 'ignore', 'pipe'] })
-  const messages: Buffer[] = []
-  child.stderr.on('data', (data: Buffer) => messages.push(data))
-  const ended = new Promise<void>((done, fail) => {
-    child.on('error', (error) => fail(startError('ffmpeg', error)))
-    child.on('close', (status, signal) => {
-      if (status === 0) return done()
-      const message = Buffer.concat(messages).toString().trim()
-      fail(new Error(`ffmpeg failed (${signal ?? status}): ${message}`))
-    })
-  })
-  // Whoever waits for the end gets the error. Until then it is not unhandled
-  ended.catch(() => undefined)
-  // A failed write is only a sign that ffmpeg has ended, which says why
-  child.stdin.on('error', () => undefined)
-
-  return {
-    async write(bytes) {
-      const taken = await new Promise<boolean>((done) =>
-        child.stdin.write(bytes, (error) => done(!error))
-      )
-      if (taken) return
-      await ended
-      throw new Error('ffmpeg ended before it had all pictures')
-    },
-    finish() {
-      child.stdin.end()
-      return ended
-    },
-    async stop() {
-      child.kill('SIGKILL')
-      await ended.catch(() => undefined)
-    },
-  }
-}
-
-export async function encode(options: EncodeOptions): Promise<void> {
-  const { source, first, count } = options
-  if (!(count > 0)) throw new Error(`Cannot write ${count} pictures`)
-  checkPicture(source.scene, first)
-  checkPicture(source.scene, first + count - 1)
-  const ffmpeg = startFfmpeg(ffmpegArgs(options))
-  try {
-    for (let n = first; n < first + count; n++) {
-      await ffmpeg.write(await source.frame(n))
-    }
-    await ffmpeg.finish()
-  } catch (error) {
-    await ffmpeg.stop()
-    throw error
-  }
+/** Writes one picture to a PNG file, which keeps every pixel as it is. */
+export function writePicture(options: PictureOptions): Promise<void> {
+  const { source, stop, picture, output } = options
+  return sendPictures({ source, stop, first: picture, count: 1 }, [
+    // Without the last option, a "%" in the name would stand for a number
+    ...['-c:v', 'png', '-f', 'image2', '-update', '1'],
+    resolve(output),
+  ])
 }

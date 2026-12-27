@@ -1,6 +1,6 @@
 /** The preview: shows a scene in time with its sound. */
 import { errorMessage } from '@videocontrol/video-core'
-import { frameDueAt } from '@/page/clock'
+import { frameDueAt } from '@/clock'
 import { explain, listenForChanges, sendFiles } from '@/page/connection'
 import { createControls } from '@/page/controls'
 import { createFinishedCheck } from '@/page/finished'

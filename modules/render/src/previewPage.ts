@@ -1,22 +1,20 @@
 /** What the server of a preview does more than that of an export. */
 import type { RequestListener, ServerResponse } from 'node:http'
-import { basename, dirname, join, resolve, sep } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { isObject } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
-import type { Plugin, ViteDevServer } from 'vite'
+import type { Plugin } from 'vite'
 import { readUpTo } from '@/body'
 import { listedPaths, parseFiles, sceneFilePath } from '@/files'
 import { ownOrigin } from '@/listen'
-import { placeOf } from '@/place'
 import {
   CHANGES_ROUTE,
   ERROR_ROUTE,
   FILES_ROUTE,
   type Change,
-  type ErrorInfo,
-  type ThrownError,
 } from '@/previewRoutes'
-import { withProblems, type PageKind, type SceneSite } from '@/server'
+import type { PageKind, SceneSite } from '@/server'
+import type { ThrownError } from '@/thrown'
 
 /** More than any list of files or stack of an error needs. */
 const LONGEST_MESSAGE = 1_000_000
@@ -61,9 +59,6 @@ function parseThrown(text: string): ThrownError {
   throw new Error('An error of the page needs a message, a stack and a number')
 }
 
-/** The path of a module without what Vite adds to its address. */
-const clean = (id: string): string => id.replace(/[?#].*$/, '')
-
 /** Tells all open pages about changes. */
 function createAnnouncer(name: string, problems: readonly string[]) {
   const pages = new Set<ServerResponse>()
@@ -105,55 +100,25 @@ function createPlugin({
   page,
   problems,
   allowFiles,
+  explain,
+  onMissing,
 }: SceneSite): Plugin {
   const folder = dirname(sceneFile)
-  // The scene's own modules: its file, and all that it imports by a path
-  const sources = new Set([sceneFile])
   const announcer = createAnnouncer(
     join(basename(folder), basename(sceneFile)),
     problems
   )
   let listed = new Set<string>()
-  let watch: (paths: string[]) => void = () => undefined
-  let endings: string[] = []
-
-  async function explain(
-    { message, stack, problemsBefore }: ThrownError,
-    vite: ViteDevServer
-  ): Promise<ErrorInfo> {
-    return {
-      message: withProblems(message, problems.slice(problemsBefore)).replaceAll(
-        folder + sep,
-        ''
-      ),
-      place: await placeOf(stack, vite, sources, folder),
-    }
-  }
 
   return {
     name: 'videocontrol:preview',
-    enforce: 'pre',
-
-    async resolveId(id, importer, options) {
-      if (!importer || !id.startsWith('.')) return null
-      const from = clean(importer)
-      if (!sources.has(from)) return null
-      const found = await this.resolve(id, importer, {
-        ...options,
-        skipSelf: true,
-      })
-      const place = resolve(dirname(from), id)
-      if (found) sources.add(clean(found.id))
-      else watch(endings.map((ending) => place + ending))
-      return found
-    },
 
     configureServer(vite) {
       const { middlewares, moduleGraph, watcher } = vite
-      watch = (paths) => void watcher.add(paths)
       // What an import may leave out. The path itself can be that of a folder,
       // which is then watched with all that comes into it
-      endings = ['', ...vite.config.resolve.extensions]
+      const endings = ['', ...vite.config.resolve.extensions]
+      onMissing((place) => watcher.add(endings.map((ending) => place + ending)))
 
       watcher.on('all', (_event, file) => {
         // Vite itself keeps the old code of a file that is replaced by another
@@ -172,14 +137,14 @@ function createPlugin({
           listed = new Set(
             listedPaths(files).map((path) => sceneFilePath(sceneFile, path))
           )
-          watch([...listed])
+          watcher.add([...listed])
           allowFiles(files)
           return {}
         })
       )
       middlewares.use(
         ERROR_ROUTE,
-        answerPost((text) => explain(parseThrown(text), vite))
+        answerPost((text) => explain(parseThrown(text)))
       )
       // A short address to open
       middlewares.use((request, response, next) => {

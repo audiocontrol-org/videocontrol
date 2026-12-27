@@ -21,23 +21,11 @@ import {
 import { listedPaths, sceneFilePath } from '@/files'
 import { FILE_ROUTE, modulePath, pathInUrl } from '@/fileUrl'
 import { listenLocally, ownOrigin } from '@/listen'
+import { createSources, type Sources } from '@/sources'
 
 /** This package's modules: its sources, or what was built from them. */
 const MODULES = dirname(fileURLToPath(import.meta.url))
 const SCENE_ID = 'virtual:videocontrol-scene'
-
-/** A message, and what Vite could not load, which the browser does not say. */
-export const withProblems = (
-  message: string,
-  problems: readonly string[]
-): string => {
-  // Vite often tells of a problem twice, once with less, and again at each load
-  const told = [...new Set(problems)].filter(
-    (problem, _i, all) =>
-      !all.some((other) => other !== problem && other.includes(problem))
-  )
-  return [message, ...told].join('\n')
-}
 
 /** The parts of a server that the plugin of a page may use. */
 export interface SceneSite {
@@ -46,6 +34,8 @@ export interface SceneSite {
   readonly page: string
   readonly problems: readonly string[]
   readonly allowFiles: SceneServer['allowFiles']
+  readonly explain: Sources['explain']
+  readonly onMissing: Sources['onMissing']
 }
 
 /** Which page of src/page a server is for, and what only that page needs. */
@@ -61,8 +51,8 @@ export const EXPORT_PAGE: PageKind = { html: 'index.html', watch: false }
 export interface SceneServer {
   readonly origin: string
   readonly pageUrl: string
-  /** What Vite could not load so far, such as a scene with a syntax error. */
-  readonly problems: readonly string[]
+  /** Tells what is known of an error of the page, also after closing. */
+  readonly explain: Sources['explain']
   /**
    * Sets which files of the scene can be loaded, which are none before. Only
    * the page runs the scene, so whoever opens the page has to pass this on.
@@ -177,6 +167,7 @@ export async function startServer(
   const root = dirname(sceneFile)
   const problems: string[] = []
   const allowed = new Set<string>()
+  const { plugin, explain, onMissing } = createSources(sceneFile, problems)
   function allowFiles(files: SceneFiles): void {
     allowed.clear()
     for (const path of listedPaths(files)) allowed.add(path)
@@ -193,7 +184,15 @@ export async function startServer(
       findModules(sceneFile),
       refuseEditor,
       sendFiles(sceneFile, allowed),
-      createPlugin?.({ sceneFile, page, problems, allowFiles }),
+      plugin,
+      createPlugin?.({
+        sceneFile,
+        page,
+        problems,
+        allowFiles,
+        explain,
+        onMissing,
+      }),
     ],
     // Prepared packages would reload the page when Vite finds another one
     optimizeDeps: { noDiscovery: true, include: [] },
@@ -215,7 +214,7 @@ export async function startServer(
     return {
       origin,
       pageUrl: `${origin}${page}`,
-      problems,
+      explain,
       allowFiles,
       async close() {
         await close()

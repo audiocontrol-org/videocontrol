@@ -1,6 +1,6 @@
 import { pictureCount } from '@videocontrol/scene'
 import { describe, expect, it } from 'vitest'
-import { frameDueAt, timeText } from '@/page/clock'
+import { frameDueAt, timeText } from '@/clock'
 
 const SONG = { frameRate: 24, seconds: 600 }
 

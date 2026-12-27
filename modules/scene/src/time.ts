@@ -12,6 +12,14 @@ export function stepNumber(seconds: number, perSecond: number): number {
   return Math.floor(seconds * perSecond + TOLERANCE)
 }
 
+/**
+ * How many steps it takes to reach a time, the last of them perhaps not whole.
+ * A time that rounding left a hair after a step needs no other one.
+ */
+export function stepsUntil(seconds: number, perSecond: number): number {
+  return Math.ceil(seconds * perSecond - TOLERANCE)
+}
+
 /** When a step begins, in seconds. A picture of a scene is such a step. */
 export function stepTime(step: number, perSecond: number): number {
   return step / perSecond

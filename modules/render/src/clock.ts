@@ -2,6 +2,7 @@
 import {
   nearestPicture,
   stepNumber,
+  stepsUntil,
   stepTime,
   type Scene,
 } from '@videocontrol/scene'
@@ -14,9 +15,6 @@ export function frameDueAt(
   return nearestPicture(scene, stepNumber(seconds, scene.frameRate))
 }
 
-/** Rounding errors, in the last decimal, that do not count as more. */
-const TOLERANCE = 1e-6
-
 /**
  * A time in seconds at which this picture is on screen. It is rounded up,
  * because a time rounded down belongs to the picture before. Two decimals are
@@ -28,7 +26,6 @@ export function timeText(
 ): string {
   const decimals = Math.max(2, Math.floor(Math.log10(frameRate)) + 1)
   const unit = 10 ** decimals
-  const time = stepTime(frame, frameRate)
-  const rounded = Math.ceil(time * unit - TOLERANCE) / unit
-  return rounded.toFixed(decimals)
+  const rounded = stepsUntil(stepTime(frame, frameRate), unit)
+  return stepTime(rounded, unit).toFixed(decimals)
 }

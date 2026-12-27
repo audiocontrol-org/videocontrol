@@ -1,9 +1,9 @@
 /** The controls around the picture. They only show and ask, and draw nothing. */
 import { lastPicture, type Scene } from '@videocontrol/scene'
-import { timeText } from '@/page/clock'
+import { timeText } from '@/clock'
 import { commandFor, type Command } from '@/page/keys'
 import { SCALES, type Scale } from '@/page/saved'
-import type { ErrorInfo } from '@/previewRoutes'
+import type { ErrorInfo } from '@/thrown'
 
 /** What the user asks for. */
 export interface Requests {
