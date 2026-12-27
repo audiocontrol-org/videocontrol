@@ -12,7 +12,7 @@ This repository holds the tools only. Each video lives in its own repository and
 | [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file.                                                                                                                         |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 or WebM video with a transparent background, or PNG images, to place over other footage. It depends on Remotion, which is not open source. |
 
-There is no tool here yet that renders a whole video frame by frame, and nothing is published to npm.
+Nothing here can yet render a complete music video, in time with its audio, without recording it in real time. No package is published to npm.
 
 ## Requirements
 
@@ -35,7 +35,7 @@ pnpm dev
 
 Open http://localhost:5173 and drop an audio file on the page. Space plays and pauses, 1, 2 and 3 change the display, and R starts and stops a recording. The finished file is downloaded by the browser.
 
-Start the overlay editor:
+Start the overlay editor, also from the repository root:
 
 ```bash
 cd modules/text-overlay
