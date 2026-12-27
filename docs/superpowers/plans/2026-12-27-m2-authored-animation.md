@@ -83,7 +83,11 @@ export interface Lamp {
 }
 
 export interface Paper {
-  begin(sky: string, lamp: Lamp): void
+  /**
+   * Starts a picture. Each new value of touch moves the grain of every sheet by up to
+   * one pixel, as if hands had touched the paper.
+   */
+  begin(sky: string, lamp: Lamp, touch: number): void
   moon(radius: number, color: string): void
   sheet(shape: Shape, look: { color: string; lift: number; glow: number }): void
   letters(
@@ -100,18 +104,20 @@ export function createPaper(options: {
 }): Paper
 ```
 
-Positions are in a space 1280 wide, whatever the output size.
+`Rgb` is `readonly [number, number, number]`, each from 0 to 1. Positions are in a space 1280 wide, whatever the output size.
+
+The prototype's `ts/paper.ts` lacks `touch`, because it drew single pictures. In the approved videos, `Scene.tex` in `looks/craft.py` moves each sheet's grain by -1, 0 or 1 pixel in x and y, chosen anew for each sheet and touch. Take the choice from `seededRandom(seed, sheet, touch)`. The videos touch the paper 6 times per second.
 
 - [ ] **Step 1:** Write `random.test.ts`: the same seed and keys repeat; another seed or key differs; 10,000 numbers lie in [0, 1) with a mean within 0.02 of 0.5. Run `pnpm --filter @videocontrol/scene test`. Expected: FAIL, no module.
 - [ ] **Step 2:** Implement `seededRandom` with the mixing function from the prototype's `random`, folding each key into the seed.
-- [ ] **Step 3:** Port `Paper` from the prototype as `createPaper`, split into the four files above. Keep its numbers and shaders unchanged, because the owner approved that look. Leave its `film` and the `FILM` shader for Task 2. Replace the fixed font with `look.font`. Throw a clear error when WebGL 2, `EXT_color_buffer_float` or `OES_texture_float_linear` is missing, and when the graphics context is lost.
+- [ ] **Step 3:** Port `Paper` from the prototype as `createPaper`, split into the files above, with the general WebGL helpers in `src/gl/`, because Task 2 uses them too. Keep its numbers and shaders unchanged, because the owner approved that look. Leave its `film` and the `FILM` shader for Task 2. Replace the fixed font with `look.font`. Throw a clear error when WebGL 2, `EXT_color_buffer_float` or `OES_texture_float_linear` is missing, and when the graphics context is lost.
 - [ ] **Step 4:** Add the ESLint ban with `no-restricted-properties`. Check that a `Math.random()` in `modules/scene/src` fails `pnpm lint`, then remove it.
 - [ ] **Step 5:** Draw the prototype's `shapes.json` with the new code from a scratch script, and compare with `ts-*-clean.png`, made again by the prototype's `shoot.mjs`. Expected: a mean difference below 1 of 255. Put the numbers in the report.
 - [ ] **Step 6:** Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`. Commit: `feat(scene): draw lit paper sheets`.
 
 ### Task 2: Visual effects as plugins
 
-**Files:** Create `modules/scene/src/effects/{effect.ts,index.ts}`, `effects/projector/*`, `effects/warmPrint/*`. Move `modules/phosphor-scope/src/lib/canvas` and `filmTime.ts` with their tests to `modules/scene/src`, and `lib/film` to `effects/projector`. Move the WebGL helpers of Task 1 to `src/gl/`, since two parts now use them. Modify every importer in `phosphor-scope`, and its `package.json`.
+**Files:** Create `modules/scene/src/effects/{effect.ts,index.ts}`, `effects/projector/*`, `effects/warmPrint/*`. Move `modules/phosphor-scope/src/lib/canvas` and `filmTime.ts` with their tests to `modules/scene/src`, and `lib/film` to `effects/projector`. Modify every importer in `phosphor-scope`, and its `package.json`.
 
 **Interfaces (produces):**
 
@@ -278,7 +284,7 @@ export function encode(options: {
 
 `Host.draw` calls the scene, copies the paper to a 2D canvas, and applies the scene's effects in order. It is the counterpart of `createPictureDrawer`. Fonts, images, words and sound are loaded before `createHost` resolves.
 
-`frame(n)` reads the canvas with `getImageData` and posts raw RGBA to a server on `127.0.0.1` that accepts one random token. The context must not set `willReadFrequently`, in the export or the preview: that moves drawing to the processor and would change pixels between the two.
+`frame(n)` copies the finished canvas, at the same size, to a second canvas made with `willReadFrequently`, reads that one with `getImageData`, and posts raw RGBA to a server on `127.0.0.1` that accepts one random token. Never read the finished canvas itself: Chrome may move a canvas that is read often from the graphics chip to the processor, which would change pixels partway through a video. The test for picture 100 therefore also draws it again after 60 others.
 
 `encode` pipes raw pictures to ffmpeg, waits for its input to drain, and uses `scale=out_color_matrix=bt709:out_range=tv`, `libx264 -crf 18 -preset medium`, `aac -b:a 256k`, `+faststart`, and exact `-ss` and `-t` for the sound.
 
