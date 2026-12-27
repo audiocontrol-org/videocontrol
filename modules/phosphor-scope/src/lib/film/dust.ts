@@ -1,4 +1,4 @@
-export type DustType = 'speck' | 'hair' | 'blob'
+type DustType = 'speck' | 'hair' | 'blob'
 
 export interface DustParticle {
   type: DustType
@@ -17,7 +17,7 @@ export interface DustParticle {
 /**
  * Create a new dust particle at a random position.
  */
-export function createDustParticle(width: number, height: number): DustParticle {
+function createDustParticle(width: number, height: number): DustParticle {
   const types: DustType[] = ['speck', 'speck', 'speck', 'hair', 'blob']
   const type = types[Math.floor(Math.random() * types.length)]
 
@@ -46,8 +46,6 @@ export function drawDust(
   particles: DustParticle[],
   intensity: number
 ): DustParticle[] {
-  ctx.clearRect(0, 0, width, height)
-
   // Age out and replace particles
   const updated = particles.filter((p) => p.life-- > 0)
 

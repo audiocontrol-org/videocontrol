@@ -1,4 +1,5 @@
 export { useAudioStore } from './audioStore'
+export { useDisplayStore } from './displayStore'
 export { useScopeStore } from './scopeStore'
 export type { ScopeParams } from './scopeStore'
 export { useFilmStore } from './filmStore'

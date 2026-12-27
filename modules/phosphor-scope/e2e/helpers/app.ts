@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Download, Locator, Page, TestInfo } from '@playwright/test'
+import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
 
 /** Slider labels and how many sliders have each one. */
@@ -14,7 +15,7 @@ const RANDOM_EFFECTS: [label: string, count: number][] = [
   ['Color Fade', 1],
 ]
 
-const STOP_TITLE = 'Stop Recording (R)'
+export const STOP_TITLE = 'Stop Recording (R)'
 
 let filesLoaded = 0
 
@@ -47,16 +48,23 @@ export async function loadTone(page: Page, wav: Buffer): Promise<void> {
   await expect(page.getByText(name, { exact: true })).toBeVisible()
 }
 
-/** Sets the only slider with a label, and gives the shortcuts back their focus. */
+async function fillSlider(slider: Locator, value: string): Promise<void> {
+  await slider.fill(value)
+  await expect(slider).toHaveValue(value)
+  // The app ignores shortcuts while an input has the focus
+  await slider.blur()
+}
+
+/** Sets a slider. The last one with its label counts, which is the film's. */
 export async function setSlider(
   page: Page,
   label: string,
   value: string
 ): Promise<void> {
-  const slider = page.getByRole('slider', { name: label, exact: true })
-  await slider.fill(value)
-  await expect(slider).toHaveValue(value)
-  await slider.blur()
+  await fillSlider(
+    page.getByRole('slider', { name: label, exact: true }).last(),
+    value
+  )
 }
 
 /** Sets every effect that changes from frame to frame to 0. */
@@ -65,10 +73,7 @@ export async function disableRandomEffects(page: Page): Promise<void> {
     const sliders = page.getByRole('slider', { name, exact: true })
     await expect(sliders).toHaveCount(count)
     for (const slider of await sliders.all()) {
-      await slider.fill('0')
-      await expect(slider).toHaveValue('0')
-      // The app ignores shortcuts while an input has the focus
-      await slider.blur()
+      await fillSlider(slider, '0')
     }
   }
 }
@@ -178,22 +183,32 @@ export async function waitForFrames(page: Page, count: number): Promise<void> {
   )
 }
 
-/** Reads the pixels of the picture that the page shows. */
-export async function capturePicture(page: Page): Promise<Frame> {
-  const picture = await page.getByTestId('picture').evaluate((element) => {
+/** The size of the picture itself, whatever size the page shows it at. */
+export async function pictureSize(
+  page: Page
+): Promise<{ width: number; height: number }> {
+  return page.getByTestId('picture').evaluate((element) => {
     if (!(element instanceof HTMLCanvasElement)) {
       throw new Error('The picture is not a canvas')
     }
-    const ctx = element.getContext('2d')
-    if (!ctx) throw new Error('The picture has no 2D canvas context')
-
-    const { width, height } = element
-    const { data } = ctx.getImageData(0, 0, width, height)
-    const rgb: string[] = []
-    for (let i = 0; i < data.length; i += 4) {
-      rgb.push(String.fromCharCode(data[i], data[i + 1], data[i + 2]))
-    }
-    return { width, height, rgb: btoa(rgb.join('')) }
+    return { width: element.width, height: element.height }
   })
-  return { ...picture, rgb: Buffer.from(picture.rgb, 'base64') }
+}
+
+/**
+ * Takes a screenshot of the picture, so that it includes styles and anything
+ * that lies over it. The page must show it at its full size.
+ */
+export async function capturePicture(page: Page): Promise<Frame> {
+  const picture = page.getByTestId('picture')
+  const { width, height } = await pictureSize(page)
+  const box = await picture.boundingBox()
+  if (box?.width !== width || box.height !== height) {
+    throw new Error(
+      `The page shows the ${width}x${height} picture in a ${box?.width}x${box?.height} area, so a screenshot would not have every pixel`
+    )
+  }
+  const file = test.info().outputPath('picture.png')
+  await picture.screenshot({ path: file })
+  return decodeFrame(file, 0)
 }

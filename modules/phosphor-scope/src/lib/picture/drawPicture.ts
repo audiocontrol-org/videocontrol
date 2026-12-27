@@ -1,25 +1,37 @@
 import type { AudioAnalysisData } from '@videocontrol/video-core'
 import { drawBezel, layoutBezel } from '@/lib/bezel'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
-import { calculateWeave, createFilmDrawer } from '@/lib/film'
+import {
+  calculateWeave,
+  createFilmState,
+  drawFilm,
+  getFilmGrade,
+} from '@/lib/film'
 import { createScreenDrawer } from '@/lib/rendering'
 import type { FilmParams, ScopeParams } from '@/stores'
 
 /** The share of the picture that the bezel fills. */
 export const BEZEL_FILL = 0.95
 
+/** Everything that decides what the picture looks like at one moment. */
+export interface PictureInputs {
+  /** Null while nothing plays. */
+  analysisData: AudioAnalysisData | null
+  scope: ScopeParams
+  film: FilmParams
+}
+
 export type PictureDrawer = (
   target: CanvasRenderingContext2D,
   timestamp: number,
-  analysisData: AudioAnalysisData | null,
-  scope: ScopeParams,
-  film: FilmParams
+  inputs: PictureInputs
 ) => void
 
 /**
  * Returns a function that draws the complete picture and fills the target
- * canvas. This is the only place that puts the picture together: the page and
- * the recording must both use it, and neither may add anything of its own.
+ * canvas. This is the only place that puts the picture together. The page and
+ * the recording both get it from the picture source, and neither may add
+ * anything of its own.
  *
  * Each drawer keeps its own fading trace, scratches and dust. All canvases are
  * created here, so that a missing context is found at the start.
@@ -29,9 +41,9 @@ export function createPictureDrawer(): PictureDrawer {
   const screen = createLayer()
   const bezel = createLayer()
   const drawScreen = createScreenDrawer()
-  const drawFilm = createFilmDrawer()
+  const filmState = createFilmState()
 
-  return (target, timestamp, analysisData, scope, film) => {
+  return (target, timestamp, { analysisData, scope, film }) => {
     const { width, height } = target.canvas
     const layout = layoutBezel(width, height, BEZEL_FILL)
     const { x: crtX, y: crtY } = layout.crt
@@ -61,12 +73,26 @@ export function createPictureDrawer(): PictureDrawer {
     ctx.restore()
 
     ctx.drawImage(bezel.canvas, 0, 0)
-    drawFilm(ctx, layout, timestamp, film)
+    ctx.translate(layout.x, layout.y)
+    drawFilm(ctx, filmState, layout, timestamp, film)
     ctx.restore()
 
+    // Flicker and color fade leave black as it is, so they need only the part
+    // of the picture that is not black. Filters are slow.
+    const margin = Math.ceil(Math.max(Math.abs(weave.x), Math.abs(weave.y))) + 1
+    const left = Math.max(0, Math.floor(layout.x) - margin)
+    const top = Math.max(0, Math.floor(layout.y) - margin)
+    const w = Math.min(width - left, Math.ceil(layout.width) + 2 * margin + 1)
+    const h = Math.min(height - top, Math.ceil(layout.height) + 2 * margin + 1)
     target.save()
-    target.filter = film.colorFade > 0 ? `sepia(${film.colorFade})` : 'none'
-    target.drawImage(picture.canvas, 0, 0)
+    target.fillStyle = '#000000'
+    target.fillRect(0, 0, width, height)
+    // Without the clip, the filter would still work on the whole canvas
+    target.beginPath()
+    target.rect(left, top, w, h)
+    target.clip()
+    target.filter = getFilmGrade(timestamp, film)
+    target.drawImage(picture.canvas, left, top, w, h, left, top, w, h)
     target.restore()
   }
 }

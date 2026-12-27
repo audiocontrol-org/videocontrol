@@ -1,3 +1,5 @@
+import type { FilmParams } from '@/stores/filmStore'
+
 /**
  * Calculate film brightness flicker using multiple layers:
  * - Slow drift (lamp warming/cooling)
@@ -6,9 +8,7 @@
  * - Occasional bright flashes
  * - Per-frame jitter
  */
-export function calculateFlicker(timestamp: number, intensity: number): number {
-  if (intensity <= 0) return 1
-
+function calculateFlicker(timestamp: number, intensity: number): number {
   const t = timestamp * 0.001
 
   // Layer 1: Slow drift
@@ -21,14 +21,14 @@ export function calculateFlicker(timestamp: number, intensity: number): number {
   let dip = 0
   const dipChance = Math.sin(t * 5.1) * Math.sin(t * 7.3)
   if (dipChance > 0.85) {
-    dip = -0.4 * (dipChance - 0.85) / 0.15
+    dip = (-0.4 * (dipChance - 0.85)) / 0.15
   }
 
   // Layer 4: Occasional bright flashes
   let flash = 0
   const flashChance = Math.sin(t * 3.7) * Math.sin(t * 11.9)
   if (flashChance > 0.9) {
-    flash = 0.3 * (flashChance - 0.9) / 0.1
+    flash = (0.3 * (flashChance - 0.9)) / 0.1
   }
 
   // Layer 5: Per-frame jitter
@@ -36,6 +36,19 @@ export function calculateFlicker(timestamp: number, intensity: number): number {
 
   const f = 1 + intensity * (drift + ripple + dip + flash + jitter)
   return Math.max(0.4, Math.min(1.5, f))
+}
+
+/** The canvas filter for flicker and color fade, which change the whole picture. */
+export function getFilmGrade(
+  timestamp: number,
+  { flicker, colorFade }: Pick<FilmParams, 'flicker' | 'colorFade'>
+): string {
+  const filters: string[] = []
+  if (flicker > 0) {
+    filters.push(`brightness(${calculateFlicker(timestamp, flicker)})`)
+  }
+  if (colorFade > 0) filters.push(`sepia(${colorFade})`)
+  return filters.join(' ') || 'none'
 }
 
 /** The picture height at which an intensity of 1 moves it by up to 0.68 px. */

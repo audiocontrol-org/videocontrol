@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import type { VisualizationMode } from '@videocontrol/video-core'
 import {
   capturePicture,
   disableRandomEffects,
@@ -13,6 +14,7 @@ import { frameDifference, litShare } from '@/e2e/helpers/media'
 import type { Frame } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 import { layoutBezel } from '@/lib/bezel/geometry'
+import { DISPLAY_MODES } from '@/lib/displayModes'
 import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /** Long enough that playback never ends before the captures are done. */
@@ -49,7 +51,7 @@ const MIN_LIT_SHARE = 0.004
  * zero line along the bottom, the waveform runs to the right edge, and the
  * Lissajous figure reaches neither.
  */
-function modeShown(frame: Frame): string {
+function modeShown(frame: Frame): VisualizationMode {
   const { x, y, size } = layoutBezel(frame.width, frame.height, BEZEL_FILL).crt
   const bottom = litShare(frame, {
     x: x + size * 0.3,
@@ -69,12 +71,6 @@ function modeShown(frame: Frame): string {
   return 'lissajous'
 }
 
-const MODES = [
-  { key: '1', name: 'waveform' },
-  { key: '2', name: 'lissajous' },
-  { key: '3', name: 'spectrum' },
-]
-
 /** Captures the trace twice while a file plays. */
 async function captureWhilePlaying(
   page: Page,
@@ -91,7 +87,7 @@ async function captureWhilePlaying(
   return [first, second]
 }
 
-for (const { key, name } of MODES) {
+for (const { key, mode: name } of DISPLAY_MODES) {
   test(`the ${name} display follows the signal`, async ({ page }) => {
     await openApp(page)
     await disableRandomEffects(page)

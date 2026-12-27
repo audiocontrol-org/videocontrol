@@ -1,4 +1,4 @@
-import { useAudioStore, useRecordingStore } from '@/stores'
+import { useAudioStore, useDisplayStore, useRecordingStore } from '@/stores'
 import { useRecording } from '@/hooks/useRecording'
 
 interface MessageStripProps {
@@ -43,12 +43,13 @@ export function Messages() {
   const { error: audioError, dismissError } = useAudioStore()
   const { notice, setError, setNotice } = useRecordingStore()
   const { error: recordingError } = useRecording()
+  const { error: displayError, setError: setDisplayError } = useDisplayStore()
 
   return (
     <div className="absolute inset-x-0 top-full z-10">
       <MessageStrip
         role="alert"
-        messages={[audioError, recordingError].filter(
+        messages={[audioError, recordingError, displayError].filter(
           (message): message is string => message !== null
         )}
         className="text-red-300 bg-red-950 border-red-500"
@@ -56,6 +57,7 @@ export function Messages() {
         onDismiss={() => {
           dismissError()
           setError(null)
+          setDisplayError(null)
         }}
       />
       <MessageStrip

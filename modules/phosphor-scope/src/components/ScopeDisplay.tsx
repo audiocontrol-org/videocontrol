@@ -1,52 +1,31 @@
 import { useCallback, useRef, useState } from 'react'
-import { VIDEO_FORMATS } from '@videocontrol/video-core'
+import { get2dContext } from '@videocontrol/video-core'
 import { useAnimationFrame } from '@/hooks'
-import { createPictureDrawer } from '@/lib/picture/drawPicture'
-import { getRecordedPicture } from '@/lib/recording'
-import {
-  useAudioStore,
-  useFilmStore,
-  useRecordingStore,
-  useScopeStore,
-} from '@/stores'
+import { createErrorReporter } from '@/lib/errorReporter'
+import { drawPictureFrame } from '@/lib/recording'
+import { useAudioStore, useDisplayStore } from '@/stores'
 
-/**
- * Shows the picture exactly as it is recorded, in the chosen video format. While
- * recording it shows the recorder's own frames, so nothing is drawn twice.
- */
+/** Shows the picture exactly as it is recorded, in the chosen video format. */
 export function ScopeDisplay() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const timestampRef = useRef(0)
-  const [drawPicture] = useState(createPictureDrawer)
-  const { engine, isLoaded, isPlaying } = useAudioStore()
+  const { isLoaded } = useAudioStore()
+  const { setError } = useDisplayStore()
+  const [reportErrors] = useState(() =>
+    createErrorReporter((error) =>
+      setError(error && `Could not draw the picture: ${error}`)
+    )
+  )
 
   const animate = useCallback(
-    (deltaTime: number) => {
-      timestampRef.current += deltaTime
-      const ctx = canvasRef.current?.getContext('2d')
-      if (!ctx) return
-
-      const recorded = getRecordedPicture()
-      const { width, height } =
-        recorded ?? VIDEO_FORMATS[useRecordingStore.getState().format]
-      if (ctx.canvas.width !== width || ctx.canvas.height !== height) {
-        ctx.canvas.width = width
-        ctx.canvas.height = height
-      }
-
-      if (recorded) {
-        ctx.drawImage(recorded, 0, 0)
-        return
-      }
-      drawPicture(
-        ctx,
-        timestampRef.current,
-        isPlaying ? engine.getAnalysisData() : null,
-        useScopeStore.getState(),
-        useFilmStore.getState()
+    (timestamp: number) => {
+      const canvas = canvasRef.current
+      // There is no canvas until audio is loaded
+      if (!canvas) return
+      reportErrors(() =>
+        drawPictureFrame(get2dContext(canvas, 'the page'), timestamp)
       )
     },
-    [drawPicture, engine, isPlaying]
+    [reportErrors]
   )
 
   useAnimationFrame(animate)

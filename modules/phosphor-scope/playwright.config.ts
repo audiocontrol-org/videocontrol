@@ -15,7 +15,17 @@ export default defineConfig({
     baseURL: BASE_URL,
     screenshot: 'only-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: {
+        ...devices['Desktop Chrome'],
+        // Leaves exactly 1920x1080 for the picture, beside the controls and
+        // below the top bar, so that screenshots show every pixel of it
+        viewport: { width: 2176, height: 1135 },
+      },
+    },
+  ],
   webServer: {
     // Built here, so that the tests never run against an old build
     command: `pnpm build && pnpm exec vite preview --port ${PORT} --strictPort`,

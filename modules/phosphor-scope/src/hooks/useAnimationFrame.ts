@@ -1,25 +1,14 @@
-import { useEffect, useRef } from 'react'
+import { useEffect } from 'react'
 
-export function useAnimationFrame(callback: (deltaTime: number) => void) {
-  const requestRef = useRef<number | null>(null)
-  const previousTimeRef = useRef<number | null>(null)
-
+/** Calls back on every animation frame, with the browser's time for it. */
+export function useAnimationFrame(callback: (timestamp: number) => void) {
   useEffect(() => {
-    const animate = (time: number) => {
-      if (previousTimeRef.current !== null) {
-        const deltaTime = time - previousTimeRef.current
-        callback(deltaTime)
-      }
-      previousTimeRef.current = time
-      requestRef.current = requestAnimationFrame(animate)
+    const animate = (timestamp: number) => {
+      request = requestAnimationFrame(animate)
+      callback(timestamp)
     }
+    let request = requestAnimationFrame(animate)
 
-    requestRef.current = requestAnimationFrame(animate)
-
-    return () => {
-      if (requestRef.current !== null) {
-        cancelAnimationFrame(requestRef.current)
-      }
-    }
+    return () => cancelAnimationFrame(request)
   }, [callback])
 }

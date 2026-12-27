@@ -1,6 +1,2 @@
-export {
-  getRecordedPicture,
-  getRecordingController,
-  toggleRecording,
-} from './instance'
+export { drawPictureFrame, toggleRecording } from './instance'
 export type { RecordingPhase } from './recordingController'

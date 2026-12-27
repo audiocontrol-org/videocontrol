@@ -1,3 +1,4 @@
+import { errorMessage } from '@videocontrol/video-core'
 import type {
   AudioEngine,
   AudioEngineState,
@@ -26,7 +27,7 @@ export interface RecordingDeps {
     VideoRecorder,
     'setFormat' | 'start' | 'stop' | 'cancel' | 'on'
   >
-  /** Returns a drawer with new effect state; called once per recording. */
+  /** Starts a new picture and returns what draws it; called once per recording. */
   createFrameDrawer: () => (timestamp: number) => void
   getFormat: () => VideoFormat
   requestFrame: (cb: (timestamp: number) => void) => number
@@ -51,10 +52,6 @@ export interface RecordingController {
 interface ActiveRecording {
   stopPlayback: () => void
   frameId: number
-}
-
-function reasonFor(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }
 
 /**
@@ -125,7 +122,7 @@ export function createRecordingController(
           drawFrame(timestamp)
         } catch (error) {
           // Keep what has been recorded so far
-          drawingFailure = reasonFor(error)
+          drawingFailure = errorMessage(error)
           stop()
           return
         }
@@ -139,7 +136,7 @@ export function createRecordingController(
       if (isCancelled()) {
         release()
       } else {
-        fail(`Could not start recording: ${reasonFor(error)}`)
+        fail(`Could not start recording: ${errorMessage(error)}`)
       }
       return
     }
@@ -171,7 +168,7 @@ export function createRecordingController(
     } catch (error) {
       if (!isCancelled()) {
         fail(
-          `Could not start audio for the recording. Click the page and try again. (${reasonFor(error)})`
+          `Could not start audio for the recording. Click the page and try again. (${errorMessage(error)})`
         )
       }
       return
@@ -219,7 +216,7 @@ export function createRecordingController(
     try {
       deps.save(blob, filename)
     } catch (error) {
-      fail(`Could not save the recording: ${reasonFor(error)}`)
+      fail(`Could not save the recording: ${errorMessage(error)}`)
       return
     }
     setPhase('idle')

@@ -1,6 +1,6 @@
 /**
- * Draw film grain effect on canvas.
- * Uses coarse 2px blocks for authentic film look.
+ * Draws opaque gray film grain in coarse blocks of 2 pixels. The caller lays it
+ * over the picture with a low opacity.
  */
 export function drawFilmGrain(
   ctx: CanvasRenderingContext2D,
@@ -13,7 +13,7 @@ export function drawFilmGrain(
 
   for (let by = 0; by < height; by += blockSize) {
     for (let bx = 0; bx < width; bx += blockSize) {
-      // Centered around mid-gray for overlay blending
+      // Around middle gray, so that it lifts dark areas and dims light ones
       const v = Math.floor(Math.random() * 80 + 88)
 
       for (let dy = 0; dy < blockSize && by + dy < height; dy++) {

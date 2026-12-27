@@ -1,3 +1,5 @@
+import { get2dContext } from '@videocontrol/video-core'
+
 /** An offscreen canvas. */
 export interface Layer {
   canvas: HTMLCanvasElement
@@ -6,11 +8,7 @@ export interface Layer {
 
 export function createLayer(): Layer {
   const canvas = document.createElement('canvas')
-  const ctx = canvas.getContext('2d')
-  if (!ctx) {
-    throw new Error('Cannot create a drawing layer: no 2D canvas context')
-  }
-  return { canvas, ctx }
+  return { canvas, ctx: get2dContext(canvas, 'a drawing layer') }
 }
 
 /**
@@ -18,7 +16,7 @@ export function createLayer(): Layer {
  * whether it did.
  */
 export function resizeLayer(
-  { canvas }: Layer,
+  { canvas }: Pick<Layer, 'canvas'>,
   width: number,
   height: number
 ): boolean {

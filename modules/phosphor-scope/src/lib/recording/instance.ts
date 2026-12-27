@@ -1,6 +1,12 @@
-import { VideoRecorder } from '@videocontrol/video-core'
-import { useAudioStore, useRecordingStore } from '@/stores'
-import { createFrameDrawer } from './drawRecordingFrame'
+import { VideoRecorder, errorMessage } from '@videocontrol/video-core'
+import { createPictureSource } from '@/lib/picture/pictureSource'
+import type { PictureSource } from '@/lib/picture/pictureSource'
+import {
+  useAudioStore,
+  useFilmStore,
+  useRecordingStore,
+  useScopeStore,
+} from '@/stores'
 import { createRecordingController } from './recordingController'
 import type { PlayableCheck, RecordingController } from './recordingController'
 
@@ -34,7 +40,7 @@ async function checkPlayable(blob: Blob): Promise<PlayableCheck> {
 
 interface Instance {
   controller: RecordingController
-  recorder: VideoRecorder
+  picture: PictureSource
 }
 
 function createInstance(): Instance {
@@ -42,12 +48,25 @@ function createInstance(): Instance {
   const { setPhase, setElapsedTime, setError, setNotice } =
     useRecordingStore.getState()
   const recorder = new VideoRecorder()
+  const getFormat = () => useRecordingStore.getState().format
+
+  const picture = createPictureSource(() => ({
+    // Choosing another format does not change a recording that is running
+    format: recorder.isRecording ? recorder.format : getFormat(),
+    analysisData: engine.isPlaying ? engine.getAnalysisData() : null,
+    scope: useScopeStore.getState(),
+    film: useFilmStore.getState(),
+  }))
 
   const controller = createRecordingController({
     engine,
     recorder,
-    createFrameDrawer: () => createFrameDrawer(engine, recorder),
-    getFormat: () => useRecordingStore.getState().format,
+    createFrameDrawer: () => {
+      picture.restart()
+      return (timestamp) =>
+        picture.drawFrame(recorder.getRecordingContext(), timestamp)
+    },
+    getFormat,
     requestFrame: (callback) => requestAnimationFrame(callback),
     cancelFrame: (id) => cancelAnimationFrame(id),
     checkPlayable,
@@ -57,36 +76,40 @@ function createInstance(): Instance {
     onError: setError,
     onNotice: setNotice,
   })
-  return { controller, recorder }
+  return { controller, picture }
 }
 
 let instance: Instance | null = null
 
 /**
- * The app's only recording controller, shared by every control that starts or
- * stops a recording. Created on first use and kept for the life of the app.
+ * The app's only picture source and recording controller, shared by the page and
+ * every control. Created on first use and kept for the life of the app.
  */
-export function getRecordingController(): RecordingController {
+function getInstance(): Instance {
   instance ??= createInstance()
-  return instance.controller
+  return instance
 }
 
-/** The canvas that is being recorded, or null when nothing is. */
-export function getRecordedPicture(): HTMLCanvasElement | null {
-  if (useRecordingStore.getState().phase !== 'recording') return null
-  return instance?.recorder.getRecordingCanvas() ?? null
+/**
+ * Puts the picture for an animation frame on the page. While recording, it is
+ * the very picture that is recorded.
+ */
+export function drawPictureFrame(
+  target: CanvasRenderingContext2D,
+  timestamp: number
+): void {
+  getInstance().picture.drawFrame(target, timestamp)
 }
 
 /** Starts or stops a recording, showing an error if recording is unavailable. */
 export function toggleRecording(): void {
   let controller: RecordingController
   try {
-    controller = getRecordingController()
+    controller = getInstance().controller
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error)
     useRecordingStore
       .getState()
-      .setError(`Could not set up recording: ${reason}`)
+      .setError(`Could not set up recording: ${errorMessage(error)}`)
     return
   }
   controller.toggle()

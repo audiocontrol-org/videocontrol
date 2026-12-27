@@ -10,7 +10,7 @@ export interface Scratch {
 /**
  * Create a new scratch at a random position.
  */
-export function createScratch(width: number): Scratch {
+function createScratch(width: number): Scratch {
   return {
     x: Math.random() * width,
     width: 0.5 + Math.random() * 1.5,
@@ -32,8 +32,6 @@ export function drawScratches(
   scratches: Scratch[],
   intensity: number
 ): Scratch[] {
-  ctx.clearRect(0, 0, width, height)
-
   // Age out old scratches
   const updated = scratches.filter((s) => s.life-- > 0)
 

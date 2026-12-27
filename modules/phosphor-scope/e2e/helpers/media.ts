@@ -1,7 +1,8 @@
-import { spawnSync } from 'node:child_process'
 import { SAMPLE_RATE } from '@/e2e/helpers/wav'
+import { readSize, runMediaTool } from '@/test/media/ffmpeg'
 
-const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
+export { countFrames } from '@/test/media/ffmpeg'
+
 /** 100 ms, which gives frequency bins 10 Hz apart. */
 const WINDOW_SAMPLES = SAMPLE_RATE / 10
 const BIN_HZ = SAMPLE_RATE / WINDOW_SAMPLES
@@ -24,44 +25,9 @@ export interface Frame {
   rgb: Buffer
 }
 
-function run(tool: 'ffmpeg' | 'ffprobe', args: string[]): Buffer {
-  const result = spawnSync(tool, ['-v', 'error', ...args], {
-    maxBuffer: MAX_OUTPUT_BYTES,
-  })
-  if (result.error) {
-    const missing = 'code' in result.error && result.error.code === 'ENOENT'
-    throw new Error(
-      missing
-        ? `${tool} is not installed. The browser tests need ffmpeg and ffprobe to read recordings. Install both with "brew install ffmpeg" on macOS or "sudo apt-get install ffmpeg" on Debian and Ubuntu.`
-        : `Could not run ${tool}: ${result.error.message}`
-    )
-  }
-  if (result.status !== 0) {
-    throw new Error(
-      `${tool} failed with status ${result.status}: ${result.stderr.toString().trim()}`
-    )
-  }
-  return result.stdout
-}
-
-function probeVideo(file: string, entries: string, extra: string[]): string {
-  return run('ffprobe', [
-    ...extra,
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    `stream=${entries}`,
-    '-of',
-    'csv=p=0',
-    file,
-  ])
-    .toString()
-    .trim()
-}
-
 /** Decodes stereo audio to the average of both channels, at 48 kHz. */
 export function decodeAudio(file: string): Float32Array {
-  const raw = run('ffmpeg', [
+  const raw = runMediaTool('ffmpeg', [
     '-i',
     file,
     '-vn',
@@ -130,13 +96,14 @@ export function toneShare(samples: Float32Array, hz: number): number {
   return total === 0 ? 0 : near / total
 }
 
-/** Decodes the first frame at or after a time. Throws if there is none. */
+/**
+ * Decodes the first frame at or after a time. Throws if there is none. An image
+ * has one frame, at 0.
+ */
 export function decodeFrame(file: string, atSeconds: number): Frame {
-  const [width, height] = probeVideo(file, 'width,height', [])
-    .split(',')
-    .map(Number)
+  const { width, height } = readSize(file)
   // Seeking after -i decodes from the start, as the file has no index
-  const rgb = run('ffmpeg', [
+  const rgb = runMediaTool('ffmpeg', [
     '-i',
     file,
     '-ss',
@@ -157,15 +124,6 @@ export function decodeFrame(file: string, atSeconds: number): Frame {
     )
   }
   return { width, height, rgb }
-}
-
-/** Counts the video frames that can be decoded. */
-export function countFrames(file: string): number {
-  const count = Number(probeVideo(file, 'nb_read_frames', ['-count_frames']))
-  if (!Number.isInteger(count)) {
-    throw new Error(`ffprobe could not count the video frames in ${file}`)
-  }
-  return count
 }
 
 /** Calls back with the offset of each pixel in a region. */
@@ -225,6 +183,28 @@ export function regionStats(
     levels.reduce((sum, level) => sum + (level - middle) ** 2, 0) /
     levels.length
   return { mean, deviation: Math.sqrt(variance) }
+}
+
+/**
+ * Splits two pictures into square blocks, and returns the largest difference
+ * between the mean levels of a channel in the same block.
+ */
+export function largestBlockDifference(
+  a: Frame,
+  b: Frame,
+  blockSize: number
+): number {
+  let largest = 0
+  for (let y = 0; y < a.height; y += blockSize) {
+    for (let x = 0; x < a.width; x += blockSize) {
+      const block = { x, y, width: blockSize, height: blockSize }
+      const other = regionStats(b, block).mean
+      regionStats(a, block).mean.forEach((level, channel) => {
+        largest = Math.max(largest, Math.abs(level - other[channel]))
+      })
+    }
+  }
+  return largest
 }
 
 /** The share of pixels where any channel differs by more than 40. */
