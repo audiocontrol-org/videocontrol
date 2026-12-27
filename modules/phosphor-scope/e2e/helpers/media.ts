@@ -22,7 +22,7 @@ function run(tool: 'ffmpeg' | 'ffprobe', args: string[]): Buffer {
     const missing = 'code' in result.error && result.error.code === 'ENOENT'
     throw new Error(
       missing
-        ? `${tool} is not installed. The browser tests need ffmpeg and ffprobe on the PATH to read recordings.`
+        ? `${tool} is not installed. The browser tests need ffmpeg and ffprobe to read recordings. Install both with "brew install ffmpeg" on macOS or "sudo apt-get install ffmpeg" on Debian and Ubuntu.`
         : `Could not run ${tool}: ${result.error.message}`
     )
   }

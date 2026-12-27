@@ -18,7 +18,7 @@ const STOP_TITLE = 'Stop Recording (R)'
 
 let filesLoaded = 0
 
-/** Writes a measured value to the test output, where a CI log keeps it. */
+/** Writes a measured value to the test output. */
 export function logMeasured(description: string): void {
   console.log(`${test.info().title}: ${description}`)
 }
