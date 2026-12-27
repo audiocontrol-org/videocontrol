@@ -21,6 +21,7 @@
     "lint": "eslint src && tsc",
     "test": "vitest run",
     "test:cli": "vitest run -c vitest.integration.config.ts cli",
+    "test:render": "vitest run -c vitest.integration.config.ts render",
     "clean": "rm -rf dist out"
   },
   "devDependencies": {

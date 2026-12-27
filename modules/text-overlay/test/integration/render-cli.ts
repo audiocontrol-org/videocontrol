@@ -1,0 +1,63 @@
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { runCliWithEnv } from "./run-cli";
+
+/** Renders running at once. Each starts a bundler and a browser. */
+const PARALLEL_RENDERS = 3;
+
+function createLimiter(limit: number) {
+  let free = limit;
+  const waiting: (() => void)[] = [];
+  return async <T>(task: () => Promise<T>): Promise<T> => {
+    if (free > 0) {
+      free--;
+    } else {
+      await new Promise<void>((resolve) => waiting.push(resolve));
+    }
+    try {
+      return await task();
+    } finally {
+      const next = waiting.shift();
+      if (next) {
+        next();
+      } else {
+        free++;
+      }
+    }
+  };
+}
+
+/**
+ * Render projects with `pnpm cli render`, returning the path of the video.
+ * Each render has its own temporary directory: the CLI names its props file
+ * after the time, so two renders in one directory could read each other's.
+ */
+export function createRenderer(directory: string) {
+  const limited = createLimiter(PARALLEL_RENDERS);
+  let renders = 0;
+
+  return (project: string, ...options: string[]): Promise<string> => {
+    const own = path.join(directory, String(++renders));
+    fs.mkdirSync(own);
+    const projectFile = path.join(own, "project.yaml");
+    const output = path.join(own, "out.mov");
+    fs.writeFileSync(projectFile, project);
+
+    return limited(async () => {
+      const result = await runCliWithEnv(
+        { TMPDIR: own },
+        "render",
+        projectFile,
+        "-o",
+        output,
+        ...options
+      );
+      if (result.code !== 0) {
+        throw new Error(
+          `render exited with ${result.code}:\n${result.stdout}\n${result.stderr}`
+        );
+      }
+      return output;
+    });
+  };
+}
