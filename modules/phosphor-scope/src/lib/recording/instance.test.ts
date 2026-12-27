@@ -14,7 +14,7 @@ it('shows an error if recording cannot be set up', () => {
   toggleRecording()
 
   expect(useRecordingStore.getState().error).toContain(
-    'Failed to create 2D context'
+    'Cannot create a 2D canvas context'
   )
   expect(useRecordingStore.getState().phase).toBe('idle')
 })

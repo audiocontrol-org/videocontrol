@@ -1,15 +1,16 @@
+import {
+  createEventEmitter,
+  formatElapsedTime,
+  get2dContext,
+  toError,
+} from '../shared'
 import type {
   VideoFormat,
   VideoRecorderConfig,
   VideoRecorderState,
-  VideoRecorderEventType,
   VideoRecorderEventMap,
 } from '../types'
 import { VIDEO_FORMATS } from '../types'
-
-type EventCallback<T extends VideoRecorderEventType> = (
-  data: VideoRecorderEventMap[T]
-) => void
 
 const DEFAULT_FRAME_RATE = 24 // Film cadence
 const DEFAULT_VIDEO_BITRATE = 8_000_000 // 8 Mbps
@@ -37,10 +38,9 @@ export class VideoRecorder {
   private frameRate: number
   private videoBitsPerSecond: number
 
-  private listeners: Map<
-    VideoRecorderEventType,
-    Set<EventCallback<VideoRecorderEventType>>
-  > = new Map()
+  private readonly events = createEventEmitter<VideoRecorderEventMap>()
+  readonly on = this.events.on
+  readonly off = this.events.off
 
   constructor(config: VideoRecorderConfig = {}) {
     this.frameRate = config.frameRate ?? DEFAULT_FRAME_RATE
@@ -48,11 +48,7 @@ export class VideoRecorder {
 
     // Create offscreen canvas for compositing
     this.recordingCanvas = document.createElement('canvas')
-    const ctx = this.recordingCanvas.getContext('2d')
-    if (!ctx) {
-      throw new Error('Failed to create 2D context for recording canvas')
-    }
-    this.recordingContext = ctx
+    this.recordingContext = get2dContext(this.recordingCanvas, 'the recording')
   }
 
   /**
@@ -170,10 +166,10 @@ export class VideoRecorder {
         this.closeSession()
 
         if (chunks.length === 0) {
-          this.emit('error', new Error('Recording produced no data'))
+          this.events.emit('error', new Error('Recording produced no data'))
           return
         }
-        this.emit('complete', {
+        this.events.emit('complete', {
           blob: new Blob(chunks, { type: mimeType }),
           filename: this.generateFilename(format),
         })
@@ -182,7 +178,7 @@ export class VideoRecorder {
       mediaRecorder.onerror = (event) => {
         if (this.session !== session) return
         this.closeSession()
-        this.emit('error', new Error(`MediaRecorder error: ${event.type}`))
+        this.events.emit('error', new Error(`MediaRecorder error: ${event.type}`))
       }
 
       mediaRecorder.start()
@@ -191,16 +187,15 @@ export class VideoRecorder {
       this._startTime = Date.now()
 
       this.startTimer()
-      this.emit('start', { format })
+      this.events.emit('start', { format })
     } catch (error) {
       // A 'start' listener may have replaced this session before throwing
       if (session !== null && this.session === session) {
         this.closeSession()
       }
       releaseTracks()
-      const err =
-        error instanceof Error ? error : new Error('Failed to start recording')
-      this.emit('error', err)
+      const err = toError(error)
+      this.events.emit('error', err)
       throw err
     }
   }
@@ -220,7 +215,7 @@ export class VideoRecorder {
     if (mediaRecorder.state !== 'inactive') {
       mediaRecorder.stop()
     }
-    this.emit('stop', undefined)
+    this.events.emit('stop', undefined)
   }
 
   /**
@@ -270,10 +265,7 @@ export class VideoRecorder {
    * Get elapsed time formatted as MM:SS.
    */
   getElapsedTimeFormatted(): string {
-    const elapsed = this.getElapsedTime()
-    const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0')
-    const seconds = String(elapsed % 60).padStart(2, '0')
-    return `${minutes}:${seconds}`
+    return formatElapsedTime(this.getElapsedTime())
   }
 
   private detectBestCodec(): string {
@@ -294,7 +286,7 @@ export class VideoRecorder {
 
   private startTimer(): void {
     this.timerInterval = setInterval(() => {
-      this.emit('timeupdate', { elapsedTime: this.getElapsedTime() })
+      this.events.emit('timeupdate', { elapsedTime: this.getElapsedTime() })
     }, 500)
   }
 
@@ -303,38 +295,6 @@ export class VideoRecorder {
       clearInterval(this.timerInterval)
       this.timerInterval = null
     }
-  }
-
-  // Event emitter methods
-
-  on<T extends VideoRecorderEventType>(
-    event: T,
-    callback: EventCallback<T>
-  ): () => void {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set())
-    }
-    this.listeners.get(event)!.add(callback as EventCallback<VideoRecorderEventType>)
-
-    return () => this.off(event, callback)
-  }
-
-  off<T extends VideoRecorderEventType>(
-    event: T,
-    callback: EventCallback<T>
-  ): void {
-    this.listeners
-      .get(event)
-      ?.delete(callback as EventCallback<VideoRecorderEventType>)
-  }
-
-  private emit<T extends VideoRecorderEventType>(
-    event: T,
-    data: VideoRecorderEventMap[T]
-  ): void {
-    this.listeners.get(event)?.forEach((callback) => {
-      callback(data)
-    })
   }
 
   /**
@@ -354,6 +314,6 @@ export class VideoRecorder {
    */
   dispose(): void {
     this.cancel()
-    this.listeners.clear()
+    this.events.clear()
   }
 }

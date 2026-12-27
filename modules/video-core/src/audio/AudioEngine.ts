@@ -1,14 +1,10 @@
+import { createEventEmitter, toError } from '../shared'
 import type {
   AudioEngineConfig,
   AudioAnalysisData,
   AudioEngineState,
-  AudioEngineEventType,
   AudioEngineEventMap,
 } from '../types'
-
-type EventCallback<T extends AudioEngineEventType> = (
-  data: AudioEngineEventMap[T]
-) => void
 
 const DEFAULT_FFT_SIZE = 2048
 const DEFAULT_SMOOTHING = 0.8
@@ -38,8 +34,9 @@ export class AudioEngine {
   private fftSize: number
   private smoothingTimeConstant: number
 
-  private listeners: Map<AudioEngineEventType, Set<EventCallback<AudioEngineEventType>>> =
-    new Map()
+  private readonly events = createEventEmitter<AudioEngineEventMap>()
+  readonly on = this.events.on
+  readonly off = this.events.off
 
   constructor(config: AudioEngineConfig = {}) {
     this.fftSize = config.fftSize ?? DEFAULT_FFT_SIZE
@@ -102,14 +99,14 @@ export class AudioEngine {
       this._fileName = file.name
       this._pauseTime = 0
 
-      this.emit('loaded', {
+      this.events.emit('loaded', {
         fileName: file.name,
         duration: this.audioBuffer.duration,
       })
       this.emitStateChange()
     } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error))
-      this.emit('error', err)
+      const err = toError(error)
+      this.events.emit('error', err)
       throw err
     }
   }
@@ -148,10 +145,7 @@ export class AudioEngine {
       if (this.source !== source) return
 
       this.stop()
-      this.emit(
-        'error',
-        error instanceof Error ? error : new Error(String(error))
-      )
+      this.events.emit('error', toError(error))
     })
   }
 
@@ -241,7 +235,7 @@ export class AudioEngine {
       this.disconnectSource()
       this._isPlaying = false
       this._pauseTime = 0
-      this.emit('ended', undefined)
+      this.events.emit('ended', undefined)
       this.emitStateChange()
     }
 
@@ -315,12 +309,7 @@ export class AudioEngine {
     }
 
     this.smoothingTimeConstant = value
-    if (this.analyserLeft) {
-      this.analyserLeft.smoothingTimeConstant = value
-    }
-    if (this.analyserRight) {
-      this.analyserRight.smoothingTimeConstant = value
-    }
+    this.configureAnalysers()
   }
 
   /**
@@ -376,8 +365,8 @@ export class AudioEngine {
   getState(): AudioEngineState {
     return {
       isPlaying: this._isPlaying,
-      isLoaded: this.audioBuffer !== null,
-      duration: this.audioBuffer?.duration ?? 0,
+      isLoaded: this.isLoaded,
+      duration: this.duration,
       currentTime: this.getCurrentTime(),
       fileName: this._fileName,
     }
@@ -421,39 +410,8 @@ export class AudioEngine {
     return this._fileName
   }
 
-  // Event emitter methods
-
-  on<T extends AudioEngineEventType>(
-    event: T,
-    callback: EventCallback<T>
-  ): () => void {
-    if (!this.listeners.has(event)) {
-      this.listeners.set(event, new Set())
-    }
-    this.listeners.get(event)!.add(callback as EventCallback<AudioEngineEventType>)
-
-    // Return unsubscribe function
-    return () => this.off(event, callback)
-  }
-
-  off<T extends AudioEngineEventType>(
-    event: T,
-    callback: EventCallback<T>
-  ): void {
-    this.listeners.get(event)?.delete(callback as EventCallback<AudioEngineEventType>)
-  }
-
-  private emit<T extends AudioEngineEventType>(
-    event: T,
-    data: AudioEngineEventMap[T]
-  ): void {
-    this.listeners.get(event)?.forEach((callback) => {
-      callback(data)
-    })
-  }
-
   private emitStateChange(): void {
-    this.emit('statechange', this.getState())
+    this.events.emit('statechange', this.getState())
   }
 
   /**
@@ -472,6 +430,6 @@ export class AudioEngine {
     this.timeDomainLeft = null
     this.timeDomainRight = null
     this.frequencyData = null
-    this.listeners.clear()
+    this.events.clear()
   }
 }

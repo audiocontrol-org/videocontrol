@@ -44,18 +44,14 @@ export interface AudioEngineState {
   fileName: string | null
 }
 
-export type AudioEngineEventType =
-  | 'statechange'
-  | 'ended'
-  | 'loaded'
-  | 'error'
-
 export interface AudioEngineEventMap {
   statechange: AudioEngineState
   ended: void
   loaded: { fileName: string; duration: number }
   error: Error
 }
+
+export type AudioEngineEventType = keyof AudioEngineEventMap
 
 // Recording types
 
@@ -72,13 +68,6 @@ export interface VideoRecorderState {
   elapsedTime: number
 }
 
-export type VideoRecorderEventType =
-  | 'start'
-  | 'stop'
-  | 'complete'
-  | 'error'
-  | 'timeupdate'
-
 export interface VideoRecorderEventMap {
   start: { format: VideoFormat }
   stop: void
@@ -86,3 +75,5 @@ export interface VideoRecorderEventMap {
   error: Error
   timeupdate: { elapsedTime: number }
 }
+
+export type VideoRecorderEventType = keyof VideoRecorderEventMap
