@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { grainPlace, SKY_SHEET } from './grain'
+import { grainPlace, BACKGROUND_SHEET } from './grain'
 
 const SEED = 5
 const TOUCHES = Array.from({ length: 200 }, (_, touch) => touch)
@@ -16,7 +16,7 @@ function movements(sheet: number, seed = SEED) {
 }
 
 describe('grainPlace', () => {
-  it.each([SKY_SHEET, 1, 2, 17])(
+  it.each([BACKGROUND_SHEET, 1, 2, 17])(
     'moves sheet %d by -1, 0 or 1 pixel each way',
     (sheet) => {
       for (const { own, moves } of Object.values(movements(sheet))) {
@@ -44,7 +44,7 @@ describe('grainPlace', () => {
     }
 
     expect(new Set([1, 2, 3, 4, 5].map(own)).size).toBe(5)
-    expect(own(SKY_SHEET)).toBe('40 40')
+    expect(own(BACKGROUND_SHEET)).toBe('40 40')
     expect(movements(1, SEED + 1).x.own).not.toBe(movements(1).x.own)
   })
 

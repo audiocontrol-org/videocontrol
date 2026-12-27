@@ -15,10 +15,10 @@ export function createScenePaper(
   let begun = false
   return {
     paper: {
-      moon: paper.moon,
+      glowingDisc: paper.glowingDisc,
       sheet: paper.sheet,
-      begin(sky, lamp, touch) {
-        paper.begin(sky, lamp, touch)
+      begin(background, lamp, touch) {
+        paper.begin(background, lamp, touch)
         begun = true
       },
       letters(shape, look, letters) {

@@ -13,7 +13,7 @@ const LOOK: LetterLook = {
 function setup() {
   const paper = {
     begin: vi.fn(),
-    moon: vi.fn(),
+    glowingDisc: vi.fn(),
     sheet: vi.fn(),
     letters: vi.fn(),
     get canvas(): OffscreenCanvas {

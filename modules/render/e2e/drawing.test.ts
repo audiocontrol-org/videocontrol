@@ -57,7 +57,7 @@ describe('paper', () => {
       'width',
       'seed',
       '"blue"',
-      'moon radius',
+      'disc radius',
       'polygon point',
       'lift',
       'letter size',

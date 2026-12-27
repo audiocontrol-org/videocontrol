@@ -15,9 +15,9 @@ import {
   type CheckedLook,
 } from './checks'
 import { SPACE_WIDTH } from '../space'
-import { GRAIN_SIZE, grainPlace, paperGrain, SKY_SHEET } from './grain'
+import { GRAIN_SIZE, grainPlace, paperGrain, BACKGROUND_SHEET } from './grain'
 import { paintDisc, paintLetters, paintShape } from './paint'
-import { ADD_LIGHT, LIT_HOLES, SHEET, SKY, WITHOUT } from './shaders'
+import { ADD_LIGHT, LIT_HOLES, SHEET, BACKGROUND, WITHOUT } from './shaders'
 import type { Lamp, Letter, LetterLook, Shape, SheetLook } from './types'
 
 /** The values that place the lamp's light in a shader. */
@@ -34,9 +34,9 @@ export interface Paper {
    * Starts a picture. Each new value of touch moves the grain of every sheet by
    * up to one pixel, as if hands had touched the paper.
    */
-  begin(sky: string, lamp: Lamp, touch: number): void
+  begin(background: string, lamp: Lamp, touch: number): void
   /** A round sheet with a halo, where the lamp is. */
-  moon(radius: number, color: string): void
+  glowingDisc(radius: number, color: string): void
   sheet(shape: Shape, look: SheetLook): void
   /** A sheet with letters cut out of it, with light behind them. */
   letters(shape: Shape, look: LetterLook, letters: readonly Letter[]): void
@@ -101,22 +101,22 @@ export function createPaper({
   }
 
   return {
-    begin(sky, lamp, touch) {
+    begin(background, lamp, touch) {
       wholeNumber(touch, 'touch')
       const light = checkedLamp(lamp)
-      layered.apply(SKY, {
+      layered.apply(BACKGROUND, {
         ...grained,
         ...lampValues(light),
-        colour: parseColor(sky),
+        colour: parseColor(background),
         tint: light.tint,
-        grainAt: grainPlace(seed, SKY_SHEET, touch),
+        grainAt: grainPlace(seed, BACKGROUND_SHEET, touch),
       })
-      started = { lamp: light, touch, sheets: SKY_SHEET }
+      started = { lamp: light, touch, sheets: BACKGROUND_SHEET }
     },
 
-    moon(radius, color) {
+    glowingDisc(radius, color) {
       const { lamp } = present()
-      atLeastZero(radius, 'moon radius')
+      atLeastZero(radius, 'disc radius')
       const look = checkedLook({ color, lift: 0.2, glow: 0 })
       borrow((keep) => {
         const disc = keep(

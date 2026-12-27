@@ -58,7 +58,7 @@ function pictureOf(size: { width: number; height: number }) {
 
 function drawPaper(paper: Paper, touch: number): void {
   paper.begin('#27455a', LAMP, touch)
-  paper.moon(60, '#ece4cf')
+  paper.glowingDisc(60, '#ece4cf')
   paper.sheet(HILL, SHEET)
   paper.letters(HILL, LETTERS, [LETTER])
 }
@@ -161,7 +161,7 @@ const tests = {
       () => void createPaper({ ...LARGE, width: 0, seed: SEED }),
       () => void createPaper({ ...LARGE, seed: 0.5 }),
       () => paper.begin('blue', LAMP, 3),
-      () => paper.moon(-1, '#ffffff'),
+      () => paper.glowingDisc(-1, '#ffffff'),
       () => paper.sheet({ poly: [[NaN, 0]] }, SHEET),
       () => paper.sheet(HILL, { ...SHEET, lift: -1 }),
       () => paper.letters(HILL, { ...LETTERS, size: 0 }, [LETTER]),

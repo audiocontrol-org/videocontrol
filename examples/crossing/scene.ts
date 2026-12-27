@@ -165,7 +165,7 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
         0
       )
     }
-    paper.moon(56 + 14 * day, color('lamp'))
+    paper.glowingDisc(56 + 14 * day, color('lamp'))
 
     lit(
       [...cloud(150 + 5 * t, 172, 210), ...cloud(930 - 4 * t, 108, 230)],

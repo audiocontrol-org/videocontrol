@@ -21,7 +21,7 @@ export interface Letter {
   light: number
 }
 
-/** The light in the sky. Power is its strength, tint the color it adds. */
+/** The light on the background. Power is its strength, tint the color it adds. */
 export interface Lamp {
   x: number
   y: number
