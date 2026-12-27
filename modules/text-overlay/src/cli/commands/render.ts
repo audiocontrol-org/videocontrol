@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { parseProject } from "@/parser/parse";
 import { parseRange, type FrameRange } from "@/utils/range";
@@ -10,6 +11,11 @@ export interface RenderOptions {
   format: "prores" | "png-sequence" | "webm";
   range?: string;
   concurrency: string;
+}
+
+/** Where one render writes the project it passes to Remotion. */
+export function propsFilePath(): string {
+  return path.join(os.tmpdir(), `remotion-props-${randomUUID()}.json`);
 }
 
 export async function renderCommand(
@@ -86,8 +92,9 @@ export async function renderCommand(
   args.push("--concurrency", options.concurrency);
 
   // Write project data to temp file to avoid shell escaping issues
-  const propsFile = path.join(os.tmpdir(), `remotion-props-${Date.now()}.json`);
-  fs.writeFileSync(propsFile, JSON.stringify({ project }));
+  // "wx" fails rather than overwriting a file that is already there
+  const propsFile = propsFilePath();
+  fs.writeFileSync(propsFile, JSON.stringify({ project }), { flag: "wx" });
   args.push("--props", propsFile);
 
   // Mute audio (overlays don't have audio)
@@ -103,8 +110,9 @@ export async function renderCommand(
   const cleanup = () => {
     try {
       fs.unlinkSync(propsFile);
-    } catch {
-      // Ignore cleanup errors
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      console.warn(`Warning: could not delete ${propsFile}: ${reason}`);
     }
   };
 

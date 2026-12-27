@@ -1,6 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { runCliWithEnv } from "./run-cli";
+import { runCli } from "./run-cli";
 
 /** Renders running at once. Each starts a bundler and a browser. */
 const PARALLEL_RENDERS = 3;
@@ -30,9 +30,6 @@ function createLimiter(limit: number) {
 /**
  * Run `pnpm cli render` on projects written below the directory. `attempt`
  * reports what happened; `render` expects success and returns the video's path.
- *
- * Each render has its own temporary directory: the CLI names its props file
- * after the time, so two renders in one directory could read each other's.
  */
 export function createRenderer(directory: string) {
   const limited = createLimiter(PARALLEL_RENDERS);
@@ -46,14 +43,7 @@ export function createRenderer(directory: string) {
     fs.writeFileSync(projectFile, project);
 
     const result = await limited(() =>
-      runCliWithEnv(
-        { TMPDIR: own },
-        "render",
-        projectFile,
-        "-o",
-        output,
-        ...options
-      )
+      runCli("render", projectFile, "-o", output, ...options)
     );
     return { result, output };
   };
