@@ -6,7 +6,8 @@ Generate professional text overlay videos from YAML definitions. Export as ProRe
 
 - **5 overlay templates**: Title, Lower-Third, Callout, Code, Parameter
 - **7 transition types**: cut, fade, slide-up/down/left/right, typewriter
-- **Multi-section overlays**: Independent timing for each line
+- **Multi-section overlays**: Lines that appear one after another
+- **Browser editor**: YAML on the left, a live preview on the right
 - **Custom CSS styles**: Apply any CSS property to overlays
 - **YAML-based workflow**: Define overlays in human-readable format
 - **ProRes 4444 output**: Full alpha channel support for compositing
@@ -20,8 +21,8 @@ Generate professional text overlay videos from YAML definitions. Export as ProRe
 cd modules/text-overlay
 pnpm install
 
-# Start Remotion Studio for preview
-pnpm dev
+# Start the YAML editor with a live preview
+pnpm dev:editor
 
 # Generate sample project file
 pnpm cli init -o my-project.yaml
@@ -53,7 +54,6 @@ defaults:
     textShadow: "0 2px 10px rgba(0, 0, 0, 0.5)"
 
 theme:
-  primary: "#3B82F6"
   secondary: "#1E293B"
   text: "#F8FAFC"
   accent: "#F59E0B"
@@ -125,6 +125,17 @@ pnpm cli init -o my-project.yaml   # write it to a file
 ```
 
 `init -o` never overwrites an existing file.
+
+## Editor
+
+```bash
+pnpm dev:editor
+```
+
+This opens http://localhost:3001/editor.html, with the YAML on the left and a preview on the right. The preview follows your typing.
+
+- An error is marked on its line and listed at the bottom of the preview. Until you fix it, the preview keeps the last version without errors, if there is one.
+- The editor keeps your text in the browser's local storage, not in a file. Copy it into a file to validate or render it with the CLI.
 
 ## Overlay Templates
 
@@ -200,7 +211,11 @@ Key-value display for measurements or settings.
 
 ## Multi-Section Overlays
 
-A lower-third can have multiple sections with independent timing. Each section inherits `in`, `out`, and `transition` from the parent if not specified. Use the optional `title` field for a heading above sections.
+A lower-third can have several sections that appear at different times. Use the optional `title` field for a heading above them.
+
+- Each section can have its own `in`, which must be before the overlay's `out`. Without one, it appears with the overlay.
+- All sections disappear together, with the overlay. A section accepts its own `out`, but it has no effect.
+- A section's own `transition` sets how it appears. Without one, it uses the overlay's.
 
 ```yaml
 - type: lower-third
@@ -248,17 +263,17 @@ Style inheritance order (later overrides earlier):
 
 ## Transitions
 
-All overlays support entry and exit transitions:
+An overlay can have an entry (`in`) and an exit (`out`) transition:
 
 | Transition | Description |
 |------------|-------------|
-| `cut` | Instant on/off (default) |
+| `cut` | Instant on/off |
 | `fade` | Opacity fade |
 | `slide-up` | Slide in from below |
 | `slide-down` | Slide in from above |
 | `slide-left` | Slide in from right |
 | `slide-right` | Slide in from left |
-| `typewriter` | Characters appear sequentially |
+| `typewriter` | Characters appear one by one. Only as the `in` of a title, callout or lower-third; elsewhere it acts like `cut` |
 
 ```yaml
 transition:
@@ -266,6 +281,15 @@ transition:
   out: fade
   duration: 0.3
 ```
+
+`duration` is in seconds, and is 0.25 if you leave it out.
+
+An overlay without a `transition` block uses `defaults.transition`. If the project has none either:
+
+- Titles, callouts, code and parameters fade in and out.
+- A lower-third slides up to enter and down to leave, or fades if it has sections.
+
+A `transition` block replaces those defaults completely. A side that you leave out of the block becomes `cut`, and a missing `duration` becomes 0.25 seconds, even if `defaults.transition` says something else.
 
 ## Timecode Formats
 
@@ -292,6 +316,9 @@ Unknown keys are errors everywhere except inside `style`, so a misspelled key is
 ## Development
 
 ```bash
+# Start the YAML editor
+pnpm dev:editor
+
 # Start Remotion Studio
 pnpm dev
 
@@ -301,15 +328,23 @@ pnpm typecheck
 # Run unit tests
 pnpm test
 
-# Run CLI tests (these start processes, so they are not part of CI)
-pnpm test:cli
+# Run all integration tests: the three suites below, one after the other
+pnpm test:integration
+
+# Run one of them
+pnpm test:cli      # the command-line tool
+pnpm test:render   # short renders, decoded with ffmpeg
+pnpm test:e2e      # the editor in Chromium
 ```
+
+The integration tests start processes, renders and browsers, so CI does not run them. The [root README](../../README.md#requirements) says what they need.
 
 ## Project Structure
 
 ```
 src/
 ├── cli/           # CLI entry point and commands
+├── editor/        # Browser editor with a live preview
 ├── parser/        # YAML parsing and Zod schemas
 ├── templates/     # Remotion overlay components
 ├── transitions/   # Animation utilities

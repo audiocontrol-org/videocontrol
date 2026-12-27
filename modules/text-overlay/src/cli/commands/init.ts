@@ -25,7 +25,6 @@ defaults:
 
 # Color theme
 theme:
-  primary: "#3B82F6"    # Blue
   secondary: "#1E293B"  # Dark slate
   text: "#F8FAFC"       # Light text
   accent: "#F59E0B"     # Amber

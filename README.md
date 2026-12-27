@@ -17,7 +17,7 @@ Nothing here can yet render a complete music video, in time with its audio, with
 ## Requirements
 
 - Node 22.
-- pnpm 8.15.1. Each install root names this version in the `packageManager` field of its `package.json`, and Corepack selects it from there.
+- pnpm 8.15.1. Each install root names this version in the `packageManager` field of its `package.json`, and Corepack selects it from there. Corepack comes with Node 22 but is off by default. Turn it on once with `corepack enable`.
 - For the integration tests only: `ffmpeg` and `ffprobe` on your `PATH` (`brew install ffmpeg` installs both on macOS) and Playwright's Chromium, installed below.
 
 CI checks the code on Linux. The integration tests are run by hand on macOS. Other systems have not been tried.
@@ -135,6 +135,7 @@ The package also has the entry points `@videocontrol/video-core/audio`, `/record
 Oscilloscope app:
 
 - It records in real time. Two recordings of the same audio are not identical, and a slow machine records fewer frames.
+- Keep its tab visible while it records. Browsers pause drawing in a hidden tab, but the audio goes on, so the picture stands still in that part of the recording.
 - The film grain on screen looks coarser than the grain in the recording.
 - If you choose two audio files in quick succession, the first one can end up loaded.
 
@@ -143,7 +144,8 @@ Text overlays:
 - `text-overlay` still depends on Remotion.
 - The editor marks each error on the relevant line. Some unclosed quotes cannot be located exactly, and then the message says so.
 - `sections` appear only on lower-thirds. Other overlay types accept them and show nothing. A section's own `out` time has no effect: all sections disappear with their overlay.
-- `font`, `defaults.font` and `showLineNumbers` are accepted but have no effect.
+- `font`, `defaults.font`, `showLineNumbers` and `theme.primary` are accepted but have no effect.
+- A title is always centered and ignores `position`. A callout takes only `[x, y]`: a named position such as `center` is accepted but ignored, and the callout appears at `[100, 100]`.
 - The templates ask for the fonts Inter and JetBrains Mono, which are not included. Where they are not installed, the text uses another font.
 - Theme colors are not checked. A missing quote in one can still load without an error, and give a wrong color.
 

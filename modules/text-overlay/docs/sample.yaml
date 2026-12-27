@@ -12,7 +12,6 @@ defaults:
     duration: 0.25
 
 theme:
-  primary: "#3B82F6"
   secondary: "#1E293B"
   text: "#F8FAFC"
   accent: "#F59E0B"
