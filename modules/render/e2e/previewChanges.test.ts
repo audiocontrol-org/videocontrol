@@ -21,6 +21,7 @@ import {
 import {
   createSceneFolder,
   EXAMPLE,
+  PARENT,
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
 import { launchBrowser } from '@/launch'
@@ -266,17 +267,14 @@ describe('a scene with an error', () => {
     [
       'a module missing in another folder',
       "import '../lost-for-a-test'",
-      () => writeFileSync(join(folder.path, '../lost-for-a-test.ts'), ''),
+      () => writeFileSync(join(folder.path, '../lost-for-a-test.tsx'), ''),
       '../lost-for-a-test',
     ],
     [
-      'a folder missing in another folder',
-      "import '../lost-for-a-test'",
-      () => {
-        mkdirSync(join(folder.path, '../lost-for-a-test'))
-        writeFileSync(join(folder.path, '../lost-for-a-test/index.tsx'), '')
-      },
-      '../lost-for-a-test',
+      'a module missing in a folder that is there',
+      "import '../lost-parts'",
+      () => writeFileSync(join(folder.path, '../lost-parts/index.tsx'), ''),
+      '../lost-parts',
     ],
     [
       'code that cannot be read',
@@ -291,6 +289,8 @@ describe('a scene with an error', () => {
       'In entry.ts:3:7',
     ],
   ])('is shown at the first load: %s', async (_name, line, fix, message) => {
+    const parts = join(PARENT, 'lost-parts')
+    mkdirSync(parts, { recursive: true })
     try {
       const page = await open(line)
       // Not at once, as a late report of the system loads the page again
@@ -298,10 +298,8 @@ describe('a scene with an error', () => {
       await reloadBy(page, fix)
       await untilShown(page, 0)
     } finally {
-      for (const lost of ['lost-for-a-test.ts', 'lost-for-a-test']) {
-        const path = join(folder.path, '..', lost)
-        rmSync(path, { force: true, recursive: true })
-      }
+      rmSync(parts, { recursive: true })
+      rmSync(join(PARENT, 'lost-for-a-test.tsx'), { force: true })
     }
   })
 

@@ -307,6 +307,12 @@ describe('playing', () => {
       const time = Number(await timeShown(page))
       await untilLater(page, time + 0.2)
       await page.mouse.up()
+      // A busy page can still have the slider where the sound was before
+      await page.locator('#slider').evaluate((slider) => {
+        if (!(slider instanceof HTMLInputElement)) throw new Error('No slider')
+        slider.valueAsNumber -= 3
+        slider.dispatchEvent(new Event('change'))
+      })
       const { starts, stops } = await page.evaluate(() => ({
         starts: window.starts,
         stops: window.stops,

@@ -141,9 +141,9 @@ function createPlugin({
     configureServer(vite) {
       const { middlewares, moduleGraph, watcher } = vite
       watch = (paths) => void watcher.add(paths)
-      // What an import may leave out at the end of its path
-      const { extensions } = vite.config.resolve
-      endings = ['', ...extensions, ...extensions.map((end) => `/index${end}`)]
+      // What an import may leave out. The path itself can be that of a folder,
+      // which is then watched with all that comes into it
+      endings = ['', ...vite.config.resolve.extensions]
 
       watcher.on('all', (_event, file) => {
         // Vite itself keeps the old code of a file that is replaced by another

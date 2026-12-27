@@ -7,7 +7,7 @@ export const EXAMPLE = fileURLToPath(
 )
 
 /** In the package, so that the scenes find what they import. Git ignores it. */
-const PARENT = fileURLToPath(new URL('../.tmp', import.meta.url))
+export const PARENT = fileURLToPath(new URL('../.tmp', import.meta.url))
 
 export interface SceneFolder {
   readonly path: string
