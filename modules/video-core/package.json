@@ -22,6 +22,10 @@
     "./types": {
       "types": "./src/types/index.ts",
       "import": "./src/types/index.ts"
+    },
+    "./test": {
+      "types": "./src/test/index.ts",
+      "import": "./src/test/index.ts"
     }
   },
   "files": [

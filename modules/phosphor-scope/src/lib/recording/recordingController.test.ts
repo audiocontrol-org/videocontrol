@@ -1,10 +1,6 @@
+import { deferred, settle } from '@videocontrol/video-core/test'
 import { describe, expect, it } from 'vitest'
-import {
-  createDestination,
-  deferred,
-  settle,
-  setup,
-} from './recordingController.fakes'
+import { createDestination, setup } from './recordingController.fakes'
 import type { PlayableCheck } from './recordingController'
 
 describe('recording controller', () => {

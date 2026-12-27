@@ -1,57 +1,9 @@
-import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { stubMediaRecorder } from '../test'
+import type { FakeMediaRecorder } from '../test'
 import { VideoRecorder } from './VideoRecorder'
 
-interface MockMediaRecorderInstance {
-  state: RecordingState
-  start: Mock<[], void>
-  stop: Mock<[], void>
-  ondataavailable: ((event: { data: Blob }) => void) | null
-  onstop: (() => void) | null
-  onerror: ((event: { type: string }) => void) | null
-}
-
-function createMediaRecorder(): MockMediaRecorderInstance {
-  const instance: MockMediaRecorderInstance = {
-    state: 'inactive',
-    start: vi.fn(() => {
-      instance.state = 'recording'
-    }),
-    stop: vi.fn(() => {
-      instance.state = 'inactive'
-    }),
-    ondataavailable: null,
-    onstop: null,
-    onerror: null,
-  }
-  latestMediaRecorder = instance
-  return instance
-}
-
-// Each recording gets its own MediaRecorder; this is the latest one
-let latestMediaRecorder: MockMediaRecorderInstance
-
-const MockMediaRecorder = Object.assign(vi.fn(createMediaRecorder), {
-  isTypeSupported: () => true,
-})
-
-const videoTrack = { kind: 'video', stop: vi.fn() }
-
-const captureStream = vi.fn(() => ({ getVideoTracks: () => [videoTrack] }))
-
-vi.stubGlobal('MediaRecorder', MockMediaRecorder)
-
-vi.stubGlobal('document', {
-  createElement: () => ({ getContext: () => ({}), captureStream }),
-})
-
-// jsdom has no MediaStream. Without arguments, this one has one audio track.
-vi.stubGlobal(
-  'MediaStream',
-  vi.fn((tracks = [{ kind: 'audio', stop: vi.fn() }]) => ({
-    getTracks: () => tracks,
-    getAudioTracks: () => tracks,
-  }))
-)
+let browser: ReturnType<typeof stubMediaRecorder>
 
 function createAudioStream() {
   const stream = new MediaStream()
@@ -60,7 +12,7 @@ function createAudioStream() {
   return { stream, track }
 }
 
-function sendData(instance: MockMediaRecorderInstance, content: string): void {
+function sendData(instance: FakeMediaRecorder, content: string): void {
   instance.ondataavailable?.({ data: new Blob([content]) })
 }
 
@@ -80,7 +32,7 @@ describe('VideoRecorder recording sessions', () => {
   let onError: ReturnType<typeof vi.fn>
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    browser = stubMediaRecorder()
     recorder = new VideoRecorder()
     onComplete = vi.fn()
     onError = vi.fn()
@@ -97,7 +49,7 @@ describe('VideoRecorder recording sessions', () => {
     expect(recorder.isRecording).toBe(false)
     expect(recorder.isFinalizing).toBe(true)
     expect(() => recorder.start()).toThrow('still being finalized')
-    expect(MockMediaRecorder).toHaveBeenCalledTimes(1)
+    expect(browser.MediaRecorder).toHaveBeenCalledTimes(1)
   })
 
   it('stops the tracks of a stream it refuses to record', () => {
@@ -114,12 +66,12 @@ describe('VideoRecorder recording sessions', () => {
       'still being finalized'
     )
     expect(whileFinalizing.track.stop).toHaveBeenCalled()
-    expect(videoTrack.stop).not.toHaveBeenCalled()
+    expect(browser.videoTrack.stop).not.toHaveBeenCalled()
   })
 
   it('can record again once complete, without earlier data', async () => {
     recorder.start()
-    const first = latestMediaRecorder
+    const first = browser.latest()
     sendData(first, 'first')
     recorder.stop()
     first.onstop?.()
@@ -127,9 +79,9 @@ describe('VideoRecorder recording sessions', () => {
 
     recorder.start()
     sendData(first, 'late')
-    sendData(latestMediaRecorder, 'second')
+    sendData(browser.latest(), 'second')
     recorder.stop()
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(onComplete).toHaveBeenCalledTimes(2)
     expect(await readBlob(onComplete.mock.calls[0][0].blob)).toBe('first')
@@ -142,19 +94,19 @@ describe('VideoRecorder recording sessions', () => {
       recorder.start()
     })
     recorder.start()
-    sendData(latestMediaRecorder, 'video')
+    sendData(browser.latest(), 'video')
     recorder.stop()
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(recorder.isRecording).toBe(true)
   })
 
   it('names the file after the format that was recorded', () => {
     recorder.start()
-    sendData(latestMediaRecorder, 'video')
+    sendData(browser.latest(), 'video')
     recorder.stop()
     recorder.setFormat('shorts')
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(onComplete.mock.calls[0][0].filename).toMatch(/^phosphor-youtube-/)
   })
@@ -162,20 +114,20 @@ describe('VideoRecorder recording sessions', () => {
   it('stops every track when the recording completes', () => {
     const { stream, track } = createAudioStream()
     recorder.start(stream)
-    sendData(latestMediaRecorder, 'video')
+    sendData(browser.latest(), 'video')
     recorder.stop()
     expect(track.stop).not.toHaveBeenCalled()
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(track.stop).toHaveBeenCalledTimes(1)
-    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    expect(browser.videoTrack.stop).toHaveBeenCalledTimes(1)
   })
 
   it('returns to idle when the browser ends the recording itself', () => {
     recorder.start()
-    sendData(latestMediaRecorder, 'video')
-    latestMediaRecorder.state = 'inactive'
-    latestMediaRecorder.onstop?.()
+    sendData(browser.latest(), 'video')
+    browser.latest().state = 'inactive'
+    browser.latest().onstop?.()
 
     expect(onComplete).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
@@ -184,7 +136,7 @@ describe('VideoRecorder recording sessions', () => {
   it('emits error, not complete, when no data was captured', () => {
     recorder.start()
     recorder.stop()
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onError).toHaveBeenCalledWith(
@@ -197,17 +149,17 @@ describe('VideoRecorder recording sessions', () => {
   it('emits error once and stops tracks when MediaRecorder fails', () => {
     const { stream, track } = createAudioStream()
     recorder.start(stream)
-    sendData(latestMediaRecorder, 'video')
+    sendData(browser.latest(), 'video')
 
-    latestMediaRecorder.onerror?.({ type: 'error' })
+    browser.latest().onerror?.({ type: 'error' })
     // Browsers deliver the remaining data between 'error' and 'stop'
-    sendData(latestMediaRecorder, 'rest')
-    latestMediaRecorder.onstop?.()
+    sendData(browser.latest(), 'rest')
+    browser.latest().onstop?.()
 
     expect(onError).toHaveBeenCalledTimes(1)
     expect(onComplete).not.toHaveBeenCalled()
     expect(track.stop).toHaveBeenCalledTimes(1)
-    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    expect(browser.videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
     expect(recorder.isFinalizing).toBe(false)
   })
@@ -215,14 +167,14 @@ describe('VideoRecorder recording sessions', () => {
   it('cancel() discards the recording and stops tracks', () => {
     const { stream, track } = createAudioStream()
     recorder.start(stream)
-    const cancelled = latestMediaRecorder
+    const cancelled = browser.latest()
     sendData(cancelled, 'video')
 
     recorder.cancel()
 
     expect(cancelled.stop).toHaveBeenCalled()
     expect(track.stop).toHaveBeenCalledTimes(1)
-    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    expect(browser.videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
 
     recorder.start()
@@ -234,11 +186,11 @@ describe('VideoRecorder recording sessions', () => {
 
   it('cancel() discards a recording that is being finalized', () => {
     recorder.start()
-    sendData(latestMediaRecorder, 'video')
+    sendData(browser.latest(), 'video')
     recorder.stop()
 
     recorder.cancel()
-    latestMediaRecorder.onstop?.()
+    browser.latest().onstop?.()
 
     expect(recorder.isFinalizing).toBe(false)
     expect(onComplete).not.toHaveBeenCalled()
@@ -250,8 +202,8 @@ describe('VideoRecorder recording sessions', () => {
   })
 
   it('releases tracks if MediaRecorder.start() throws', () => {
-    MockMediaRecorder.mockImplementationOnce(() => {
-      const instance = createMediaRecorder()
+    browser.MediaRecorder.mockImplementationOnce(() => {
+      const instance = browser.createMediaRecorder()
       instance.start.mockImplementation(() => {
         throw new Error('Cannot encode')
       })
@@ -262,13 +214,13 @@ describe('VideoRecorder recording sessions', () => {
     expect(() => recorder.start(stream)).toThrow('Cannot encode')
 
     expect(track.stop).toHaveBeenCalledTimes(1)
-    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    expect(browser.videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
     expect(() => recorder.start()).not.toThrow()
   })
 
   it('releases audio tracks if the canvas cannot be captured', () => {
-    captureStream.mockImplementationOnce(() => {
+    browser.canvas.captureStream.mockImplementationOnce(() => {
       throw new Error('Cannot capture')
     })
     const { stream, track } = createAudioStream()
@@ -285,9 +237,9 @@ describe('VideoRecorder recording sessions', () => {
     const { stream, track } = createAudioStream()
 
     expect(() => recorder.start(stream)).toThrow('Listener failed')
-    expect(latestMediaRecorder.stop).toHaveBeenCalled()
+    expect(browser.latest().stop).toHaveBeenCalled()
     expect(track.stop).toHaveBeenCalledTimes(1)
-    expect(videoTrack.stop).toHaveBeenCalledTimes(1)
+    expect(browser.videoTrack.stop).toHaveBeenCalledTimes(1)
     expect(recorder.isRecording).toBe(false)
   })
 
@@ -305,14 +257,14 @@ describe('VideoRecorder recording sessions', () => {
 
     expect(original.track.stop).toHaveBeenCalledTimes(1)
     expect(replacement.track.stop).not.toHaveBeenCalled()
-    expect(latestMediaRecorder.stop).not.toHaveBeenCalled()
+    expect(browser.latest().stop).not.toHaveBeenCalled()
     expect(recorder.isRecording).toBe(true)
   })
 
   it.each([
     {
       ending: 'failed',
-      end: () => latestMediaRecorder.onerror?.({ type: 'error' }),
+      end: () => browser.latest().onerror?.({ type: 'error' }),
       errors: 1,
     },
     { ending: 'cancelled', end: () => recorder.cancel(), errors: 0 },
@@ -320,7 +272,7 @@ describe('VideoRecorder recording sessions', () => {
     'late events from a $ending session do not reach a later one',
     async ({ end, errors }) => {
       recorder.start()
-      const earlier = latestMediaRecorder
+      const earlier = browser.latest()
       sendData(earlier, 'earlier')
       end()
 
@@ -334,9 +286,9 @@ describe('VideoRecorder recording sessions', () => {
       expect(recorder.isRecording).toBe(true)
       expect(track.stop).not.toHaveBeenCalled()
 
-      sendData(latestMediaRecorder, 'later')
+      sendData(browser.latest(), 'later')
       recorder.stop()
-      latestMediaRecorder.onstop?.()
+      browser.latest().onstop?.()
       expect(onComplete).toHaveBeenCalledTimes(1)
       expect(await readBlob(onComplete.mock.calls[0][0].blob)).toBe('later')
     }

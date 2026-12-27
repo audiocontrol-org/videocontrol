@@ -1,85 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { stubMediaRecorder } from '../test'
 import { VideoRecorder } from './VideoRecorder'
 import type { VideoFormat } from '../types'
 
-// Mock canvas and context
-const mockContext = {
-  fillRect: vi.fn(),
-  drawImage: vi.fn(),
-  clearRect: vi.fn(),
-}
-
-const mockCanvasStream = {
-  getVideoTracks: vi.fn(() => [{ kind: 'video', stop: vi.fn() }]),
-  getAudioTracks: vi.fn(() => []),
-}
-
-const mockCanvas = {
-  width: 0,
-  height: 0,
-  getContext: vi.fn(() => mockContext),
-  captureStream: vi.fn(() => mockCanvasStream),
-}
-
-// Mock document.createElement
-vi.spyOn(document, 'createElement').mockImplementation((tagName: string) => {
-  if (tagName === 'canvas') {
-    return mockCanvas as unknown as HTMLCanvasElement
-  }
-  if (tagName === 'a') {
-    return {
-      href: '',
-      download: '',
-      click: vi.fn(),
-    } as unknown as HTMLAnchorElement
-  }
-  return document.createElement(tagName)
-})
-
-// Mock MediaRecorder
-const mockMediaRecorder = {
-  state: 'inactive' as RecordingState,
-  start: vi.fn(),
-  stop: vi.fn(),
-  ondataavailable: null as ((event: BlobEvent) => void) | null,
-  onstop: null as (() => void) | null,
-  onerror: null as ((event: Event) => void) | null,
-}
-
-vi.stubGlobal(
-  'MediaRecorder',
-  Object.assign(
-    vi.fn(() => mockMediaRecorder),
-    {
-      isTypeSupported: vi.fn((type: string) => {
-        return type === 'video/webm;codecs=vp9,opus' || type === 'video/webm'
-      }),
-    }
-  )
-)
-
-// Mock URL
-vi.stubGlobal('URL', {
-  createObjectURL: vi.fn(() => 'blob:mock-url'),
-  revokeObjectURL: vi.fn(),
-})
-
-// Mock MediaStream
-vi.stubGlobal(
-  'MediaStream',
-  vi.fn((tracks?: MediaStreamTrack[]) => ({
-    getTracks: vi.fn(() => tracks ?? []),
-    getVideoTracks: vi.fn(() => tracks?.filter((t) => t.kind === 'video') ?? []),
-    getAudioTracks: vi.fn(() => tracks?.filter((t) => t.kind === 'audio') ?? []),
-  }))
-)
-
 describe('VideoRecorder', () => {
+  let browser: ReturnType<typeof stubMediaRecorder>
   let recorder: VideoRecorder
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    mockMediaRecorder.state = 'inactive'
+    browser = stubMediaRecorder()
     recorder = new VideoRecorder()
   })
 
@@ -148,7 +77,7 @@ describe('VideoRecorder', () => {
       recorder.start()
 
       expect(recorder.isRecording).toBe(true)
-      expect(mockMediaRecorder.start).toHaveBeenCalled()
+      expect(browser.latest().start).toHaveBeenCalled()
       expect(startHandler).toHaveBeenCalledWith({ format: 'youtube' })
     })
 
@@ -156,8 +85,8 @@ describe('VideoRecorder', () => {
       recorder.setFormat('shorts')
       recorder.start()
 
-      expect(mockCanvas.width).toBe(1080)
-      expect(mockCanvas.height).toBe(1920)
+      expect(browser.canvas.width).toBe(1080)
+      expect(browser.canvas.height).toBe(1920)
     })
 
     it('should throw when starting while already recording', () => {
@@ -170,11 +99,10 @@ describe('VideoRecorder', () => {
       recorder.on('stop', stopHandler)
 
       recorder.start()
-      mockMediaRecorder.state = 'recording'
       recorder.stop()
 
       expect(recorder.isRecording).toBe(false)
-      expect(mockMediaRecorder.stop).toHaveBeenCalled()
+      expect(browser.latest().stop).toHaveBeenCalled()
       expect(stopHandler).toHaveBeenCalled()
     })
 
@@ -183,13 +111,12 @@ describe('VideoRecorder', () => {
     })
 
     it('should merge audio stream when provided', () => {
-      const mockAudioStream = {
-        getAudioTracks: vi.fn(() => [{ kind: 'audio' }]),
-      } as unknown as MediaStream
+      const audioStream = new MediaStream()
+      const tracks = [browser.videoTrack, ...audioStream.getAudioTracks()]
 
-      recorder.start(mockAudioStream)
+      recorder.start(audioStream)
 
-      expect(mockAudioStream.getAudioTracks).toHaveBeenCalled()
+      expect(MediaStream).toHaveBeenLastCalledWith(tracks)
     })
   })
 
@@ -226,7 +153,7 @@ describe('VideoRecorder', () => {
     })
 
     it('should fall back to VP8 if VP9 not supported', () => {
-      vi.mocked(MediaRecorder.isTypeSupported).mockImplementation(
+      browser.MediaRecorder.isTypeSupported.mockImplementation(
         (type: string) => type === 'video/webm;codecs=vp8,opus'
       )
 
@@ -251,12 +178,10 @@ describe('VideoRecorder', () => {
 
       // Simulate data available
       const mockBlob = new Blob(['video data'], { type: 'video/webm' })
-      mockMediaRecorder.ondataavailable?.({
-        data: mockBlob,
-      } as BlobEvent)
+      browser.latest().ondataavailable?.({ data: mockBlob })
 
       // Simulate stop
-      mockMediaRecorder.onstop?.()
+      browser.latest().onstop?.()
 
       expect(completeHandler).toHaveBeenCalledWith({
         blob: expect.any(Blob),
@@ -279,9 +204,11 @@ describe('VideoRecorder', () => {
     it('should download blob', () => {
       const mockBlob = new Blob(['test'], { type: 'video/webm' })
       const mockAnchor = { href: '', download: '', click: vi.fn() }
-      vi.spyOn(document, 'createElement').mockReturnValueOnce(
-        mockAnchor as unknown as HTMLAnchorElement
-      )
+      vi.stubGlobal('document', { createElement: () => mockAnchor })
+      vi.stubGlobal('URL', {
+        createObjectURL: vi.fn(() => 'blob:mock-url'),
+        revokeObjectURL: vi.fn(),
+      })
 
       VideoRecorder.downloadBlob(mockBlob, 'test.webm')
 
@@ -295,7 +222,6 @@ describe('VideoRecorder', () => {
   describe('cleanup', () => {
     it('should dispose resources', () => {
       recorder.start()
-      mockMediaRecorder.state = 'recording'
       recorder.dispose()
 
       expect(recorder.isRecording).toBe(false)

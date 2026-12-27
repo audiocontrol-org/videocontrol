@@ -1,60 +1,14 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { createAudioFile, stubAudioContext } from '../test'
+import type { FakeAudioContext } from '../test'
 import { AudioEngine } from './AudioEngine'
 
-// Helper to create a mock file with arrayBuffer support
-function createMockFile(name: string, type: string): File {
-  const file = new File(['audio data'], name, { type })
-  // jsdom doesn't implement arrayBuffer(), so we mock it
-  file.arrayBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(8))
-  return file
-}
-
-// Mock Web Audio API
-const mockAnalyserNode = {
-  fftSize: 2048,
-  frequencyBinCount: 1024,
-  smoothingTimeConstant: 0.8,
-  getByteTimeDomainData: vi.fn(),
-  getByteFrequencyData: vi.fn(),
-}
-
-const mockSplitterNode = {
-  connect: vi.fn(),
-}
-
-const mockSourceNode = {
-  buffer: null as AudioBuffer | null,
-  connect: vi.fn(),
-  start: vi.fn(),
-  stop: vi.fn(),
-  disconnect: vi.fn(),
-  onended: null as (() => void) | null,
-}
-
-const mockAudioContext = {
-  state: 'running' as AudioContextState,
-  currentTime: 0,
-  destination: {},
-  createAnalyser: vi.fn(() => ({ ...mockAnalyserNode })),
-  createChannelSplitter: vi.fn(() => ({ ...mockSplitterNode })),
-  createBufferSource: vi.fn(() => ({ ...mockSourceNode })),
-  createMediaStreamDestination: vi.fn(),
-  decodeAudioData: vi.fn(),
-  resume: vi.fn(),
-  close: vi.fn(),
-}
-
-// Mock global AudioContext
-vi.stubGlobal(
-  'AudioContext',
-  vi.fn(() => mockAudioContext)
-)
-
 describe('AudioEngine', () => {
+  let context: FakeAudioContext
   let engine: AudioEngine
 
   beforeEach(() => {
-    vi.clearAllMocks()
+    context = stubAudioContext()
     engine = new AudioEngine()
   })
 
@@ -78,8 +32,8 @@ describe('AudioEngine', () => {
     it('should initialize audio context on init()', () => {
       engine.init()
       expect(AudioContext).toHaveBeenCalled()
-      expect(mockAudioContext.createAnalyser).toHaveBeenCalledTimes(2)
-      expect(mockAudioContext.createChannelSplitter).toHaveBeenCalledWith(2)
+      expect(context.createAnalyser).toHaveBeenCalledTimes(2)
+      expect(context.createChannelSplitter).toHaveBeenCalledWith(2)
     })
 
     it('should only initialize once', () => {
@@ -111,33 +65,25 @@ describe('AudioEngine', () => {
 
   describe('file loading', () => {
     it('should initialize context when loading file', async () => {
-      const mockBuffer = {
-        duration: 120,
-        length: 1000,
-        numberOfChannels: 2,
-        sampleRate: 44100,
-      } as AudioBuffer
+      context.decodeAudioData.mockResolvedValue({ duration: 120 })
 
-      mockAudioContext.decodeAudioData.mockResolvedValue(mockBuffer)
-
-      const file = createMockFile('test.mp3', 'audio/mp3')
+      const file = createAudioFile('test.mp3')
       await engine.loadFile(file)
 
       expect(AudioContext).toHaveBeenCalled()
-      expect(mockAudioContext.decodeAudioData).toHaveBeenCalled()
+      expect(context.decodeAudioData).toHaveBeenCalled()
       expect(engine.isLoaded).toBe(true)
       expect(engine.fileName).toBe('test.mp3')
       expect(engine.duration).toBe(120)
     })
 
     it('should emit loaded event', async () => {
-      const mockBuffer = { duration: 60 } as AudioBuffer
-      mockAudioContext.decodeAudioData.mockResolvedValue(mockBuffer)
+      context.decodeAudioData.mockResolvedValue({ duration: 60 })
 
       const loadedHandler = vi.fn()
       engine.on('loaded', loadedHandler)
 
-      const file = createMockFile('song.wav', 'audio/wav')
+      const file = createAudioFile('song.wav')
       await engine.loadFile(file)
 
       expect(loadedHandler).toHaveBeenCalledWith({
@@ -148,12 +94,12 @@ describe('AudioEngine', () => {
 
     it('should emit error on decode failure', async () => {
       const error = new Error('Decode failed')
-      mockAudioContext.decodeAudioData.mockRejectedValue(error)
+      context.decodeAudioData.mockRejectedValue(error)
 
       const errorHandler = vi.fn()
       engine.on('error', errorHandler)
 
-      const file = createMockFile('bad.mp3', 'audio/mp3')
+      const file = createAudioFile('bad.mp3')
 
       await expect(engine.loadFile(file)).rejects.toThrow('Decode failed')
       expect(errorHandler).toHaveBeenCalledWith(error)
@@ -181,13 +127,12 @@ describe('AudioEngine', () => {
     })
 
     it('should emit statechange on stop', async () => {
-      const mockBuffer = { duration: 60 } as AudioBuffer
-      mockAudioContext.decodeAudioData.mockResolvedValue(mockBuffer)
+      context.decodeAudioData.mockResolvedValue({ duration: 60 })
 
       const stateHandler = vi.fn()
       engine.on('statechange', stateHandler)
 
-      const file = createMockFile('test.mp3', 'audio/mp3')
+      const file = createAudioFile('test.mp3')
       await engine.loadFile(file)
 
       stateHandler.mockClear()
@@ -246,7 +191,7 @@ describe('AudioEngine', () => {
       engine.init()
       engine.dispose()
 
-      expect(mockAudioContext.close).toHaveBeenCalled()
+      expect(context.close).toHaveBeenCalled()
       expect(engine.getAudioContext()).toBeNull()
       expect(engine.getAudioBuffer()).toBeNull()
     })

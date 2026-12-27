@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { stubAudioContext } from '@/test/fakeAudioContext'
-
-/** Lets every pending promise callback run. */
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 0))
+import {
+  createAudioFile,
+  deferred,
+  settle,
+  stubAudioContext,
+} from '@videocontrol/video-core/test'
+import type { FakeAudioContext } from '@videocontrol/video-core/test'
 
 describe('audioStore errors', () => {
-  let context: ReturnType<typeof stubAudioContext>
+  let context: FakeAudioContext
   let useAudioStore: typeof import('./audioStore').useAudioStore
   let useRecordingStore: typeof import('./recordingStore').useRecordingStore
 
@@ -17,7 +20,7 @@ describe('audioStore errors', () => {
   })
 
   const load = (name: string) =>
-    useAudioStore.getState().loadFile(new File(['data'], name))
+    useAudioStore.getState().loadFile(createAudioFile(name))
 
   it('names a file that cannot be decoded, without rejecting', async () => {
     context.decodeAudioData.mockRejectedValue(new Error('EncodingError'))
@@ -44,13 +47,9 @@ describe('audioStore errors', () => {
     const recording = useRecordingStore.getState()
     recording.setError('Recording failed')
     recording.setNotice('Saved, but not checked')
-    let finishDecoding = (_buffer: { duration: number }) => {}
+    const decoding = deferred<{ duration: number }>()
     context.decodeAudioData
-      .mockReturnValueOnce(
-        new Promise((resolve) => {
-          finishDecoding = resolve
-        })
-      )
+      .mockReturnValueOnce(decoding.promise)
       .mockRejectedValueOnce(new Error('EncodingError'))
 
     const loading = load('tone.wav')
@@ -58,7 +57,7 @@ describe('audioStore errors', () => {
     // The same text again is still a newer error
     recording.setError('Recording failed')
     await load('notes.txt')
-    finishDecoding({ duration: 5 })
+    decoding.resolve({ duration: 5 })
     await loading
 
     expect(useRecordingStore.getState().error).toBe('Recording failed')

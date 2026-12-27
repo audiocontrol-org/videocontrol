@@ -1,5 +1,6 @@
+import { settle } from '@videocontrol/video-core/test'
 import { describe, expect, it, vi } from 'vitest'
-import { settle, setup } from './recordingController.fakes'
+import { setup } from './recordingController.fakes'
 
 describe('recording controller frames', () => {
   it('draws every frame until the recording ends', async () => {

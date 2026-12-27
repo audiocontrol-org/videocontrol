@@ -1,74 +1,36 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
+import {
+  createAudioFile,
+  deferred,
+  settle,
+  stubAudioContext,
+} from '../test'
+import type { FakeAudioContext, FakeSource } from '../test'
 import { AudioEngine } from './AudioEngine'
 
-interface MockSource {
-  buffer: AudioBuffer | null
-  onended: (() => void) | null
-  connect: ReturnType<typeof vi.fn>
-  disconnect: ReturnType<typeof vi.fn>
-  start: ReturnType<typeof vi.fn>
-  stop: ReturnType<typeof vi.fn>
-}
-
-const createSource = (): MockSource => ({
-  buffer: null,
-  onended: null,
-  connect: vi.fn(),
-  disconnect: vi.fn(),
-  start: vi.fn(),
-  stop: vi.fn(),
-})
-
-const createContext = (state: AudioContextState) => ({
-  state,
-  currentTime: 0,
-  destination: { name: 'speakers' },
-  createAnalyser: vi.fn(() => ({ frequencyBinCount: 1024 })),
-  createChannelSplitter: vi.fn(() => ({ connect: vi.fn() })),
-  createBufferSource: vi.fn(createSource),
-  createMediaStreamDestination: vi.fn(() => ({ name: 'recording' })),
-  decodeAudioData: vi.fn(() => Promise.resolve({ duration: 10 })),
-  resume: vi.fn(() => Promise.resolve()),
-  close: vi.fn(),
-})
-
-function createFile(name: string): File {
-  const file = new File(['audio data'], name, { type: 'audio/wav' })
-  // jsdom doesn't implement arrayBuffer(), so we mock it
-  file.arrayBuffer = vi.fn(() => Promise.resolve(new ArrayBuffer(8)))
-  return file
-}
-
-/** Let every already settled promise run its handlers. */
-const flushPromises = () => new Promise((resolve) => setTimeout(resolve, 0))
-
 describe('AudioEngine playback', () => {
-  let context: ReturnType<typeof createContext>
+  let context: FakeAudioContext
   let engine: AudioEngine
   let onEnded: ReturnType<typeof vi.fn>
   let onError: ReturnType<typeof vi.fn>
 
   beforeEach(async () => {
-    context = createContext('running')
-    vi.stubGlobal(
-      'AudioContext',
-      vi.fn(() => context)
-    )
+    context = stubAudioContext()
     engine = new AudioEngine()
     onEnded = vi.fn()
     onError = vi.fn()
     engine.on('ended', onEnded)
     engine.on('error', onError)
-    await engine.loadFile(createFile('song.wav'))
+    await engine.loadFile(createAudioFile('song.wav'))
   })
 
-  function sourceAt(index: number): MockSource {
+  function sourceAt(index: number): FakeSource {
     const result = context.createBufferSource.mock.results[index]
     if (!result) throw new Error(`Source ${index} was never created`)
     return result.value
   }
 
-  function endedHandlerOf(source: MockSource): () => void {
+  function endedHandlerOf(source: FakeSource): () => void {
     if (!source.onended) throw new Error('The source has no onended handler')
     return source.onended
   }
@@ -82,21 +44,14 @@ describe('AudioEngine playback', () => {
   /** Suspend the context and settle its resume() by hand. */
   function holdResume() {
     context.state = 'suspended'
-    let resolve = () => {}
-    let reject = (_error: Error) => {}
-    context.resume.mockImplementationOnce(
-      () =>
-        new Promise<void>((resolvePromise, rejectPromise) => {
-          resolve = resolvePromise
-          reject = rejectPromise
-        })
-    )
+    const resume = deferred()
+    context.resume.mockReturnValueOnce(resume.promise)
     return {
       resolve: () => {
         context.state = 'running'
-        resolve()
+        resume.resolve()
       },
-      reject: () => reject(new Error('Not allowed')),
+      reject: () => resume.reject(new Error('Not allowed')),
     }
   }
 
@@ -141,21 +96,15 @@ describe('AudioEngine playback', () => {
   })
 
   it('stops playback that started while the next file was decoding', async () => {
-    const decoded: { duration: number } = { duration: 20 }
-    let finishDecoding = () => {}
-    context.decodeAudioData.mockImplementationOnce(
-      () =>
-        new Promise((resolve) => {
-          finishDecoding = () => resolve(decoded)
-        })
-    )
+    const decoding = deferred<{ duration: number }>()
+    context.decodeAudioData.mockReturnValueOnce(decoding.promise)
 
-    const loading = engine.loadFile(createFile('next.wav'))
-    await flushPromises()
+    const loading = engine.loadFile(createAudioFile('next.wav'))
+    await settle()
     engine.play()
     const states: boolean[] = []
     engine.on('statechange', (state) => states.push(state.isPlaying))
-    finishDecoding()
+    decoding.resolve({ duration: 20 })
     await loading
 
     expect(sourceAt(0).stop).toHaveBeenCalledTimes(1)
@@ -166,18 +115,13 @@ describe('AudioEngine playback', () => {
   })
 
   it('keeps playing when the next file cannot be decoded', async () => {
-    let failDecoding = () => {}
-    context.decodeAudioData.mockImplementationOnce(
-      () =>
-        new Promise((_resolve, reject) => {
-          failDecoding = () => reject(new Error('EncodingError'))
-        })
-    )
+    const decoding = deferred<{ duration: number }>()
+    context.decodeAudioData.mockReturnValueOnce(decoding.promise)
 
-    const loading = engine.loadFile(createFile('notes.txt'))
-    await flushPromises()
+    const loading = engine.loadFile(createAudioFile('notes.txt'))
+    await settle()
     engine.play()
-    failDecoding()
+    decoding.reject(new Error('EncodingError'))
     await expect(loading).rejects.toThrow('EncodingError')
 
     expect(engine.isPlaying).toBe(true)
@@ -311,7 +255,7 @@ describe('AudioEngine playback', () => {
       engine.play()
 
       held.reject()
-      await flushPromises()
+      await settle()
 
       expect(engine.isPlaying).toBe(false)
       expect(sourceAt(0).stop).toHaveBeenCalled()
@@ -324,7 +268,7 @@ describe('AudioEngine playback', () => {
       engine.play()
 
       held.resolve()
-      await flushPromises()
+      await settle()
 
       expect(engine.isPlaying).toBe(true)
       expect(context.createBufferSource).toHaveBeenCalledTimes(1)
@@ -354,15 +298,15 @@ describe('AudioEngine playback', () => {
       },
       {
         name: 'loading another file',
-        act: () => engine.loadFile(createFile('other.wav')),
+        act: () => engine.loadFile(createAudioFile('other.wav')),
         currentTime: 0,
         fileName: 'other.wav',
       },
     ]
 
-    for (const settle of ['resolve', 'reject'] as const) {
+    for (const outcome of ['resolve', 'reject'] as const) {
       it.each(newerActions)(
-        `a late ${settle} does not disturb $name`,
+        `a late ${outcome} does not disturb $name`,
         async ({ act, currentTime, fileName }) => {
           const held = holdResume()
           engine.play()
@@ -370,8 +314,8 @@ describe('AudioEngine playback', () => {
           const onStateChange = vi.fn()
           engine.on('statechange', onStateChange)
 
-          held[settle]()
-          await flushPromises()
+          held[outcome]()
+          await settle()
 
           expect(engine.getState()).toMatchObject({
             isPlaying: false,
@@ -393,7 +337,7 @@ describe('AudioEngine playback', () => {
       engine.play()
 
       held.reject()
-      await flushPromises()
+      await settle()
 
       expect(engine.isPlaying).toBe(true)
       expect(onError).not.toHaveBeenCalled()

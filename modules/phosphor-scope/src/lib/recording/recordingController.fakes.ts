@@ -1,19 +1,16 @@
-import { vi } from 'vitest'
+import { createEventEmitter } from '@videocontrol/video-core'
 import type {
   AudioEngineEventMap,
   AudioEngineState,
   VideoRecorderEventMap,
 } from '@videocontrol/video-core'
+import { vi } from 'vitest'
 import { createRecordingController } from './recordingController'
 import type {
   PlayableCheck,
   RecordingDeps,
   RecordingPhase,
 } from './recordingController'
-
-type Listeners<Events> = {
-  [K in keyof Events]: Set<(data: Events[K]) => void>
-}
 
 function engineState(isPlaying: boolean): AudioEngineState {
   return {
@@ -29,40 +26,20 @@ export function createDestination(): MediaStreamAudioDestinationNode {
   return Object.create(null, { stream: { value: Object.create(null) } })
 }
 
-export function deferred<T = void>() {
-  let resolve: (value: T) => void = () => {}
-  let reject: (error: Error) => void = () => {}
-  const promise = new Promise<T>((onResolve, onReject) => {
-    resolve = onResolve
-    reject = onReject
-  })
-  return { promise, resolve, reject }
-}
-
-/** Lets every pending promise callback run. */
-export const settle = () =>
-  new Promise<void>((resolve) => setTimeout(resolve, 0))
-
 export function setup() {
-  const engineListeners: Listeners<AudioEngineEventMap> = {
-    statechange: new Set(),
-    ended: new Set(),
-    loaded: new Set(),
-    error: new Set(),
+  const engineEvents = createEventEmitter<AudioEngineEventMap>()
+  const recorderEvents = createEventEmitter<VideoRecorderEventMap>()
+  let engineListenerCount = 0
+  const on: typeof engineEvents.on = (event, listener) => {
+    engineListenerCount++
+    return engineEvents.on(event, listener)
   }
-  const recorderListeners: Listeners<VideoRecorderEventMap> = {
-    start: new Set(),
-    stop: new Set(),
-    complete: new Set(),
-    error: new Set(),
-    timeupdate: new Set(),
+  const off: typeof engineEvents.off = (event, listener) => {
+    engineListenerCount--
+    engineEvents.off(event, listener)
   }
   const emitPlaying = (isPlaying: boolean) =>
-    engineListeners.statechange.forEach((listener) =>
-      listener(engineState(isPlaying))
-    )
-  const emitRecorderError = (message: string) =>
-    recorderListeners.error.forEach((listener) => listener(new Error(message)))
+    engineEvents.emit('statechange', engineState(isPlaying))
 
   // Like the engine, stopping playback emits a stopped state synchronously
   const stopPlayback = vi.fn(() => emitPlaying(false))
@@ -76,34 +53,15 @@ export function setup() {
       emitPlaying(true)
       return stopPlayback
     }),
-    on<T extends keyof AudioEngineEventMap>(
-      event: T,
-      listener: (data: AudioEngineEventMap[T]) => void
-    ) {
-      engineListeners[event].add(listener)
-      return () => this.off(event, listener)
-    },
-    off<T extends keyof AudioEngineEventMap>(
-      event: T,
-      listener: (data: AudioEngineEventMap[T]) => void
-    ) {
-      engineListeners[event].delete(listener)
-    },
+    on,
+    off,
   }
   const recorder = {
     setFormat: vi.fn(),
     start: vi.fn((_stream?: MediaStream) => {}),
     stop: vi.fn(),
     cancel: vi.fn(),
-    on<T extends keyof VideoRecorderEventMap>(
-      event: T,
-      listener: (data: VideoRecorderEventMap[T]) => void
-    ) {
-      recorderListeners[event].add(listener)
-      return () => {
-        recorderListeners[event].delete(listener)
-      }
-    },
+    on: recorderEvents.on,
   }
 
   const frames = new Map<number, (timestamp: number) => void>()
@@ -155,20 +113,17 @@ export function setup() {
     frames,
     blob,
     emitPlaying,
-    emitRecorderError,
+    emitRecorderError: (message: string) =>
+      recorderEvents.emit('error', new Error(message)),
     emitElapsed: (elapsedTime: number) =>
-      recorderListeners.timeupdate.forEach((listener) =>
-        listener({ elapsedTime })
-      ),
+      recorderEvents.emit('timeupdate', { elapsedTime }),
     complete: () =>
-      recorderListeners.complete.forEach((listener) =>
-        listener({ blob, filename: 'recording.webm' })
-      ),
+      recorderEvents.emit('complete', { blob, filename: 'recording.webm' }),
     runFrame: (timestamp: number) => {
       const callbacks = [...frames.values()]
       frames.clear()
       callbacks.forEach((callback) => callback(timestamp))
     },
-    stateListenerCount: () => engineListeners.statechange.size,
+    stateListenerCount: () => engineListenerCount,
   }
 }
