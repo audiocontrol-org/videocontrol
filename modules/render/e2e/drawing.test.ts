@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { EXAMPLE } from '@/e2e/helpers/scenes'
+import example from '@/examples/crossing/scene'
 import { launchBrowser } from '@/launch'
 import { startServer, type SceneServer } from '@/server'
 
@@ -25,6 +26,18 @@ beforeAll(async () => {
 afterAll(async () => {
   await browser.close()
   await server.close()
+})
+
+describe('createMeasure', () => {
+  it('measures in the given font and size', async () => {
+    const { whole, half, other } = await page.evaluate(
+      (path) => window.drawing.widths(path),
+      example.files.fonts.Jost
+    )
+    expect(whole).toBeGreaterThan(60)
+    expect(half).toBeCloseTo(whole / 2, 0)
+    expect(Math.abs(other - whole)).toBeGreaterThan(5)
+  })
 })
 
 describe('paper', () => {

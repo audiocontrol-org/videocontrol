@@ -15,6 +15,7 @@ export interface SceneFiles {
 
 /** What a scene may draw with. All files are loaded. */
 export interface Stage {
+  /** The size of the scene, also when a preview draws it smaller. */
   width: number
   height: number
   seed: number

@@ -1,13 +1,8 @@
 /** Takes pictures from the page, which are too large for Playwright's channel. */
 import { randomBytes } from 'node:crypto'
-import { once } from 'node:events'
-import {
-  createServer,
-  type IncomingMessage,
-  type ServerResponse,
-} from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { buffer } from 'node:stream/consumers'
-import { LOCAL, originOf } from '@/listen'
+import { listenLocally } from '@/listen'
 
 export interface Uploads {
   /** Where the page has to post the picture with this number. */
@@ -37,13 +32,10 @@ export async function startUploads(pageOrigin: string): Promise<Uploads> {
     response.writeHead(204).end()
   }
 
-  const server = createServer((request, response) => {
+  const { origin, close } = await listenLocally((request, response) => {
     // A picture that breaks off is missing when it is taken
     receive(request, response).catch(() => response.destroy())
   })
-  server.listen(0, LOCAL)
-  await once(server, 'listening')
-  const origin = originOf(server)
 
   return {
     urlFor: (id) => `${origin}${pathFor(id)}`,
@@ -57,11 +49,6 @@ export async function startUploads(pageOrigin: string): Promise<Uploads> {
       }
       return picture
     },
-    async close() {
-      const closed = once(server, 'close')
-      server.close()
-      server.closeAllConnections()
-      await closed
-    },
+    close,
   }
 }

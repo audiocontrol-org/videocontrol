@@ -15,14 +15,13 @@ import {
 } from 'vite'
 import { sceneFilePath } from '@/files'
 import { FILE_ROUTE, pathInUrl } from '@/fileUrl'
-import { LOCAL, originOf } from '@/listen'
+import { listenLocally } from '@/listen'
 
 /** This package's modules: its sources, or what was built from them. */
 const MODULES = dirname(fileURLToPath(import.meta.url))
 const SCENE_ID = 'virtual:videocontrol-scene'
 
 export interface SceneServer {
-  /** Such as http://127.0.0.1:5000. */
   readonly origin: string
   readonly pageUrl: string
   /** What Vite could not load so far, such as a scene with a syntax error. */
@@ -90,7 +89,7 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
   }
   const root = dirname(sceneFile)
   const problems: string[] = []
-  const server = await createServer({
+  const vite = await createServer({
     configFile: false,
     envFile: false,
     publicDir: false,
@@ -102,8 +101,8 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
     // Prepared packages would reload the page when Vite finds another one
     optimizeDeps: { noDiscovery: true, include: [] },
     server: {
-      host: LOCAL,
-      port: 0,
+      // Vite cannot choose a free port, and its usual one may be in use
+      middlewareMode: true,
       // A scene that is saved during an export must not change it halfway
       hmr: false,
       ws: false,
@@ -111,19 +110,20 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
       fs: { allow: [searchForWorkspaceRoot(root), MODULES] },
     },
   })
+  const page = encodeURI(join(MODULES, 'page/index.html'))
   try {
-    await server.listen()
-    if (!server.httpServer) throw new Error('Vite started without a server')
-    const origin = originOf(server.httpServer)
-    const page = encodeURI(join(MODULES, 'page/index.html'))
+    const { origin, close } = await listenLocally(vite.middlewares)
     return {
       origin,
       pageUrl: `${origin}/@fs${page}`,
       problems,
-      close: () => server.close(),
+      async close() {
+        await close()
+        await vite.close()
+      },
     }
   } catch (error) {
-    await server.close()
+    await vite.close()
     throw error
   }
 }

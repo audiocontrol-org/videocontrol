@@ -2,6 +2,7 @@
 import {
   choose,
   createLayer,
+  createMeasure,
   createPaper,
   resizeLayer,
   warmPrint,
@@ -9,6 +10,7 @@ import {
   type Rect,
 } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
+import { fileUrl } from '../../src/fileUrl'
 import { createReader } from '../../src/page/reader'
 
 const LAMP = {
@@ -118,6 +120,17 @@ function range(
 }
 
 const tests = {
+  /** The width of a word in a font from a file, and in one that is not there. */
+  async widths(path: string) {
+    const face = new FontFace('Measured', `url("${fileUrl(path)}")`)
+    document.fonts.add(await face.load())
+    return {
+      whole: createMeasure('Measured', 60)('Wave'),
+      half: createMeasure('Measured', 30)('Wave'),
+      other: createMeasure('Not There', 60)('Wave'),
+    }
+  },
+
   /** The same picture first, after another, after another size, and anew. */
   async paperRepeats() {
     const paper = createPaper({ ...LARGE, seed: SEED })
