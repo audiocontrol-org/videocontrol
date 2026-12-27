@@ -1,5 +1,5 @@
 import * as yaml from "js-yaml";
-import { ZodError } from "zod";
+import { describePath, formatZodError, valueAt, type YamlPath } from "@/parser/errors";
 import {
   ProjectSchema,
   type Project,
@@ -10,8 +10,13 @@ import {
   type ParameterOverlay,
   type TransitionType,
   type Section,
+  type Timecode,
 } from "@/parser/schema";
-import { parseTimecode, parseDuration, calculateDurationFromOverlays } from "@/utils/timing";
+import {
+  parseTimecode,
+  calculateDurationFromOverlays,
+  unquotedDecimalMessage,
+} from "@/utils/timing";
 
 /**
  * Parsed section with frame-based timing
@@ -122,37 +127,20 @@ export class ParseError extends Error {
 }
 
 /**
- * Format Zod errors into human-readable messages
+ * Reads unquoted decimals as the text the author wrote. YAML turns 45.0 into
+ * the number 45, which as a time would silently mean frame 45, not 45 seconds.
  */
-function formatZodError(error: ZodError): string {
-  const messages = error.errors.map((err) => {
-    const path = err.path.join(".");
-    let message = err.message;
-
-    // Provide more helpful messages for common error types
-    if (err.code === "invalid_union") {
-      message = "Expected a timecode string (e.g., \"0:30.000\", \"45.5\") or frame number";
-    } else if (err.code === "invalid_type") {
-      if (err.expected === "string") {
-        message = `Expected a string, got ${err.received}`;
-      } else if (err.expected === "number") {
-        message = `Expected a number, got ${err.received}`;
-      } else if (err.received === "undefined") {
-        message = `Required field is missing`;
-      } else {
-        message = `Expected ${err.expected}, got ${err.received}`;
-      }
-    } else if (err.code === "invalid_literal") {
-      message = `Expected "${err.expected}", got "${err.received}"`;
-    } else if (err.code === "invalid_enum_value") {
-      const options = (err as { options?: string[] }).options?.join(", ") ?? "unknown";
-      message = `Invalid value. Expected one of: ${options}`;
-    }
-
-    return `  - ${path}: ${message}`;
-  });
-  return `Validation errors:\n${messages.join("\n")}`;
-}
+const DECIMALS_AS_TEXT = yaml.DEFAULT_SCHEMA.extend({
+  implicit: [
+    new yaml.Type("tag:yaml.org,2002:float", {
+      kind: "scalar",
+      resolve: (text: unknown) =>
+        typeof text === "string" &&
+        /^[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i.test(text),
+      construct: (text: unknown) => text,
+    }),
+  ],
+});
 
 /**
  * Parse YAML content into a validated Project
@@ -176,7 +164,7 @@ export function parseYaml(content: string): Project {
   const result = ProjectSchema.safeParse(parsed);
 
   if (!result.success) {
-    throw new ParseError(formatZodError(result.error));
+    throw new ParseError(formatZodError(result.error, parsed));
   }
 
   return result.data;
@@ -190,6 +178,32 @@ export function parseProject(content: string): ParsedProject {
 
   const fps = project.project.framerate;
   const [width, height] = project.project.resolution;
+
+  const source = yaml.load(content, { schema: DECIMALS_AS_TEXT });
+  const toFrames = (timecode: Timecode, path: YamlPath): number => {
+    try {
+      const written = valueAt(source, path);
+      if (typeof timecode === "number" && typeof written === "string") {
+        throw new Error(unquotedDecimalMessage(written));
+      }
+      return parseTimecode(timecode, fps);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      throw new ParseError(`${describePath(path, source)}: ${message}`);
+    }
+  };
+
+  const explicitDuration =
+    project.project.duration !== undefined
+      ? toFrames(project.project.duration, ["project", "duration"])
+      : undefined;
+  const requireWithinDuration = (outFrame: number, path: YamlPath): void => {
+    if (explicitDuration !== undefined && outFrame > explicitDuration) {
+      throw new ParseError(
+        `${describePath(path, source)} ends at frame ${outFrame}, after the project's duration of ${explicitDuration} frames`
+      );
+    }
+  };
 
   // Apply defaults
   const defaultTransition = project.defaults?.transition
@@ -215,8 +229,9 @@ export function parseProject(content: string): ParsedProject {
 
   // Process overlays with frame-based timing
   const overlays: ParsedOverlay[] = project.overlays.map((overlay, index) => {
-    const inFrame = parseTimecode(overlay.in, fps);
-    const outFrame = parseTimecode(overlay.out, fps);
+    const overlayPath = ["overlays", index];
+    const inFrame = toFrames(overlay.in, [...overlayPath, "in"]);
+    const outFrame = toFrames(overlay.out, [...overlayPath, "out"]);
     const overlayDuration = outFrame - inFrame;
 
     // Get transition duration in frames
@@ -225,27 +240,25 @@ export function parseProject(content: string): ParsedProject {
     const transitionInFrames = Math.round(transitionDuration * fps);
 
     // Validate timing
-    if (inFrame < 0) {
-      throw new ParseError(
-        `Overlay ${overlay.id ?? index}: "in" time cannot be negative`
-      );
-    }
     if (outFrame <= inFrame) {
       throw new ParseError(
-        `Overlay ${overlay.id ?? index}: "out" time must be after "in" time`
+        `${describePath(overlayPath, source)}: "out" time must be after "in" time`
       );
     }
+    requireWithinDuration(outFrame, overlayPath);
 
     // Process sections with inheritance from parent
     const parsedSections: ParsedSection[] | undefined = overlay.sections?.map(
-      (section: Section) => {
+      (section: Section, sectionIndex) => {
+        const sectionPath = [...overlayPath, "sections", sectionIndex];
         // Inherit in/out from parent if not specified
         const sectionInFrame = section.in !== undefined
-          ? parseTimecode(section.in, fps)
+          ? toFrames(section.in, [...sectionPath, "in"])
           : inFrame;
         const sectionOutFrame = section.out !== undefined
-          ? parseTimecode(section.out, fps)
+          ? toFrames(section.out, [...sectionPath, "out"])
           : outFrame;
+        requireWithinDuration(sectionOutFrame, sectionPath);
         const sectionDuration = sectionOutFrame - sectionInFrame;
 
         // Inherit transition from parent if not specified
@@ -290,8 +303,8 @@ export function parseProject(content: string): ParsedProject {
 
   // Calculate duration: use explicit duration if provided, otherwise derive from overlays
   let durationInFrames: number;
-  if (project.project.duration !== undefined) {
-    durationInFrames = parseDuration(project.project.duration, fps);
+  if (explicitDuration !== undefined) {
+    durationInFrames = explicitDuration;
   } else if (overlays.length > 0) {
     durationInFrames = calculateDurationFromOverlays(overlays);
   } else {

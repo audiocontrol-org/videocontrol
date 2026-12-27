@@ -6,7 +6,12 @@ import { z } from "zod";
  * - "SS.mmm" (e.g., "45.250")
  * - Integer frame number
  */
-const TimecodeSchema = z.union([z.string(), z.number()]);
+const TimecodeSchema = z.union([z.string(), z.number()], {
+  errorMap: () => ({
+    message:
+      'Expected a timecode string (e.g., "0:30.000", "45.5") or frame number',
+  }),
+});
 
 /**
  * Position can be a preset or pixel coordinates
@@ -23,7 +28,11 @@ const PositionPresetSchema = z.enum([
 
 const PixelPositionSchema = z.tuple([z.number(), z.number()]);
 
-const PositionSchema = z.union([PositionPresetSchema, PixelPositionSchema]);
+const PositionSchema = z.union([PositionPresetSchema, PixelPositionSchema], {
+  errorMap: () => ({
+    message: `Expected ${PositionPresetSchema.options.join(", ")}, or [x, y] in pixels`,
+  }),
+});
 
 /**
  * Transition types
@@ -45,12 +54,17 @@ const TransitionSchema = z.object({
   in: TransitionTypeSchema.optional().default("cut"),
   out: TransitionTypeSchema.optional().default("cut"),
   duration: z.number().optional().default(0.25),
-});
+}).strict();
 
 /**
  * Arbitrary CSS properties (camelCase keys, string/number values)
  */
-const StyleSchema = z.record(z.string(), z.union([z.string(), z.number()]));
+const StyleSchema = z.record(
+  z.string(),
+  z.union([z.string(), z.number()], {
+    errorMap: () => ({ message: "Expected a string or number" }),
+  })
+);
 
 /**
  * Section within a multi-section overlay
@@ -62,10 +76,10 @@ const SectionSchema = z.object({
   out: TimecodeSchema.optional(),
   transition: TransitionSchema.optional(),
   style: StyleSchema.optional(),
-});
+}).strict();
 
 /**
- * Base overlay properties shared by all types
+ * Base overlay properties shared by all types. Extending it keeps it strict.
  */
 const BaseOverlaySchema = z.object({
   id: z.string().optional(),
@@ -80,7 +94,7 @@ const BaseOverlaySchema = z.object({
   backgroundColor: z.string().optional(),
   style: StyleSchema.optional(),
   sections: z.array(SectionSchema).optional(),
-});
+}).strict();
 
 /**
  * Title overlay - centered title text
@@ -146,7 +160,7 @@ const ThemeSchema = z.object({
   secondary: z.string().optional().default("#1E293B"),
   text: z.string().optional().default("#F8FAFC"),
   accent: z.string().optional().default("#F59E0B"),
-});
+}).strict();
 
 /**
  * Default configuration
@@ -155,7 +169,7 @@ const DefaultsSchema = z.object({
   font: z.string().optional().default("Inter"),
   transition: TransitionSchema.optional(),
   style: StyleSchema.optional(),
-});
+}).strict();
 
 /**
  * Project configuration
@@ -165,7 +179,7 @@ const ProjectConfigSchema = z.object({
   resolution: z.tuple([z.number(), z.number()]).default([1920, 1080]),
   framerate: z.number().default(30),
   duration: TimecodeSchema.optional(),
-});
+}).strict();
 
 /**
  * Complete project schema
@@ -175,7 +189,7 @@ export const ProjectSchema = z.object({
   defaults: DefaultsSchema.optional(),
   theme: ThemeSchema.optional(),
   overlays: z.array(OverlaySchema),
-});
+}).strict();
 
 // Export types derived from schemas
 export type Timecode = z.infer<typeof TimecodeSchema>;

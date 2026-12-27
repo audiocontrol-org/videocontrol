@@ -46,4 +46,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm exec eslint src
       - run: pnpm build
+      - run: pnpm test
       - run: pnpm exec tsx ../../scripts/assert-isolation.ts overlay

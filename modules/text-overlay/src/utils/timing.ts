@@ -3,50 +3,49 @@
  */
 
 /**
- * Parse a timecode string into frame numbers
+ * Explain why an unquoted decimal is not accepted as a time. Unquoted numbers
+ * are frame numbers, so 2.5 would otherwise silently become frame 3.
+ */
+export function unquotedDecimalMessage(written: string): string {
+  const example = /^\d+\.\d+$/.test(written) ? written : "45.250";
+  return `Invalid timecode ${written}: an unquoted number is a frame number and must be whole. For seconds, use a quoted decimal: "${example}"`;
+}
+
+/**
+ * Parse a timecode into a frame number
  * Supported formats:
  * - "MM:SS.mmm" (e.g., "1:30.500")
  * - "SS.mmm" (e.g., "45.250")
- * - Integer frame numbers (e.g., 120)
+ * - Whole frame numbers, as a number or a string (e.g., 120 or "120")
  */
 export function parseTimecode(timecode: string | number, fps: number): number {
   if (typeof timecode === "number") {
-    return Math.round(timecode);
+    if (Number.isFinite(timecode) && !Number.isInteger(timecode)) {
+      throw new Error(unquotedDecimalMessage(String(timecode)));
+    }
+    if (!Number.isInteger(timecode) || timecode < 0) {
+      throw new Error(
+        `Invalid timecode ${timecode}: a frame number must be a whole number, 0 or greater`
+      );
+    }
+    return timecode;
   }
 
   const trimmed = timecode.trim();
 
-  // Check if it's just a number (frame count)
   if (/^\d+$/.test(trimmed)) {
     return parseInt(trimmed, 10);
   }
 
-  // Parse MM:SS.mmm or SS.mmm format
-  const parts = trimmed.split(":");
-
-  let totalSeconds: number;
-
-  if (parts.length === 2) {
-    // MM:SS.mmm format
-    const minutes = parseInt(parts[0], 10);
-    const seconds = parseFloat(parts[1]);
-    if (isNaN(minutes) || isNaN(seconds)) {
-      throw new Error(`Invalid timecode format: "${timecode}"`);
-    }
-    totalSeconds = minutes * 60 + seconds;
-  } else if (parts.length === 1) {
-    // SS.mmm format
-    totalSeconds = parseFloat(parts[0]);
-    if (isNaN(totalSeconds)) {
-      throw new Error(`Invalid timecode format: "${timecode}"`);
-    }
-  } else {
+  const match = /^(?:(\d+):)?(\d+(?:\.\d+)?)$/.exec(trimmed);
+  if (!match) {
     throw new Error(
-      `Invalid timecode format: "${timecode}". Expected MM:SS.mmm, SS.mmm, or frame number`
+      `Invalid timecode "${timecode}": expected MM:SS.mmm, SS.mmm, or a frame number`
     );
   }
 
-  return Math.round(totalSeconds * fps);
+  const [, minutes = "0", seconds] = match;
+  return Math.round((parseInt(minutes, 10) * 60 + parseFloat(seconds)) * fps);
 }
 
 /**
@@ -72,16 +71,6 @@ export function secondsToFrames(seconds: number, fps: number): number {
  */
 export function framesToSeconds(frames: number, fps: number): number {
   return frames / fps;
-}
-
-/**
- * Parse a duration string (e.g., "2:30") into total frames
- */
-export function parseDuration(duration: string | number, fps: number): number {
-  if (typeof duration === "number") {
-    return secondsToFrames(duration, fps);
-  }
-  return parseTimecode(duration, fps);
 }
 
 /**

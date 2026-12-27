@@ -7,7 +7,7 @@ import { templatesCommand } from "./commands/templates.js";
 import { initCommand } from "./commands/init.js";
 
 program
-  .name("textoverlay")
+  .name("pnpm cli")
   .version("1.0.0")
   .description("Generate text overlay videos from YAML definitions");
 
@@ -20,7 +20,13 @@ program
     "Output format: prores, png-sequence, webm",
     "prores"
   )
-  .option("--range <range>", "Time range to render (e.g., 0:45-1:00)")
+  .option(
+    "--range <start-end>",
+    "Part of the project to render. A whole number is a frame, and an end " +
+      "frame is included: 45-49 renders 5 frames. A value with a colon or a " +
+      "decimal point is a time, and the range stops just before an end time: " +
+      "0:45-1:00 renders exactly 15 seconds. 45.5 means 45.5 seconds."
+  )
   .option("--concurrency <n>", "Number of frames to render in parallel", "4")
   .action(renderCommand);
 

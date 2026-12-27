@@ -10,20 +10,17 @@
     "node": ">=22",
     "pnpm": ">=8"
   },
-  "bin": {
-    "textoverlay": "./dist/cli/index.js"
-  },
   "scripts": {
     "dev": "remotion studio",
     "dev:editor": "vite --config vite.config.ts",
     "build": "remotion bundle",
-    "build:cli": "tsc -p tsconfig.cli.json",
     "build:editor": "vite build --config vite.config.ts",
     "cli": "tsx src/cli/index.ts",
     "upgrade": "remotion upgrade",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src && tsc",
-    "test:cli": "tsx scripts/test-cli.ts",
+    "test": "vitest run",
+    "test:cli": "vitest run -c vitest.integration.config.ts cli",
     "clean": "rm -rf dist out"
   },
   "devDependencies": {
@@ -43,7 +40,8 @@
     "tsconfig-paths-webpack-plugin": "^4.2.0",
     "tsx": "^4.21.0",
     "typescript": "5.9.3",
-    "vite": "^5.0.12"
+    "vite": "^5.0.12",
+    "vitest": "^1.2.2"
   },
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",
@@ -56,7 +54,7 @@
     "react-dom": "19.2.3",
     "remotion": "4.0.419",
     "shiki": "^1.0.0",
-    "zod": "^3.22.3",
+    "zod": "3.22.3",
     "zustand": "^4.5.0"
   }
 }

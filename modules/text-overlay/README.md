@@ -15,20 +15,22 @@ Generate professional text overlay videos from YAML definitions. Export as ProRe
 ## Quick Start
 
 ```bash
-# From monorepo root
+# This module has its own dependencies and lockfile, separate from the
+# repository root. Install and run every command from modules/text-overlay.
+cd modules/text-overlay
 pnpm install
 
 # Start Remotion Studio for preview
-pnpm --filter @videocontrol/text-overlay dev
+pnpm dev
 
 # Generate sample project file
-pnpm --filter @videocontrol/text-overlay cli init -o my-project.yaml
+pnpm cli init -o my-project.yaml
 
 # Validate a project file
-pnpm --filter @videocontrol/text-overlay cli validate my-project.yaml
+pnpm cli validate my-project.yaml
 
 # Render to ProRes 4444
-pnpm --filter @videocontrol/text-overlay cli render my-project.yaml -o output.mov
+pnpm cli render my-project.yaml -o output.mov
 ```
 
 ## Project File Format
@@ -75,42 +77,54 @@ overlays:
 
 ## CLI Commands
 
-### `textoverlay render <project>`
+Run these from `modules/text-overlay`. Relative paths are relative to that directory.
+
+### `pnpm cli render <project>`
 Render a YAML project to video.
 
 ```bash
-pnpm --filter @videocontrol/text-overlay cli render project.yaml -o output.mov
-pnpm --filter @videocontrol/text-overlay cli render project.yaml -o frames/ --format png-sequence
-pnpm --filter @videocontrol/text-overlay cli render project.yaml --range 0:45-1:00
+pnpm cli render project.yaml -o output.mov
+pnpm cli render project.yaml -o frames/ --format png-sequence
+pnpm cli render project.yaml --range 0:45-1:00
 ```
 
 Options:
 - `-o, --output <path>`: Output file path (default: output.mov)
 - `--format <format>`: prores, png-sequence, or webm (default: prores)
-- `--range <range>`: Time range to render (e.g., 0:45-1:00)
+- `--range <start-end>`: Part of the project to render; see below
 - `--concurrency <n>`: Parallel render threads (default: 4)
 
-### `textoverlay validate <project>`
+A `--range` end works differently for frames and times:
+
+- A whole number is a frame, and the end frame is included: `45-49` renders 5 frames.
+- A value with a colon or a decimal point is a time, and the range stops just before the end time: `0:45-1:00` renders exactly 15 seconds and may end at the project's end. `45.5` means 45.5 seconds.
+- Each side follows its own rule, so at 30 fps `45-0:02` renders frames 45 to 59.
+
+A malformed or reversed range, or one that goes past the end of the project, is an error.
+
+### `pnpm cli validate <project>`
 Validate a YAML project without rendering.
 
 ```bash
-pnpm --filter @videocontrol/text-overlay cli validate project.yaml
+pnpm cli validate project.yaml
 ```
 
-### `textoverlay templates`
+### `pnpm cli templates`
 List available overlay templates and their properties.
 
 ```bash
-pnpm --filter @videocontrol/text-overlay cli templates
+pnpm cli templates
 ```
 
-### `textoverlay init`
+### `pnpm cli init`
 Generate a sample project file.
 
 ```bash
-pnpm --filter @videocontrol/text-overlay cli init > my-project.yaml
-pnpm --filter @videocontrol/text-overlay cli init -o my-project.yaml
+pnpm cli init                      # print it
+pnpm cli init -o my-project.yaml   # write it to a file
 ```
+
+`init -o` never overwrites an existing file.
 
 ## Overlay Templates
 
@@ -186,7 +200,7 @@ Key-value display for measurements or settings.
 
 ## Multi-Section Overlays
 
-Any overlay can have multiple sections with independent timing. Each section inherits `in`, `out`, and `transition` from the parent if not specified. Use the optional `title` field for a heading above sections.
+A lower-third can have multiple sections with independent timing. Each section inherits `in`, `out`, and `transition` from the parent if not specified. Use the optional `title` field for a heading above sections.
 
 ```yaml
 - type: lower-third
@@ -255,23 +269,32 @@ transition:
 
 ## Timecode Formats
 
-Overlays use timecodes to specify timing:
+Overlay and section `in` and `out` times and the project `duration` use the same formats:
 
 - `"MM:SS.mmm"` - Minutes, seconds, milliseconds (e.g., "1:30.500")
 - `"SS.mmm"` - Seconds and milliseconds (e.g., "45.250")
 - `123` - Frame number
 
+Quote decimals. YAML reads an unquoted `45.250` as a number, and unquoted numbers are frame numbers, so unquoted decimals are rejected. Times with a colon, such as `0:50`, work with or without quotes.
+
+If the project has a `duration`, no overlay or section may end after it. Without one, the project ends with its last overlay.
+
+Unknown keys are errors everywhere except inside `style`, so a misspelled key is reported instead of ignored.
+
 ## Development
 
 ```bash
 # Start Remotion Studio
-pnpm --filter @videocontrol/text-overlay dev
+pnpm dev
 
 # Type check
-pnpm --filter @videocontrol/text-overlay typecheck
+pnpm typecheck
 
-# Run CLI tests
-pnpm --filter @videocontrol/text-overlay test:cli
+# Run unit tests
+pnpm test
+
+# Run CLI tests (these start processes, so they are not part of CI)
+pnpm test:cli
 ```
 
 ## Project Structure
@@ -288,4 +311,6 @@ src/
 
 ## License
 
-MIT
+The code in this module is licensed under Apache-2.0.
+
+It depends on [Remotion](https://www.remotion.dev), which has its own license. Remotion's license is not open source, and some companies need to buy a license to use it. Check the [Remotion license page](https://www.remotion.dev/docs/license) before using this module.

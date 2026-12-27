@@ -2,8 +2,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { spawn } from "node:child_process";
-import { parseProject } from "../../parser/parse.js";
-import { parseTimecode } from "../../utils/timing.js";
+import { parseProject } from "@/parser/parse";
+import { parseRange, type FrameRange } from "@/utils/range";
 
 export interface RenderOptions {
   output: string;
@@ -32,6 +32,17 @@ export async function renderCommand(
     console.error("Error parsing project file:");
     console.error(err instanceof Error ? err.message : String(err));
     process.exit(1);
+  }
+
+  let range: FrameRange | undefined;
+  if (options.range !== undefined) {
+    try {
+      const { fps, durationInFrames } = project.project;
+      range = parseRange(options.range, fps, durationInFrames);
+    } catch (err) {
+      console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+      process.exit(1);
+    }
   }
 
   console.log(`📹 Rendering: ${project.project.name}`);
@@ -67,13 +78,8 @@ export async function renderCommand(
   }
 
   // Frame range
-  if (options.range) {
-    const [start, end] = options.range.split("-");
-    if (start && end) {
-      const startFrame = parseTimecode(start, project.project.fps);
-      const endFrame = parseTimecode(end, project.project.fps);
-      args.push("--frames", `${startFrame}-${endFrame}`);
-    }
+  if (range) {
+    args.push("--frames", `${range.startFrame}-${range.endFrame}`);
   }
 
   // Concurrency

@@ -6,7 +6,7 @@ export async function templatesCommand(): Promise<void> {
       name: "title",
       description: "Centered title text with optional subtitle",
       properties: [
-        "text (required): Main title text",
+        "title: Main title text",
         "subtitle: Optional subtitle below title",
         "fontSize: Font size in pixels (default: 120)",
         "color: Text color (default: theme.text)",
@@ -17,7 +17,7 @@ export async function templatesCommand(): Promise<void> {
       name: "lower-third",
       description: "Name/title bar positioned at bottom of screen",
       properties: [
-        "text (required): Primary name or title",
+        "title: Primary name or title",
         "subtitle: Secondary text (role, description)",
         "position: bottom-left, bottom-right (default: bottom-left)",
         "fontSize: Font size in pixels (default: 32)",
@@ -29,8 +29,8 @@ export async function templatesCommand(): Promise<void> {
       name: "callout",
       description: "Positioned label with optional arrow pointing to target",
       properties: [
-        "text (required): Label text",
-        "position: [x, y] pixel coordinates (required)",
+        "title: Label text",
+        "position: [x, y] pixel coordinates (default: [100, 100])",
         "arrow: true/false - show arrow (default: false)",
         "arrow_target: [x, y] pixel coordinates for arrow endpoint",
         "fontSize: Font size in pixels (default: 24)",
@@ -41,7 +41,7 @@ export async function templatesCommand(): Promise<void> {
       name: "code",
       description: "Syntax-highlighted code block",
       properties: [
-        "text (required): Code content",
+        "title: Code content",
         "syntax: Language for highlighting (default: typescript)",
         "theme: Shiki theme name (default: github-dark)",
         "showLineNumbers: true/false (default: true)",
