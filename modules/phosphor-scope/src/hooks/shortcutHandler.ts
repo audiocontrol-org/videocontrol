@@ -1,10 +1,5 @@
 import type { VisualizationMode } from '@videocontrol/video-core'
-
-const MODE_KEYS: Record<string, VisualizationMode> = {
-  '1': 'waveform',
-  '2': 'lissajous',
-  '3': 'spectrum',
-}
+import { DISPLAY_MODES } from '@/lib/displayModes'
 
 export interface ShortcutActions {
   isLoaded: boolean
@@ -63,11 +58,11 @@ export function createShortcutHandler({
       return
     }
 
-    // 1/2/3: switch visualization mode
-    const mode = MODE_KEYS[e.key]
-    if (mode) {
+    // The number keys: switch the display mode
+    const chosen = DISPLAY_MODES.find(({ key }) => key === e.key)
+    if (chosen) {
       e.preventDefault()
-      setMode(mode)
+      setMode(chosen.mode)
     }
   }
 }

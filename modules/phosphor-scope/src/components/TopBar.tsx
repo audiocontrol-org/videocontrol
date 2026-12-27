@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { formatElapsedTime } from '@videocontrol/video-core'
 import { useAudioStore, useRecordingStore } from '@/stores'
 import { useRecording } from '@/hooks/useRecording'
 import { Messages } from './Messages'
@@ -21,17 +22,11 @@ export function TopBar() {
     }
   }
 
-  const formatTime = (seconds: number) => {
-    const m = String(Math.floor(seconds / 60)).padStart(2, '0')
-    const s = String(seconds % 60).padStart(2, '0')
-    return `${m}:${s}`
-  }
-
   return (
     <header className="relative flex items-center justify-between px-5 py-2.5 bg-crt-panel border-b border-crt-border flex-shrink-0">
       {/* Brand */}
       <div className="font-display text-sm font-bold uppercase tracking-[3px] text-gray-300">
-        <span className="text-phosphor-green drop-shadow-[0_0_10px_#39ff14]">
+        <span className="text-phosphor-green drop-shadow-[0_0_10px_theme(colors.phosphor.green)]">
           ◉
         </span>{' '}
         Phosphor
@@ -43,7 +38,9 @@ export function TopBar() {
         {phase === 'recording' && (
           <div className="flex items-center gap-2 text-red-500">
             <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="font-mono text-xs">{formatTime(elapsedTime)}</span>
+            <span className="font-mono text-xs">
+              {formatElapsedTime(elapsedTime)}
+            </span>
           </div>
         )}
 

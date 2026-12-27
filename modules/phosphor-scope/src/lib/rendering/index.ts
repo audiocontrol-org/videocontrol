@@ -1,7 +1,2 @@
-export { PHOSPHOR_COLORS, getRGBA, getBrightRGB } from './colors'
-export type { RGB } from './colors'
-export { drawWaveform } from './waveform'
-export { drawLissajous } from './lissajous'
-export { drawSpectrum } from './spectrum'
+export { PHOSPHOR_COLORS, cssColor } from './colors'
 export { createScreenDrawer } from './drawScreen'
-export type { ScreenDrawer } from './drawScreen'

@@ -1,3 +1,4 @@
+import { formatElapsedTime } from '@videocontrol/video-core'
 import { useRecordingStore, useAudioStore } from '@/stores'
 import { useRecording } from '@/hooks/useRecording'
 import type { RecordingPhase } from '@/lib/recording'
@@ -13,12 +14,6 @@ export function RecordButton() {
   const { isLoaded } = useAudioStore()
   const { elapsedTime } = useRecordingStore()
   const { phase, toggleRecording } = useRecording()
-
-  const formatTime = (seconds: number) => {
-    const m = String(Math.floor(seconds / 60)).padStart(2, '0')
-    const s = String(seconds % 60).padStart(2, '0')
-    return `${m}:${s}`
-  }
 
   return (
     <button
@@ -39,7 +34,7 @@ export function RecordButton() {
       {phase === 'recording' ? (
         <>
           <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-          <span>{formatTime(elapsedTime)}</span>
+          <span>{formatElapsedTime(elapsedTime)}</span>
           <span>Stop</span>
         </>
       ) : (

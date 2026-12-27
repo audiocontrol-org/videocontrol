@@ -1,13 +1,24 @@
-import type { AudioAnalysisData } from '@videocontrol/video-core'
+import type {
+  AudioAnalysisData,
+  VisualizationMode,
+} from '@videocontrol/video-core'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
 import type { Layer } from '@/lib/canvas/layer'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
-import { drawLissajous } from './lissajous'
-import { drawSpectrum } from './spectrum'
-import { drawWaveform } from './waveform'
+import { lissajous } from './lissajous'
+import { spectrum } from './spectrum'
+import { strokeBeam } from './strokeBeam'
+import type { Trace } from './trace'
+import { waveform } from './waveform'
 
-export type ScreenDrawer = (
+const TRACES: Record<VisualizationMode, Trace> = {
+  waveform,
+  lissajous,
+  spectrum,
+}
+
+type ScreenDrawer = (
   target: CanvasRenderingContext2D,
   size: number,
   analysisData: AudioAnalysisData | null,
@@ -29,32 +40,16 @@ function drawTrace(
 
   ctx.globalCompositeOperation = 'lighter'
 
-  const color = PHOSPHOR_COLORS[scope.color]
   const flicker = 1 - Math.random() * scope.flickerAmount
-  const alpha = Math.min(1, 0.9 * flicker)
-  const params = {
-    gain: scope.gain,
-    density: scope.density,
-    beamWidth: scope.beamWidth,
-  }
-  const { timeDomainLeft, timeDomainRight, frequencyData } = analysisData
-
-  if (scope.mode === 'waveform') {
-    drawWaveform(ctx, size, size, color, alpha, timeDomainLeft, params)
-  } else if (scope.mode === 'lissajous') {
-    drawLissajous(
-      ctx,
-      size,
-      size,
-      color,
-      alpha,
-      timeDomainLeft,
-      timeDomainRight,
-      params
-    )
-  } else if (scope.mode === 'spectrum') {
-    drawSpectrum(ctx, size, size, color, alpha, frequencyData, params)
-  }
+  const { style, getPoints } = TRACES[scope.mode]
+  strokeBeam(
+    ctx,
+    getPoints(analysisData, size, scope),
+    style,
+    PHOSPHOR_COLORS[scope.color],
+    Math.min(1, 0.9 * flicker),
+    scope.beamWidth
+  )
 }
 
 /** Draws the trace with bloom, scanlines and noise. */
@@ -85,10 +80,12 @@ function drawGlass(
     }
   }
 
-  if (scope.noiseAmount > 0) {
+  const noiseScale = scope.noiseAmount * 50
+  // Up to half a level either way rounds back to the same pixel, and reading
+  // the pixels is slow
+  if (noiseScale > 1) {
     const imageData = ctx.getImageData(0, 0, size, size)
     const data = imageData.data
-    const noiseScale = scope.noiseAmount * 50
     for (let i = 0; i < data.length; i += 4) {
       const noise = (Math.random() - 0.5) * noiseScale
       data[i] = Math.max(0, Math.min(255, data[i] + noise))

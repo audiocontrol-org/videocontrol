@@ -10,7 +10,7 @@ export function ButtonGroup<T extends string>({
   onChange,
 }: ButtonGroupProps<T>) {
   return (
-    <div className="flex gap-1">
+    <div className="flex flex-wrap gap-1">
       {options.map((option) => (
         <button
           key={option.value}

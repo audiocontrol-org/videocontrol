@@ -1,21 +1,18 @@
 import { useScopeStore, useFilmStore, useRecordingStore } from '@/stores'
 import { Slider, ButtonGroup, ColorSwatch, Section } from '@/components/ui'
-import type { VisualizationMode, PhosphorColor, VideoFormat } from '@videocontrol/video-core'
+import { VIDEO_FORMATS } from '@videocontrol/video-core'
+import { DISPLAY_MODES } from '@/lib/displayModes'
+import { typedKeys } from '@/lib/typedKeys'
 
-const MODE_OPTIONS: { value: VisualizationMode; label: string }[] = [
-  { value: 'waveform', label: '1 Wave' },
-  { value: 'lissajous', label: '2 Lissajous' },
-  { value: 'spectrum', label: '3 FFT' },
-]
+const MODE_OPTIONS = DISPLAY_MODES.map(({ mode, label, key }) => ({
+  value: mode,
+  label: `${key} ${label}`,
+}))
 
-const FORMAT_OPTIONS: { value: VideoFormat; label: string }[] = [
-  { value: 'youtube', label: 'YouTube' },
-  { value: 'shorts', label: 'Shorts' },
-  { value: 'instagram', label: 'Insta' },
-  { value: 'square', label: 'Square' },
-]
-
-const PHOSPHOR_COLORS: PhosphorColor[] = ['green', 'amber', 'blue', 'white']
+const FORMAT_OPTIONS = typedKeys(VIDEO_FORMATS).map((format) => ({
+  value: format,
+  label: VIDEO_FORMATS[format].name,
+}))
 
 export function ControlPanel() {
   const scope = useScopeStore()
@@ -36,11 +33,7 @@ export function ControlPanel() {
 
         {/* Phosphor Color */}
         <Section title="Phosphor">
-          <ColorSwatch
-            colors={PHOSPHOR_COLORS}
-            value={scope.color}
-            onChange={scope.setColor}
-          />
+          <ColorSwatch value={scope.color} onChange={scope.setColor} />
         </Section>
 
         {/* Beam Settings */}
