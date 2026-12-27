@@ -1,33 +1,22 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
-  createRecordingDocument,
+  createPicture,
   createTarget,
-  type RecordingDocument,
+  SMALL,
+  useRecordingPage,
 } from '../../canvas/canvas.fakes'
 import { choose } from '../effect'
-import { warmPrint, wholePixels } from './warmPrint'
+import { keepOne } from './bench'
+import { warmPrint } from './warmPrint'
 
-let page: RecordingDocument
-
-beforeEach(() => {
-  page = createRecordingDocument()
-  vi.stubGlobal('document', page.document)
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
+const page = useRecordingPage()
 
 const AREA = { x: 0, y: 0, width: 320, height: 180 }
 const MOMENT = { frame: 0, time: 0 }
 
 function draw(strength: number, time = 0): void {
-  const picture = document.createElement('canvas')
-  picture.width = 320
-  picture.height = 180
-  const target = createTarget()
-  target.canvas.width = 320
-  target.canvas.height = 180
+  const picture = createPicture()
+  const target = createTarget(SMALL)
   page.clear()
   const apply = choose(warmPrint, { strength }).create(1)
   apply(target, picture, AREA, { ...MOMENT, time })
@@ -55,23 +44,38 @@ describe('warmPrint', () => {
   })
 })
 
-describe('wholePixels', () => {
-  const picture = { width: 100, height: 50 }
+describe('keepOne', () => {
+  const small = { width: 2, height: 1 }
+  const large = { width: 4, height: 2 }
 
-  it('covers an area with whole pixels of the picture', () => {
-    const area = { x: 10.4, y: -2, width: 20.2, height: 60 }
+  function setUp() {
+    const close = vi.fn()
+    const make = vi.fn((width: number, height: number) => ({
+      canvas: { width, height },
+      close,
+    }))
+    return { close, make, get: keepOne(make) }
+  }
 
-    expect(wholePixels(area, picture)).toEqual({
-      x: 10,
-      y: 0,
-      width: 21,
-      height: 50,
-    })
+  it('makes one for a size, and closes it for another size', () => {
+    const { close, make, get } = setUp()
+
+    expect(get(small)).toBe(get(small))
+    expect(close).not.toHaveBeenCalled()
+    expect(get(large).canvas).toEqual(large)
+    expect(close).toHaveBeenCalledTimes(1)
+    expect(make).toHaveBeenCalledTimes(2)
   })
 
-  it('refuses an area outside the picture', () => {
-    const area = { x: 100, y: 0, width: 5, height: 5 }
+  it('gives nothing closed after a new size could not be made', () => {
+    const { close, make, get } = setUp()
+    const first = get(small)
+    make.mockImplementationOnce(() => {
+      throw new Error('no context')
+    })
 
-    expect(() => wholePixels(area, picture)).toThrow('area')
+    expect(() => get(large)).toThrow('no context')
+    expect(get(small)).not.toBe(first)
+    expect(close).toHaveBeenCalledTimes(1)
   })
 })

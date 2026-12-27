@@ -1,7 +1,7 @@
 import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import { describe, expect, it } from 'vitest'
-import { createDust } from './effects/projector/dust'
-import { scratchesAt } from './effects/projector/scratches'
+import { createDust } from './dust'
+import { scratchesAt } from './scratches'
 
 /** The effects were tuned on a page with this many pictures per second. */
 const TUNED_RATE = 60

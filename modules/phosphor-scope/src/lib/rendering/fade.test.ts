@@ -60,14 +60,8 @@ describe('a trace at the film frame rate', () => {
     })
     const drawScreen = createScreenDrawer(1)
     const { params } = useScopeStore.getInitialState()
-    const screen = {
-      width: 100,
-      height: 100,
-      center: { x: 50, y: 50 },
-      baseline: 90,
-    }
     const sounds = [1, 30].map((ticks) => ({ analysisData: null, ticks }))
-    drawScreen(createTarget(), screen, sounds, { ...params, persistence: 0.9 })
+    drawScreen(createTarget(), SCREEN, sounds, { ...params, persistence: 0.9 })
 
     const left = colors.slice(0, 2).map((color) => 1 - alphaOf(color))
     expect(left[0]).toBeCloseTo(0.9, 10)

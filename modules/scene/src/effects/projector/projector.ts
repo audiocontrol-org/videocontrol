@@ -5,7 +5,8 @@
  */
 import { createLayer, resizeLayer } from '../../canvas/layer'
 import { seededRandom } from '../../random'
-import { checkMoment, ontoTarget, type Effect } from '../effect'
+import { ontoArea, wholePixels } from '../area'
+import { checkMoment, type Effect } from '../effect'
 import { calculateWeave, getFilmGrade } from './motion'
 import { createOverlay } from './overlay'
 import {
@@ -47,18 +48,21 @@ export const projector: Effect<ProjectorSettings> = {
       // of the picture that is not black. Filters are slow.
       const margin =
         Math.ceil(Math.max(Math.abs(weave.x), Math.abs(weave.y))) + 1
-      const left = Math.max(0, Math.floor(area.x) - margin)
-      const top = Math.max(0, Math.floor(area.y) - margin)
-      const w = Math.min(width - left, Math.ceil(area.width) + 2 * margin + 1)
-      const h = Math.min(height - top, Math.ceil(area.height) + 2 * margin + 1)
+      const lit = wholePixels(
+        {
+          x: area.x - margin,
+          y: area.y - margin,
+          width: area.width + 2 * margin,
+          height: area.height + 2 * margin,
+        },
+        picture
+      )
       const flicker = seededRandom(seed, STREAM.flicker, moment.frame)
-      ontoTarget(target, picture, () => {
-        // Without the clip, the filter would still work on the whole canvas
-        target.beginPath()
-        target.rect(left, top, w, h)
-        target.clip()
+      // Without the clip, the filter would still work on the whole canvas
+      ontoArea(target, picture, lit, () => {
+        const { x, y, width: w, height: h } = lit
         target.filter = getFilmGrade(milliseconds, settings, flicker)
-        target.drawImage(film.canvas, left, top, w, h, left, top, w, h)
+        target.drawImage(film.canvas, x, y, w, h, x, y, w, h)
       })
     }
   },

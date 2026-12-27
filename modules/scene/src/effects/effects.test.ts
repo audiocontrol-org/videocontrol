@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import {
-  createRecordingDocument,
+  createPicture,
   createTarget,
-  type RecordingDocument,
+  SMALL,
+  useRecordingPage,
 } from '../canvas/canvas.fakes'
 import { choose, type ApplyEffect, type Effect } from './effect'
 import { createFilmContents } from './projector/contents'
@@ -21,30 +22,12 @@ const ALL: ProjectorSettings = {
 }
 const AREA = { x: 20, y: 10, width: 280, height: 160 }
 
-let page: RecordingDocument
-
-beforeEach(() => {
-  page = createRecordingDocument()
-  vi.stubGlobal('document', page.document)
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-})
-
-function newPicture(width = 320, height = 180): HTMLCanvasElement {
-  const picture = document.createElement('canvas')
-  picture.width = width
-  picture.height = height
-  return picture
-}
+const page = useRecordingPage()
 
 /** A drawer of the projector with its own canvases, ready to draw. */
 function setUp(apply: ApplyEffect<ProjectorSettings>) {
-  const target = createTarget()
-  target.canvas.width = 320
-  target.canvas.height = 180
-  const picture = newPicture()
+  const target = createTarget(SMALL)
+  const picture = createPicture()
   return (frame: number) =>
     apply(target, picture, AREA, { frame, time: frame / 24 }, ALL)
 }
@@ -54,8 +37,7 @@ function setUp(apply: ApplyEffect<ProjectorSettings>) {
  * draws one other picture, so that what is drawn once for each size is left out.
  */
 function callsFor(frame: number, before: number[], seed = 7): string[] {
-  page = createRecordingDocument()
-  vi.stubGlobal('document', page.document)
+  page.renew()
   const draw = setUp(projector.create(seed))
   draw(frame === 0 ? 1 : 0)
   for (const earlier of before) draw(earlier)
@@ -122,12 +104,10 @@ describe('projector', () => {
 
   it('fills a target of another size with the picture', () => {
     const apply = projector.create(1)
-    const target = createTarget()
-    target.canvas.width = 640
-    target.canvas.height = 90
+    const target = createTarget({ width: 640, height: 90 })
 
     page.clear()
-    apply(target, newPicture(), AREA, { frame: 0, time: 0 }, ALL)
+    apply(target, createPicture(), AREA, { frame: 0, time: 0 }, ALL)
 
     expect(page.calls()).toContainEqual(
       expect.stringContaining('scale [2,0.5]')
@@ -142,7 +122,9 @@ describe('projector', () => {
     const draw = choose(projector, wrong).create(1)
     const moment = { frame: 0, time: 0 }
 
-    expect(() => draw(createTarget(), newPicture(), AREA, moment)).toThrow(name)
+    expect(() => draw(createTarget(), createPicture(), AREA, moment)).toThrow(
+      name
+    )
   })
 
   it.each([
@@ -152,7 +134,7 @@ describe('projector', () => {
   ])('refuses the moment $frame at $time', (moment) => {
     const draw = choose(projector).create(1)
 
-    expect(() => draw(createTarget(), newPicture(), AREA, moment)).toThrow(
+    expect(() => draw(createTarget(), createPicture(), AREA, moment)).toThrow(
       'must be'
     )
   })
@@ -176,7 +158,7 @@ describe('choose', () => {
 
     const chosen = choose(spy, { second: 3 })
     const draw = chosen.create(9)
-    draw(createTarget(), newPicture(), AREA, { frame: 0, time: 0 })
+    draw(createTarget(), createPicture(), AREA, { frame: 0, time: 0 })
 
     expect(chosen.name).toBe('spy')
     expect(seen).toEqual([[9, { first: 1, second: 3 }]])

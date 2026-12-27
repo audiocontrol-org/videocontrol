@@ -8,6 +8,7 @@ export {
   type Moment,
   type Rect,
 } from './effect'
+export { coveringPixels } from './area'
 export { projector } from './projector/projector'
 export type { ProjectorSettings } from './projector/settings'
 export { warmPrint, type WarmPrintSettings } from './warmPrint/warmPrint'

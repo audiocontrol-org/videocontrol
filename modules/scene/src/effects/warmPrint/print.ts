@@ -2,7 +2,9 @@
  * What is on the film of one picture, apart from how it is drawn. The numbers
  * are those of the mockup that the owner approved.
  */
+import { smoothNoise } from '../../gl/noise'
 import { normal, poisson, seededRandom, type Random } from '../../random'
+import { STREAM } from './streams'
 
 /** How often the film changes. */
 const PICTURES_PER_SECOND = 12
@@ -13,6 +15,12 @@ export const GRAIN_SIZE = 512
 
 export function pictureNumber(time: number): number {
   return Math.floor(time * PICTURES_PER_SECOND + TOLERANCE)
+}
+
+/** The grain of the print around 0, which is finer for a smaller picture. */
+export function printGrain(seed: number, scale: number): Float32Array {
+  const random = seededRandom(seed, STREAM.grain)
+  return smoothNoise(random, GRAIN_SIZE, 0.75 * scale, 1)
 }
 
 export type Point = readonly [number, number]
@@ -102,7 +110,7 @@ export function printAt(
   width: number,
   height: number
 ): Print {
-  const random = seededRandom(seed, n)
+  const random = seededRandom(seed, STREAM.film, n)
   const some = <T>(
     mean: number,
     make: (r: Random, w: number, h: number) => T

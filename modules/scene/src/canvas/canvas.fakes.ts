@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { vi } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 
 /** A 2D context that accepts every call and draws nothing. */
 export function createFakeContext(drawImage = vi.fn()) {
@@ -22,10 +22,43 @@ export function createFakeContext(drawImage = vi.fn()) {
 }
 
 /** The context of a new canvas, which a test has replaced by a fake. */
-export function createTarget(): CanvasRenderingContext2D {
+export function createTarget(size?: Size): CanvasRenderingContext2D {
   const ctx = document.createElement('canvas').getContext('2d')
   if (!ctx) throw new Error('The test needs a context for the target')
+  if (size) {
+    ctx.canvas.width = size.width
+    ctx.canvas.height = size.height
+  }
   return ctx
+}
+
+type Size = { width: number; height: number }
+
+/** A small picture, unless another size is asked for. */
+export const SMALL: Size = { width: 320, height: 180 }
+
+export function createPicture({ width, height }: Size = SMALL) {
+  const picture = document.createElement('canvas')
+  picture.width = width
+  picture.height = height
+  return picture
+}
+
+/**
+ * Gives each test of the file its own recording page as the document. renew()
+ * starts over within a test, with canvases numbered from 0 again.
+ */
+export function useRecordingPage() {
+  let page = createRecordingDocument()
+  const renew = () => {
+    page = createRecordingDocument()
+    vi.stubGlobal('document', page.document)
+  }
+  beforeEach(renew)
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+  return { renew, calls: () => page.calls(), clear: () => page.clear() }
 }
 
 /** A page's canvases, which note down everything that is drawn on them. */

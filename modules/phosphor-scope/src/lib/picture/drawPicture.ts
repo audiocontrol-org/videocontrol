@@ -1,4 +1,9 @@
-import { createLayer, projector, resizeLayer } from '@videocontrol/scene'
+import {
+  coveringPixels,
+  createLayer,
+  projector,
+  resizeLayer,
+} from '@videocontrol/scene'
 import type { Moment, ProjectorSettings } from '@videocontrol/scene'
 import { GLASS, GRID, drawFrame, layoutFrame, toPicture } from '@/lib/frame'
 import type { FrameLayout, Rect } from '@/lib/frame'
@@ -25,12 +30,10 @@ export type PictureDrawer = (
 function placeScreen(layout: FrameLayout): { area: Rect; screen: Screen } {
   const glass = toPicture(layout, GLASS)
   const grid = toPicture(layout, GRID)
-  const x = Math.floor(glass.x)
-  const y = Math.floor(glass.y)
-  const width = Math.ceil(glass.x + glass.width) - x
-  const height = Math.ceil(glass.y + glass.height) - y
+  const area = coveringPixels(glass)
+  const { x, y, width, height } = area
   return {
-    area: { x, y, width, height },
+    area,
     screen: {
       width,
       height,
