@@ -28,7 +28,9 @@ function createLimiter(limit: number) {
 }
 
 /**
- * Render projects with `pnpm cli render`, returning the path of the video.
+ * Run `pnpm cli render` on projects written below the directory. `attempt`
+ * reports what happened; `render` expects success and returns the video's path.
+ *
  * Each render has its own temporary directory: the CLI names its props file
  * after the time, so two renders in one directory could read each other's.
  */
@@ -36,28 +38,38 @@ export function createRenderer(directory: string) {
   const limited = createLimiter(PARALLEL_RENDERS);
   let renders = 0;
 
-  return (project: string, ...options: string[]): Promise<string> => {
+  const attempt = async (project: string, ...options: string[]) => {
     const own = path.join(directory, String(++renders));
     fs.mkdirSync(own);
     const projectFile = path.join(own, "project.yaml");
     const output = path.join(own, "out.mov");
     fs.writeFileSync(projectFile, project);
 
-    return limited(async () => {
-      const result = await runCliWithEnv(
+    const result = await limited(() =>
+      runCliWithEnv(
         { TMPDIR: own },
         "render",
         projectFile,
         "-o",
         output,
         ...options
-      );
-      if (result.code !== 0) {
-        throw new Error(
-          `render exited with ${result.code}:\n${result.stdout}\n${result.stderr}`
-        );
-      }
-      return output;
-    });
+      )
+    );
+    return { result, output };
   };
+
+  const render = async (
+    project: string,
+    ...options: string[]
+  ): Promise<string> => {
+    const { result, output } = await attempt(project, ...options);
+    if (result.code !== 0) {
+      throw new Error(
+        `render exited with ${result.code}:\n${result.stdout}\n${result.stderr}`
+      );
+    }
+    return output;
+  };
+
+  return { attempt, render };
 }

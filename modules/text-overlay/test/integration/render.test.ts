@@ -44,12 +44,13 @@ const brightInk = (pixel: Pixel): boolean =>
   opaque(pixel) && Math.max(pixel.red, pixel.green, pixel.blue) > 150;
 
 let directory: string;
-let render: ReturnType<typeof createRenderer>;
+let render: ReturnType<typeof createRenderer>["render"];
+let attempt: ReturnType<typeof createRenderer>["attempt"];
 
 beforeAll(() => {
   // Short, because the tools started by the CLI make sockets below it
   directory = fs.mkdtempSync(path.join(os.tmpdir(), "to-"));
-  render = createRenderer(directory);
+  ({ render, attempt } = createRenderer(directory));
 });
 
 afterAll(() => {
@@ -168,5 +169,32 @@ describe.concurrent("shows the sample's text", () => {
     // A panel behind the text grows with the title even if no letters are
     // drawn, so look for the letters themselves too
     expect(added(brightInk)).toBeGreaterThanOrEqual(100);
+  });
+});
+
+describe.concurrent("code that cannot be highlighted", () => {
+  it.each([
+    ["language", "bad-syntax", "syntax: not-a-language", "not-a-language"],
+    ["theme", "bad-theme", "theme: not-a-theme", "not-a-theme"],
+  ])("fails the render for an unknown %s", async (kind, id, setting, name) => {
+    const project = `project:
+  name: Broken code
+  resolution: [320, 180]
+overlays:
+  - id: ${id}
+    type: code
+    title: const a = 1;
+    in: 0
+    out: 5
+    ${setting}
+`;
+
+    const { result, output } = await attempt(project);
+
+    expect(result.code).toBe(1);
+    const messages = result.stdout + result.stderr;
+    expect(messages).toContain(`Overlay ${id}: cannot highlight code`);
+    expect(messages).toContain(name);
+    expect(fs.existsSync(output), `no ${kind}, so no video`).toBe(false);
   });
 });

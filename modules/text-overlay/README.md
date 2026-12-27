@@ -170,7 +170,7 @@ Positioned label with optional arrow pointing to a target.
 ```
 
 ### Code
-Syntax-highlighted code block using Shiki.
+Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and `theme` to `github-dark`; a language or theme that Shiki does not know fails the render.
 
 ```yaml
 - type: code

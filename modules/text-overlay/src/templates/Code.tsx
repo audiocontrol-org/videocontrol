@@ -5,24 +5,37 @@ import {
   useVideoConfig,
   continueRender,
   delayRender,
+  cancelRender,
 } from "remotion";
-import { codeToHtml } from "shiki";
 import { getTransitionState } from "@/transitions";
+import { highlight } from "@/utils/highlight";
 import type { ParsedCodeOverlay, ParsedTransition } from "@/parser/parse";
 import type { Theme } from "@/parser/schema";
 import { getPositionStyles, monoFontStyles } from "@/templates/shared";
 
 export interface CodeProps {
   overlay: ParsedCodeOverlay;
+  /** How error messages refer to this overlay: its id, or its position */
+  name: string;
   theme: Theme;
   defaultTransition?: ParsedTransition;
   defaultStyle?: Record<string, string | number>;
 }
 
-export const Code: React.FC<CodeProps> = ({ overlay, defaultTransition, defaultStyle }) => {
+const errorStyle: React.CSSProperties = {
+  ...monoFontStyles,
+  justifyContent: "center",
+  padding: 40,
+  fontSize: 36,
+  color: "#FFFFFF",
+  backgroundColor: "#7F1D1D",
+};
+
+export const Code: React.FC<CodeProps> = ({ overlay, name, defaultTransition, defaultStyle }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const [html, setHtml] = useState<string | null>(null);
+  const [failure, setFailure] = useState<Error | null>(null);
   const [handle] = useState(() => delayRender("Loading syntax highlighting"));
 
   const transitionIn = overlay.transition?.in ?? defaultTransition?.in ?? "fade";
@@ -32,24 +45,35 @@ export const Code: React.FC<CodeProps> = ({ overlay, defaultTransition, defaultS
   const codeText = overlay.title ?? "";
 
   useEffect(() => {
+    // Set when the code or its settings change before highlighting finishes
+    let superseded = false;
+    const lang = overlay.syntax ?? "typescript";
+    const theme = overlay.theme ?? "github-dark";
+
     const loadHighlighting = async () => {
       try {
-        const highlighted = await codeToHtml(codeText, {
-          lang: overlay.syntax ?? "typescript",
-          theme: overlay.theme ?? "github-dark",
-        });
+        const highlighted = await highlight(codeText, lang, theme);
+        if (superseded) return;
+        setFailure(null);
         setHtml(highlighted);
         continueRender(handle);
-      } catch (err) {
-        console.error("Syntax highlighting error:", err);
-        // Fall back to plain text
-        setHtml(`<pre><code>${escapeHtml(codeText)}</code></pre>`);
-        continueRender(handle);
+      } catch (cause) {
+        if (superseded) return;
+        const reason = cause instanceof Error ? cause.message : String(cause);
+        const error = new Error(
+          `Overlay ${name}: cannot highlight code with syntax "${lang}" and theme "${theme}": ${reason}`
+        );
+        // The editor's preview shows the error; a render stops here
+        setFailure(error);
+        cancelRender(error);
       }
     };
 
     loadHighlighting();
-  }, [codeText, overlay.syntax, overlay.theme, handle]);
+    return () => {
+      superseded = true;
+    };
+  }, [codeText, name, overlay.syntax, overlay.theme, handle]);
 
   const state = getTransitionState({
     frame,
@@ -61,6 +85,15 @@ export const Code: React.FC<CodeProps> = ({ overlay, defaultTransition, defaultS
     text: codeText,
     fps,
   });
+
+  // Shown on every frame, so the preview does not wait for the overlay
+  if (failure) {
+    return (
+      <AbsoluteFill style={errorStyle}>
+        <div>{failure.message}</div>
+      </AbsoluteFill>
+    );
+  }
 
   if (!state.visible || !html) {
     return null;
@@ -103,15 +136,3 @@ export const Code: React.FC<CodeProps> = ({ overlay, defaultTransition, defaultS
     </AbsoluteFill>
   );
 };
-
-/**
- * Escape HTML entities for fallback rendering
- */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;");
-}

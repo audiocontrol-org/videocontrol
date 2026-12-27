@@ -25,6 +25,7 @@ export const OverlayComposition: React.FC<OverlayCompositionProps> = ({ project 
       {overlays.map((overlay, index) => (
         <OverlayRenderer
           key={overlay.id ?? `overlay-${index}`}
+          name={overlay.id ?? `#${index + 1}`}
           overlay={overlay}
           theme={theme}
           defaultTransition={defaults.transition}
@@ -36,6 +37,8 @@ export const OverlayComposition: React.FC<OverlayCompositionProps> = ({ project 
 };
 
 interface OverlayRendererProps {
+  /** The overlay's id, or its position, as parse errors name it */
+  name: string;
   overlay: ParsedOverlay;
   theme: Theme;
   defaultTransition?: ParsedTransition;
@@ -43,6 +46,7 @@ interface OverlayRendererProps {
 }
 
 const OverlayRenderer: React.FC<OverlayRendererProps> = ({
+  name,
   overlay,
   theme,
   defaultTransition,
@@ -82,6 +86,7 @@ const OverlayRenderer: React.FC<OverlayRendererProps> = ({
     case "code":
       return (
         <Code
+          name={name}
           overlay={overlay as ParsedCodeOverlay}
           theme={theme}
           defaultTransition={defaultTransition}
