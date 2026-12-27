@@ -5,7 +5,7 @@ import { toError } from '@videocontrol/video-core'
 import type { Page } from 'playwright'
 import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
-import type { Opened, Outcome, SceneInfo } from '@/page/exportPage'
+import type { Outcome, SceneInfo } from '@/page/exportPage'
 import { startServer, type SceneServer } from '@/server'
 import { startUploads, type Uploads } from '@/uploads'
 
@@ -46,7 +46,8 @@ function createSource(
   throwIfFailed: () => void,
   server: SceneServer,
   uploads: Uploads,
-  { scene, renderer }: Opened,
+  scene: SceneInfo,
+  renderer: string,
   closer: Closer
 ): FrameSource {
   const bytes = scene.width * scene.height * BYTES_PER_PIXEL
@@ -101,9 +102,20 @@ export async function openFrames(sceneFile: string): Promise<FrameSource> {
     const throwIfFailed = watchErrors(page)
     await page.goto(server.pageUrl)
     throwIfFailed()
-    const outcome = await page.evaluate(() => window.videocontrol.open())
-    const opened = resultOf(outcome, server)
-    return createSource(page, throwIfFailed, server, uploads, opened, closer)
+    const loaded = await page.evaluate(() => window.videocontrol.load())
+    const scene = resultOf(loaded, server)
+    server.allowFiles(scene.files)
+    const opened = await page.evaluate(() => window.videocontrol.open())
+    const renderer = resultOf(opened, server)
+    return createSource(
+      page,
+      throwIfFailed,
+      server,
+      uploads,
+      scene,
+      renderer,
+      closer
+    )
   } catch (error) {
     await closer.abandon()
     throw error

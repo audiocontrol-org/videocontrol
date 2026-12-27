@@ -34,3 +34,8 @@ export async function killBrowsers(): Promise<void> {
   if (found.length === 0) throw new Error('No browser is running')
   for (const { pid } of found) process.kill(pid, 'SIGKILL')
 }
+
+/** How many servers listen in this process. */
+export const serversRunning = (): number =>
+  process.getActiveResourcesInfo().filter((name) => name === 'TCPServerWrap')
+    .length

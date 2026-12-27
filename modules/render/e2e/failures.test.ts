@@ -3,7 +3,11 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
-import { browsersRunning, killBrowsers } from '@/e2e/helpers/processes'
+import {
+  browsersRunning,
+  killBrowsers,
+  serversRunning,
+} from '@/e2e/helpers/processes'
 import {
   createSceneFolder,
   EXAMPLE,
@@ -171,13 +175,16 @@ describe('a browser that ends in the middle of a picture', () => {
       } }`
     )
     try {
+      const before = serversRunning()
       const source = await openFrames(file)
+      expect(serversRunning()).toBe(before + 2)
       await source.frame(0)
       const failed = expect(source.frame(1)).rejects.toThrow(/closed|crashed/)
       await new Promise((resolve) => setTimeout(resolve, 500))
       await killBrowsers()
       await failed
       expect(await browsersRunning()).toBe(0)
+      expect(serversRunning()).toBe(before)
       await expect(source.frame(0)).rejects.toThrow(/closed|crashed/)
       await source.close()
     } finally {
@@ -215,6 +222,20 @@ describe('openFrames', () => {
   it('leaves nothing open', async () => {
     const { stdout } = await openAlone(EXAMPLE)
     expect(stdout).toContain('drawn and closed')
+  })
+
+  it('runs a scene only in the page, also what is outside of create()', async () => {
+    const folder = createSceneFolder()
+    // Node has no such canvas, and the timer would keep it from ending
+    const file = folder.change(
+      'busy',
+      '(new OffscreenCanvas(4, 4), setInterval(() => {}, 10), {})'
+    )
+    try {
+      expect((await openAlone(file)).stdout).toContain('drawn and closed')
+    } finally {
+      folder.remove()
+    }
   })
 
   it('leaves nothing open without a browser, and says how to get it', async () => {

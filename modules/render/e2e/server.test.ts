@@ -28,6 +28,8 @@ const ask = (url: string, headers: OutgoingHttpHeaders = {}) =>
     }).on('error', reject)
   })
 
+const FILES = { sound: 'scene.ts', words: 'gone.json', fonts: {}, images: {} }
+
 describe('the server of a scene', () => {
   let folder: SceneFolder
   let server: SceneServer
@@ -37,11 +39,8 @@ describe('the server of a scene', () => {
   beforeAll(async () => {
     folder = createSceneFolder()
     folder.write('secret', 'export const secret = 1')
-    const scene = folder.change(
-      'scene',
-      `{ files: { sound: 'scene.ts', words: 'gone.json', fonts: {}, images: {} } }`
-    )
-    server = await startServer(scene)
+    server = await startServer(folder.change('scene', '{}'))
+    server.allowFiles(FILES)
     addresses = [
       server.origin + fileUrl('scene.ts'),
       server.origin + modulePath(join(folder.path, 'secret.ts')),
@@ -55,7 +54,13 @@ describe('the server of a scene', () => {
 
   it('answers its own page, and lets no other one read that', async () => {
     for (const address of addresses) {
-      for (const headers of [{}, { Origin: server.origin }]) {
+      for (const headers of [
+        {},
+        { Origin: server.origin },
+        { 'Sec-Fetch-Site': 'same-origin' },
+        // An address that the user has typed
+        { 'Sec-Fetch-Site': 'none' },
+      ]) {
         const { status, allowed } = await ask(address, headers)
         expect(status, address).toBe(200)
         expect(allowed, address).toBeUndefined()
@@ -68,6 +73,8 @@ describe('the server of a scene', () => {
     { Origin: 'http://127.0.0.1:1' },
     { Origin: 'https://example.org' },
     { Origin: 'null' },
+    { 'Sec-Fetch-Site': 'cross-site' },
+    { 'Sec-Fetch-Site': 'same-site' },
     { Host: 'example.org' },
     { Host: 'localhost:5173' },
   ])('refuses a request with %o', async (headers) => {
@@ -77,6 +84,30 @@ describe('the server of a scene', () => {
       expect(allowed, address).toBeUndefined()
     }
   })
+
+  it('gives no file before it has the list, and then those of the last', async () => {
+    const fresh = await startServer(join(folder.path, 'scene.ts'))
+    const statusOf = async (path: string) =>
+      (await ask(fresh.origin + fileUrl(path))).status
+    try {
+      expect(await statusOf('scene.ts')).toBe(404)
+      fresh.allowFiles(FILES)
+      expect(await statusOf('scene.ts')).toBe(200)
+      fresh.allowFiles({ ...FILES, sound: 'secret.ts' })
+      expect(await statusOf('scene.ts')).toBe(404)
+      expect(await statusOf('secret.ts')).toBe(200)
+    } finally {
+      await fresh.close()
+    }
+  })
+
+  it.each(['', '?file=scene.ts', '/?file=scene.ts'])(
+    'starts no editor for "/__open-in-editor%s"',
+    async (rest) => {
+      const answer = await ask(`${server.origin}/__open-in-editor${rest}`)
+      expect(answer).toEqual({ status: 404, allowed: undefined, text: '' })
+    }
+  )
 
   it('gives only the files that the scene lists', async () => {
     const unlisted = ['secret.ts', './scene.ts', '../../../package.json']

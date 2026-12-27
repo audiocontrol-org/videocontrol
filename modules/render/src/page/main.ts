@@ -6,6 +6,7 @@ import { createHost, type Host } from '@/page/host'
 import { createReader } from '@/page/reader'
 import { rendererName } from '@/page/renderer'
 
+let loaded: Scene | undefined
 let opened: { host: Host; read: (canvas: HTMLCanvasElement) => ImageData }
 
 async function attempt<Result>(
@@ -38,12 +39,19 @@ const infoOf = ({
 }: Scene): SceneInfo => ({ width, height, frameRate, seconds, seed, files })
 
 window.videocontrol = {
+  load: () =>
+    attempt(async () => {
+      loaded = await loadScene()
+      return infoOf(loaded)
+    }),
+
   open: () =>
     attempt(async () => {
-      const scene = await loadScene()
-      const host = await createHost(scene, 1)
-      opened = { host, read: createReader(scene.width, scene.height) }
-      return { scene: infoOf(scene), renderer: rendererName() }
+      if (!loaded)
+        throw new Error('The scene must be loaded before it is opened')
+      const host = await createHost(loaded, 1)
+      opened = { host, read: createReader(loaded.width, loaded.height) }
+      return rendererName()
     }),
 
   send: (frame, url) =>

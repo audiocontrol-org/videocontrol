@@ -9,7 +9,7 @@ import type {
 import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
-import type { Scene } from '@videocontrol/scene'
+import type { SceneFiles } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
 import {
   createLogger,
@@ -17,7 +17,6 @@ import {
   searchForWorkspaceRoot,
   type Logger,
   type Plugin,
-  type ViteDevServer,
 } from 'vite'
 import { listedPaths, sceneFilePath } from '@/files'
 import { FILE_ROUTE, modulePath, pathInUrl } from '@/fileUrl'
@@ -32,6 +31,11 @@ export interface SceneServer {
   readonly pageUrl: string
   /** What Vite could not load so far, such as a scene with a syntax error. */
   readonly problems: readonly string[]
+  /**
+   * Sets which files of the scene can be loaded, which are none before. Only
+   * the page runs the scene, so whoever opens the page has to pass this on.
+   */
+  allowFiles(files: SceneFiles): void
   close(): Promise<void>
 }
 
@@ -50,31 +54,18 @@ function findModules(sceneFile: string): Plugin {
   }
 }
 
-/**
- * The files that the scene lists now. Its module runs in Node for this, but no
- * more than that: a scene draws only in the page.
- */
-async function listedFiles(
-  vite: ViteDevServer,
-  sceneFile: string
-): Promise<string[]> {
-  const { default: scene }: { default?: Scene } =
-    await vite.ssrLoadModule(sceneFile)
-  return scene ? listedPaths(scene.files) : []
-}
-
 async function sendFile(
-  vite: ViteDevServer,
   sceneFile: string,
+  allowed: ReadonlySet<string>,
   request: IncomingMessage,
   response: ServerResponse
 ): Promise<void> {
   try {
     const path = pathInUrl(request.url ?? '')
-    const place = sceneFilePath(sceneFile, path)
-    if (!(await listedFiles(vite, sceneFile)).includes(path)) {
+    if (!allowed.has(path)) {
       throw new Error(`The file "${path}" is not in the files of the scene`)
     }
+    const place = sceneFilePath(sceneFile, path)
     if (!existsSync(place)) {
       throw new Error(`The file "${path}" of the scene is missing: ${place}`)
     }
@@ -87,15 +78,25 @@ async function sendFile(
 }
 
 /** Sends the scene's files as they are. Vite would change some of them. */
-function sendFiles(sceneFile: string): Plugin {
+function sendFiles(sceneFile: string, allowed: ReadonlySet<string>): Plugin {
   return {
     name: 'videocontrol:files',
     configureServer: (vite) => () => {
       vite.middlewares.use(FILE_ROUTE, (request, response) => {
-        void sendFile(vite, sceneFile, request, response)
+        void sendFile(sceneFile, allowed, request, response)
       })
     },
   }
+}
+
+/** Vite would start an editor for whoever asks. This comes before it. */
+const refuseEditor: Plugin = {
+  name: 'videocontrol:no-editor',
+  configureServer(vite) {
+    vite.middlewares.use('/__open-in-editor', (_request, response) => {
+      response.writeHead(404).end()
+    })
+  },
 }
 
 function collecting(problems: string[]): Logger {
@@ -106,14 +107,17 @@ function collecting(problems: string[]): Logger {
 }
 
 /**
- * Answers only what this server's own page asks. A page of another origin could
- * otherwise read the files of the scene and of its project.
+ * Answers only what this server's own page asks, or the user by an address. A
+ * page of another origin could otherwise use the files of the scene and of its
+ * project. A browser does not name the origin in every request, such as one for
+ * a picture, but then it says how far away the page is.
  */
 const forOwnPage =
   (answer: RequestListener): RequestListener =>
   (request, response) => {
-    const { origin } = request.headers
-    if (origin === undefined || origin === ownOrigin(request)) {
+    const { origin, 'sec-fetch-site': site } = request.headers
+    const own = origin === undefined || origin === ownOrigin(request)
+    if (own && site !== 'cross-site' && site !== 'same-site') {
       answer(request, response)
     } else {
       response.writeHead(403).end('This origin is not allowed')
@@ -129,6 +133,7 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
   modulePath(sceneFile)
   const root = dirname(sceneFile)
   const problems: string[] = []
+  const allowed = new Set<string>()
   const vite = await createServer({
     configFile: false,
     envFile: false,
@@ -137,7 +142,11 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
     // Otherwise a missing file would be answered with a page
     appType: 'custom',
     customLogger: collecting(problems),
-    plugins: [findModules(sceneFile), sendFiles(sceneFile)],
+    plugins: [
+      findModules(sceneFile),
+      refuseEditor,
+      sendFiles(sceneFile, allowed),
+    ],
     // Prepared packages would reload the page when Vite finds another one
     optimizeDeps: { noDiscovery: true, include: [] },
     server: {
@@ -158,6 +167,10 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
       origin,
       pageUrl: `${origin}${page}`,
       problems,
+      allowFiles(files) {
+        allowed.clear()
+        for (const path of listedPaths(files)) allowed.add(path)
+      },
       async close() {
         await close()
         await vite.close()
