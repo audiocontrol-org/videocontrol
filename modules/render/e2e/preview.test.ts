@@ -193,21 +193,28 @@ describe('playing', () => {
     const page = await look(heavy, { view: FULL })
     await untilShown(page)
     await page.locator('#toggle').click()
-    await page.waitForTimeout(3000)
-    // Reading a pixel waits for everything that was queued before
-    const waited = await page.locator('canvas').evaluate((canvas) => {
+    // Reading a pixel waits for everything that was queued before. Other
+    // programs use the chip too, so it is set against the time of a picture
+    const queued = await page.locator('canvas').evaluate(async (canvas) => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('No canvas')
-      const drawn = new Promise<number>((done) => {
-        new MutationObserver((_changes, observer) => {
-          observer.disconnect()
-          const start = performance.now()
-          canvas.getContext('2d')?.getImageData(0, 0, 1, 1)
-          done(performance.now() - start)
-        }).observe(canvas, { attributes: true })
-      })
-      return drawn
+      const nextShown = () =>
+        new Promise<number>((done) => {
+          new MutationObserver((_changes, observer) => {
+            observer.disconnect()
+            done(performance.now())
+          }).observe(canvas, { attributes: true })
+        })
+      const shares: number[] = []
+      for (let i = 0; i < 3; i++) {
+        const first = await nextShown()
+        for (let n = 0; n < 7; n++) await nextShown()
+        const last = await nextShown()
+        canvas.getContext('2d')?.getImageData(0, 0, 1, 1)
+        shares.push((performance.now() - last) / ((last - first) / 8))
+      }
+      return Math.min(...shares)
     })
-    expect(waited).toBeLessThan(150)
+    expect(queued).toBeLessThan(1)
   })
 
   it('ends on the last picture, though the sound is longer', async () => {
