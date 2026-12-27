@@ -35,13 +35,17 @@ export function paintDisc(
   pen.fill()
 }
 
+/** The canvas font of a family at a size, for drawing and for measuring. */
+export const canvasFont = (family: string, size: number): string =>
+  `${size}px "${family}"`
+
 /** Each letter in a gray that says how much light is behind it. */
 export function paintLetters(
   pen: OffscreenCanvasRenderingContext2D,
   { font, size }: Pick<LetterLook, 'font' | 'size'>,
   letters: readonly Letter[]
 ): void {
-  pen.font = `${size}px "${font}"`
+  pen.font = canvasFont(font, size)
   pen.textAlign = 'center'
   for (const { text, x, y, degrees, light } of letters) {
     pen.save()

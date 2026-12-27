@@ -1,8 +1,9 @@
 export { createLayer, resizeLayer, type Layer } from './canvas/layer'
 export { createSpeckleDrawer } from './canvas/speckle'
-export type { Rgb } from './color'
+export { mixColors, type Rgb } from './color'
 export * from './effects'
 export { filmFrameAt, TICKS_PER_PICTURE, TICKS_PER_SECOND } from './filmTime'
+export { createLoudness } from './loudness'
 export { createPaper, type Paper } from './paper/paper'
 export type {
   Lamp,
@@ -14,8 +15,17 @@ export type {
   SheetLook,
 } from './paper/types'
 export { seededRandom, type Random } from './random'
+export {
+  checkPicture,
+  defineScene,
+  pictureCount,
+  type Scene,
+  type SceneFiles,
+  type Stage,
+} from './scene'
 export { between, stepped } from './time'
 export { edgeGlow, glowAt } from './words/glow'
+export { createMeasure } from './words/measure'
 export {
   createTrack,
   type PlacedLetter,
