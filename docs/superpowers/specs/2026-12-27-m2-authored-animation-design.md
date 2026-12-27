@@ -20,7 +20,7 @@ The scope app records in real time. An authored scene does not: it is drawn pict
 | Words that pass at the speed of the singing, and light up as they are sung | Take a list of words with times, and place text by it |
 | Trees, water, clouds and words that each move at their own speed | Let every layer move by its own rule |
 | A wave that turns into a shore within one shot | Let anything change over a stretch of time: color, light, position, shape |
-| Old film effects over everything | Share the scope app's film effects |
+| Old film effects over everything | Apply a visual effect that the scene chooses |
 | Paper that moves in small steps while words glide | Let a layer update less often than the video |
 
 Every movement in the prototype follows from the time in the song alone. Nothing depends on the picture before it.
@@ -45,7 +45,7 @@ Two things move out of M2, compared with the parent document, because nothing ne
 
 ## Approaches
 
-All three draw in a browser. Shapes, letters and film effects use Canvas 2D, like the scope app, and the lit paper uses WebGL 2, which the drawing test showed to be fast enough. The question is what drives the drawing.
+All three draw in a browser. Shapes and letters use Canvas 2D, like the scope app, and the lit paper uses WebGL 2, which the drawing test showed to be fast enough. The question is what drives the drawing.
 
 | | What it is | For | Against |
 | --- | --- | --- | --- |
@@ -72,10 +72,17 @@ Each approach must show:
 
 | Part | Job |
 | --- | --- |
-| `modules/scene` (new) | Time helpers, layers, paper sheets with light and shadow, the text track, and the film effects. Draws to a canvas and knows nothing about files or browsers |
+| `modules/scene` (new) | Time helpers, layers, paper sheets with light and shadow, the text track, and the visual effects. Draws to a canvas and knows nothing about files or browsers |
 | `modules/render` (new) | The preview page and the command line. Loads a scene, steps it through time, encodes it with its sound |
-| `modules/phosphor-scope` | Its film effects move to `modules/scene`, and it uses them from there. There is one copy |
+| `modules/phosphor-scope` | Its film effects move to `modules/scene` as one of the effects, and it uses them from there |
 | `modules/video-core` | Unchanged, except for anything both sides turn out to need |
+
+**Visual effects are plugins.** An effect takes the finished picture and draws it changed. A scene lists the effects it wants, with their settings, and may use none, one, or several in order. M2 has two:
+
+- `projector`: the scope app's film effects
+- `warmPrint`: the film effects of the prototype, which the owner likes and which the music video will use
+
+A new effect is one folder that follows the same contract, and nothing else has to change. The effects may look as different as they like, but whatever they do alike, such as random numbers and noise, they share. The scope app keeps `projector`. Choosing another effect there would need new controls, so it is not in M2.
 
 A scene project is a folder of its own that installs these packages. It holds a scene file in TypeScript, a sound file, a word list and any images.
 
@@ -102,7 +109,7 @@ Missing sound, fonts, images or words stop the command with an error that names 
 3. A picture is identical, pixel for pixel, alone, in order, out of order, and in the preview. This holds on one computer with the pinned browser. Other computers may differ slightly.
 4. A finished file has exactly the expected number of pictures, and sound and picture agree to within one of them.
 5. Each word lights up in the picture nearest its time.
-6. The scope app looks the same with the shared film effects, and all its tests pass.
+6. A scene can switch between the two effects by changing one line. The scope app looks the same as before, and all its tests pass.
 7. Outside this repository, the owner's two approved excerpts are rebuilt with videocontrol, and the owner agrees that they look as good.
 
 Tests follow the repository's rules: unit tests, static checks and builds in CI, and everything with a browser or an encoder in the local integration suite. Every review looks for duplicated logic.
@@ -116,7 +123,7 @@ Tests follow the repository's rules: unit tests, static checks and builds in CI,
 ## Order of work
 
 1. The prototype's own shapes drawn in TypeScript, compared by eye with the prototype (done)
-2. Lit paper, shared film effects and the text track, which the comparison scene uses
+2. Lit paper, the two visual effects and the text track, which the comparison scene uses
 3. The comparison scene, then the decision between A and B
 4. Preview page and commands
 5. The owner's excerpts, in their own repository

@@ -4,7 +4,7 @@
 
 **Goal:** Write an animated scene in TypeScript, watch it with its sound, and export it as a video whose pictures match the preview exactly.
 
-**Architecture:** `modules/scene` draws: WebGL 2 for lit paper, Canvas 2D for letters, shapes and the film effects that the scope app shares. `modules/render` serves one page that holds the scene. The preview plays that page, and the export steps it through time in Playwright's Chromium and sends raw pixels to ffmpeg.
+**Architecture:** `modules/scene` draws: WebGL 2 for lit paper, Canvas 2D for letters and shapes. Visual effects are plugins: a scene lists the ones it wants, and the scope app uses one of them. `modules/render` serves one page that holds the scene. The preview plays that page, and the export steps it through time in Playwright's Chromium and sends raw pixels to ffmpeg.
 
 **Tech Stack:** TypeScript, WebGL 2, Canvas 2D, Vite, Playwright, ffmpeg, Vitest, tsup.
 
@@ -38,7 +38,8 @@
 | ------------------------------------------------------------ | -------------------------------------------- |
 | `modules/scene/src/random.ts`                                | Seeded random numbers                        |
 | `modules/scene/src/canvas/{layer,noise}.ts`                  | Moved from the scope app                     |
-| `modules/scene/src/film/*`                                   | Moved from the scope app, now without memory |
+| `modules/scene/src/effects/{projector,warmPrint}/*`          | The two film effects, one folder each        |
+| `modules/scene/src/gl/*`                                     | WebGL helpers for paper and effects          |
 | `modules/scene/src/paper/{gl,shaders,grain,paper}.ts`        | Lit paper sheets                             |
 | `modules/scene/src/words/{wordList,track,glow}.ts`           | Word times, position of the line, brightness |
 | `modules/scene/src/{time,loudness,scene}.ts`                 | Time helpers, loudness, the scene contract   |
@@ -47,7 +48,7 @@
 | `examples/crossing/*`                                        | The comparison scene                         |
 | `docs/adr/0001-scene-renderer.md`                            | The decision between A and B                 |
 
-The film effects and the word track come before the comparison, unlike in the spec's order, because the comparison scene uses both. Doing them later would mean writing them twice.
+The effects and the word track come before the comparison, unlike in the spec's order, because the comparison scene uses both. Doing them later would mean writing them twice.
 
 ---
 
@@ -103,56 +104,74 @@ Positions are in a space 1280 wide, whatever the output size.
 
 - [ ] **Step 1:** Write `random.test.ts`: the same seed and keys repeat; another seed or key differs; 10,000 numbers lie in [0, 1) with a mean within 0.02 of 0.5. Run `pnpm --filter @videocontrol/scene test`. Expected: FAIL, no module.
 - [ ] **Step 2:** Implement `seededRandom` with the mixing function from the prototype's `random`, folding each key into the seed.
-- [ ] **Step 3:** Port `Paper` from the prototype as `createPaper`, split into the four files above. Keep its numbers and shaders unchanged, because the owner approved that look. Leave out its `film` and the `FILM` shader. Replace the fixed font with `look.font`. Throw a clear error when WebGL 2, `EXT_color_buffer_float` or `OES_texture_float_linear` is missing, and when the graphics context is lost.
+- [ ] **Step 3:** Port `Paper` from the prototype as `createPaper`, split into the four files above. Keep its numbers and shaders unchanged, because the owner approved that look. Leave its `film` and the `FILM` shader for Task 2. Replace the fixed font with `look.font`. Throw a clear error when WebGL 2, `EXT_color_buffer_float` or `OES_texture_float_linear` is missing, and when the graphics context is lost.
 - [ ] **Step 4:** Add the ESLint ban with `no-restricted-properties`. Check that a `Math.random()` in `modules/scene/src` fails `pnpm lint`, then remove it.
 - [ ] **Step 5:** Draw the prototype's `shapes.json` with the new code from a scratch script, and compare with `ts-*-clean.png`, made again by the prototype's `shoot.mjs`. Expected: a mean difference below 1 of 255. Put the numbers in the report.
 - [ ] **Step 6:** Run `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`. Commit: `feat(scene): draw lit paper sheets`.
 
-### Task 2: One set of film effects
+### Task 2: Visual effects as plugins
 
-**Files:** Move `modules/phosphor-scope/src/lib/{canvas,film}` and `filmTime.ts` with their tests to `modules/scene/src`. Modify every importer in `phosphor-scope`, and its `package.json`.
+**Files:** Create `modules/scene/src/effects/{effect.ts,index.ts}`, `effects/projector/*`, `effects/warmPrint/*`. Move `modules/phosphor-scope/src/lib/canvas` and `filmTime.ts` with their tests to `modules/scene/src`, and `lib/film` to `effects/projector`. Move the WebGL helpers of Task 1 to `src/gl/`, since two parts now use them. Modify every importer in `phosphor-scope`, and its `package.json`.
 
 **Interfaces (produces):**
 
 ```ts
-export interface FilmParams {
-  grain: number
-  weave: number
-  flicker: number
-  scratches: number
-  lightLeaks: number
-  dust: number
-  colorFade: number
+/** What an effect may know about the moment. The same moment always gives the same result. */
+export interface Moment {
+  frame: number
+  time: number
 }
-/** Everything that the film adds to one picture. Depends only on its arguments. */
-export interface FilmDrawer {
-  weave(
-    frame: number,
-    film: FilmParams,
-    pictureHeight: number
-  ): { x: number; y: number }
-  overlay(
-    ctx: CanvasRenderingContext2D,
-    area: { width: number; height: number },
-    frame: number,
-    film: FilmParams
-  ): void
-  grade(frame: number, film: FilmParams): string
+/** Draws the whole finished picture, with the effect, onto the target. */
+export type ApplyEffect<Settings> = (
+  target: CanvasRenderingContext2D,
+  picture: HTMLCanvasElement,
+  area: Rect,
+  moment: Moment,
+  settings: Settings
+) => void
+export interface Effect<Settings> {
+  readonly name: string
+  readonly defaults: Settings
+  create(seed: number): ApplyEffect<Settings>
 }
-export function createFilmDrawer(seed: number): FilmDrawer
+/** An effect with its settings, ready to be listed in a scene. */
+export interface ChosenEffect {
+  readonly name: string
+  create(seed: number): ApplyChosen
+}
+export type ApplyChosen = (
+  target: CanvasRenderingContext2D,
+  picture: HTMLCanvasElement,
+  area: Rect,
+  moment: Moment
+) => void
+export function choose<Settings>(
+  effect: Effect<Settings>,
+  settings?: Partial<Settings>
+): ChosenEffect
+
+export const projector: Effect<ProjectorSettings> // the scope app's film effects
+export const warmPrint: Effect<{ strength: number }> // the mockup's, 0.55 by default
 ```
 
-Today, scratches and dust remember the last picture and use `Math.random`. Then a picture drawn alone would differ from the same one drawn in order. Replace the memory as follows, for both apps:
+`area` is the part of the picture that is not black: the photo in the scope app, everything in a scene. A new effect is one folder that exports one `Effect`. Nothing else in `scene` or `render` may name a particular effect. Effects may be used one after another, or not at all.
+
+**`projector`** has the settings and defaults that the scope app has now. The end of `createPictureDrawer` (weave, overlay, vignette, flicker and color fade) moves into it, so that the scope app only puts its picture together and applies the effect. Today, scratches and dust remember the last picture and use `Math.random`, so a picture drawn alone would differ from the same one drawn in order. Replace the memory:
 
 - **Scratches:** each picture may start one, with the chance that applies now, drawn from `seededRandom(seed, SCRATCH, frame)`. The scratches of picture `n` are those started in the pictures before it that are still alive.
 - **Dust:** each of the `3 + floor(dust * 15)` places has its own endless row of particles, from `seededRandom(seed, DUST, place)`. Picture `n` shows the particle whose life covers it.
 - Shape, size, life, opacity and color rules stay as they are.
 
-- [ ] **Step 1:** Write `film.test.ts` with a recording fake context: the calls for picture 500 are the same when it is drawn alone, after 0-499, and after 900; another seed differs; over 2,000 pictures, the mean number of scratches is within 10% of the present code's rate, and the number of dust particles is always `3 + floor(dust * 15)`. Expected: FAIL.
-- [ ] **Step 2:** Move the files and implement `createFilmDrawer`. `createPictureDrawer` takes its frame number from `filmFrameAt(timestamp)`. The scope gets a new seed for each drawer; preview and recording already share one picture source.
+**`warmPrint`** is `film` and the `FILM` shader from the prototype's `ts/paper.ts`, with its numbers unchanged, because the owner approved that look. In the mockup videos, it changes 12 times per second, so it uses `floor(time * 12)`.
+
+The two draw different things on purpose. Where they need the same thing (random numbers, noise, layers, WebGL set-up), they share it.
+
+- [ ] **Step 1:** Write `effects.test.ts`, with a recording fake context, for `projector`: the calls for picture 500 are the same when it is drawn alone, after 0-499, and after 900; another seed differs; over 2,000 pictures, the mean number of scratches is within 10% of the present code's rate, and the number of dust particles is always `3 + floor(dust * 15)`. For `choose`: missing settings come from the defaults, and an unknown setting does not compile. Expected: FAIL.
+- [ ] **Step 2:** Move the files and implement `projector` and `choose`. The scope app takes its frame number from `filmFrameAt(timestamp)` and a new seed for each drawer. Preview and recording already share one picture source.
 - [ ] **Step 3:** Break the test on purpose with one `Math.random()` in the dust, see it fail, and restore.
-- [ ] **Step 4:** Run the root checks, then `pnpm test:integration`. Expected: all pass, with no change to a limit in a scope test.
-- [ ] **Step 5:** Compare scope pictures from `main` and from this branch by eye, with every film effect at its default and at its maximum. Commit: `refactor(scene): share the film effects`.
+- [ ] **Step 4:** Implement `warmPrint`. With the scratch script of Task 1, compare three pictures with the prototype's `ts-*.png` by eye and by mean difference, with dust and scratches in other places expected. Its repeatability is tested in Task 4, because it needs a browser.
+- [ ] **Step 5:** Run the root checks, then `pnpm test:integration`. Expected: all pass, with no change to a limit in a scope test.
+- [ ] **Step 6:** Compare scope pictures from `main` and from this branch by eye, with every setting at its default and at its maximum. Commit: `feat(scene): make visual effects exchangeable`.
 
 ### Task 3: Words in time
 
@@ -214,7 +233,6 @@ export interface Stage {
   height: number
   seed: number
   paper: Paper
-  film: FilmDrawer
   words: readonly Word[]
   images: Record<string, ImageBitmap>
   /** From 0 to 1, over the 0.1 s around a time. */
@@ -227,7 +245,8 @@ export interface Scene {
   seconds: number
   seed: number
   files: SceneFiles
-  film: FilmParams
+  /** Applied in this order. An empty list leaves the picture as it is. */
+  effects: readonly ChosenEffect[]
   /** Returns the function that puts a time on the paper. */
   create(stage: Stage): (time: number) => void
 }
@@ -257,16 +276,16 @@ export function encode(options: {
 }): Promise<void>
 ```
 
-`Host.draw` calls the scene, copies the paper to the 2D canvas with the weave, lays the film over it, and applies the grade. It is the counterpart of `createPictureDrawer`. Fonts, images, words and sound are loaded before `createHost` resolves.
+`Host.draw` calls the scene, copies the paper to a 2D canvas, and applies the scene's effects in order. It is the counterpart of `createPictureDrawer`. Fonts, images, words and sound are loaded before `createHost` resolves.
 
 `frame(n)` reads the canvas with `getImageData` and posts raw RGBA to a server on `127.0.0.1` that accepts one random token. The context must not set `willReadFrequently`, in the export or the preview: that moves drawing to the processor and would change pixels between the two.
 
 `encode` pipes raw pictures to ffmpeg, waits for its input to drain, and uses `scale=out_color_matrix=bt709:out_range=tv`, `libx264 -crf 18 -preset medium`, `aac -b:a 256k`, `+faststart`, and exact `-ss` and `-t` for the sound.
 
-**The comparison scene:** 8 s; three sheets of water; a floating object of simple limbs; six made-up words over two lines; night to day between 4 and 6 s; all film effects; water in steps of 1/12 s and words in every picture. `make-sound.ts` writes a WAV with a quiet melody and clicks at 1, 3, 5 and 7 s, sharing the WAV writer in `phosphor-scope/e2e/helpers/wav.ts` through `test/media/wav.ts`. In the picture of each click, a disc in the corner is white, and otherwise it is black. The font is Jost from `@fontsource/jost`; confirm in the installed package that its license is OFL-1.1.
+**The comparison scene:** 8 s; three sheets of water; a floating object of simple limbs; six made-up words over two lines; night to day between 4 and 6 s; the effect `warmPrint`; water in steps of 1/12 s and words in every picture. `make-sound.ts` writes a WAV with a quiet melody and clicks at 1, 3, 5 and 7 s, sharing the WAV writer in `phosphor-scope/e2e/helpers/wav.ts` through `test/media/wav.ts`. In the picture of each click, a disc in the corner is white, and otherwise it is black. The font is Jost from `@fontsource/jost`; confirm in the installed package that its license is OFL-1.1.
 
 - [ ] **Step 1:** Unit tests: `loudness` of a tone at half volume is half that of one at full volume, and 0 in silence; `defineScene` refuses sizes that are odd or not positive, a frame rate or length that is not positive, and a length that is not a whole number of pictures.
-- [ ] **Step 2:** Integration tests in `pictures.test.ts`, comparing SHA-256 of raw pictures: picture 100 alone, in order, after 150, and in a second browser are all equal; pictures 100 and 102 differ. The page fails with the file's name when the sound, the font or the word list is missing.
+- [ ] **Step 2:** Integration tests in `pictures.test.ts`, comparing SHA-256 of raw pictures: picture 100 alone, in order, after 150, and in a second browser are all equal; pictures 100 and 102 differ. Run this for the scene with `warmPrint`, with `projector`, with both, and with none; the four pictures all differ from each other. The page fails with the file's name when the sound, the font or the word list is missing.
 - [ ] **Step 3:** Integration tests for a finished file: 192 pictures by `countFrames`; 1920x1080; each click in the decoded sound is within 1/24 s of the first picture with a white disc.
 - [ ] **Step 4:** Run them. Expected: FAIL. Implement. Run again. Expected: PASS.
 - [ ] **Step 5:** Break it on purpose: one unseeded number in the scene, then a sound shifted by 0.1 s. See the right test fail each time, and restore.
@@ -329,7 +348,7 @@ The scene is `scene.ts` in the current folder unless one is named. `render` show
 
 - [ ] **Step 1:** Extend `check:consumer` to pack `video-core`, `scene` and `render`, and to install all three from their files, with overrides so that they find each other. Its checks of the tarball's content now run for each package. In the test project, type-check a small scene and render 1 s of it. Expected: FAIL until both packages have a build and `publishConfig` like `video-core`.
 - [ ] **Step 2:** Make it pass. The page's files must be in the `render` package.
-- [ ] **Step 3:** Write the README: what a scene is, a complete small scene, the word list, the three commands, what must be installed (Node 22, ffmpeg, `pnpm exec playwright install chromium`), and `pnpm render:example`. In `CLAUDE.md`, add the two modules, the ban on unseeded randomness, and `createHost` as the one place that finishes a picture.
+- [ ] **Step 3:** Write the README: what a scene is, a complete small scene, how to choose effects and add one, the word list, the three commands, what must be installed (Node 22, ffmpeg, `pnpm exec playwright install chromium`), and `pnpm render:example`. In `CLAUDE.md`, add the two modules, the ban on unseeded randomness, and `createHost` as the one place that finishes a picture.
 - [ ] **Step 4:** From two fresh clones at the same time, run every CI step in one, and `pnpm test:integration` with `pnpm render:example` in the other. Commit: `docs: explain how to write and render a scene`.
 
 ### Task 9: The owner's excerpts
@@ -338,5 +357,5 @@ This happens outside this repository. Ask the owner before creating a repository
 
 - [ ] **Step 1:** Rewrite the two approved excerpts as scenes that install the packed modules. The shapes and movements come from the prototype's `looks/*.py`. Put what only this video needs there, not in `modules/scene`.
 - [ ] **Step 2:** Show the owner the lettering in Jost beside the prototype's, and let them choose.
-- [ ] **Step 3:** Render both excerpts. Compare with the prototype's videos at the times of its pictures, then ask the owner whether they look as good. The film effects now come from the shared code, so ask about those in particular. If they need more settings, add them to the shared effects, never as a second version.
+- [ ] **Step 3:** Render both excerpts. Compare with the prototype's videos at the times of its pictures, then ask the owner whether they look as good. Both use `warmPrint`, the effect that the owner chose.
 - [ ] **Step 4:** Fix what the owner names, with a review after each round. M2 is done when the owner agrees.
