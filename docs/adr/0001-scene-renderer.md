@@ -36,7 +36,7 @@ Memory that processes share is counted more than once. The time of the exact way
 
 **Its usual MP4 is not exact.** It captures JPEG at quality 100. In picture 100, 87 % of the pixels differ, by 0.5 of 255 levels on average and by 45 at most. It captures PNG only for 4:4:4 video (37.9 s), which many players cannot decode, as its own help says.
 
-**Its previews.** In `play`, at full size, it drew about 11 different pictures a second. The time that it asked for was within 3 ms of the sound's clock. That is not what the eye sees: at this rate, a picture can be about 90 ms old. In the Studio we checked that a saved scene appears at the same time in the scene. We did not measure its speed.
+**Its previews.** In `play`, at full size, it drew about 11 different pictures a second. The time that it asked for was within 3 ms of the sound's clock. That is not what the eye sees: at this rate, a picture can be about 90 ms old. The Studio shows a saved change and stays at the same time in the scene. We did not measure the Studio's speed.
 
 ## Code
 
@@ -61,12 +61,14 @@ So HyperFrames would save upkeep, and hardly any of the work that is left.
 
 **We render with our own loop.**
 
-HyperFrames met the design's rule: its pictures are exactly the same, and by our estimates it leaves clearly less code to maintain. The owner decided against that result, because the rule left out:
+HyperFrames met the design's rule: its pictures are exactly the same, and by our estimates it leaves clearly less code to maintain. The recommendation was to decide against that result, because the rule left out:
 
 - An exact export takes about twice as long.
 - It needs about 586 MB of temporary pictures for 8 s of video.
 - HyperFrames is young and changes quickly: [766 versions on npm](https://www.npmjs.com/package/hyperframes?activeTab=versions) between 2026-03-23 and 2026-12-27. Each update would need a comparison of pictures.
 - The work that is left is about the same either way (an estimate, see above).
+
+The owner accepted it.
 
 ## What it costs
 
