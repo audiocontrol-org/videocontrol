@@ -11,6 +11,7 @@ import {
   vi,
 } from 'vitest'
 import { openFrames, type FrameSource } from '@/browser'
+import { clickTimes } from '@/e2e/helpers/clicks'
 import { childrenLike } from '@/e2e/helpers/processes'
 import { EXAMPLE } from '@/e2e/helpers/scenes'
 import { encode } from '@/encode'
@@ -28,25 +29,12 @@ const SOUND = join(dirname(EXAMPLE), example.files.sound)
 const RATE = example.frameRate
 /** In seconds. A person would accept a picture, but the sound is exact. */
 const TOLERANCE = 0.005
-/** Louder than the melody ever is. */
-const CLICK_LEVEL = 0.4
 
 let folder: string
 beforeAll(() => {
   folder = mkdtempSync(join(tmpdir(), 'render video '))
 })
 afterAll(() => rmSync(folder, { recursive: true, force: true }))
-
-/** When the sound gets loud after at least half a second without a click. */
-function clickTimes(file: string): number[] {
-  const times: number[] = []
-  decodeAudio(file).forEach((level, i) => {
-    const time = i / SAMPLE_RATE
-    const last = times.at(-1) ?? -1
-    if (Math.abs(level) > CLICK_LEVEL && time - last > 0.5) times.push(time)
-  })
-  return times
-}
 
 /**
  * The times of the pictures in which the disc in the corner becomes white. The

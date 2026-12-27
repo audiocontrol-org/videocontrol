@@ -9,27 +9,34 @@ async function writePage(page: string, script: string): Promise<void> {
   await writeFile(`dist/page/${page}`, built)
 }
 
-export default defineConfig({
-  entry: {
-    index: 'src/index.ts',
-    'page/main': 'src/page/main.ts',
-    'page/preview': 'src/page/preview.ts',
-  },
-  format: ['esm'],
-  clean: true,
-  // Vite provides the scene when it serves the page
-  external: [/^virtual:/],
-  dts: {
-    entry: { index: 'src/index.ts' },
-    compilerOptions: {
-      composite: false,
-      incremental: false,
-      allowImportingTsExtensions: false,
+export default defineConfig([
+  {
+    // What Node runs
+    entry: { index: 'src/index.ts', cli: 'src/cli.ts' },
+    format: ['esm'],
+    // Node cannot run the sources of these packages, which it would find here
+    noExternal: [/^@videocontrol\//],
+    dts: {
+      entry: { index: 'src/index.ts' },
+      compilerOptions: {
+        composite: false,
+        incremental: false,
+        allowImportingTsExtensions: false,
+      },
     },
   },
-  async onSuccess() {
-    await writePage('index.html', 'main')
-    await writePage('preview.html', 'preview')
-    await copyFile('src/page/preview.css', 'dist/page/preview.css')
+  {
+    // What the browser runs. Vite serves it, and finds the packages itself, so
+    // that the page and the scene share one copy of them
+    entry: { main: 'src/page/main.ts', preview: 'src/page/preview.ts' },
+    outDir: 'dist/page',
+    format: ['esm'],
+    // Vite provides the scene when it serves the page
+    external: [/^virtual:/],
+    async onSuccess() {
+      await writePage('index.html', 'main')
+      await writePage('preview.html', 'preview')
+      await copyFile('src/page/preview.css', 'dist/page/preview.css')
+    },
   },
-})
+])

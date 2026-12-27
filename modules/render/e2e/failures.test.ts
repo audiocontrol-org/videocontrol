@@ -11,6 +11,7 @@ import {
 import {
   createSceneFolder,
   EXAMPLE,
+  slowed,
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
 
@@ -163,17 +164,7 @@ describe('a scene that fails while it is drawn', () => {
 describe('a browser that ends in the middle of a picture', () => {
   it('is an error, and nothing stays open', async () => {
     const folder = createSceneFolder()
-    const file = folder.change(
-      'slow',
-      `{ create(stage) {
-        const draw = crossing.create(stage)
-        return (time) => {
-          const end = performance.now() + (time > 0 ? 5000 : 0)
-          while (performance.now() < end);
-          draw(time)
-        }
-      } }`
-    )
+    const file = folder.change('slow', slowed('time > 0 ? 5000 : 0'))
     try {
       const before = serversRunning()
       const source = await openFrames(file)

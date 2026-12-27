@@ -16,6 +16,9 @@ export interface Sources {
 /** The path of a module without what Vite adds to its address. */
 const clean = (id: string): string => id.replace(/[?#].*$/, '')
 
+/** What Chromium says when Vite could not load a module, whatever the reason. */
+const NOT_LOADED = 'Failed to fetch dynamically imported module'
+
 /** A message, and what Vite could not load, which the browser does not say. */
 function withProblems(message: string, problems: readonly string[]): string {
   // Vite often tells of a problem twice, once with less, and again at each load
@@ -23,7 +26,8 @@ function withProblems(message: string, problems: readonly string[]): string {
     (problem, _i, all) =>
       !all.some((other) => other !== problem && other.includes(problem))
   )
-  return [message, ...told].join('\n')
+  const known = told.length > 0 && message.startsWith(NOT_LOADED)
+  return [...(known ? [] : [message]), ...told].join('\n')
 }
 
 export function createSources(

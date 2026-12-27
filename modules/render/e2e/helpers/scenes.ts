@@ -9,6 +9,18 @@ export const EXAMPLE = fileURLToPath(
 /** In the package, so that the scenes find what they import. Git ignores it. */
 export const PARENT = fileURLToPath(new URL('../.tmp', import.meta.url))
 
+/** The changes for a scene that takes at least so many milliseconds for a picture. */
+export const slowed = (milliseconds: string): string => `{
+  create(stage) {
+    const draw = crossing.create(stage)
+    return (time) => {
+      const end = performance.now() + (${milliseconds})
+      draw(time)
+      while (performance.now() < end);
+    }
+  }
+}`
+
 export interface SceneFolder {
   readonly path: string
   /** Writes a scene file and returns its path. */
@@ -22,9 +34,9 @@ export interface SceneFolder {
   remove(): void
 }
 
-export function createSceneFolder(): SceneFolder {
+export function createSceneFolder(name = 'scenes-'): SceneFolder {
   mkdirSync(PARENT, { recursive: true })
-  const path = mkdtempSync(join(PARENT, 'scenes-'))
+  const path = mkdtempSync(join(PARENT, name))
   const toExample = relative(path, dirname(EXAMPLE))
 
   function write(name: string, code: string): string {

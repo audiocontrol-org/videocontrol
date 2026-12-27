@@ -3,22 +3,32 @@ import { promisify } from 'node:util'
 
 const run = promisify(execFile)
 
-interface Child {
+export interface Running {
   pid: number
+  parent: number
+  group: number
   command: string
 }
 
+/** All processes of this computer, but not those that have only to be read. */
+export async function allProcesses(): Promise<Running[]> {
+  const { stdout } = await run('ps', [
+    '-axo',
+    'pid=,ppid=,pgid=,stat=,command=',
+  ])
+  return stdout.split('\n').flatMap((line) => {
+    const parts = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+(\S+)\s+(.*)$/.exec(line)
+    if (!parts || parts[4].startsWith('Z')) return []
+    const [pid, parent, group] = parts.slice(1, 4).map(Number)
+    return [{ pid, parent, group, command: parts[5] }]
+  })
+}
+
 /** The processes that this one has started and whose command fits. */
-export async function childrenLike(pattern: RegExp): Promise<Child[]> {
-  const { stdout } = await run('ps', ['-axo', 'pid=,ppid=,command='])
-  return stdout
-    .split('\n')
-    .map((line) => /^\s*(\d+)\s+(\d+) (.*)$/.exec(line))
-    .flatMap((parts) =>
-      parts && Number(parts[2]) === process.pid && pattern.test(parts[3])
-        ? [{ pid: Number(parts[1]), command: parts[3] }]
-        : []
-    )
+export async function childrenLike(pattern: RegExp): Promise<Running[]> {
+  return (await allProcesses()).filter(
+    ({ parent, command }) => parent === process.pid && pattern.test(command)
+  )
 }
 
 const browsers = () => childrenLike(/chrom/i)

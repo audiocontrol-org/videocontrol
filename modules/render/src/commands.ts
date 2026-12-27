@@ -1,0 +1,137 @@
+/** The three commands: preview, frame and render. */
+import { once } from 'node:events'
+import { errorMessage } from '@videocontrol/video-core'
+import { HELP, readCommand, type Command } from '@/args'
+import { openFrames, type FrameSource } from '@/browser'
+import { encode, writePicture } from '@/encode'
+import { sceneFilePath } from '@/files'
+import { checkOutput, refuseOwnFiles, writeWhole } from '@/output'
+import { openPreview } from '@/preview'
+import { createProgress, type Output } from '@/progress'
+import { pictureAt, pictureRange } from '@/range'
+
+/** What a command needs from the process that runs it. */
+export interface Surroundings {
+  /** For results: an address, or the path of a finished file. */
+  out: Output
+  /** For all else, such as progress and errors. */
+  err: Output
+  /** Ends the command, which then cleans up. */
+  stop: AbortSignal
+  openInBrowser(url: string): Promise<void>
+}
+
+type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
+
+export async function preview(
+  { sceneFile, open }: Options<'preview'>,
+  { out, err, stop, openInBrowser }: Surroundings
+): Promise<void> {
+  const { url, close } = await openPreview(sceneFile)
+  try {
+    out.write(`${url}\n`)
+    err.write('This is the address of the preview. Ctrl+C ends it.\n')
+    if (open) {
+      // The preview works without it, so it goes on
+      openInBrowser(url).catch((error: unknown) =>
+        err.write(
+          `Your browser could not be opened (${errorMessage(error)}). Open the address yourself.\n`
+        )
+      )
+    }
+    if (!stop.aborted) await once(stop, 'abort')
+  } finally {
+    await close()
+  }
+  // It never ends by itself, so it was stopped
+  stop.throwIfAborted()
+}
+
+/** Opens the scene and has one file written from its pictures. */
+async function writeFrom(
+  sceneFile: string,
+  out: string,
+  extension: string,
+  surroundings: Surroundings,
+  write: (source: FrameSource, unfinished: string) => Promise<void>
+): Promise<void> {
+  const { stop } = surroundings
+  const output = await checkOutput(out, extension)
+  const source = await openFrames(sceneFile, stop)
+  try {
+    await refuseOwnFiles(output, sceneFile, source.scene.files)
+    await writeWhole(output, stop, (unfinished) => write(source, unfinished))
+  } finally {
+    await source.close()
+  }
+  surroundings.out.write(`${output}\n`)
+}
+
+export const frame = (
+  { sceneFile, at, out }: Options<'frame'>,
+  surroundings: Surroundings
+): Promise<void> =>
+  writeFrom(sceneFile, out, '.png', surroundings, (source, output) => {
+    const picture = pictureAt(source.scene, at)
+    return writePicture({ source, picture, output, stop: surroundings.stop })
+  })
+
+export const render = (
+  { sceneFile, from, to, out }: Options<'render'>,
+  surroundings: Surroundings
+): Promise<void> =>
+  writeFrom(sceneFile, out, '.mp4', surroundings, async (source, output) => {
+    const { err, stop } = surroundings
+    const { scene, renderer } = source
+    const range = pictureRange(scene, from, to)
+    err.write(`Drawing ${range.count} pictures with ${renderer}\n`)
+    const progress = createProgress(err, range.count, () => performance.now())
+    try {
+      await encode({
+        ...range,
+        source,
+        soundFile: sceneFilePath(sceneFile, scene.files.sound),
+        output,
+        onPicture: progress.show,
+        stop,
+      })
+    } finally {
+      progress.end()
+    }
+  })
+
+async function runCommand(
+  command: Command,
+  surroundings: Surroundings
+): Promise<void> {
+  switch (command.name) {
+    case 'help':
+      return void surroundings.out.write(HELP)
+    case 'preview':
+      return preview(command, surroundings)
+    case 'frame':
+      return frame(command, surroundings)
+    case 'render':
+      return render(command, surroundings)
+  }
+}
+
+/**
+ * Runs what comes after "videocontrol". Returns the status to end with, which
+ * is 0 if the command was done before anything stopped it.
+ */
+export async function run(
+  args: string[],
+  surroundings: Surroundings
+): Promise<number> {
+  try {
+    await runCommand(readCommand(args), surroundings)
+    return 0
+  } catch (error) {
+    // Whatever was interrupted fails, and the user knows why
+    if (!surroundings.stop.aborted) {
+      surroundings.err.write(`Error: ${errorMessage(error)}\n`)
+    }
+    return 1
+  }
+}

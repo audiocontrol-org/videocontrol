@@ -12,6 +12,9 @@
       "import": "./src/index.ts"
     }
   },
+  "bin": {
+    "videocontrol": "./dist/cli.js"
+  },
   "files": [
     "dist"
   ],
@@ -26,13 +29,13 @@
     }
   },
   "scripts": {
-    "build": "tsup",
-    "prepack": "tsup",
+    "build": "pnpm clean && tsup",
+    "prepack": "pnpm build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "preview:example": "tsx scripts/preview-example.ts",
-    "render:example": "tsx scripts/render-example.ts",
+    "preview:example": "tsx src/cli.ts preview ../../examples/crossing/scene.ts",
+    "render:example": "tsx src/cli.ts render ../../examples/crossing/scene.ts --out ../../examples/crossing/crossing.mp4",
     "clean": "rm -rf dist"
   },
   "dependencies": {

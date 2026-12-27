@@ -1,12 +1,12 @@
 /** Serves the page, the scene and the scene's files with Vite. */
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import type {
   IncomingMessage,
   RequestListener,
   ServerResponse,
 } from 'node:http'
-import { dirname, join, sep } from 'node:path'
+import { basename, dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import type { SceneFiles } from '@videocontrol/scene'
@@ -155,16 +155,18 @@ const forOwnPage =
   }
 
 export async function startServer(
-  sceneFile: string,
+  givenFile: string,
   { html, watch, createPlugin }: PageKind
 ): Promise<SceneServer> {
-  if (!existsSync(sceneFile)) {
-    throw new Error(`There is no scene file ${sceneFile}`)
+  if (!existsSync(givenFile)) {
+    throw new Error(`There is no scene file ${givenFile}`)
   }
+  // Vite names modules by their real place, and /tmp is a link on macOS
+  const root = realpathSync(dirname(givenFile))
+  const sceneFile = join(root, basename(givenFile))
   const page = modulePath(join(MODULES, 'page', html))
   // Throws for a folder that Vite cannot serve
   modulePath(sceneFile)
-  const root = dirname(sceneFile)
   const problems: string[] = []
   const allowed = new Set<string>()
   const { plugin, explain, onMissing } = createSources(sceneFile, problems)

@@ -17,6 +17,7 @@ import {
 import {
   createSceneFolder,
   EXAMPLE,
+  slowed,
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
 import { launchBrowser } from '@/launch'
@@ -177,19 +178,7 @@ const moment = (page: Page) =>
     time: Number(document.querySelector('#time')?.textContent),
   }))
 
-/** A scene that takes at least 150 ms for a picture. */
-const slowScene = () =>
-  folder.change(
-    'slow',
-    `{ create(stage) {
-      const draw = crossing.create(stage)
-      return (time) => {
-        const end = performance.now() + 150
-        draw(time)
-        while (performance.now() < end);
-      }
-    } }`
-  )
+const slowScene = () => folder.change('slow', slowed('150'))
 
 describe('playing', () => {
   it('stays with the sound when drawing is slow', async () => {
