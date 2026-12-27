@@ -12,9 +12,16 @@ export default defineConfig({
   root: ".",
   build: {
     outDir: "dist/editor",
+    rollupOptions: {
+      input: path.resolve(__dirname, "editor.html"),
+    },
   },
   server: {
     port: 3001,
     open: "/editor.html",
+  },
+  preview: {
+    // Otherwise the browser tests would open a tab, as server.open does
+    open: false,
   },
 });

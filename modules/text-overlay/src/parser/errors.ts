@@ -4,6 +4,12 @@ import { MISSING_FIELD_MESSAGE } from "@/parser/schema";
 /** Location of a value in a project file, such as ["overlays", 0, "in"]. */
 export type YamlPath = ReadonlyArray<string | number>;
 
+/** One problem in a project file. The message names the place too. */
+export interface ParseIssue {
+  message: string;
+  path: YamlPath;
+}
+
 /** Look up the value at a path, or undefined if there is none. */
 export function valueAt(source: unknown, path: YamlPath): unknown {
   let value = source;
@@ -58,10 +64,17 @@ function describeIssue(issue: ZodIssue): string {
   }
 }
 
-/** Format schema errors as one line each, naming the place and the problem. */
-export function formatZodError(error: ZodError, source: unknown): string {
-  const lines = error.issues.map(
-    (issue) => `  - ${describePath(issue.path, source)}: ${describeIssue(issue)}`
-  );
-  return `Validation errors:\n${lines.join("\n")}`;
+/** List schema errors, naming the place and the problem in each message. */
+export function describeZodError(
+  error: ZodError,
+  source: unknown
+): ParseIssue[] {
+  return error.issues.map((issue) => ({
+    message: `${describePath(issue.path, source)}: ${describeIssue(issue)}`,
+    // Zod gives the path of the object that has the unknown keys
+    path:
+      issue.code === "unrecognized_keys"
+        ? [...issue.path, issue.keys[0]]
+        : issue.path,
+  }));
 }

@@ -1,5 +1,11 @@
 import * as yaml from "js-yaml";
-import { describePath, formatZodError, valueAt, type YamlPath } from "@/parser/errors";
+import {
+  describePath,
+  describeZodError,
+  valueAt,
+  type ParseIssue,
+  type YamlPath,
+} from "@/parser/errors";
 import {
   ProjectSchema,
   type Project,
@@ -113,18 +119,24 @@ export interface ParsedProject {
 }
 
 /**
- * Parse error with location information
+ * Parse error with location information: a line and column for a syntax error,
+ * or a list of issues with their paths for invalid content
  */
 export class ParseError extends Error {
   constructor(
     message: string,
     public readonly line?: number,
     public readonly column?: number,
-    public readonly path?: string[]
+    public readonly issues: ReadonlyArray<ParseIssue> = []
   ) {
     super(message);
     this.name = "ParseError";
   }
+}
+
+/** Create the error for a single problem at a path. */
+function errorAt(path: YamlPath, message: string): ParseError {
+  return new ParseError(message, undefined, undefined, [{ message, path }]);
 }
 
 /**
@@ -165,7 +177,14 @@ export function parseYaml(content: string): Project {
   const result = ProjectSchema.safeParse(parsed);
 
   if (!result.success) {
-    throw new ParseError(formatZodError(result.error, parsed));
+    const issues = describeZodError(result.error, parsed);
+    const lines = issues.map(({ message }) => `  - ${message}`);
+    throw new ParseError(
+      `Validation errors:\n${lines.join("\n")}`,
+      undefined,
+      undefined,
+      issues
+    );
   }
 
   return result.data;
@@ -186,7 +205,7 @@ export function parseProject(content: string): ParsedProject {
       return parse();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
-      throw new ParseError(`${describePath(path, source)}: ${message}`);
+      throw errorAt(path, `${describePath(path, source)}: ${message}`);
     }
   };
   const toFrames = (timecode: Timecode, path: YamlPath): number =>
@@ -203,7 +222,8 @@ export function parseProject(content: string): ParsedProject {
     path: YamlPath
   ): void => {
     if (outFrame <= inFrame) {
-      throw new ParseError(
+      throw errorAt(
+        [...path, "out"],
         `${describePath(path, source)}: "out" time must be after "in" time`
       );
     }
@@ -216,7 +236,8 @@ export function parseProject(content: string): ParsedProject {
       : undefined;
   const requireWithinDuration = (outFrame: number, path: YamlPath): void => {
     if (explicitDuration !== undefined && outFrame > explicitDuration) {
-      throw new ParseError(
+      throw errorAt(
+        [...path, "out"],
         `${describePath(path, source)} ends at frame ${outFrame}, after the project's duration of ${explicitDuration} frames`
       );
     }
@@ -322,7 +343,10 @@ export function parseProject(content: string): ParsedProject {
   } else if (overlays.length > 0) {
     durationInFrames = calculateDurationFromOverlays(overlays);
   } else {
-    throw new ParseError("Project has no overlays and no explicit duration");
+    throw errorAt(
+      ["overlays"],
+      "Project has no overlays and no explicit duration"
+    );
   }
 
   return {

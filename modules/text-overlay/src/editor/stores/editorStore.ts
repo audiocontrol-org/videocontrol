@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { locateErrors } from "@/editor/lib/error-to-markers";
 import { parseProject, type ParsedProject, ParseError } from "@/parser/parse";
 
 const DEFAULT_YAML = `project:
@@ -38,11 +39,11 @@ overlays:
     position: bottom-left
 `;
 
+/** An error to show. Its line and column count from 0. */
 export interface EditorError {
   message: string;
   line?: number;
   column?: number;
-  path?: string[];
 }
 
 interface EditorState {
@@ -81,12 +82,7 @@ export const useEditorStore = create<EditorState>()(
           const errors: EditorError[] = [];
 
           if (err instanceof ParseError) {
-            errors.push({
-              message: err.message,
-              line: err.line,
-              column: err.column,
-              path: err.path,
-            });
+            errors.push(...locateErrors(err, yamlContent));
           } else if (err instanceof Error) {
             errors.push({ message: err.message });
           } else {
