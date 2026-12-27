@@ -59,7 +59,7 @@ A style says how everything looks, and a story piece says what is there. So a st
 
 M2 builds only the first level. Styles and story pieces are first written for the owner's video, in its own repository, but apart from what only that video needs. M3 then moves the useful ones here. A shared form for styles is settled when there is a second style to test it with, because one example cannot show what differs.
 
-For M2 this means two things. Names in the shared modules come from the material, not from a story: a glowing disc, not a moon, and a background, not a sky. And nothing outside the paper drawing itself may assume that paper is the only material.
+For M2 this means two things. Names in the shared modules come from the material, not from a story: a glowing disc, not a moon, and a background, not a sky. And only one place outside the paper drawing knows about paper: the part that hands it to a scene and copies its picture. A second material changes that part and nothing else.
 
 ## Approaches
 
