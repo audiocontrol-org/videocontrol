@@ -248,7 +248,7 @@ describe('playing', () => {
           observer.observe(toggle, { attributeFilter: ['aria-label'] })
         })
       const shares: number[] = []
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 7; i++) {
         // From the beginning, so that the scene does not end meanwhile
         slider.value = '0'
         slider.dispatchEvent(new Event('input'))
@@ -260,9 +260,9 @@ describe('playing', () => {
       }
       return shares.sort((a, b) => a - b)
     })
-    // Without the wait, three pictures and more are queued in each sample. One
-    // sample may have waited for another program
-    expect(queued[1], queued.join()).toBeLessThan(2)
+    // One picture is in work. With one more in the queue it is about 1.4 to 2.4.
+    // The middle one counts, as other programs disturb some
+    expect(queued[3], queued.join()).toBeLessThan(1.25)
   })
 
   it('ends on the last picture, though the sound is longer', async () => {
