@@ -31,6 +31,9 @@ Video Control is a collection of tools for generating music videos that respond 
 - Keep files under 300-500 lines
 - Use composition over inheritance
 - Interface-first design for cross-boundary contracts
+- **Never write the same logic twice.** Find the existing code and share it, or extract it first. Similar code that must stay in step counts as duplicate, even if it is not identical.
+- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`.
+- **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
 
 ## Module Structure
 
