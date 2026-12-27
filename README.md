@@ -6,11 +6,11 @@ This repository holds the tools only. Each video lives in its own repository and
 
 ## What is here
 
-| Module                                             | What it does today                                                                                                                                                                                                                                                                               |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to a WebM file. Other projects can install it.                                                                                                                                      |
-| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file.                                                                                                                         |
-| [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 or WebM video with a transparent background, or PNG images, to place over other footage. It depends on Remotion, which is not open source. |
+| Module                                             | What it does today                                                                                                                                                                                                                                                                      |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to a WebM file. Other projects can install it.                                                                                                                             |
+| [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a drawn oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as a WebM file.                                                                                                                |
+| [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
 Nothing here can yet render a complete music video, in time with its audio, without recording it in real time. No package is published to npm.
 
@@ -142,6 +142,7 @@ Text overlays:
 
 - `text-overlay` still depends on Remotion.
 - The editor marks each error on the relevant line. Some unclosed quotes cannot be located exactly, and then the message says so.
+- Rendering with `--format webm` fails. ProRes and PNG output work.
 - `sections` appear only on lower-thirds. Other overlay types accept them and show nothing. A section's own `out` time has no effect: all sections disappear with their overlay.
 - `font`, `defaults.font` and `showLineNumbers` are accepted but have no effect.
 - The templates ask for the fonts Inter and JetBrains Mono, which are not included. Where they are not installed, the text uses another font.
