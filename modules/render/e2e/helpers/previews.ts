@@ -78,6 +78,13 @@ export const untilLater = async (page: Page, time: number): Promise<void> => {
   )
 }
 
+/** Marks the page, and waits until another one has taken its place. */
+export async function reloadBy(page: Page, change: () => void): Promise<void> {
+  await page.evaluate(() => Object.assign(window, { old: true }))
+  change()
+  await page.waitForFunction(() => !('old' in window))
+}
+
 /** The SHA-256 of the pixels that the canvas of the page holds. */
 export const canvasHash = (page: Page): Promise<string> =>
   page.locator('canvas').evaluate(async (canvas: HTMLCanvasElement) => {

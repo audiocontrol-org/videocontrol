@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
   isPlaying,
   lookAt,
+  reloadBy,
   timeShown,
   untilLater,
   untilPlaying,
@@ -93,13 +94,6 @@ async function open(
     await untilShown(page, at)
   }
   return page
-}
-
-/** Marks the page, and waits until another one has taken its place. */
-async function reloadBy(page: Page, change: () => void): Promise<void> {
-  await page.evaluate(() => Object.assign(window, { old: true }))
-  change()
-  await page.waitForFunction(() => !('old' in window))
 }
 
 declare global {
@@ -342,6 +336,9 @@ export default { ...scene, create(stage) {
 } }
 `
 
+/** The scene with an error at 3 s. */
+const LATE = drawing("if (time > 3) throw new Error('the real one')")
+
 describe('an error with something else', () => {
   it('is shown with its place in a module of another folder', async () => {
     const shared = createSceneFolder()
@@ -376,7 +373,7 @@ ${drawing('sail({ at: time })')}`,
   it('is shown beside a problem of Vite that did not stop the scene', async () => {
     const page = await open(
       `import('./broken').catch(() => undefined)
-${drawing("if (time > 3) throw new Error('the real one')")}`,
+${LATE}`,
       60,
       {
         async prepare() {

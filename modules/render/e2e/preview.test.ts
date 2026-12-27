@@ -6,6 +6,7 @@ import {
   canvasHash,
   isPlaying,
   lookAt,
+  reloadBy,
   shownPicture,
   timeShown,
   untilLater,
@@ -362,9 +363,7 @@ describe('a sound that the browser holds back', () => {
     const page = await refused()
     await goTo(page, 100)
     await untilShown(page, 100)
-    await page.evaluate(() => Object.assign(window, { old: true }))
-    folder.change('refused', '{ seed: 5 }')
-    await page.waitForFunction(() => !('old' in window))
+    await reloadBy(page, () => folder.change('refused', '{ seed: 5 }'))
     await untilShown(page, 100)
     const saved = await page.evaluate(() => Object.values(sessionStorage)[0])
     expect(JSON.parse(String(saved))).toMatchObject({ playing: false })
