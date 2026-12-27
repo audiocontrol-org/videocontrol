@@ -30,15 +30,21 @@ const SCENE_ID = 'virtual:videocontrol-scene'
 export const withProblems = (
   message: string,
   problems: readonly string[]
-): string => [message, ...problems].join('\n')
+): string => {
+  // Vite often tells of a problem twice, once with less, and again at each load
+  const told = [...new Set(problems)].filter(
+    (problem, _i, all) =>
+      !all.some((other) => other !== problem && other.includes(problem))
+  )
+  return [message, ...told].join('\n')
+}
 
 /** The parts of a server that the plugin of a page may use. */
 export interface SceneSite {
   readonly sceneFile: string
   /** Where Vite serves the page. */
   readonly page: string
-  /** The plugin may empty this list, when a file has changed. */
-  readonly problems: string[]
+  readonly problems: readonly string[]
   readonly allowFiles: SceneServer['allowFiles']
 }
 
@@ -133,17 +139,10 @@ const refuseEditor: Plugin = {
   },
 }
 
-/** Vite often tells of a problem twice, once with less. Only one is kept. */
 function collecting(problems: string[]): Logger {
   return {
     ...createLogger('silent'),
-    error(message) {
-      const problem = readable(message)
-      if (problems.some((known) => known.includes(problem))) return
-      const less = problems.findIndex((known) => problem.includes(known))
-      if (less === -1) problems.push(problem)
-      else problems[less] = problem
-    },
+    error: (message) => problems.push(readable(message)),
   }
 }
 

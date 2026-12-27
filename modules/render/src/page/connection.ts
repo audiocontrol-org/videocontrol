@@ -22,9 +22,12 @@ export async function sendFiles(files: SceneFiles): Promise<void> {
 }
 
 /** Asks the server what it knows about an error, such as its place. */
-export async function explain(thrown: unknown): Promise<ErrorInfo> {
+export async function explain(
+  thrown: unknown,
+  problemsBefore: number
+): Promise<ErrorInfo> {
   const { message, stack = '' } = toError(thrown)
-  const error: ThrownError = { message, stack }
+  const error: ThrownError = { message, stack, problemsBefore }
   const info = await post(ERROR_ROUTE, JSON.stringify(error))
   if (!isObject(info) || typeof info.message !== 'string') {
     throw new Error('The server of the preview gave no answer about an error')
@@ -39,13 +42,14 @@ export async function explain(thrown: unknown): Promise<ErrorInfo> {
 function parseChange(text: string): Change {
   const change: unknown = JSON.parse(text)
   if (isObject(change)) {
-    const { name, count, used } = change
+    const { name, count, problems, used } = change
     if (
       typeof name === 'string' &&
       typeof count === 'number' &&
+      typeof problems === 'number' &&
       typeof used === 'boolean'
     ) {
-      return { name, count, used }
+      return { name, count, problems, used }
     }
   }
   throw new Error(`The server of the preview sent something else: ${text}`)
@@ -58,13 +62,12 @@ export interface Listener {
 }
 
 /**
- * Resolves with the name of the scene when the server is listening, so that no
- * later change is missed.
+ * Resolves with the server's first message, so that no later change is missed.
  */
 export function listenForChanges({
   onChange,
   onLost,
-}: Listener): Promise<string> {
+}: Listener): Promise<Change> {
   const events = new EventSource(CHANGES_ROUTE)
   let count: number | undefined
   let back = false
@@ -76,7 +79,7 @@ export function listenForChanges({
     }
     events.onmessage = ({ data }) => {
       const change = parseChange(String(data))
-      if (count === undefined) connected(change.name)
+      if (count === undefined) connected(change)
       // After a break, the first message does not say what was missed
       else if (change.count !== count) {
         onChange({ ...change, used: change.used || back })

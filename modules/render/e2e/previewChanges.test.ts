@@ -394,6 +394,40 @@ ${LATE}`,
     expect(text).toContain('broken.ts:1:6')
   })
 
+  it('is shown only with the problems of its own load', async () => {
+    const page = await open(`import 'a-package-for-a-test'\n${LATE}`)
+    expect(await errorText(page)).toContain('a-package-for-a-test')
+    // The system does not report what is installed, so the user loads again
+    const place = inFolder('node_modules/a-package-for-a-test')
+    mkdirSync(place, { recursive: true })
+    writeFileSync(join(place, 'package.json'), '{ "main": "index.js" }')
+    writeFileSync(join(place, 'index.js'), '')
+    await page.reload()
+    await untilShown(page)
+    await page.locator('#slider').fill('100')
+    const text = await errorText(page)
+    expect(text).toContain('the real one')
+    expect(text).not.toContain('a-package-for-a-test')
+  })
+
+  it('keeps a problem when a file that is not in use is saved', async () => {
+    const page = await open(
+      `import('./broken').catch(() => undefined)\n${LATE}`,
+      60,
+      {
+        async prepare(page) {
+          save('broken.ts', 'const = 1')
+          await watchChanges(page)
+        },
+      }
+    )
+    const before = await page.evaluate(() => window.changes)
+    save('notes.txt', 'nothing')
+    await page.waitForFunction((before) => window.changes > before, before)
+    await page.locator('#slider').fill('100')
+    expect(await errorText(page)).toContain('broken.ts:1:6')
+  })
+
   it.each([
     ['while it loads', "void Promise.reject(new Error('astray'))", ''],
     ['when it starts', '', "void Promise.reject(new Error('astray'))"],

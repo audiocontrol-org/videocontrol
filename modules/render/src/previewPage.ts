@@ -52,29 +52,33 @@ function parseThrown(text: string): ThrownError {
   if (
     isObject(thrown) &&
     typeof thrown.message === 'string' &&
-    typeof thrown.stack === 'string'
+    typeof thrown.stack === 'string' &&
+    typeof thrown.problemsBefore === 'number'
   ) {
-    return { message: thrown.message, stack: thrown.stack }
+    const { message, stack, problemsBefore } = thrown
+    return { message, stack, problemsBefore }
   }
-  throw new Error('An error of the page needs a message and a stack')
+  throw new Error('An error of the page needs a message, a stack and a number')
 }
 
 /** The path of a module without what Vite adds to its address. */
 const clean = (id: string): string => id.replace(/[?#].*$/, '')
 
 /** Tells all open pages about changes. */
-function createAnnouncer(name: string) {
+function createAnnouncer(name: string, problems: readonly string[]) {
   const pages = new Set<ServerResponse>()
   let count = 0
   let used = false
   let timer: NodeJS.Timeout | undefined
 
-  const send = (page: ServerResponse, change: Change) =>
+  function send(page: ServerResponse, used: boolean): void {
+    const change: Change = { name, count, problems: problems.length, used }
     page.write(`data: ${JSON.stringify(change)}\n\n`)
+  }
 
   function announce(): void {
     count++
-    for (const page of pages) send(page, { name, count, used })
+    for (const page of pages) send(page, used)
     used = false
   }
 
@@ -91,7 +95,7 @@ function createAnnouncer(name: string) {
       })
       pages.add(page)
       page.on('close', () => pages.delete(page))
-      send(page, { name, count, used: false })
+      send(page, false)
     },
   }
 }
@@ -105,17 +109,23 @@ function createPlugin({
   const folder = dirname(sceneFile)
   // The scene's own modules: its file, and all that it imports by a path
   const sources = new Set([sceneFile])
-  const announcer = createAnnouncer(join(basename(folder), basename(sceneFile)))
+  const announcer = createAnnouncer(
+    join(basename(folder), basename(sceneFile)),
+    problems
+  )
   let listed = new Set<string>()
   let watch: (paths: string[]) => void = () => undefined
   let endings: string[] = []
 
   async function explain(
-    { message, stack }: ThrownError,
+    { message, stack, problemsBefore }: ThrownError,
     vite: ViteDevServer
   ): Promise<ErrorInfo> {
     return {
-      message: withProblems(message, problems).replaceAll(folder + sep, ''),
+      message: withProblems(message, problems.slice(problemsBefore)).replaceAll(
+        folder + sep,
+        ''
+      ),
       place: await placeOf(stack, vite, sources, folder),
     }
   }
@@ -148,8 +158,6 @@ function createPlugin({
       watcher.on('all', (_event, file) => {
         // Vite itself keeps the old code of a file that is replaced by another
         moduleGraph.onFileChange(file)
-        // What still is one comes back when the pages load the scene again
-        problems.length = 0
         const modules = moduleGraph.getModulesByFile(file)
         announcer.changed(listed.has(file) || (modules?.size ?? 0) > 0)
       })

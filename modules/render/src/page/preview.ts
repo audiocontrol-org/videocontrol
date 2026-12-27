@@ -18,6 +18,7 @@ import { nextPaint } from '@/page/wait'
 let view = { ...FIRST_VIEW }
 let opened: { transport: Transport; follower: Follower } | undefined
 let failed = false
+let problemsBefore = 0
 let ticking = false
 
 const rate = createRate()
@@ -43,7 +44,7 @@ function fail(error: unknown): void {
   opened?.transport.pause()
   controls.showPlaying(false)
   controls.showRate(undefined)
-  explain(error)
+  explain(error, problemsBefore)
     // Without the server, there is still what the browser says
     .catch(() => ({ message: errorMessage(error) }))
     .then(controls.showError)
@@ -142,14 +143,16 @@ function seek(frame: number, done: boolean): void {
 }
 
 async function open(): Promise<void> {
-  view = readView()
-  controls.showView(view.scale, view.exact)
-  document.title = await listenForChanges({
+  const first = await listenForChanges({
     onChange({ used }) {
       if (used || failed) location.reload()
     },
     onLost: (lost) => controls.showNotice('lost', lost),
   })
+  document.title = first.name
+  problemsBefore = first.problems
+  view = readView()
+  controls.showView(view.scale, view.exact)
   const scene = await loadScene()
   await sendFiles(scene.files)
   const host = await createHost(scene, view.scale)

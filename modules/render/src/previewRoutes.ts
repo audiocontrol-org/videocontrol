@@ -13,6 +13,8 @@ export interface Change {
   name: string
   /** How many changes there were so far. */
   count: number
+  /** How many problems Vite had so far. A page asks only for later ones. */
+  problems: number
   /** Whether the scene uses what has changed, as far as the server knows. */
   used: boolean
 }
@@ -21,6 +23,8 @@ export interface Change {
 export interface ThrownError {
   message: string
   stack: string
+  /** How many problems Vite had before the page loaded the scene. */
+  problemsBefore: number
 }
 
 /** An error as the page shows it. */
