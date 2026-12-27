@@ -1,6 +1,6 @@
 # M2: authored animation
 
-- **Status:** proposed, waiting for the owner's approval. Nothing is built yet.
+- **Status:** approved by the owner, with one condition: drawing is tried in TypeScript first, and falls back to Python if that does not work.
 - **Parent:** [direction for M2-M4](2026-12-26-videocontrol-restoration-and-programmatic-video-design.md). Where the two differ, this document wins for M2.
 
 ## What it is for
@@ -108,13 +108,13 @@ Tests follow the repository's rules: unit tests, static checks and builds in CI,
 
 ## Risks
 
-- **The look may be hard to match.** The prototype draws its blurs and textures in Python. The comparison scene therefore starts with one lit paper sheet, before anything else is built.
+- **The look may be hard to match.** The prototype draws its blurs and textures in Python, which is proven to work. So the first step draws the same shapes in TypeScript and sets them beside the prototype's pictures. If the owner finds that they do not look as good, the drawing stays in Python, and this document is revised before anything else is built.
 - **Drawing may be slow.** Blurs at full size are expensive. Speed is measured in the comparison, and a smaller preview is allowed if the page says so.
 - **Building too much.** The paper style is the only look that M2 supports well. Other looks wait until a video needs them.
 
 ## Order of work
 
-1. One lit paper sheet in Canvas 2D, compared by eye with the prototype
+1. The prototype's own shapes drawn in TypeScript, compared by eye with the prototype. This decides between TypeScript and Python
 2. The comparison scene, then the decision between A and B
 3. Shared film effects
 4. Text track, preview page and commands
