@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { blurred } from './blur'
 import type { Uniforms } from './pass'
+import { createFakeTarget } from './target.fakes'
 import type { Target, Targets } from './targets'
-
-function target(width: number, height: number): Target {
-  return { texture: {}, framebuffer: {}, width, height }
-}
 
 /** Blurs a picture with passes that only write down what they were given. */
 function blur(sigma: number) {
   const passes: { to: Target | null; values: Uniforms }[] = []
-  const targets: Targets = { take: target, release: () => {} }
-  const source = target(64, 32)
+  const targets: Targets = { take: createFakeTarget, release: () => {} }
+  const source = createFakeTarget(64, 32)
   const result = blurred(
     (_fragment, to, values) => passes.push({ to, values }),
     targets,

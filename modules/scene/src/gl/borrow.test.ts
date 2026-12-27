@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { borrowing } from './borrow'
+import { createFakeTarget } from './target.fakes'
 import type { Target } from './targets'
-
-const target = (): Target => ({
-  texture: {},
-  framebuffer: {},
-  width: 1,
-  height: 1,
-})
 
 function lender() {
   const released: Target[] = []
@@ -18,7 +12,7 @@ function lender() {
 describe('borrowing', () => {
   it('gives back every borrowed target afterwards, and only then', () => {
     const { released, release } = lender()
-    const [a, b] = [target(), target()]
+    const [a, b] = [createFakeTarget(), createFakeTarget()]
 
     const result = borrowing(release, (borrow) => {
       expect(borrow(a)).toBe(a)
@@ -33,7 +27,7 @@ describe('borrowing', () => {
 
   it('gives them back after an error, and passes the error on', () => {
     const { released, release } = lender()
-    const a = target()
+    const a = createFakeTarget()
 
     expect(() =>
       borrowing(release, (borrow) => {

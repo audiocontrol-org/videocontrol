@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { aboveZero, atLeastZero } from './check'
+import {
+  aboveZero,
+  atLeastZero,
+  finite,
+  fraction,
+  wholeAboveZero,
+  wholeNumber,
+} from './check'
 
 describe('atLeastZero', () => {
   it('accepts 0 and more', () => {
@@ -27,4 +34,20 @@ describe('aboveZero', () => {
       expect(() => aboveZero(value, 'reach')).toThrow(`reach`)
     }
   )
+})
+
+describe.each<[string, typeof finite, number[], number[]]>([
+  ['finite', finite, [-7.5, 0, 1e9], [Number.NaN, -Infinity, Infinity]],
+  ['fraction', fraction, [0, 0.5, 1], [-0.01, 1.01, Number.NaN]],
+  ['wholeNumber', wholeNumber, [-3, 0, 12], [0.5, Number.NaN, 2 ** 60]],
+  ['wholeAboveZero', wholeAboveZero, [1, 1920], [0, -1, 1.5, Number.NaN]],
+])('%s', (_name, check, good, bad) => {
+  it.each(good)('accepts %d', (value) => {
+    expect(() => check(value, 'thing')).not.toThrow()
+  })
+
+  it.each(bad)('refuses %d and names the value', (value) => {
+    expect(() => check(value, 'thing')).toThrow('The thing must be')
+    expect(() => check(value, 'thing')).toThrow(`not ${value}`)
+  })
 })

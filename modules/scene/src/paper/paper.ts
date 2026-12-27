@@ -1,5 +1,5 @@
 /** Lit paper sheets, laid one on another and drawn with WebGL 2. */
-import { atLeastZero } from '../check'
+import { atLeastZero, wholeAboveZero, wholeNumber } from '../check'
 import { parseColor } from '../color'
 import { borrowing } from '../gl/borrow'
 import { createLayered } from '../gl/layered'
@@ -9,6 +9,7 @@ import { createWorkshop } from '../gl/workshop'
 import {
   checkedLamp,
   checkedLook,
+  checkLettering,
   checkShape,
   type CheckedLook,
 } from './checks'
@@ -53,11 +54,9 @@ export function createPaper({
   height: number
   seed: number
 }): Paper {
-  for (const side of [width, height]) {
-    if (!Number.isInteger(side) || side <= 0) {
-      throw new Error(`Paper needs a size in whole pixels, not ${side}`)
-    }
-  }
+  wholeAboveZero(width, 'width')
+  wholeAboveZero(height, 'height')
+  wholeNumber(seed, 'seed')
   const canvas = new OffscreenCanvas(width, height)
   const gl = canvas.getContext('webgl2', {
     preserveDrawingBuffer: true,
@@ -109,6 +108,7 @@ export function createPaper({
 
   return {
     begin(sky, lamp, touch) {
+      wholeNumber(touch, 'touch')
       layered.apply(SKY, {
         ...grained,
         ...lampValues(checkedLamp(lamp)),
@@ -152,6 +152,7 @@ export function createPaper({
       present()
       checkShape(shape)
       const checked = checkedLook({ color: look.color, lift: 1.7, glow: 0 })
+      checkLettering(look, letters)
       borrow((keep) => {
         const sheet = keep(workshop.painted((pen) => paintShape(pen, shape)))
         const cut = keep(
