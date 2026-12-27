@@ -1,98 +1,99 @@
 # 1. What renders a scene
 
-- **Status:** proposed. By the rule set in the [design](../superpowers/specs/2026-12-27-m2-authored-animation-design.md), HyperFrames wins. It has costs that the rule does not weigh, so the owner confirms it before the plan changes.
-- **Date:** 2026-12-27
-- **Versions:** HyperFrames 0.10.79; Playwright 1.66.1 with its Chromium 161; Vite 5.4.21
+- **Status:** accepted by the owner on 2026-12-27
+- **Decision:** we render with our own loop
+- **Versions compared:** HyperFrames 0.10.79; Playwright 1.66.1 with its Chromium 161; Vite 5.4.21
 
 ## Context
 
 A scene is a function that draws one picture for a time. Something has to call it for every picture, show it in a preview with its sound, and write a video file. We compared two ways:
 
-- **Our own loop:** `modules/render`. Playwright opens the page, and raw pictures go to ffmpeg. The export exists. The preview page and the commands do not exist yet.
+- **Our own loop:** `modules/render`. Playwright opens the page, and raw pictures go to ffmpeg. The export exists. The preview and the commands are still to be written.
 - **[HyperFrames](https://github.com/heygen-com/hyperframes):** an open-source tool (Apache-2.0) that steps a web page through time, with a preview and an export.
 
-The design's rule: our own loop wins unless HyperFrames gives exactly the same pictures and saves clearly more code than it adds.
+The rule in the [design](../superpowers/specs/2026-12-27-m2-authored-animation-design.md): our own loop wins unless HyperFrames gives exactly the same pictures and saves clearly more code than it adds.
 
 Both drew `examples/crossing` with the same `createHost`, in the same browser file, on the same graphics chip (Apple M4, 16 GB, macOS).
 
 ## Measurements
 
-The scene has 192 pictures at 1920x1080. Each value is the mean of three runs, six for our loop. The ways took turns. The load average before a run was between 3 and 13.
+The scene has 192 pictures at 1920x1080 and lasts 8 s. Each time and memory value is the mean of three runs, six for our loop. The ways took turns. The load average before a run was between 3 and 13.
 
-|                                           | Our loop    | HyperFrames, exact (PNG files, then ffmpeg) | HyperFrames, its usual MP4 |
-| ----------------------------------------- | ----------- | ------------------------------------------- | -------------------------- |
-| Pictures given to the encoder             | exact       | the same, all 192                           | JPEG, not the same         |
-| Time for the video                        | 21.7 s      | 40.8 s                                      | 21.6 s                     |
-| Time for each picture, with the start     | 113 ms      | 212 ms                                      | 113 ms                     |
-| Browsers drawing at once                  | 1           | 5                                           | 5                          |
-| Highest memory, all processes             | 1.9 GB      | 2.3 GB                                      | 2.5 GB                     |
-| Pictures on disk while it works           | none        | 586 MB                                      | not measured               |
-| Clicks and flashes in the same picture    | all 4       | all 4                                       | all 4                      |
-| Our code for export, preview and commands | about 1,200 | about 330                                   | fewer, not counted         |
-| Installed packages, without the browser   | 37 MB       | 122 MB                                      | 122 MB                     |
+|                                         | Our loop | HyperFrames, exact (PNG files, then our ffmpeg settings) | HyperFrames, its usual MP4 |
+| --------------------------------------- | -------- | -------------------------------------------------------- | -------------------------- |
+| Pictures given to the encoder           | exact    | the same, all 192                                        | JPEG, not the same         |
+| Time for the video                      | 21.7 s   | 40.8 s                                                   | 21.6 s                     |
+| Time for each picture, with the start   | 113 ms   | 212 ms                                                   | 113 ms                     |
+| Browsers drawing at once                | 1        | 5                                                        | 5                          |
+| Highest memory, all processes           | 1.9 GB   | 2.3 GB                                                   | 2.5 GB                     |
+| Temporary pictures on disk              | none     | 586 MB                                                   | not measured               |
+| Clicks and flashes in the same picture  | all 4    | all 4                                                    | all 4                      |
+| Installed packages, without the browser | 37 MB    | 122 MB, and Playwright if we keep using it               | the same                   |
 
-Memory that processes share is counted more than once.
+Memory that processes share is counted more than once. The time of the exact way does not include bundling the page and reading the scene's size.
 
-**Pictures.** HyperFrames' PNG files, its single pictures (`snapshot --at`), and the canvas in both of its previews (`play` and `preview`) have the same pixels as our raw pictures. For picture 100 this holds alone, in order and after another one. Encoded with our ffmpeg settings, its PNG files give a video whose decoded pictures equal those of ours.
+**Pictures.** All 192 PNG files have the same pixels as our raw pictures. For picture 100 only, we also compared `snapshot --at` and the canvas in both previews, `play` and the Studio: the same again.
 
-**Its usual MP4 is not exact.** For MP4 it captures JPEG at quality 100. In picture 100, 87 % of the pixels differ, by 0.5 of 255 levels on average and by 45 at most. The finished file is not worse than ours (42.5 dB against 42.0 dB, and 39 % larger). It captures PNG for `--chroma-subsampling 444` (37.9 s), but many players cannot show that format. With one browser, its usual MP4 took 24.1 s and 1.5 GB.
+**Its usual MP4 is not exact.** It captures JPEG at quality 100. In picture 100, 87 % of the pixels differ, by 0.5 of 255 levels on average and by 45 at most. It captures PNG only for 4:4:4 video (37.9 s), which many players cannot decode, as its own help says.
 
-**Code.** Lines without blanks and comments. `createHost` and the loading of files (168 lines) are needed either way and are not counted.
+**Its previews.** In `play`, at full size, it drew about 11 different pictures a second. The time that it asked for was within 3 ms of the sound's clock. That is not what the eye sees: at this rate, a picture can be about 90 ms old. In the Studio we checked that a saved scene appears at the same time in the scene. We did not measure its speed.
 
-|          | Our loop               | HyperFrames |
-| -------- | ---------------------- | ----------- |
-| Export   | 663, written           | in the 330  |
-| Preview  | about 350, an estimate | in the 330  |
-| Commands | about 200, an estimate | in the 330  |
+## Code
 
-The 330 lines are a working trial, not a guess. It has the three commands, exact pictures, and a preview that follows a saved scene and stays at the same time. It lacks tests, strict types and polish, so expect more, perhaps 400 to 450. Even that is less than our export alone.
+Lines without blanks and comments. `createHost` and the loading of files (168 lines) are needed either way and are not counted.
 
-**Preview.** At full size it drew about 11 different pictures a second. The picture stayed within 3 ms of the sound's own time. We have no preview of our own to compare with.
+|                                       | Our loop       | HyperFrames                |
+| ------------------------------------- | -------------- | -------------------------- |
+| Exists                                | 663, tested    | 332, a trial without tests |
+| Still to be written (**estimate**)    | 450 to 600     | 400 to 550                 |
+| To maintain in the end (**estimate**) | 1,100 to 1,250 | 400 to 550                 |
 
-**Errors.** An error in the scene, a missing sound and a missing word list each stopped the render with a message and status 1. The message for the word list did not name the file, so our code has to check that. After Ctrl+C and after a failed render, an earlier video was still there.
+The trial has a preview, single pictures and a video from a part of the scene. It would have to be written again with strict types. It also lacks what `modules/render` has or needs:
 
-## What was in the way of createHost
+- safe handling of paths outside the project folder
+- errors that the scene throws outside of drawing, such as in a timer
+- clear errors when encoding fails or ffmpeg is missing
+- clean-up in every case, and progress during a render
 
-`createHost` and `modules/render` were not changed. The trial had to work around these:
-
-1. The page asks for files at `/scene-file?path=...`, which only our server answers. The trial replaces the module `fileUrl.ts` (1 line) when it bundles the page.
-2. HyperFrames does not compile TypeScript, so we bundle the page and copy the scene's files into a folder.
-3. The size must be in the HTML before the page runs. Without it, a 1920x1080 scene came out as 1080x1920. Only a browser runs a scene, so the trial opens one first to read the size.
-4. Without `data-no-timeline`, each render waits 45 s for an animation timeline that a drawn scene does not have.
+So HyperFrames would save upkeep, and hardly any of the work that is left.
 
 ## Decision
 
-**Render with HyperFrames, through its PNG files, and encode them with our own ffmpeg settings.** Both parts of the rule are met: the pictures are exactly the same, and about 330 lines replace about 1,200, of which 663 are written.
+**We render with our own loop.**
 
-`createHost` stays the only place that finishes a picture. We do not use HyperFrames' usual MP4, because then the encoder would not get the pictures that the preview shows.
+HyperFrames met the design's rule: its pictures are exactly the same, and by our estimates it leaves clearly less code to maintain. The owner decided against that result, because the rule left out:
+
+- An exact export takes about twice as long.
+- It needs about 586 MB of temporary pictures for 8 s of video.
+- HyperFrames is young and changes quickly: [766 versions on npm](https://www.npmjs.com/package/hyperframes?activeTab=versions) between 2026-03-23 and 2026-12-27. Each update would need a comparison of pictures.
+- The work that is left is about the same either way (an estimate, see above).
 
 ## What it costs
 
-- **An export takes almost twice as long.** By these numbers, a video of 4 minutes takes about 20 minutes instead of 11.
-- **It needs disk space:** about 18 GB for those 4 minutes, unless we render in parts.
-- **Work is thrown away.** Our export is written, tested and works. What is still saved is the preview, the commands and later upkeep.
-- **We depend on a young tool.** Its first version is from March 2026, and it has had more than 760 since then, several on some days. Its interface for animations is marked as experimental. We must pin the exact version and compare pictures at every update.
-- **It sends usage data unless told not to.** We would set `HYPERFRAMES_NO_TELEMETRY=1` in every command.
-- **Its preview is a full editor.** It has buttons for sharing, an app and an agent, which our scenes do not need. The simpler `play` has none of these.
-- **It keeps state in the home folder**, and the packages take three times the space.
+- More code of our own to maintain: about 1,100 to 1,250 lines against 400 to 550, both estimates.
+- We must write the preview ourselves.
 
-If the owner weighs these higher than about 870 lines, our own loop is a sound choice too: it is faster, exact without a detour, and half done.
+`createHost` knows neither way, so we can still switch later. The trial needed no change to it, only this around it:
+
+1. The page asks for files at an address that only our server answers. The trial replaced the module `fileUrl.ts`.
+2. HyperFrames does not compile TypeScript, so the page has to be bundled, and the scene's files copied to a folder.
+3. The size must be in the HTML before the page runs. Otherwise the 1920x1080 scene came out as 1080x1920.
+4. Without `data-no-timeline`, a render waits 45 s for an animation timeline that a drawn scene does not have.
 
 ## Not tested
 
-- Linux and Windows. HyperFrames captures in another way on Linux.
-- Scenes longer than 8 s, so the figures for 4 minutes are only multiplied.
-- Sizes other than 1920x1080, a preview at half size, and scenes with images.
-- Installing it as part of our package in another project.
-- Its cloud rendering, Docker mode and accounts, which we do not want.
-- Whether its network use is limited to usage data. Its preview pages loaded nothing from other hosts.
+- Linux and Windows
+- Scenes longer than 8 s, other sizes, and scenes with images
+- A preview at half size
+- Whether another web page can reach the servers that HyperFrames starts. Ours refuse that
+- What HyperFrames sends over the network. We turned its usage data off
+- HyperFrames as part of our package in another project
 
 ## When to look again
 
-- An update of HyperFrames changes a pixel or breaks the seek event.
-- It can write a normal MP4 from lossless pictures. Then our ffmpeg step can go.
-- Export time or disk space gets in the way of a real video.
-- The project stops, or changes its license.
+- HyperFrames writes a normal MP4 from lossless pictures, about as fast as our loop.
+- Our loop costs more upkeep than expected.
+- We need something that HyperFrames has and that would be much work for us.
 
 ## Pages used
 
@@ -100,3 +101,4 @@ If the owner weighs these higher than about 870 lines, our own loop is a sound c
 - [Frame adapters](https://hyperframes.heygen.com/concepts/frame-adapters)
 - [Rendering](https://hyperframes.heygen.com/guides/rendering)
 - [Determinism](https://hyperframes.heygen.com/concepts/determinism)
+- [Versions on npm](https://www.npmjs.com/package/hyperframes?activeTab=versions), with the dates from `npm view hyperframes time`
