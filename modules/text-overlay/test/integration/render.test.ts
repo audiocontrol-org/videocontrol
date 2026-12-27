@@ -4,7 +4,7 @@ import * as path from "node:path";
 import * as yaml from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { SAMPLE_PROJECT } from "@/cli/commands/init";
-import { parseProject } from "@/parser/parse";
+import { parseProject, parseYaml } from "@/parser/parse";
 import { countFrames, countPixels, pixelAt, readRgba, type Pixel } from "./media";
 import { createRenderer } from "./render-cli";
 import { runCli } from "./run-cli";
@@ -138,9 +138,7 @@ describe.concurrent("shows the sample's text", () => {
     );
     expect(onScreen.map((candidate) => candidate.id)).toEqual([id]);
 
-    const copy = yaml.load(SAMPLE_PROJECT) as {
-      overlays: { id: string; title?: string }[];
-    };
+    const copy = parseYaml(SAMPLE_PROJECT);
     for (const candidate of copy.overlays) {
       if (candidate.id === id) {
         candidate.title = " ";
