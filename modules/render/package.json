@@ -31,6 +31,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
+    "preview:example": "tsx scripts/preview-example.ts",
     "render:example": "tsx scripts/render-example.ts",
     "clean": "rm -rf dist"
   },
