@@ -100,6 +100,35 @@ it("help calls the command by the name that runs it", async () => {
   expect(result.stdout).toContain("Usage: pnpm cli render");
 });
 
+it.each([
+  ["--format", "mp4", "Allowed choices are prores, png-sequence, webm"],
+  ["--format", "", "Allowed choices are prores, png-sequence, webm"],
+  ["--concurrency", "abc", "whole number, 1 or greater"],
+  ["--concurrency", "4x", "whole number, 1 or greater"],
+  ["--concurrency", "0", "whole number, 1 or greater"],
+  ["--concurrency", "", "whole number, 1 or greater"],
+])("render rejects %s=%s", async (option, value, explanation) => {
+  const project = path.join(directory, "project.yaml");
+  const output = path.join(directory, "output.mov");
+  fs.writeFileSync(project, TINY_PROJECT);
+
+  const result = await runCli(
+    "render",
+    project,
+    "-o",
+    output,
+    `${option}=${value}`
+  );
+
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain(option);
+  expect(result.stderr).toContain(`'${value}' is invalid`);
+  // The message may be wrapped
+  expect(result.stderr.replace(/\s+/g, " ")).toContain(explanation);
+  expect(result.stdout + result.stderr).not.toContain("Bundling");
+  expect(fs.existsSync(output)).toBe(false);
+});
+
 it.each(["abc", "1.0junk-2.0", "10-5", "0-12", ""])(
   "render rejects an invalid range: %j",
   async (range) => {

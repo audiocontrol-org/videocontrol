@@ -14,6 +14,7 @@ import {
 } from "@/parser/schema";
 import {
   parseTimecode,
+  parseDuration,
   calculateDurationFromOverlays,
   unquotedDecimalMessage,
 } from "@/utils/timing";
@@ -180,22 +181,38 @@ export function parseProject(content: string): ParsedProject {
   const [width, height] = project.project.resolution;
 
   const source = yaml.load(content, { schema: DECIMALS_AS_TEXT });
-  const toFrames = (timecode: Timecode, path: YamlPath): number => {
+  const withPlace = (path: YamlPath, parse: () => number): number => {
     try {
-      const written = valueAt(source, path);
-      if (typeof timecode === "number" && typeof written === "string") {
-        throw new Error(unquotedDecimalMessage(written));
-      }
-      return parseTimecode(timecode, fps);
+      return parse();
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       throw new ParseError(`${describePath(path, source)}: ${message}`);
     }
   };
+  const toFrames = (timecode: Timecode, path: YamlPath): number =>
+    withPlace(path, () => {
+      const written = valueAt(source, path);
+      if (typeof timecode === "number" && typeof written === "string") {
+        throw new Error(unquotedDecimalMessage(written));
+      }
+      return parseTimecode(timecode, fps);
+    });
+  const requireOutAfterIn = (
+    inFrame: number,
+    outFrame: number,
+    path: YamlPath
+  ): void => {
+    if (outFrame <= inFrame) {
+      throw new ParseError(
+        `${describePath(path, source)}: "out" time must be after "in" time`
+      );
+    }
+  };
 
+  const { duration } = project.project;
   const explicitDuration =
-    project.project.duration !== undefined
-      ? toFrames(project.project.duration, ["project", "duration"])
+    duration !== undefined
+      ? withPlace(["project", "duration"], () => parseDuration(duration, fps))
       : undefined;
   const requireWithinDuration = (outFrame: number, path: YamlPath): void => {
     if (explicitDuration !== undefined && outFrame > explicitDuration) {
@@ -240,11 +257,7 @@ export function parseProject(content: string): ParsedProject {
     const transitionInFrames = Math.round(transitionDuration * fps);
 
     // Validate timing
-    if (outFrame <= inFrame) {
-      throw new ParseError(
-        `${describePath(overlayPath, source)}: "out" time must be after "in" time`
-      );
-    }
+    requireOutAfterIn(inFrame, outFrame, overlayPath);
     requireWithinDuration(outFrame, overlayPath);
 
     // Process sections with inheritance from parent
@@ -258,6 +271,7 @@ export function parseProject(content: string): ParsedProject {
         const sectionOutFrame = section.out !== undefined
           ? toFrames(section.out, [...sectionPath, "out"])
           : outFrame;
+        requireOutAfterIn(sectionInFrame, sectionOutFrame, sectionPath);
         requireWithinDuration(sectionOutFrame, sectionPath);
         const sectionDuration = sectionOutFrame - sectionInFrame;
 

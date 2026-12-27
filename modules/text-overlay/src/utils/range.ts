@@ -1,4 +1,4 @@
-import { parseTimecode } from "@/utils/timing";
+import { isFrameNumber, parseTimecode } from "@/utils/timing";
 
 export interface FrameRange {
   startFrame: number;
@@ -36,9 +36,8 @@ export function parseRange(
   }
 
   const [start, end] = parts;
-  const endIsFrameNumber = /^\d+$/.test(end.trim());
   const startFrame = toFrame(start);
-  const endFrame = endIsFrameNumber ? toFrame(end) : toFrame(end) - 1;
+  const endFrame = isFrameNumber(end) ? toFrame(end) : toFrame(end) - 1;
 
   if (endFrame < startFrame) {
     return fail("the end must come after the start");

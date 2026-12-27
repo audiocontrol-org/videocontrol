@@ -131,9 +131,68 @@ describe("project duration", () => {
     expect(parsed.project.durationInFrames).toBe(300);
   });
 
-  it("reads an unquoted whole number as frames, like every other time", () => {
-    const parsed = parseProject(projectYaml({ duration: "150" }));
-    expect(parsed.project.durationInFrames).toBe(150);
+  it.each([
+    ["10", 300],
+    ["3.5", 105],
+    ["10.0", 300],
+    ['"3.5"', 105],
+    ["0:10", 300],
+  ])("reads the duration %s as seconds", (duration, frames) => {
+    const parsed = parseProject(projectYaml({ duration }));
+    expect(parsed.project.durationInFrames).toBe(frames);
+  });
+
+  it.each(["0", "-2.5", ".inf", '"0:00"', "0.001"])(
+    "rejects the duration %s",
+    (duration) => {
+      expect(() => parseProject(projectYaml({ duration }))).toThrow(
+        "project, duration: Invalid duration"
+      );
+    }
+  );
+
+  it("explains the choice for a quoted whole number", () => {
+    const parse = () => parseProject(projectYaml({ duration: '"10"' }));
+    expect(parse).toThrow('project, duration: Invalid duration "10"');
+    expect(parse).toThrow("10 without quotes");
+    expect(parse).toThrow('"0:10"');
+  });
+
+  it("suggests a valid timecode for a quoted whole number over a minute", () => {
+    expect(() => parseProject(projectYaml({ duration: '"90"' }))).toThrow(
+      '"1:30"'
+    );
+  });
+});
+
+describe("overlay and section times", () => {
+  it.each(["0", "90"])(
+    "rejects an overlay from frame 90 whose out is %s",
+    (end) => {
+      expect(() => parseProject(projectYaml({ start: "90", end }))).toThrow(
+        'Overlay intro: "out" time must be after "in" time'
+      );
+    }
+  );
+
+  it.each([
+    ["before its in", ["    in: 60", "    out: 30"]],
+    ["equal to its in", ["    in: 60", "    out: 60"]],
+    ["inherited and before its in", ["    in: 100"]],
+  ])("rejects a section whose out is %s", (_case, times) => {
+    const yaml = projectYaml({
+      overlayLines: ["sections:", "  - text: One", ...times],
+    });
+    expect(() => parseProject(yaml)).toThrow(
+      'Overlay intro, section 1: "out" time must be after "in" time'
+    );
+  });
+
+  it.each(["in", "out"])("reports a missing %s as missing", (key) => {
+    const yaml = projectYaml().replace(new RegExp(`\\n    ${key}: .*`), "");
+    expect(() => parseProject(yaml)).toThrow(
+      `Overlay intro, ${key}: Required field is missing`
+    );
   });
 });
 
@@ -171,6 +230,8 @@ describe("parseTimecode", () => {
     "1e2",
     "-3",
     "1:2:3",
+    "1:75",
+    "0:60",
     "",
     "Infinity",
     2.5,
@@ -183,6 +244,10 @@ describe("parseTimecode", () => {
 
   it("explains how to write fractional seconds", () => {
     expect(() => parseTimecode(2.5, FPS)).toThrow('"2.5"');
+  });
+
+  it.each([-3, -2.5, "-3", "-2.5"])("reports %j as negative", (value) => {
+    expect(() => parseTimecode(value, FPS)).toThrow("cannot be negative");
   });
 
   it.each([
@@ -204,6 +269,18 @@ describe("unquoted times in YAML", () => {
   });
 
   // YAML reads 45.0 as the number 45, which would otherwise mean frame 45.
+  it("marks an example as one when it is not the author's value", () => {
+    expect(() => parseProject(projectYaml({ end: "1e2" }))).toThrow(
+      'such as "45.250"'
+    );
+  });
+
+  it("reports an unquoted negative decimal as negative", () => {
+    expect(() => parseProject(projectYaml({ start: "-2.0" }))).toThrow(
+      "Overlay intro, in: Invalid timecode -2.0: a time cannot be negative"
+    );
+  });
+
   it.each(["45.250", "45.0", "5.", "1e2"])(
     "rejects the decimal %s and says to quote it",
     (value) => {
@@ -213,15 +290,12 @@ describe("unquoted times in YAML", () => {
     }
   );
 
-  it("checks sections and the project duration too", () => {
+  it("checks sections too", () => {
     const section = projectYaml({
       overlayLines: ["sections:", "  - text: One", "    in: 1.0"],
     });
     expect(() => parseProject(section)).toThrow(
       "Overlay intro, section 1, in: Invalid timecode 1.0"
-    );
-    expect(() => parseProject(projectYaml({ duration: "10.0" }))).toThrow(
-      "project, duration: Invalid timecode 10.0"
     );
   });
 
@@ -264,6 +338,7 @@ describe("parseRange", () => {
     "",
     "abc",
     "1.0junk-2.0",
+    "0:01-0:75",
   ])("rejects %j", (text) => {
     expect(() => range(text)).toThrow(`Invalid range "${text}"`);
   });

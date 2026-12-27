@@ -269,13 +269,21 @@ transition:
 
 ## Timecode Formats
 
-Overlay and section `in` and `out` times and the project `duration` use the same formats:
+Overlay and section `in` and `out` times use these formats:
 
 - `"MM:SS.mmm"` - Minutes, seconds, milliseconds (e.g., "1:30.500")
 - `"SS.mmm"` - Seconds and milliseconds (e.g., "45.250")
 - `123` - Frame number
 
-Quote decimals. YAML reads an unquoted `45.250` as a number, and unquoted numbers are frame numbers, so unquoted decimals are rejected. Times with a colon, such as `0:50`, work with or without quotes.
+After a colon, seconds must be below 60.
+
+Quote decimals in `in` and `out`. YAML reads an unquoted `45.250` as a number, and unquoted numbers are frame numbers, so unquoted decimals are rejected. Times with a colon, such as `0:50`, work with or without quotes.
+
+The project `duration` is different: **a number without quotes is seconds, not frames**, as in a transition's `duration`.
+
+- `duration: 10` is 10 seconds and `duration: 2.5` is 2.5 seconds.
+- `duration: "0:10"` and `duration: "2.5"` also work.
+- `duration: "10"` is an error, because a quoted whole number means frames elsewhere. Write `10` or `"0:10"`.
 
 If the project has a `duration`, no overlay or section may end after it. Without one, the project ends with its last overlay.
 

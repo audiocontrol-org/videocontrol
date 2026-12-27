@@ -1,10 +1,17 @@
 #!/usr/bin/env node
 
-import { program } from "commander";
+import { InvalidArgumentError, Option, program } from "commander";
 import { renderCommand } from "./commands/render.js";
 import { validateCommand } from "./commands/validate.js";
 import { templatesCommand } from "./commands/templates.js";
 import { initCommand } from "./commands/init.js";
+
+function parseConcurrency(value: string): string {
+  if (!/^[1-9]\d*$/.test(value)) {
+    throw new InvalidArgumentError("Expected a whole number, 1 or greater.");
+  }
+  return value;
+}
 
 program
   .name("pnpm cli")
@@ -15,10 +22,10 @@ program
   .command("render <project>")
   .description("Render a text overlay video from a YAML project file")
   .option("-o, --output <path>", "Output file path", "output.mov")
-  .option(
-    "--format <format>",
-    "Output format: prores, png-sequence, webm",
-    "prores"
+  .addOption(
+    new Option("--format <format>", "Output format")
+      .choices(["prores", "png-sequence", "webm"])
+      .default("prores")
   )
   .option(
     "--range <start-end>",
@@ -27,7 +34,12 @@ program
       "decimal point is a time, and the range stops just before an end time: " +
       "0:45-1:00 renders exactly 15 seconds. 45.5 means 45.5 seconds."
   )
-  .option("--concurrency <n>", "Number of frames to render in parallel", "4")
+  .option(
+    "--concurrency <n>",
+    "Number of frames to render in parallel",
+    parseConcurrency,
+    "4"
+  )
   .action(renderCommand);
 
 program

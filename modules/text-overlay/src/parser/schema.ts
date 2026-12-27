@@ -1,15 +1,30 @@
 import { z } from "zod";
 
+/** Message for a field that has to be present but is not */
+export const MISSING_FIELD_MESSAGE = "Required field is missing";
+
 /**
  * Timecode can be:
  * - "MM:SS.mmm" (e.g., "1:30.500")
  * - "SS.mmm" (e.g., "45.250")
- * - Integer frame number
+ * - Integer frame number, 0 or greater
  */
 const TimecodeSchema = z.union([z.string(), z.number()], {
-  errorMap: () => ({
+  errorMap: (_issue, { data }) => ({
     message:
-      'Expected a timecode string (e.g., "0:30.000", "45.5") or frame number',
+      data === undefined
+        ? MISSING_FIELD_MESSAGE
+        : 'Expected a timecode string (e.g., "0:30.000", "45.5") or frame number',
+  }),
+});
+
+/**
+ * Project duration. Strings are timecodes, but a number is seconds, like the
+ * duration of a transition.
+ */
+const DurationSchema = z.union([z.string(), z.number()], {
+  errorMap: () => ({
+    message: 'Expected a number of seconds or a timecode string (e.g., "0:30")',
   }),
 });
 
@@ -178,7 +193,7 @@ const ProjectConfigSchema = z.object({
   name: z.string(),
   resolution: z.tuple([z.number(), z.number()]).default([1920, 1080]),
   framerate: z.number().default(30),
-  duration: TimecodeSchema.optional(),
+  duration: DurationSchema.optional(),
 }).strict();
 
 /**

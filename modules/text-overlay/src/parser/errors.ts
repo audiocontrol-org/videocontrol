@@ -1,4 +1,5 @@
 import type { ZodError, ZodIssue } from "zod";
+import { MISSING_FIELD_MESSAGE } from "@/parser/schema";
 
 /** Location of a value in a project file, such as ["overlays", 0, "in"]. */
 export type YamlPath = ReadonlyArray<string | number>;
@@ -46,7 +47,7 @@ function describeIssue(issue: ZodIssue): string {
     }
     case "invalid_type":
       return issue.received === "undefined"
-        ? "Required field is missing"
+        ? MISSING_FIELD_MESSAGE
         : `Expected ${issue.expected}, got ${issue.received}`;
     case "invalid_literal":
       return `Expected "${issue.expected}", got "${issue.received}"`;
