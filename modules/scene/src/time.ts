@@ -17,7 +17,8 @@ export function stepNumber(seconds: number, perSecond: number): number {
  * A time that rounding left a hair after a step needs no other one.
  */
 export function stepsUntil(seconds: number, perSecond: number): number {
-  return Math.ceil(seconds * perSecond - TOLERANCE)
+  // Without the last part, 0 seconds would be -0 steps
+  return Math.ceil(seconds * perSecond - TOLERANCE) + 0
 }
 
 /** When a step begins, in seconds. A picture of a scene is such a step. */

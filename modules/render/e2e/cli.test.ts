@@ -58,9 +58,7 @@ beforeEach(() => {
 })
 afterEach(async () => {
   // Only a test that has failed leaves it running
-  const processes = (await started?.running()) ?? []
-  for (const { pid } of processes) process.kill(pid, 'SIGKILL')
-  await started?.ended
+  await started?.end()
   started = undefined
   for (const name of added()) rmSync(at(name), { recursive: true })
 })

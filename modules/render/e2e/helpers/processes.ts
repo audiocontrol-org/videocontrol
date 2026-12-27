@@ -1,5 +1,6 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
+import { errorMessage } from '@videocontrol/video-core'
 
 const run = promisify(execFile)
 
@@ -24,6 +25,17 @@ export async function allProcesses(): Promise<Running[]> {
   })
 }
 
+/** Ends processes at once. Some may have ended by themselves by now. */
+export function killAll(processes: readonly Running[]): void {
+  for (const { pid } of processes) {
+    try {
+      process.kill(pid, 'SIGKILL')
+    } catch (error) {
+      if (!errorMessage(error).includes('ESRCH')) throw error
+    }
+  }
+}
+
 /** The processes that this one has started and whose command fits. */
 export async function childrenLike(pattern: RegExp): Promise<Running[]> {
   return (await allProcesses()).filter(
@@ -42,7 +54,7 @@ export async function browsersRunning(): Promise<number> {
 export async function killBrowsers(): Promise<void> {
   const found = await browsers()
   if (found.length === 0) throw new Error('No browser is running')
-  for (const { pid } of found) process.kill(pid, 'SIGKILL')
+  killAll(found)
 }
 
 /** How many servers listen in this process. */

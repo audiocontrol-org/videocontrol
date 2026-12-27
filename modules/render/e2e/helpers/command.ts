@@ -4,7 +4,10 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { allProcesses, type Running } from '@/e2e/helpers/processes'
+import { allProcesses, killAll, type Running } from '@/e2e/helpers/processes'
+
+/** How long a process that was ended may take to be gone, in milliseconds. */
+const GRACE = 3000
 
 const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 
@@ -17,13 +20,15 @@ export interface Result {
 }
 
 export interface Started {
-  /** What it has started, and itself. */
+  /** Itself and what it has started. Not to be asked after its end. */
   running(): Promise<Running[]>
   /** Resolves with the first line that it writes for its results. */
   firstLine: Promise<string>
   /** Sends a signal to its whole group, as Ctrl+C in a terminal does. */
   interrupt(signal: NodeJS.Signals): void
   ended: Promise<Result>
+  /** Ends it at once, if it still runs. */
+  end(): Promise<void>
 }
 
 /** Starts "videocontrol" in a folder. It has a group and a TMPDIR of its own. */
@@ -57,26 +62,42 @@ export function start(
       if (out.includes('\n')) found(out.slice(0, out.indexOf('\n')))
     })
   )
-  const ended = new Promise<Result>((done, fail) => {
-    child.on('close', (status) => {
-      running()
-        .then((processes) => {
-          const left = [
-            ...processes.map(({ command }) => command),
-            ...readdirSync(temporary),
-          ]
-          for (const { pid } of processes) process.kill(pid, 'SIGKILL')
-          rmSync(temporary, { recursive: true, force: true })
-          done({ status, out, err, left })
-        })
-        .catch(fail)
-    })
-  })
+  async function clear(): Promise<string[]> {
+    const end = performance.now() + GRACE
+    let processes = await running()
+    while (processes.length > 0 && performance.now() < end) {
+      const now = await running()
+      // Only those from before: a new process of others may get the same number
+      processes = processes.filter((old) =>
+        now.some(({ pid }) => pid === old.pid)
+      )
+    }
+    const left = processes.map(({ command }) => command)
+    left.push(...readdirSync(temporary))
+    killAll(processes)
+    rmSync(temporary, { recursive: true, force: true })
+    return left
+  }
+
+  const closed = new Promise<number | null>((done) =>
+    child.on('close', (status) => done(status))
+  )
+  const ended = closed.then(async (status) => ({
+    status,
+    left: await clear(),
+    out,
+    err,
+  }))
 
   return {
     running,
     firstLine,
     interrupt: (signal) => void process.kill(-pid, signal),
     ended,
+    async end() {
+      const { exitCode, signalCode } = child
+      if (exitCode === null && signalCode === null) killAll(await running())
+      await ended
+    },
   }
 }
