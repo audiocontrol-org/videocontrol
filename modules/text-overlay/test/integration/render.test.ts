@@ -3,9 +3,9 @@ import * as os from "node:os";
 import * as path from "node:path";
 import * as yaml from "js-yaml";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { COMPOSITION_ID } from "@/composition/video-settings";
 import { parseProject, parseYaml } from "@/parser/parse";
 import { SAMPLE_PROJECT } from "@/sample-project";
-import { TEMPLATES } from "@/templates/template-info";
 import {
   countFrames,
   countPixels,
@@ -17,7 +17,7 @@ import {
   type RgbaFrame,
 } from "./media";
 import { createRenderer } from "./render-cli";
-import { runCli } from "./run-cli";
+import { runCli, runInModule } from "./run-cli";
 
 const TINY = fs.readFileSync(
   path.resolve(__dirname, "../fixtures/tiny.yaml"),
@@ -139,30 +139,33 @@ describe.concurrent("--range 45-49", () => {
   });
 });
 
-it.concurrent("writing a template's default size changes nothing", async () => {
-  const project = (withSizes: boolean) =>
-    yaml.dump({
-      project: { name: "Sizes" },
-      defaults: { transition: { in: "cut", out: "cut" } },
-      overlays: Object.entries(TEMPLATES).map(([type, info], index) => ({
-        type,
-        title: "Text",
-        ...(type === "parameter" ? { label: "", value: "1", unit: "dB" } : {}),
-        ...(type === "title" ? {} : { position: [100, 170 * index] }),
-        ...(withSizes ? { fontSize: info.defaults.fontSize } : {}),
-        in: 0,
-        out: 1,
-      })),
-    });
-
-  const [left, written] = await Promise.all(
-    [project(false), project(true)].map(async (content) =>
-      readRgba(await render(content, "--concurrency=1"), 0)
-    )
+it.concurrent("a render stops when code cannot be highlighted", async () => {
+  // Straight to Remotion, as from Remotion Studio, so that nothing checks that
+  // the code is text. The names are known, so only highlighting itself fails.
+  const project = parseProject(TINY.replace("type: title", "type: code"));
+  const [overlay] = project.overlays;
+  const props = path.join(directory, "not-text.json");
+  fs.writeFileSync(
+    props,
+    JSON.stringify({
+      project: { ...project, overlays: [{ ...overlay, title: 42 }] },
+    })
   );
+  const output = path.join(directory, "not-text.mov");
 
-  expect(countPixels(left, brightInk)).toBeGreaterThan(1000);
-  expect(written.data.equals(left.data)).toBe(true);
+  const { code, stdout, stderr } = await runInModule("pnpm", [
+    "exec",
+    "remotion",
+    "render",
+    COMPOSITION_ID,
+    output,
+    `--props=${props}`,
+  ]);
+
+  expect(code).toBe(1);
+  expect(stdout + stderr).toContain("Overlay tiny: cannot highlight code");
+  expect(stdout + stderr).not.toContain("Shiki has no");
+  expect(fs.existsSync(output)).toBe(false);
 });
 
 describe.concurrent("a section enters like an overlay", () => {

@@ -1,6 +1,8 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import {
+  PANEL_PADDING,
+  PANEL_SHADOW,
   mainTextStyle,
   monoFontStyles,
   panelColor,
@@ -9,9 +11,6 @@ import {
   useOverlayTransition,
   type TemplateProps,
 } from "@/templates/shared";
-import { TEMPLATES } from "@/templates/template-info";
-
-const { defaults } = TEMPLATES.parameter;
 
 /** Sizes of the label and the unit, compared with the value */
 const LABEL_RATIO = 7 / 15;
@@ -27,7 +26,7 @@ export const Parameter: React.FC<TemplateProps<"parameter">> = ({
     return null;
   }
 
-  const fontSize = overlay.fontSize ?? defaults.fontSize;
+  const { fontSize } = overlay;
 
   const wrapperStyle: React.CSSProperties = {
     display: "flex",
@@ -35,8 +34,8 @@ export const Parameter: React.FC<TemplateProps<"parameter">> = ({
     alignItems: "flex-start",
     backgroundColor: panelColor(overlay, theme),
     borderRadius: 10,
-    padding: "16px 24px",
-    boxShadow: "0 4px 20px rgba(0, 0, 0, 0.3)",
+    padding: PANEL_PADDING,
+    boxShadow: PANEL_SHADOW,
     borderLeft: `4px solid ${theme.accent}`,
   };
 
@@ -66,7 +65,7 @@ export const Parameter: React.FC<TemplateProps<"parameter">> = ({
 
   return (
     <AbsoluteFill>
-      <div style={placedStyle(overlay.position ?? defaults.position, motion)}>
+      <div style={placedStyle(overlay.position, motion)}>
         <div style={wrapperStyle}>
           <div style={labelStyle}>{overlay.title ?? overlay.label}</div>
           <div style={valueContainerStyle}>

@@ -143,8 +143,8 @@ Text overlays:
 - `text-overlay` still depends on Remotion.
 - The editor marks each error on the relevant line. Some unclosed quotes cannot be located exactly, and then the message says so.
 - `sections` appear only on lower-thirds. Other overlay types accept them and show nothing. A section's own `out` time has no effect: all sections disappear with their overlay.
-- `font`, `defaults.font`, `showLineNumbers` and `theme.primary` are accepted but have no effect.
-- A title is always centered and ignores `position`. A callout takes only `[x, y]`: a named position such as `center` is accepted but ignored, and the callout appears at `[100, 100]`.
+- `font`, `defaults.font`, `showLineNumbers`, `theme.primary` and the `color` of a code overlay are accepted but have no effect.
+- A title is always centered and ignores `position`. A callout takes only `[x, y]`, and a named position such as `center` is an error.
 - The templates ask for the fonts Inter and JetBrains Mono, which are not included. Where they are not installed, the text uses another font.
 - Theme colors are not checked. A missing quote in one can still load without an error, and give a wrong color.
 

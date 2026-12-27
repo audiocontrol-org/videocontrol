@@ -2,6 +2,8 @@ import React from "react";
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion";
 import type { ParsedSection } from "@/parser/parse";
 import {
+  PANEL_PADDING,
+  PANEL_SHADOW,
   mainTextStyle,
   motionStyle,
   panelColor,
@@ -10,10 +12,8 @@ import {
   useOverlayTransition,
   type TemplateProps,
 } from "@/templates/shared";
-import { TEMPLATES } from "@/templates/template-info";
+import { showsSections } from "@/templates/template-info";
 import { getEntryMotion, getTypedText } from "@/transitions";
-
-const { defaults } = TEMPLATES["lower-third"];
 
 /** Size of the lines below the first, compared with it */
 const SECONDARY_RATIO = 0.6;
@@ -36,9 +36,9 @@ const Section: React.FC<SectionProps> = ({
 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { text, inFrame, transition, transitionInFrames } = section;
+  const { text, inFrame, transitionTypes, transitionInFrames } = section;
 
-  const fontSize = overlay.fontSize ?? defaults.fontSize;
+  const { fontSize } = overlay;
   const style: React.CSSProperties = {
     ...mainTextStyle(overlay, theme, {
       display: "block",
@@ -51,13 +51,13 @@ const Section: React.FC<SectionProps> = ({
     ...section.style,
     // Last, so that no style can stop the transition
     ...motionStyle(
-      getEntryMotion(transition.in, frame, inFrame, transitionInFrames)
+      getEntryMotion(transitionTypes.in, frame, inFrame, transitionInFrames)
     ),
   };
 
   const typed = getTypedText({
     text,
-    transitionIn: transition.in,
+    transitionIn: transitionTypes.in,
     frame,
     startFrame: inFrame,
     fps,
@@ -82,9 +82,8 @@ export const LowerThird: React.FC<TemplateProps<"lower-third">> = ({
     return null;
   }
 
-  const sections = overlay.sections ?? [];
-  const hasSections = sections.length > 0;
-  const fontSize = overlay.fontSize ?? defaults.fontSize;
+  const hasSections = showsSections(overlay);
+  const { fontSize } = overlay;
 
   const wrapperStyle: React.CSSProperties = {
     display: "inline-flex",
@@ -92,7 +91,7 @@ export const LowerThird: React.FC<TemplateProps<"lower-third">> = ({
     alignItems: "stretch",
     justifyContent: "flex-start",
     borderRadius: 8,
-    boxShadow: "0 4px 20px rgba(0, 0, 0, 0.3)",
+    boxShadow: PANEL_SHADOW,
   };
 
   const accentBarStyle: React.CSSProperties = {
@@ -103,7 +102,7 @@ export const LowerThird: React.FC<TemplateProps<"lower-third">> = ({
 
   const contentStyle: React.CSSProperties = {
     backgroundColor: panelColor(overlay, theme),
-    padding: "16px 24px",
+    padding: PANEL_PADDING,
     borderRadius: "0 8px 8px 0",
     display: "flex",
     flexDirection: "column",
@@ -127,7 +126,7 @@ export const LowerThird: React.FC<TemplateProps<"lower-third">> = ({
     <>
       {/* A heading is there from the start: only the sections are typed */}
       {overlay.title && <div style={titleStyle}>{overlay.title}</div>}
-      {sections.map((section, index) => (
+      {overlay.sections?.map((section, index) => (
         <Section
           key={index}
           section={section}
@@ -146,7 +145,7 @@ export const LowerThird: React.FC<TemplateProps<"lower-third">> = ({
 
   return (
     <AbsoluteFill>
-      <div style={placedStyle(overlay.position ?? defaults.position, motion)}>
+      <div style={placedStyle(overlay.position, motion)}>
         <div style={wrapperStyle}>
           <div style={accentBarStyle} />
           <div style={contentStyle}>{lines}</div>

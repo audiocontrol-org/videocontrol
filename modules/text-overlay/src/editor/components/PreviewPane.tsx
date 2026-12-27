@@ -1,9 +1,30 @@
 import React from "react";
 import { Player } from "@remotion/player";
 import { OverlayComposition } from "@/composition/OverlayComposition";
+import { videoSettings } from "@/composition/video-settings";
+import type { ParsedProject } from "@/parser/parse";
 import { useEditorStore } from "@/editor/stores/editorStore";
 import { ErrorOverlay } from "@/editor/components/ErrorOverlay";
 import { Pane } from "@/editor/components/Pane";
+
+const ProjectPlayer: React.FC<{ project: ParsedProject }> = ({ project }) => {
+  const { width, height, ...timing } = videoSettings(project);
+  return (
+    <Player
+      component={OverlayComposition}
+      inputProps={{ project }}
+      {...timing}
+      compositionWidth={width}
+      compositionHeight={height}
+      controls
+      loop
+      style={{
+        width: "100%",
+        height: "100%",
+      }}
+    />
+  );
+};
 
 export const PreviewPane: React.FC = () => {
   const { parsedProject, lastValidProject, parseErrors } = useEditorStore();
@@ -16,20 +37,7 @@ export const PreviewPane: React.FC = () => {
       <div className="flex-1 flex items-center justify-center p-4 relative">
         {project ? (
           <div className="w-full max-w-full aspect-video bg-black rounded-lg overflow-hidden shadow-2xl">
-            <Player
-              component={OverlayComposition}
-              inputProps={{ project }}
-              durationInFrames={project.project.durationInFrames}
-              fps={project.project.fps}
-              compositionWidth={project.project.width}
-              compositionHeight={project.project.height}
-              controls
-              loop
-              style={{
-                width: "100%",
-                height: "100%",
-              }}
-            />
+            <ProjectPlayer project={project} />
           </div>
         ) : (
           <div className="text-gray-500 text-center">

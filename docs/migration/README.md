@@ -23,12 +23,12 @@ The [M1 design](../superpowers/specs/2026-12-26-m1-standalone-baseline-design.md
 
 These show how the restored tools looked at the end of M1. They are for a person to compare with later versions. No test reads them.
 
-| Image                                    | What it shows                                                   |
-| ---------------------------------------- | --------------------------------------------------------------- |
-| [waveform.png](reference/waveform.png)   | The oscilloscope app in waveform mode                           |
-| [lissajous.png](reference/lissajous.png) | The same signal in Lissajous mode                               |
-| [spectrum.png](reference/spectrum.png)   | The same signal in spectrum mode                                |
-| [overlay.png](reference/overlay.png)     | A callout from text-overlay's `docs/sample.yaml`, 35 seconds in |
+| Image                                    | What it shows                                                                                                                                                                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [waveform.png](reference/waveform.png)   | The oscilloscope app in waveform mode                                                                                                                                                                          |
+| [lissajous.png](reference/lissajous.png) | The same signal in Lissajous mode                                                                                                                                                                              |
+| [spectrum.png](reference/spectrum.png)   | The same signal in spectrum mode                                                                                                                                                                               |
+| [overlay.png](reference/overlay.png)     | A callout from [a sample since removed from text-overlay](https://github.com/audiocontrol-org/videocontrol/blob/5fa2d5992f5c7057a65ba81d0620998a6b70c8da/modules/text-overlay/docs/sample.yaml), 35 seconds in |
 
 The scope images show a generated stereo signal: a 220 Hz tone on the left and a 330 Hz tone on the right, both at 0.8 of full scale. Noise, both flicker controls and every film effect were set to 0. The app's web fonts were blocked, as in the browser tests, so its labels use fallback fonts.
 

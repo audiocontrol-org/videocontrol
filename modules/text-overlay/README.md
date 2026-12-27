@@ -168,7 +168,7 @@ Name/title bar at bottom of screen.
 ```
 
 ### Callout
-Positioned label with optional arrow pointing to a target.
+Positioned label with optional arrow pointing to a target. `position` must be `[x, y]` in pixels, `[100, 100]` by default. A named position such as `center` is an error.
 
 ```yaml
 - type: callout
@@ -181,7 +181,7 @@ Positioned label with optional arrow pointing to a target.
 ```
 
 ### Code
-Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and `theme` to `github-dark`; a language or theme that Shiki does not know is an error, in the editor, `validate` and `render` alike.
+Syntax-highlighted code block using Shiki. `syntax` defaults to `typescript` and `theme` to `github-dark`; a language or theme that Shiki does not know is an error, in the editor, `validate` and `render` alike. The colors come from the theme, so `color` has no effect.
 
 ```yaml
 - type: code
@@ -261,6 +261,11 @@ Style inheritance order (later overrides earlier):
 2. `defaults.style` (project-wide)
 3. `overlay.style` (per-overlay)
 4. `section.style` (per-section)
+
+Two exceptions:
+
+- A `fontFamily` in `defaults.style` does not apply to code, which needs letters of equal width. To change the font of a code overlay, set `fontFamily` in its own `style`.
+- `opacity` and `transform` in a section's `style`, or in the style it takes from its overlay, have no effect on the section. Its transition sets both.
 
 ## Transitions
 

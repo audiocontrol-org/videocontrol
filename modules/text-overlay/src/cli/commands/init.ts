@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import { DEFAULT_OUTPUT } from "@/render-formats";
 import { SAMPLE_PROJECT } from "@/sample-project";
 
 export interface InitOptions {
@@ -26,5 +27,5 @@ export async function initCommand({ output }: InitOptions): Promise<void> {
   console.log("\nNext steps:");
   console.log(`  1. Edit ${output} with your overlay definitions`);
   console.log(`  2. Run: pnpm cli validate ${output}`);
-  console.log(`  3. Run: pnpm cli render ${output} -o output.mov`);
+  console.log(`  3. Run: pnpm cli render ${output} -o ${DEFAULT_OUTPUT}`);
 }

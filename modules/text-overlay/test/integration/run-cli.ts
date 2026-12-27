@@ -10,10 +10,13 @@ export interface CliResult {
   stderr: string;
 }
 
-/** Run `pnpm cli` as a user would. */
-export function runCli(...args: string[]): Promise<CliResult> {
+/** Run a command in the directory of this module. */
+export function runInModule(
+  command: string,
+  args: string[]
+): Promise<CliResult> {
   return new Promise((resolve, reject) => {
-    const child = spawn("pnpm", ["cli", ...args], { cwd: moduleRoot });
+    const child = spawn(command, args, { cwd: moduleRoot });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += String(chunk)));
@@ -21,4 +24,9 @@ export function runCli(...args: string[]): Promise<CliResult> {
     child.on("error", reject);
     child.on("close", (code) => resolve({ code, stdout, stderr }));
   });
+}
+
+/** Run `pnpm cli` as a user would. */
+export function runCli(...args: string[]): Promise<CliResult> {
+  return runInModule("pnpm", ["cli", ...args]);
 }

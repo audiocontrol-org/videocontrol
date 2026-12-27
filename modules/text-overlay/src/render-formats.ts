@@ -22,6 +22,9 @@ export type RenderFormatName = keyof typeof RENDER_FORMATS;
 
 export const DEFAULT_FORMAT = "prores" satisfies RenderFormatName;
 
+/** Where a render goes when no path is given. It suits the default format. */
+export const DEFAULT_OUTPUT = "output.mov";
+
 /**
  * The format of the images that Remotion draws, for a sequence and for the
  * frames of a video. JPEG, its own default, has no transparency.

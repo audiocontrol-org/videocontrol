@@ -4,6 +4,7 @@ import * as path from "node:path";
 import { randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { loadProject, summarize } from "@/cli/load-project";
+import { COMPOSITION_ID } from "@/composition/video-settings";
 import { formatArguments, type RenderFormatName } from "@/render-formats";
 import { errorReason } from "@/utils/error-reason";
 import { parseRange } from "@/utils/range";
@@ -37,8 +38,7 @@ export async function renderCommand(
   // Build remotion render command
   const args: string[] = ["remotion", "render"];
 
-  // Composition ID
-  args.push("TextOverlay");
+  args.push(COMPOSITION_ID);
 
   // Output path
   const outputPath = path.resolve(options.output);

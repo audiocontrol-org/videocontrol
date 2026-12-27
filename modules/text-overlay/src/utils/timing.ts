@@ -22,7 +22,9 @@ export function unquotedDecimalMessage(written: string): string {
 }
 
 /** The ways to write a time, for people */
-export const TIMECODE_FORMATS = "MM:SS.mmm, SS.mmm, or a frame number";
+const SECONDS_FORMATS = "MM:SS.mmm, SS.mmm";
+export const TIMECODE_FORMATS = `${SECONDS_FORMATS}, or a frame number`;
+const DURATION_FORMATS = `${SECONDS_FORMATS}, or a number of seconds`;
 
 /** Refuse a number of frames that is infinite or too large to be exact. */
 function requireCountable(frames: number, label: string): number {
@@ -108,7 +110,7 @@ export function parseDuration(duration: string | number, fps: number): number {
 
   const seconds =
     typeof duration === "string"
-      ? parseSeconds(duration, label, "MM:SS.mmm, SS.mmm, or a number of seconds")
+      ? parseSeconds(duration, label, DURATION_FORMATS)
       : duration;
   if (seconds < 0) {
     throw new Error(`${label}: a duration cannot be negative`);

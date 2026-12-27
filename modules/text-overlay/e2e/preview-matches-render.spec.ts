@@ -2,6 +2,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { expect, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
+import { COMPOSITION_CLASS } from "@/composition/isolation";
 import {
   countPixels,
   pixelAt,
@@ -13,16 +15,31 @@ import {
 import { createRenderer } from "../test/integration/render-cli";
 import { openEditor } from "./open-editor";
 
-const WIDTH = 1280;
-const HEIGHT = 720;
+interface Scenario {
+  name: string;
+  width: number;
+  height: number;
+  /** The frame to compare, and the number of frames in the project */
+  frame: number;
+  frames: number;
+  project: string;
+  /**
+   * The part of the picture that belongs to each overlay. The bottom belongs
+   * to none, because the player draws its controls there.
+   */
+  regions: Record<string, Region>;
+}
 
-/**
- * Every overlay type on frame 0, each in its own part of the picture. The
- * bottom is empty, because the player draws its controls there.
- */
-const PROJECT = `project:
+/** Every overlay type, at rest. */
+const AT_REST: Scenario = {
+  name: "every overlay type",
+  width: 1280,
+  height: 720,
+  frame: 0,
+  frames: 30,
+  project: `project:
   name: All types
-  resolution: [${WIDTH}, ${HEIGHT}]
+  resolution: [1280, 720]
 defaults:
   transition: { in: cut, out: cut }
 overlays:
@@ -61,18 +78,88 @@ overlays:
     in: 0
     out: 30
     position: [900, 300]
-`;
+`,
+  regions: {
+    callout: { x: 0, y: 0, width: 640, height: 180 },
+    "lower-third": { x: 800, y: 0, width: 480, height: 260 },
+    code: { x: 0, y: 180, width: 500, height: 320 },
+    title: { x: 500, y: 260, width: 300, height: 220 },
+    parameter: { x: 860, y: 270, width: 420, height: 230 },
+  },
+};
 
-const REGIONS: Record<string, Region> = {
-  callout: { x: 0, y: 0, width: 640, height: 180 },
-  "lower-third": { x: 800, y: 0, width: 480, height: 260 },
-  code: { x: 0, y: 180, width: 500, height: 320 },
-  title: { x: 500, y: 260, width: 300, height: 220 },
-  parameter: { x: 860, y: 270, width: 420, height: 230 },
+/**
+ * Every overlay type and three sections, 4 frames into transitions of 10. The
+ * typewriter needs the right frame rate: it has typed 6 letters at 12 fps, but
+ * only 1 at 60 fps.
+ */
+const IN_TRANSITION: Scenario = {
+  name: "transitions and sections",
+  width: 960,
+  height: 640,
+  frame: 4,
+  frames: 13,
+  project: `project:
+  name: Transitions
+  resolution: [960, 640]
+  framerate: 12
+defaults:
+  transition: { in: cut, out: cut, duration: 0.833 }
+overlays:
+  - type: callout
+    title: Callout
+    in: 0
+    out: 13
+    fontSize: 40
+    position: [60, 40]
+    transition: { in: slide-left, duration: 0.833 }
+  - type: lower-third
+    title: Speaker
+    in: 0
+    out: 13
+    position: top-right
+    sections:
+      - text: Fading line
+        transition: { in: fade, duration: 0.833 }
+      - text: Sliding line
+        transition: { in: slide-up, duration: 0.833 }
+      - text: Typewriter line
+        transition: { in: typewriter }
+  - type: code
+    title: |
+      const a = 1;
+      // second line
+    in: 0
+    out: 13
+    fontSize: 22
+    position: [40, 180]
+    transition: { in: slide-right, duration: 0.833 }
+  - type: title
+    title: Typewriter
+    in: 0
+    out: 13
+    fontSize: 50
+    transition: { in: typewriter }
+  - type: parameter
+    label: Gain
+    value: "-6.2"
+    unit: dB
+    in: 0
+    out: 13
+    position: [680, 320]
+    transition: { in: fade, duration: 0.833 }
+`,
+  regions: {
+    callout: { x: 0, y: 0, width: 480, height: 150 },
+    "lower-third": { x: 560, y: 0, width: 400, height: 280 },
+    code: { x: 0, y: 170, width: 340, height: 230 },
+    title: { x: 340, y: 270, width: 300, height: 100 },
+    parameter: { x: 660, y: 300, width: 300, height: 190 },
+  },
 };
 
 /** Letters have slightly different edges in the two browsers. */
-const EDGE_TOLERANCE = 60;
+const EDGE_TOLERANCE = 30;
 const MAX_DIFFERENT_SHARE = 0.01;
 
 /** How a pixel looks in front of the preview's black background. */
@@ -86,7 +173,7 @@ function differentShare(
   preview: RgbaFrame,
   region: Region
 ): number {
-  const drawn = countPixels(rendered, ({ alpha }) => alpha > 200, region);
+  const drawn = countPixels(rendered, ({ alpha }) => alpha > 60, region);
   if (drawn < 500) {
     throw new Error(`The render has only ${drawn} drawn pixels in the region`);
   }
@@ -113,43 +200,60 @@ test.afterAll(() => {
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
-test("the preview draws every overlay type as a render does", async ({
-  page,
-}) => {
-  test.setTimeout(180_000);
-  const images = await createRenderer(directory).render(
-    PROJECT,
-    "--format=png-sequence",
-    "--range=0-0"
-  );
-  const [image] = fs.readdirSync(images);
-  const rendered = readRgba(path.join(images, image), 0);
-
-  await page.setViewportSize({ width: WIDTH, height: HEIGHT });
-  await openEditor(page, PROJECT);
-  // The highlighted code is the last thing to appear
-  await expect(page.locator("pre.shiki")).toBeVisible();
-  // Show the player at the video's own size, over the rest of the page
+/** Show the player at the video's own size, over the rest of the page. */
+async function showFullSize(page: Page, { width, height }: Scenario) {
   await page.addStyleTag({
     content: `.aspect-video {
       position: fixed; inset: 0; z-index: 1000; border-radius: 0 !important;
-      width: ${WIDTH}px !important; height: ${HEIGHT}px !important;
+      width: ${width}px !important; height: ${height}px !important;
     }`,
   });
+  // The player scales the composition some time after its own size changes
   await expect
-    .poll(async () => (await page.locator("pre.shiki").boundingBox())?.x)
-    .toBeCloseTo(60 + 32, 0);
-  const screenshot = path.join(directory, "preview.png");
-  await page.screenshot({ path: screenshot });
-  const preview = readRgba(screenshot, 0);
+    .poll(async () =>
+      (await page.locator(`.${COMPOSITION_CLASS}`).boundingBox())?.width
+    )
+    .toBe(width);
+}
 
-  for (const [type, region] of Object.entries(REGIONS)) {
-    expect
-      .soft(differentShare(rendered, preview, region), type)
-      .toBeLessThan(MAX_DIFFERENT_SHARE);
-  }
-  if (test.info().errors.length > 0) {
-    await test.info().attach("preview", { path: screenshot });
-    await test.info().attach("render", { path: path.join(images, image) });
-  }
-});
+/** Click the seek bar, which is at the bottom and 12 pixels from each side. */
+async function seek(page: Page, { width, height, frame, frames }: Scenario) {
+  const margin = 12;
+  const share = frame / (frames - 1);
+  await page.mouse.click(margin + (width - 2 * margin) * share, height - 17);
+}
+
+for (const scenario of [AT_REST, IN_TRANSITION]) {
+  test(`the preview draws ${scenario.name} as a render does`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const { width, height, frame, project, regions } = scenario;
+    const images = await createRenderer(
+      fs.mkdtempSync(path.join(directory, "render-"))
+    ).render(project, "--format=png-sequence", `--range=${frame}-${frame}`);
+    const [image] = fs.readdirSync(images);
+    const rendered = readRgba(path.join(images, image), 0);
+
+    await page.setViewportSize({ width, height });
+    await openEditor(page, project);
+    await expect(page.locator(`.${COMPOSITION_CLASS}`)).toBeVisible();
+    await showFullSize(page, scenario);
+    if (frame > 0) await seek(page, scenario);
+    // The highlighted code is the last thing to appear
+    await expect(page.locator("pre.shiki")).toBeVisible();
+    const screenshot = test.info().outputPath("preview.png");
+    await page.screenshot({ path: screenshot });
+    const preview = readRgba(screenshot, 0);
+
+    for (const [type, region] of Object.entries(regions)) {
+      expect
+        .soft(differentShare(rendered, preview, region), type)
+        .toBeLessThan(MAX_DIFFERENT_SHARE);
+    }
+    if (test.info().errors.length > 0) {
+      await test.info().attach("preview", { path: screenshot });
+      await test.info().attach("render", { path: path.join(images, image) });
+    }
+  });
+}

@@ -2,6 +2,7 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import packageJson from "../../package.json";
 import { runCli } from "./run-cli";
 
 const TINY_PROJECT = `project:
@@ -133,6 +134,12 @@ it("templates documents title, not text", async () => {
   }
   // Accepted in a project, but nothing reads them
   expect(result.stdout).not.toMatch(/• (font|showLineNumbers)\b/);
+});
+
+it("prints the version of its package", async () => {
+  const result = await runCli("--version");
+  expect(result.code, result.stderr).toBe(0);
+  expect(result.stdout.trim().split("\n").at(-1)).toBe(packageJson.version);
 });
 
 it("help calls the command by the name that runs it", async () => {

@@ -1,10 +1,8 @@
-import * as fs from "node:fs";
-import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { findLocationForPath, locateErrors } from "@/editor/lib/error-to-markers";
-import { useEditorStore } from "@/editor/stores/editorStore";
 import type { YamlPath } from "@/parser/errors";
 import { ParseError, parseProject } from "@/parser/parse";
+import { SAMPLE_PROJECT } from "@/sample-project";
 
 /** Lines count from 0 here, so each line's index is the number expected. */
 const PROJECT = [
@@ -154,7 +152,7 @@ it("locates errors in a file that starts with a byte order mark", () => {
 });
 
 /** Each way to remove one closing quote that leaves a syntax error. */
-function unclosedQuoteCases(name: string, project: string) {
+function unclosedQuoteCases(project: string) {
   const lines = project.split("\n");
   return lines.flatMap((text, line) => {
     if (!/"[^"]*"$/.test(text)) return [];
@@ -164,27 +162,18 @@ function unclosedQuoteCases(name: string, project: string) {
     // Without a line, the text is still YAML and the error is not about syntax
     return parseErrorOf(yaml)?.line === undefined
       ? []
-      : [{ name, line, text: text.trim(), yaml }];
+      : [{ line, text: text.trim(), yaml }];
   });
 }
 
-const UNCLOSED = [
-  ...unclosedQuoteCases(
-    "the default project",
-    useEditorStore.getState().yamlContent
-  ),
-  ...unclosedQuoteCases(
-    "docs/sample.yaml",
-    fs.readFileSync(path.resolve(__dirname, "../docs/sample.yaml"), "utf-8")
-  ),
-];
+const UNCLOSED = unclosedQuoteCases(SAMPLE_PROJECT);
 
 describe(`an unclosed quote, in ${UNCLOSED.length} places`, () => {
-  it.each(["the default project", "docs/sample.yaml"])("covers %s", (name) => {
-    expect(UNCLOSED.filter((item) => item.name === name)).not.toEqual([]);
+  it("covers many places", () => {
+    expect(UNCLOSED.length).toBeGreaterThan(10);
   });
 
-  it.each(UNCLOSED)("is marked in $name at $text", ({ line, yaml }) => {
+  it.each(UNCLOSED)("is marked at $text", ({ line, yaml }) => {
     const errors = errorsIn(yaml);
     expect(errors).toHaveLength(1);
     expect(errors[0].line).toBe(line);

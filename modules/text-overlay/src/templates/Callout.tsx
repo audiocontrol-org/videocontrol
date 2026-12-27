@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useId } from "react";
 import { AbsoluteFill } from "remotion";
 import {
   mainTextStyle,
@@ -7,28 +7,21 @@ import {
   useOverlayTransition,
   type TemplateProps,
 } from "@/templates/shared";
-import { TEMPLATES } from "@/templates/template-info";
-
-const { defaults } = TEMPLATES.callout;
 
 export const Callout: React.FC<TemplateProps<"callout">> = ({
   overlay,
   theme,
 }) => {
   const { visible, motion, title } = useOverlayTransition(overlay);
+  const arrowheadId = useId();
 
   if (!visible) {
     return null;
   }
 
-  // A callout points at something, so the preset positions do not apply to it
-  const position = Array.isArray(overlay.position)
-    ? overlay.position
-    : defaults.position;
-
   const labelStyle = mainTextStyle(overlay, theme, {
     display: "inline-block",
-    fontSize: overlay.fontSize ?? defaults.fontSize,
+    fontSize: overlay.fontSize,
     fontWeight: 500,
     backgroundColor: panelColor(overlay, theme),
     padding: "8px 16px",
@@ -40,7 +33,7 @@ export const Callout: React.FC<TemplateProps<"callout">> = ({
   // Calculate arrow path if needed
   let arrowPath: string | null = null;
   if (overlay.arrow && overlay.arrow_target) {
-    const [x, y] = position;
+    const [x, y] = overlay.position;
     const [targetX, targetY] = overlay.arrow_target;
     // Arrow starts from the label position and goes to the target
     // We'll offset the start to account for the label size
@@ -66,7 +59,7 @@ export const Callout: React.FC<TemplateProps<"callout">> = ({
         >
           <defs>
             <marker
-              id={`arrowhead-${overlay.id ?? "default"}`}
+              id={arrowheadId}
               markerWidth="10"
               markerHeight="7"
               refX="9"
@@ -84,14 +77,14 @@ export const Callout: React.FC<TemplateProps<"callout">> = ({
             stroke={theme.accent}
             strokeWidth="3"
             fill="none"
-            markerEnd={`url(#arrowhead-${overlay.id ?? "default"})`}
+            markerEnd={`url(#${arrowheadId})`}
             strokeLinecap="round"
           />
         </svg>
       )}
 
       {/* Label */}
-      <div style={placedStyle(position, motion)}>
+      <div style={placedStyle(overlay.position, motion)}>
         <div style={labelStyle}>{title}</div>
       </div>
     </AbsoluteFill>

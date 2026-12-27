@@ -7,22 +7,22 @@
 import { Config } from "@remotion/cli/config";
 import { parseArgs } from "node:util";
 import TsconfigPathsPlugin from "tsconfig-paths-webpack-plugin";
-import { IMAGE_FORMAT, RENDER_FORMATS } from "@/render-formats";
+import { DEFAULT_FORMAT, IMAGE_FORMAT, RENDER_FORMATS } from "@/render-formats";
 
 // What Remotion Studio renders. The CLI passes the options of its own format.
-const { prores } = RENDER_FORMATS;
+const format = RENDER_FORMATS[DEFAULT_FORMAT];
 
 Config.setVideoImageFormat(IMAGE_FORMAT);
-Config.setPixelFormat(prores.pixelFormat);
-Config.setCodec(prores.codec);
+Config.setPixelFormat(format.pixelFormat);
+Config.setCodec(format.codec);
 // ProRes needs this profile for transparency, also in Remotion Studio. Remotion
 // refuses a ProRes profile with any other codec, such as WebM's.
 const { codec } = parseArgs({
   options: { codec: { type: "string" } },
   strict: false,
 }).values;
-if (codec === undefined || codec === prores.codec) {
-  Config.setProResProfile(prores.proResProfile);
+if (codec === undefined || codec === format.codec) {
+  Config.setProResProfile(format.proResProfile);
 }
 // Overlays have no audio
 Config.setMuted(true);

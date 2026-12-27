@@ -8,7 +8,6 @@ import {
 import {
   SECTIONS_TRANSITION,
   TEMPLATES,
-  TEXT_COLOR,
   type ThemeColor,
 } from "@/templates/template-info";
 import { TIMECODE_FORMATS } from "@/utils/timing";
@@ -38,7 +37,7 @@ function describeProperty(
 function describeTransition(type: OverlayType): string {
   const pair = (transition: { in: string; out: string }) =>
     `${transition.in}/${transition.out}`;
-  const usual = pair(TEMPLATES[type].defaults.transition);
+  const usual = pair(TEMPLATES[type].defaults.transitionTypes);
   return type === "lower-third"
     ? `${usual}, or ${pair(SECTIONS_TRANSITION)} with sections`
     : usual;
@@ -81,7 +80,6 @@ export function describeTemplates(): string[] {
     `  • transition.in: Entry animation (${TransitionTypeSchema.options.join(", ")})`,
     "  • transition.out: Exit animation",
     `  • transition.duration: Duration of each in seconds (default: ${DEFAULT_TRANSITION_SECONDS})`,
-    `  • color: Text color (default: ${describeValue(TEXT_COLOR)})`,
     "  • style: CSS properties, in camelCase",
   ];
 }

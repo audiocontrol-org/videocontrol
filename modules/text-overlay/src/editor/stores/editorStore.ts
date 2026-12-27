@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import { locateErrors } from "@/editor/lib/error-to-markers";
+import { EDITOR_STORAGE_KEY } from "@/editor/lib/storage-key";
 import { parseProject, type ParsedProject, ParseError } from "@/parser/parse";
 import { SAMPLE_PROJECT } from "@/sample-project";
 import { errorReason } from "@/utils/error-reason";
@@ -59,7 +60,7 @@ export const useEditorStore = create<EditorState>()(
       },
     }),
     {
-      name: "text-overlay-editor",
+      name: EDITOR_STORAGE_KEY,
       partialize: (state) => ({ yamlContent: state.yamlContent }),
     }
   )

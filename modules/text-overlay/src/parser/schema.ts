@@ -54,7 +54,14 @@ const PositionPresetSchema = z.enum([
 const PixelPositionSchema = z.tuple([z.number(), z.number()]);
 
 /** The ways to write a position, for people */
-export const POSITION_FORMATS = `${PositionPresetSchema.options.join(", ")}, or [x, y] in pixels`;
+export const PIXEL_POSITION_FORMAT = "[x, y] in pixels";
+export const POSITION_FORMATS = `${PositionPresetSchema.options.join(", ")}, or ${PIXEL_POSITION_FORMAT}`;
+
+/** The position of something that points at a place, so no preset fits it */
+const PointerPositionSchema = z.custom<PixelPosition>(
+  (value) => PixelPositionSchema.safeParse(value).success,
+  `Expected ${PIXEL_POSITION_FORMAT}. A callout cannot have a named position`
+);
 
 const PositionSchema = z.union([PositionPresetSchema, PixelPositionSchema], {
   errorMap: () => ({
@@ -92,6 +99,12 @@ const TransitionSchema = z.object({
     .default(DEFAULT_TRANSITION_SECONDS),
 }).strict();
 
+/** The key of a transition in a project file */
+export const TRANSITION_KEY = "transition";
+
+/** The setting that everything with a transition has */
+const TransitionSetting = { [TRANSITION_KEY]: TransitionSchema.optional() };
+
 /**
  * Arbitrary CSS properties (camelCase keys, string/number values)
  */
@@ -110,7 +123,7 @@ const SectionSchema = z.object({
   text: z.string(),
   in: TimecodeSchema.optional(),
   out: TimecodeSchema.optional(),
-  transition: TransitionSchema.optional(),
+  ...TransitionSetting,
   style: StyleSchema.optional(),
 }).strict();
 
@@ -122,10 +135,8 @@ const BaseOverlaySchema = z.object({
   title: z.string().optional(),
   in: TimecodeSchema,
   out: TimecodeSchema,
-  position: PositionSchema.optional(),
-  transition: TransitionSchema.optional(),
+  ...TransitionSetting,
   font: z.string().optional(),
-  fontSize: z.number().optional(),
   color: z.string().optional(),
   backgroundColor: z.string().optional(),
   style: StyleSchema.optional(),
@@ -137,6 +148,8 @@ const BaseOverlaySchema = z.object({
  */
 const TitleOverlaySchema = BaseOverlaySchema.extend({
   type: z.literal("title"),
+  fontSize: z.number().default(120),
+  position: PositionSchema.optional(),
   subtitle: z.string().optional(),
 });
 
@@ -145,6 +158,8 @@ const TitleOverlaySchema = BaseOverlaySchema.extend({
  */
 const LowerThirdOverlaySchema = BaseOverlaySchema.extend({
   type: z.literal("lower-third"),
+  fontSize: z.number().default(32),
+  position: PositionSchema.default("bottom-left"),
   subtitle: z.string().optional(),
 });
 
@@ -153,6 +168,8 @@ const LowerThirdOverlaySchema = BaseOverlaySchema.extend({
  */
 const CalloutOverlaySchema = BaseOverlaySchema.extend({
   type: z.literal("callout"),
+  fontSize: z.number().default(24),
+  position: PointerPositionSchema.default([100, 100]),
   arrow: z.boolean().optional().default(false),
   arrow_target: PixelPositionSchema.optional(),
 });
@@ -162,6 +179,8 @@ const CalloutOverlaySchema = BaseOverlaySchema.extend({
  */
 const CodeOverlaySchema = BaseOverlaySchema.extend({
   type: z.literal("code"),
+  fontSize: z.number().default(18),
+  position: PositionSchema.default("center"),
   syntax: z.string().optional().default("typescript"),
   theme: z.string().optional().default("github-dark"),
   showLineNumbers: z.boolean().optional().default(true),
@@ -172,6 +191,8 @@ const CodeOverlaySchema = BaseOverlaySchema.extend({
  */
 const ParameterOverlaySchema = BaseOverlaySchema.extend({
   type: z.literal("parameter"),
+  fontSize: z.number().default(36),
+  position: PositionSchema.default("center"),
   label: z.string(),
   value: z.string(),
   unit: z.string().optional(),
@@ -203,7 +224,7 @@ const ThemeSchema = z.object({
  */
 const DefaultsSchema = z.object({
   font: z.string().optional().default("Inter"),
-  transition: TransitionSchema.optional(),
+  ...TransitionSetting,
   style: StyleSchema.optional(),
 }).strict();
 

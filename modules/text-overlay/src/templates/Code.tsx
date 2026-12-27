@@ -13,11 +13,8 @@ import {
   useOverlayTransition,
   type TemplateProps,
 } from "@/templates/shared";
-import { TEMPLATES } from "@/templates/template-info";
 import { errorReason } from "@/utils/error-reason";
 import { highlight } from "@/utils/highlight";
-
-const { defaults } = TEMPLATES.code;
 
 interface CodeProps extends TemplateProps<"code"> {
   /** How error messages refer to this overlay */
@@ -33,8 +30,52 @@ const errorStyle: React.CSSProperties = {
   backgroundColor: "#7F1D1D",
 };
 
-export const Code: React.FC<CodeProps> = ({ overlay, name, theme }) => {
+interface CodePanelProps extends TemplateProps<"code"> {
+  /** The code, highlighted */
+  html: string;
+}
+
+/** A panel with code that is already highlighted. */
+export const CodePanel: React.FC<CodePanelProps> = ({
+  overlay,
+  theme,
+  html,
+}) => {
   const { visible, motion } = useOverlayTransition(overlay);
+
+  if (!visible) {
+    return null;
+  }
+
+  const containerStyle: React.CSSProperties = {
+    ...placedStyle(overlay.position, motion),
+    maxWidth: "80%",
+  };
+
+  const codeContainerStyle: React.CSSProperties = {
+    ...monoFontStyles,
+    fontSize: overlay.fontSize,
+    backgroundColor: panelColor(overlay, theme),
+    borderRadius: 12,
+    padding: "24px 32px",
+    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
+    overflow: "hidden",
+    ...overlay.style,
+  };
+
+  return (
+    <AbsoluteFill>
+      <div style={containerStyle}>
+        <div
+          style={codeContainerStyle}
+          dangerouslySetInnerHTML={{ __html: html }}
+        />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+export const Code: React.FC<CodeProps> = ({ overlay, name, theme }) => {
   const [html, setHtml] = useState<string | null>(null);
   const [failure, setFailure] = useState<Error | null>(null);
   const [handle] = useState(() => delayRender("Loading syntax highlighting"));
@@ -86,34 +127,5 @@ export const Code: React.FC<CodeProps> = ({ overlay, name, theme }) => {
     );
   }
 
-  if (!visible || !html) {
-    return null;
-  }
-
-  const containerStyle: React.CSSProperties = {
-    ...placedStyle(overlay.position ?? defaults.position, motion),
-    maxWidth: "80%",
-  };
-
-  const codeContainerStyle: React.CSSProperties = {
-    ...monoFontStyles,
-    fontSize: overlay.fontSize ?? defaults.fontSize,
-    backgroundColor: panelColor(overlay, theme),
-    borderRadius: 12,
-    padding: "24px 32px",
-    boxShadow: "0 8px 32px rgba(0, 0, 0, 0.4)",
-    overflow: "hidden",
-    ...overlay.style,
-  };
-
-  return (
-    <AbsoluteFill>
-      <div style={containerStyle}>
-        <div
-          style={codeContainerStyle}
-          dangerouslySetInnerHTML={{ __html: html }}
-        />
-      </div>
-    </AbsoluteFill>
-  );
+  return html && <CodePanel overlay={overlay} theme={theme} html={html} />;
 };

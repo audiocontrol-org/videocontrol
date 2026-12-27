@@ -66,7 +66,7 @@ export const SplitPane: React.FC<SplitPaneProps> = ({
         {left}
       </div>
       <div
-        className="h-full w-1 cursor-col-resize bg-gray-700 hover:bg-blue-500 transition-colors flex-shrink-0"
+        className="split-handle"
         onMouseDown={handleMouseDown}
       />
       <div

@@ -7,9 +7,6 @@ import {
   useOverlayTransition,
   type TemplateProps,
 } from "@/templates/shared";
-import { TEMPLATES } from "@/templates/template-info";
-
-const { defaults } = TEMPLATES.title;
 
 export const Title: React.FC<TemplateProps<"title">> = ({ overlay, theme }) => {
   const { visible, motion, title } = useOverlayTransition(overlay);
@@ -18,7 +15,7 @@ export const Title: React.FC<TemplateProps<"title">> = ({ overlay, theme }) => {
     return null;
   }
 
-  const fontSize = overlay.fontSize ?? defaults.fontSize;
+  const { fontSize } = overlay;
 
   const containerStyle: React.CSSProperties = {
     display: "flex",

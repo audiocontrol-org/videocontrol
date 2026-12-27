@@ -11,6 +11,7 @@ export interface Motion {
 }
 
 const AT_REST: Motion = { opacity: 1, x: 0, y: 0 };
+const ABSENT: Motion = { ...AT_REST, opacity: 0 };
 
 const SLIDE_DISTANCE = 100;
 
@@ -42,7 +43,7 @@ export function getEntryMotion(
   length: number
 ): Motion {
   if (frame < startFrame) {
-    return { ...AT_REST, opacity: 0 };
+    return ABSENT;
   }
   if (type === "fade") {
     return { ...AT_REST, opacity: phaseProgress(frame, startFrame, length) };
@@ -52,13 +53,16 @@ export function getEntryMotion(
   return slideBy(type, -SLIDE_DISTANCE * left);
 }
 
-/** How an element that has left by endFrame looks. */
+/** How an element that leaves looks. It is invisible from endFrame on. */
 export function getExitMotion(
   type: TransitionType,
   frame: number,
   endFrame: number,
   length: number
 ): Motion {
+  if (frame >= endFrame) {
+    return ABSENT;
+  }
   const startFrame = endFrame - length;
   if (type === "fade") {
     const opacity = 1 - phaseProgress(frame, startFrame, length);

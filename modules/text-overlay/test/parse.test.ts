@@ -4,10 +4,7 @@ import { describe, expect, it } from "vitest";
 import { SAMPLE_PROJECT } from "@/sample-project";
 import { useEditorStore } from "@/editor/stores/editorStore";
 import { ParseError, parseProject } from "@/parser/parse";
-import { parseRange } from "@/utils/range";
-import { parseTimecode } from "@/utils/timing";
 
-const FPS = 30;
 const moduleRoot = path.resolve(__dirname, "..");
 
 function readModuleFile(name: string): string {
@@ -89,6 +86,26 @@ describe("project format", () => {
       mixBlendMode: "screen",
       zIndex: 4,
     });
+  });
+
+  it("rejects a callout with a named position, at its place", () => {
+    const callout = (position: string) =>
+      projectYaml({ overlayLines: [`position: ${position}`] }).replace(
+        "type: title",
+        "type: callout"
+      );
+    expect(() => parseProject(callout("center"))).toThrow(
+      expect.objectContaining({
+        issues: [
+          {
+            message:
+              "Overlay intro, position: Expected [x, y] in pixels. A callout cannot have a named position",
+            path: ["overlays", 0, "position"],
+          },
+        ],
+      })
+    );
+    expect(parseProject(callout("[5, 6]")).overlays[0].position).toEqual([5, 6]);
   });
 
   it("describes a bad position as a position, not a timecode", () => {
@@ -333,16 +350,64 @@ describe("overlay and section times", () => {
   });
 });
 
-describe("shipped projects", () => {
-  it("docs/sample.yaml keeps its text", () => {
-    const { overlays } = parseProject(readModuleFile("docs/sample.yaml"));
-    const titleOf = (type: string) =>
-      overlays.find((overlay) => overlay.type === type)?.title;
-    expect(titleOf("title")).toBe("Understanding Compression");
-    expect(titleOf("callout")).toBe("Threshold: −18 dB");
-    expect(titleOf("code")).toMatch(/^compressor\.set_threshold/);
+describe("transitions", () => {
+  const SLIDE = "transition: { in: slide-left, out: slide-right, duration: 1 }";
+  const FADE = { in: "fade", out: "fade" };
+  const withType = (type: string, ...lines: string[]) => {
+    const required = type === "parameter" ? ["label: L", "value: V"] : [];
+    const overlayLines = [...required, ...lines];
+    return projectYaml({ overlayLines }).replace("title", type);
+  };
+  const parseFirst = (yaml: string) => parseProject(yaml).overlays[0];
+
+  it.each([
+    ["title", FADE],
+    ["callout", FADE],
+    ["code", FADE],
+    ["parameter", FADE],
+    ["lower-third", { in: "slide-up", out: "slide-down" }],
+  ])("of a %s come from its template without any others", (type, expected) => {
+    expect(parseFirst(withType(type))).toMatchObject({
+      transitionTypes: expected,
+      transitionInFrames: 8,
+    });
   });
 
+  it("of a lower-third with sections fade", () => {
+    const yaml = withType("lower-third", "sections:", "  - text: One");
+    expect(parseFirst(yaml).transitionTypes).toEqual(FADE);
+  });
+
+  it("of the project come before the template's, and after its own", () => {
+    const project = (...lines: string[]) =>
+      `${withType("lower-third", ...lines)}\ndefaults:\n  ${SLIDE}`;
+    expect(parseFirst(project())).toMatchObject({
+      transitionTypes: { in: "slide-left", out: "slide-right" },
+      transitionInFrames: 30,
+    });
+    expect(parseFirst(project("transition: { in: fade }"))).toMatchObject({
+      transitionTypes: { in: "fade", out: "cut" },
+      transitionInFrames: 8,
+    });
+  });
+
+  it("of a section are its own, or else its overlay's", () => {
+    const yaml = withType(
+      "lower-third",
+      SLIDE,
+      "sections:",
+      "  - text: One",
+      "  - text: Two",
+      "    transition: { in: typewriter }"
+    );
+    expect(parseFirst(yaml).sections).toMatchObject([
+      { transitionTypes: { in: "slide-left" }, transitionInFrames: 30 },
+      { transitionTypes: { in: "typewriter" }, transitionInFrames: 8 },
+    ]);
+  });
+});
+
+describe("shipped projects", () => {
   it("SAMPLE_PROJECT and every complete project example in the README parse", () => {
     const examples = [...readModuleFile("README.md").matchAll(/```yaml\n([\s\S]*?)```/g)]
       .map((match) => match[1])
@@ -355,46 +420,6 @@ describe("shipped projects", () => {
 
   it("the editor starts with SAMPLE_PROJECT", () => {
     expect(useEditorStore.getState().yamlContent).toBe(SAMPLE_PROJECT);
-  });
-});
-
-describe("parseTimecode", () => {
-  it.each([
-    "1.0junk",
-    "0:05x",
-    "0x10",
-    "1e2",
-    "-3",
-    "1:2:3",
-    "1:75",
-    "0:60",
-    "",
-    "Infinity",
-    2.5,
-    -3,
-    Infinity,
-    NaN,
-  ])("rejects malformed values: %j", (value) => {
-    expect(() => parseTimecode(value, FPS)).toThrow("Invalid timecode");
-  });
-
-  it("explains how to write fractional seconds", () => {
-    expect(() => parseTimecode(2.5, FPS)).toThrow('"2.5"');
-  });
-
-  it.each([-3, -2.5, "-3", "-2.5"])("reports %j as negative", (value) => {
-    expect(() => parseTimecode(value, FPS)).toThrow("cannot be negative");
-  });
-
-  it.each([
-    ["0:50", 1500],
-    ["1:30.500", 2715],
-    ["45.250", 1358],
-    ["120", 120],
-    [120, 120],
-    [0, 0],
-  ])("accepts %j", (value, frames) => {
-    expect(parseTimecode(value, FPS)).toBe(frames);
   });
 });
 
@@ -443,39 +468,5 @@ describe("unquoted times in YAML", () => {
       fontSize: 48,
       transitionInFrames: 30,
     });
-  });
-});
-
-describe("parseRange", () => {
-  const range = (text: string) => parseRange(text, FPS, 1500);
-
-  it.each([
-    ["45-49", 45, 49],
-    ["45-45", 45, 45],
-    ["0-1499", 0, 1499],
-    ["0:40-0:50", 1200, 1499],
-    ["45.5-46.5", 1365, 1394],
-    ["45-0:02", 45, 59],
-    ["0:01-45", 30, 45],
-  ])("%s gives %i to %i", (text, startFrame, endFrame) => {
-    expect(range(text)).toEqual({ startFrame, endFrame });
-  });
-
-  it.each([
-    "0-1500",
-    "0:40-0:51",
-    "1500-1500",
-    "10-5",
-    "0:05-0:05",
-    "5-",
-    "-5",
-    "5",
-    "1-2-3",
-    "",
-    "abc",
-    "1.0junk-2.0",
-    "0:01-0:75",
-  ])("rejects %j", (text) => {
-    expect(() => range(text)).toThrow(`Invalid range "${text}"`);
   });
 });

@@ -10,7 +10,9 @@ import {
   DEFAULT_TRANSITION_SECONDS,
   MISSING_FIELD_MESSAGE,
   ProjectSchema,
+  TRANSITION_KEY,
   type Overlay,
+  type OverlayOf,
   type OverlayType,
   type Project,
   type Style,
@@ -18,7 +20,10 @@ import {
   type Timecode,
   type Transition,
 } from "@/parser/schema";
-import { templateTransition } from "@/templates/template-info";
+import {
+  templateTransition,
+  type TransitionPair,
+} from "@/templates/template-info";
 import { errorReason } from "@/utils/error-reason";
 import { findUnknownNames } from "@/utils/highlight";
 import {
@@ -34,9 +39,9 @@ interface FrameSpan {
   outFrame: number;
 }
 
-/** A transition, and its duration in frames too. */
+/** A transition with its duration in frames. */
 interface ParsedTransition {
-  transition: Transition;
+  transitionTypes: TransitionPair;
   transitionInFrames: number;
 }
 
@@ -53,14 +58,12 @@ export interface ParsedSection extends FrameSpan, ParsedTransition {
  */
 type Parsed<T extends Overlay> = Omit<
   T,
-  "in" | "out" | "sections" | "style" | "transition"
+  "in" | "out" | "sections" | "style" | typeof TRANSITION_KEY
 > &
   FrameSpan &
   ParsedTransition & { style: Style; sections?: ParsedSection[] };
 
-export type ParsedOverlayOf<T extends OverlayType> = Parsed<
-  Extract<Overlay, { type: T }>
->;
+export type ParsedOverlayOf<T extends OverlayType> = Parsed<OverlayOf<T>>;
 
 /** An overlay of any type. */
 export type ParsedOverlay = { [T in OverlayType]: ParsedOverlayOf<T> }[OverlayType];
@@ -157,6 +160,17 @@ export function parseYaml(content: string): Project {
 }
 
 /**
+ * The project's styles that apply to a type of overlay. Its font does not reach
+ * code, which would lose its fixed letter width.
+ */
+function defaultStyleFor(type: OverlayType, style: Style = {}): Style {
+  if (type !== "code") return style;
+  const rest = { ...style };
+  delete rest.fontFamily;
+  return rest;
+}
+
+/**
  * Parse and process a project file into render-ready format
  */
 export function parseProject(content: string): ParsedProject {
@@ -231,24 +245,31 @@ export function parseProject(content: string): ParsedProject {
   };
 
   const withFrames = (
-    transition: Transition,
+    { in: entry, out: exit, duration: seconds }: Transition,
     path: YamlPath
   ): ParsedTransition => ({
-    transition,
-    transitionInFrames: withPlace([...path, "transition", "duration"], () =>
+    transitionTypes: { in: entry, out: exit },
+    transitionInFrames: withPlace([...path, TRANSITION_KEY, "duration"], () =>
       secondsToFrames(
-        transition.duration,
+        seconds,
         fps,
-        `Invalid transition duration ${transition.duration}`
+        `Invalid transition duration ${seconds}`
       )
     ),
   });
 
   const overlays = written.map((overlay, index): ParsedOverlay => {
     const path = ["overlays", index];
-    const { in: start, out: end, sections, style, ...rest } = overlay;
+    const {
+      in: start,
+      out: end,
+      sections,
+      style,
+      [TRANSITION_KEY]: ownTransition,
+      ...rest
+    } = overlay;
     const span = toSpan({ in: start, out: end }, path);
-    const transition = overlay.transition ??
+    const transition = ownTransition ??
       defaults.transition ?? {
         ...templateTransition(overlay),
         duration: DEFAULT_TRANSITION_SECONDS,
@@ -258,7 +279,7 @@ export function parseProject(content: string): ParsedProject {
       ...rest,
       ...span,
       ...withFrames(transition, path),
-      style: { ...defaults.style, ...style },
+      style: { ...defaultStyleFor(overlay.type, defaults.style), ...style },
       sections: sections?.map((section, sectionIndex) => {
         const sectionPath = [...path, "sections", sectionIndex];
         return {

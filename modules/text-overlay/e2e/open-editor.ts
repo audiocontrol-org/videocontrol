@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-
-const STORAGE_KEY = "text-overlay-editor";
+import { EDITOR_STORAGE_KEY } from "@/editor/lib/storage-key";
 
 /**
  * Opens the editor on a project. Every request that does not go to the local
@@ -23,7 +22,7 @@ export async function openEditor(
 
   await page.addInitScript(
     ([key, value]) => localStorage.setItem(key, value),
-    [STORAGE_KEY, JSON.stringify({ state: { yamlContent }, version: 0 })]
+    [EDITOR_STORAGE_KEY, JSON.stringify({ state: { yamlContent }, version: 0 })]
   );
   // The load event waits for Monaco, which one test holds back
   await page.goto("/editor.html", { waitUntil: "domcontentloaded" });

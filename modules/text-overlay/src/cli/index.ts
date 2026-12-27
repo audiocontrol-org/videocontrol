@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 
 import { InvalidArgumentError, Option, program } from "commander";
+import packageJson from "../../package.json";
 import { renderCommand } from "./commands/render.js";
 import { validateCommand } from "./commands/validate.js";
 import { templatesCommand } from "./commands/templates.js";
 import { initCommand } from "./commands/init.js";
-import { DEFAULT_FORMAT, RENDER_FORMATS } from "@/render-formats";
+import {
+  DEFAULT_FORMAT,
+  DEFAULT_OUTPUT,
+  RENDER_FORMATS,
+} from "@/render-formats";
 import { errorReason } from "@/utils/error-reason";
 
 function parseConcurrency(value: string): string {
@@ -17,13 +22,13 @@ function parseConcurrency(value: string): string {
 
 program
   .name("pnpm cli")
-  .version("1.0.0")
+  .version(packageJson.version)
   .description("Generate text overlay videos from YAML definitions");
 
 program
   .command("render <project>")
   .description("Render a text overlay video from a YAML project file")
-  .option("-o, --output <path>", "Output file path", "output.mov")
+  .option("-o, --output <path>", "Output file path", DEFAULT_OUTPUT)
   .addOption(
     new Option("--format <format>", "Output format")
       .choices(Object.keys(RENDER_FORMATS))
