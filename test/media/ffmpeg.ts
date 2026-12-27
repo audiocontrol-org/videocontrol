@@ -1,0 +1,74 @@
+import { spawnSync } from 'node:child_process'
+
+// Shared by the tests of several modules, which have separate installs, so
+// this file may import only what Node provides.
+
+const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
+
+/** Runs ffmpeg or ffprobe and returns what it writes to standard output. */
+export function runMediaTool(
+  tool: 'ffmpeg' | 'ffprobe',
+  args: string[]
+): Buffer {
+  const result = spawnSync(tool, ['-v', 'error', ...args], {
+    maxBuffer: MAX_OUTPUT_BYTES,
+  })
+  if (result.error) {
+    const missing = 'code' in result.error && result.error.code === 'ENOENT'
+    throw new Error(
+      missing
+        ? `${tool} is not installed. These tests need ffmpeg and ffprobe to read videos. Install both with "brew install ffmpeg" on macOS or "sudo apt-get install ffmpeg" on Debian and Ubuntu.`
+        : `Could not run ${tool}: ${result.error.message}`
+    )
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `${tool} failed with status ${result.status}: ${result.stderr.toString().trim()}`
+    )
+  }
+  return result.stdout
+}
+
+/** Asks ffprobe about the first video stream. Values are split by commas. */
+export function probeVideo(
+  file: string,
+  entries: string,
+  options: string[] = []
+): string {
+  return runMediaTool('ffprobe', [
+    ...options,
+    '-select_streams',
+    'v:0',
+    '-show_entries',
+    `stream=${entries}`,
+    '-of',
+    'csv=p=0',
+    file,
+  ])
+    .toString()
+    .trim()
+}
+
+function probePositiveIntegers(
+  file: string,
+  entries: string,
+  options?: string[]
+): number[] {
+  const output = probeVideo(file, entries, options)
+  const values = output.split(',').map(Number)
+  if (!values.every((value) => Number.isInteger(value) && value > 0)) {
+    throw new Error(`ffprobe could not read ${entries} of ${file}: ${output}`)
+  }
+  return values
+}
+
+/** Counts the video frames by decoding them, not by trusting the header. */
+export function countFrames(file: string): number {
+  return probePositiveIntegers(file, 'nb_read_frames', ['-count_frames'])[0]
+}
+
+/** The width and height of the video, in pixels. */
+export function readSize(file: string): { width: number; height: number } {
+  const [width, height] = probePositiveIntegers(file, 'width,height')
+  return { width, height }
+}
