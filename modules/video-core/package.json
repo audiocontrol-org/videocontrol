@@ -2,6 +2,7 @@
   "name": "@videocontrol/video-core",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
@@ -23,7 +24,34 @@
       "import": "./src/types/index.ts"
     }
   },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "main": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./audio": {
+        "types": "./dist/audio/index.d.ts",
+        "import": "./dist/audio/index.js"
+      },
+      "./recording": {
+        "types": "./dist/recording/index.d.ts",
+        "import": "./dist/recording/index.js"
+      },
+      "./types": {
+        "types": "./dist/types/index.d.ts",
+        "import": "./dist/types/index.js"
+      }
+    }
+  },
   "scripts": {
+    "build": "tsup",
+    "prepack": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -32,6 +60,7 @@
   "devDependencies": {
     "@types/node": "^20.11.5",
     "jsdom": "^24.0.0",
+    "tsup": "^8.5.1",
     "typescript": "^5.3.3",
     "vitest": "^1.2.2"
   }

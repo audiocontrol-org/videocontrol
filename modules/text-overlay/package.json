@@ -2,6 +2,7 @@
   "name": "@videocontrol/text-overlay",
   "version": "0.1.0",
   "private": true,
+  "license": "Apache-2.0",
   "description": "Generate text overlay videos from YAML definitions with ProRes 4444 alpha output",
   "type": "module",
   "packageManager": "pnpm@8.15.1",

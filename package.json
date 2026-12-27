@@ -12,6 +12,8 @@
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
     "check:isolation": "tsx scripts/assert-isolation.ts root",
+    "check:consumer": "tsx scripts/check-consumer.ts",
+    "test:integration": "pnpm check:consumer && pnpm --filter @videocontrol/phosphor-scope test:e2e",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\""
   },
