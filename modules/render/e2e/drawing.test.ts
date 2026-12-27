@@ -22,6 +22,7 @@ beforeAll(async () => {
     type: 'module',
     url: server.origin + modulePath(DRAWING),
   })
+  server.allowFiles(example.files)
   await page.evaluate(
     (path) => window.drawing.loadFont(path),
     example.files.fonts.Jost
