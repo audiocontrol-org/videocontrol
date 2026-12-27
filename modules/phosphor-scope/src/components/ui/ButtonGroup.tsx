@@ -1,3 +1,5 @@
+import { Button } from './Button'
+
 interface ButtonGroupProps<T extends string> {
   options: { value: T; label: string }[]
   value: T
@@ -12,21 +14,15 @@ export function ButtonGroup<T extends string>({
   return (
     <div className="flex flex-wrap gap-1">
       {options.map((option) => (
-        <button
+        <Button
           key={option.value}
+          size="small"
+          active={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`
-            flex-1 px-3 py-1.5 text-xs font-medium uppercase tracking-wide
-            border transition-all
-            ${
-              value === option.value
-                ? 'border-phosphor-green text-phosphor-green bg-phosphor-green/5'
-                : 'border-crt-border text-gray-500 hover:border-gray-500 hover:text-gray-400'
-            }
-          `}
+          className="flex-1"
         >
           {option.label}
-        </button>
+        </Button>
       ))}
     </div>
   )

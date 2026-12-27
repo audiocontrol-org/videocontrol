@@ -1,4 +1,5 @@
 import { formatElapsedTime } from '@videocontrol/video-core'
+import { Button } from '@/components/ui'
 import { useRecordingStore, useAudioStore } from '@/stores'
 import { useRecording } from '@/hooks/useRecording'
 import type { RecordingPhase } from '@/lib/recording'
@@ -10,45 +11,32 @@ const TITLES: Record<RecordingPhase, string> = {
   finalizing: 'Saving Recording',
 }
 
+const LABELS: Record<RecordingPhase, string> = {
+  idle: 'Record',
+  starting: 'Starting',
+  recording: 'Stop',
+  finalizing: 'Saving',
+}
+
 export function RecordButton() {
   const { isLoaded } = useAudioStore()
   const { elapsedTime } = useRecordingStore()
   const { phase, toggleRecording } = useRecording()
 
   return (
-    <button
+    <Button
+      tone="record"
+      active={phase === 'recording'}
       onClick={toggleRecording}
       disabled={!isLoaded || phase === 'finalizing'}
-      className={`
-        px-4 py-1.5 text-xs font-medium uppercase tracking-wide
-        border transition-all flex items-center gap-2
-        ${
-          phase === 'recording'
-            ? 'border-red-500 text-red-500 bg-red-500/10'
-            : 'border-crt-border text-gray-500 hover:border-red-500 hover:text-red-500'
-        }
-        disabled:opacity-30 disabled:cursor-not-allowed
-      `}
+      className="flex items-center gap-2"
       title={TITLES[phase]}
     >
-      {phase === 'recording' ? (
-        <>
-          <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-          <span>{formatElapsedTime(elapsedTime)}</span>
-          <span>Stop</span>
-        </>
-      ) : (
-        <>
-          <span className="w-2 h-2 rounded-full bg-red-500" />
-          <span>
-            {phase === 'starting'
-              ? 'Starting'
-              : phase === 'finalizing'
-                ? 'Saving'
-                : 'Record'}
-          </span>
-        </>
-      )}
-    </button>
+      <span
+        className={`w-2 h-2 rounded-full bg-red-500 ${phase === 'recording' ? 'animate-pulse' : ''}`}
+      />
+      {phase === 'recording' && <span>{formatElapsedTime(elapsedTime)}</span>}
+      <span>{LABELS[phase]}</span>
+    </Button>
   )
 }

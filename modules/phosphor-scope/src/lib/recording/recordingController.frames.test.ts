@@ -3,13 +3,13 @@ import { describe, expect, it, vi } from 'vitest'
 import { setup } from './recordingController.fakes'
 
 describe('recording controller frames', () => {
-  it('draws every frame until the recording ends', async () => {
+  it('draws the first frame at the start, and every frame until the recording ends', async () => {
     const t = setup()
 
     await t.controller.start()
     t.runFrame(10)
     t.runFrame(20)
-    expect(t.drawFrame.mock.calls).toEqual([[10], [20]])
+    expect(t.drawFrame.mock.calls).toEqual([[5], [10], [20]])
 
     t.controller.stop()
     expect(t.frames.size).toBe(0)
@@ -31,8 +31,8 @@ describe('recording controller frames', () => {
     await t.controller.start()
     t.runFrame(20)
 
-    expect(first.mock.calls).toEqual([[10]])
-    expect(second.mock.calls).toEqual([[20]])
+    expect(first.mock.calls).toEqual([[5], [10]])
+    expect(second.mock.calls).toEqual([[5], [20]])
   })
 
   it('a drawing failure during recording saves what exists, with a notice', async () => {
@@ -64,11 +64,11 @@ describe('recording controller frames', () => {
   it('a drawing failure that leaves no video says why', async () => {
     const t = setup()
     t.deps.checkPlayable.mockResolvedValue('empty')
+
+    await t.controller.start()
     t.drawFrame.mockImplementation(() => {
       throw new Error('canvas lost')
     })
-
-    await t.controller.start()
     t.runFrame(10)
     t.complete()
     await settle()
@@ -81,11 +81,11 @@ describe('recording controller frames', () => {
 
   it('a drawing failure is not mentioned for the next recording', async () => {
     const t = setup()
+
+    await t.controller.start()
     t.drawFrame.mockImplementationOnce(() => {
       throw new Error('canvas lost')
     })
-
-    await t.controller.start()
     t.runFrame(10)
     t.complete()
     await settle()
@@ -96,5 +96,18 @@ describe('recording controller frames', () => {
 
     expect(t.deps.save).toHaveBeenCalledTimes(2)
     expect(t.notices).toHaveLength(1)
+  })
+
+  it('does not start if the first frame cannot be drawn', async () => {
+    const t = setup()
+    t.drawFrame.mockImplementation(() => {
+      throw new Error('canvas lost')
+    })
+
+    await t.controller.start()
+
+    expect(t.errors).toEqual(['Could not start recording: canvas lost'])
+    expect(t.engine.playForRecording).not.toHaveBeenCalled()
+    expect(t.phases.at(-1)).toBe('idle')
   })
 })

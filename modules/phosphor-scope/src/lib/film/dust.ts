@@ -1,6 +1,9 @@
+import { ageDirt, dirtColor } from './dirt'
+import type { Dirt } from './dirt'
+
 type DustType = 'speck' | 'hair' | 'blob'
 
-export interface DustParticle {
+export interface DustParticle extends Dirt {
   type: DustType
   x: number
   y: number
@@ -8,10 +11,6 @@ export interface DustParticle {
   angle: number
   length: number
   curve: number
-  opacity: number
-  life: number
-  /** Light dust shows on dark areas and dark dust on light ones. */
-  bright: boolean
 }
 
 /**
@@ -47,7 +46,7 @@ export function drawDust(
   intensity: number
 ): DustParticle[] {
   // Age out and replace particles
-  const updated = particles.filter((p) => p.life-- > 0)
+  const updated = ageDirt(particles)
 
   const targetCount = 3 + Math.floor(intensity * 15)
   while (updated.length < targetCount) {
@@ -55,19 +54,19 @@ export function drawDust(
   }
 
   updated.forEach((p) => {
-    const color = p.bright ? '235, 230, 215' : '20, 15, 10'
+    const color = dirtColor(p, p.opacity)
     ctx.save()
 
     if (p.type === 'speck') {
       ctx.beginPath()
-      ctx.fillStyle = `rgba(${color}, ${p.opacity})`
+      ctx.fillStyle = color
       ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2)
       ctx.fill()
     } else if (p.type === 'hair') {
       ctx.translate(p.x, p.y)
       ctx.rotate(p.angle)
       ctx.beginPath()
-      ctx.strokeStyle = `rgba(${color}, ${p.opacity})`
+      ctx.strokeStyle = color
       ctx.lineWidth = 0.5 + Math.random() * 0.5
 
       // Curved hair path
@@ -81,7 +80,7 @@ export function drawDust(
       ctx.stroke()
     } else if (p.type === 'blob') {
       ctx.beginPath()
-      ctx.fillStyle = `rgba(${color}, ${p.opacity})`
+      ctx.fillStyle = color
       // Irregular blob shape
       ctx.ellipse(p.x, p.y, p.size, p.size * 0.6, Math.random(), 0, Math.PI * 2)
       ctx.fill()

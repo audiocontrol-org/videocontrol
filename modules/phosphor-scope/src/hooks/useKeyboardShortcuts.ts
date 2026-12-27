@@ -5,7 +5,7 @@ import { useRecording } from './useRecording'
 
 export function useKeyboardShortcuts() {
   const { isLoaded, togglePlayback } = useAudioStore()
-  const { setMode } = useScopeStore()
+  const setParam = useScopeStore((state) => state.set)
   const { toggleRecording } = useRecording()
 
   useEffect(() => {
@@ -13,10 +13,10 @@ export function useKeyboardShortcuts() {
       isLoaded,
       togglePlayback,
       toggleRecording,
-      setMode,
+      setMode: (mode) => setParam('mode', mode),
     })
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [isLoaded, togglePlayback, toggleRecording, setMode])
+  }, [isLoaded, togglePlayback, toggleRecording, setParam])
 }

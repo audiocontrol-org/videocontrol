@@ -25,7 +25,9 @@ describe('VideoRecorder', () => {
     })
 
     it('should accept custom bitrate', () => {
-      const customRecorder = new VideoRecorder({ videoBitsPerSecond: 10_000_000 })
+      const customRecorder = new VideoRecorder({
+        videoBitsPerSecond: 10_000_000,
+      })
       expect(customRecorder).toBeDefined()
     })
 
@@ -47,7 +49,12 @@ describe('VideoRecorder', () => {
     })
 
     it('should return correct dimensions for each format', () => {
-      const formats: VideoFormat[] = ['youtube', 'shorts', 'instagram', 'square']
+      const formats: VideoFormat[] = [
+        'youtube',
+        'shorts',
+        'instagram',
+        'square',
+      ]
       const expected = [
         { width: 1920, height: 1080 },
         { width: 1080, height: 1920 },

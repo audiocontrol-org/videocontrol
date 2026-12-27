@@ -207,6 +207,32 @@ export function largestBlockDifference(
   return largest
 }
 
+/**
+ * Compares the mean level of each column, or row, of pixels in a region, and
+ * returns the largest difference. Across an edge, this finds a small shift or
+ * blur that larger areas even out.
+ */
+export function largestLineDifference(
+  a: Frame,
+  b: Frame,
+  region: Region,
+  lines: 'columns' | 'rows'
+): number {
+  let largest = 0
+  const count = lines === 'columns' ? region.width : region.height
+  for (let i = 0; i < count; i++) {
+    const line =
+      lines === 'columns'
+        ? { ...region, x: region.x + i, width: 1 }
+        : { ...region, y: region.y + i, height: 1 }
+    const [levelA, levelB] = [a, b].map(
+      (frame) => regionStats(frame, line).mean[1]
+    )
+    largest = Math.max(largest, Math.abs(levelA - levelB))
+  }
+  return largest
+}
+
 /** The share of pixels where any channel differs by more than 40. */
 export function frameDifference(a: Frame, b: Frame): number {
   if (a.width !== b.width || a.height !== b.height) {

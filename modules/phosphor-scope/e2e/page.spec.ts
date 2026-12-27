@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import {
   STOP_TITLE,
+  capturePicture,
   disableRandomEffects,
   expectPlaying,
   loadTone,
@@ -11,6 +12,7 @@ import {
   stopButton,
   waitForFrames,
 } from '@/e2e/helpers/app'
+import { largestBlockDifference } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 import { layoutBezel } from '@/lib/bezel/geometry'
 import { BEZEL_FILL } from '@/lib/picture/drawPicture'
@@ -105,6 +107,34 @@ test('a picture that cannot be drawn shows an error until it can', async ({
     CanvasRenderingContext2D.prototype.drawImage = drawImage
   })
   await expect(alert).toHaveCount(0)
+})
+
+test('a picture that fails halfway leaves nothing behind', async ({ page }) => {
+  await waitForFrames(page, 30)
+  const before = await capturePicture(page)
+
+  // The film's vignette comes near the end, with the picture clipped and moved
+  const { width } = layoutBezel(before.width, before.height, BEZEL_FILL)
+  const restore = await page.evaluateHandle((vignetteWidth) => {
+    const { drawImage } = CanvasRenderingContext2D.prototype
+    CanvasRenderingContext2D.prototype.drawImage = new Proxy(drawImage, {
+      apply(target, ctx, args) {
+        if (args[0].width === vignetteWidth) throw new Error('canvas lost')
+        return Reflect.apply(target, ctx, args)
+      },
+    })
+    return () => {
+      CanvasRenderingContext2D.prototype.drawImage = drawImage
+    }
+  }, Math.round(width))
+  const alert = page.getByRole('alert')
+  await expect(alert).toContainText('canvas lost')
+  await restore.evaluate((undo) => undo())
+  await expect(alert).toHaveCount(0)
+  await waitForFrames(page, 3)
+
+  const after = await capturePicture(page)
+  expect(largestBlockDifference(before, after, 120)).toBeLessThan(0.5)
 })
 
 test('choosing another format does not change a running recording', async ({

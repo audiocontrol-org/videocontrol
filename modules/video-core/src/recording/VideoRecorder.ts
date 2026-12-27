@@ -10,7 +10,7 @@ import type {
   VideoRecorderState,
   VideoRecorderEventMap,
 } from '../types'
-import { VIDEO_FORMATS } from '../types'
+import { DEFAULT_VIDEO_FORMAT, VIDEO_FORMATS } from '../types'
 
 const DEFAULT_FRAME_RATE = 24 // Film cadence
 const DEFAULT_VIDEO_BITRATE = 8_000_000 // 8 Mbps
@@ -31,7 +31,7 @@ export class VideoRecorder {
   private recordingContext: CanvasRenderingContext2D
 
   private _isRecording = false
-  private _format: VideoFormat = 'youtube'
+  private _format: VideoFormat = DEFAULT_VIDEO_FORMAT
   private _startTime = 0
   private timerInterval: ReturnType<typeof setInterval> | null = null
 
@@ -110,8 +110,11 @@ export class VideoRecorder {
    * Start recording.
    * @param audioStream Optional audio stream to merge with video. The recorder
    * owns its tracks from this call on, and stops them even if it throws.
+   * @param drawFirstFrame Draws on the recording canvas once it has the right
+   * size and before anything is captured. Without it, the video can start with
+   * an empty frame.
    */
-  start(audioStream?: MediaStream): void {
+  start(audioStream?: MediaStream, drawFirstFrame?: () => void): void {
     let session: RecordingSession | null = null
     let canvasStream: MediaStream | null = null
     let released = false
@@ -136,6 +139,7 @@ export class VideoRecorder {
       const { width, height } = this.getFormatDimensions()
       this.recordingCanvas.width = width
       this.recordingCanvas.height = height
+      drawFirstFrame?.()
 
       canvasStream = this.recordingCanvas.captureStream(this.frameRate)
       const combinedStream = audioStream
@@ -178,7 +182,10 @@ export class VideoRecorder {
       mediaRecorder.onerror = (event) => {
         if (this.session !== session) return
         this.closeSession()
-        this.events.emit('error', new Error(`MediaRecorder error: ${event.type}`))
+        this.events.emit(
+          'error',
+          new Error(`MediaRecorder error: ${event.type}`)
+        )
       }
 
       mediaRecorder.start()
@@ -269,14 +276,11 @@ export class VideoRecorder {
   }
 
   private detectBestCodec(): string {
-    // Try VP9 first (better quality), then VP8, then default
-    if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
-      return 'video/webm;codecs=vp9,opus'
-    }
-    if (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')) {
-      return 'video/webm;codecs=vp8,opus'
-    }
-    return 'video/webm'
+    // VP9 has better quality than VP8
+    const codec = ['vp9', 'vp8']
+      .map((video) => `video/webm;codecs=${video},opus`)
+      .find((mimeType) => MediaRecorder.isTypeSupported(mimeType))
+    return codec ?? 'video/webm'
   }
 
   private generateFilename(format: VideoFormat): string {

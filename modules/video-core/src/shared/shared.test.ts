@@ -21,9 +21,11 @@ describe('formatElapsedTime', () => {
   it.each([
     [0, '00:00'],
     [9, '00:09'],
+    [59.9, '00:59'],
     [75, '01:15'],
+    [119.5, '01:59'],
     [6000, '100:00'],
-  ])('formats %i seconds as %s', (seconds, text) => {
+  ])('formats %d seconds as %s', (seconds, text) => {
     expect(formatElapsedTime(seconds)).toBe(text)
   })
 })
@@ -56,6 +58,17 @@ describe('createEventEmitter', () => {
 
     expect(onCount.mock.calls).toEqual([[3]])
     expect(onEnd).not.toHaveBeenCalled()
+  })
+
+  it('accepts events with the names of object properties', () => {
+    const events = createEventEmitter<{ constructor: number }>()
+    const listener = vi.fn()
+
+    events.emit('constructor', 1)
+    events.on('constructor', listener)
+    events.emit('constructor', 2)
+
+    expect(listener.mock.calls).toEqual([[2]])
   })
 
   it.each<[string, (t: ReturnType<typeof setup>) => void]>([

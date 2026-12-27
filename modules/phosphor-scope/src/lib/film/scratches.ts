@@ -1,10 +1,10 @@
-export interface Scratch {
+import { ageDirt, dirtColor } from './dirt'
+import type { Dirt } from './dirt'
+
+export interface Scratch extends Dirt {
   x: number
   width: number
-  opacity: number
-  life: number
   wobble: number
-  bright: boolean
 }
 
 /**
@@ -33,7 +33,7 @@ export function drawScratches(
   intensity: number
 ): Scratch[] {
   // Age out old scratches
-  const updated = scratches.filter((s) => s.life-- > 0)
+  const updated = ageDirt(scratches)
 
   // Occasionally add new scratches
   if (Math.random() < 0.08 * intensity) {
@@ -43,14 +43,7 @@ export function drawScratches(
   // Draw scratches as vertical lines
   updated.forEach((s) => {
     ctx.beginPath()
-    const alpha = s.opacity * (s.life / 10)
-
-    if (s.bright) {
-      ctx.strokeStyle = `rgba(255, 250, 240, ${alpha})`
-    } else {
-      ctx.strokeStyle = `rgba(20, 15, 10, ${alpha})`
-    }
-
+    ctx.strokeStyle = dirtColor(s, s.opacity * (s.life / 10))
     ctx.lineWidth = s.width
 
     // Slightly wobbly vertical line

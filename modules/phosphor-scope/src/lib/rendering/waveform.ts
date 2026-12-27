@@ -1,4 +1,4 @@
-import { sampleStep, toSample } from './trace'
+import { sampleStep, deflect } from './trace'
 import type { Point, Trace } from './trace'
 
 export const waveform: Trace = {
@@ -14,7 +14,7 @@ export const waveform: Trace = {
     for (let i = 0; i < count; i += sampleStep(density)) {
       points.push({
         x: (i / count) * size,
-        y: size / 2 - toSample(timeDomainLeft[i], gain) * (size * 0.4),
+        y: size / 2 - deflect(timeDomainLeft[i], gain, size),
       })
     }
     return points

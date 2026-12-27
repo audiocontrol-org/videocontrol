@@ -111,6 +111,28 @@ describe('VideoRecorder recording sessions', () => {
     expect(onComplete.mock.calls[0][0].filename).toMatch(/^phosphor-youtube-/)
   })
 
+  it('draws the first frame on the sized canvas before it captures', () => {
+    const drawFirstFrame = vi.fn(() => {
+      expect(browser.canvas.width).toBe(1920)
+      expect(browser.canvas.captureStream).not.toHaveBeenCalled()
+    })
+    recorder.start(undefined, drawFirstFrame)
+
+    expect(drawFirstFrame).toHaveBeenCalledTimes(1)
+    expect(recorder.isRecording).toBe(true)
+  })
+
+  it('releases audio tracks if the first frame cannot be drawn', () => {
+    const { stream, track } = createAudioStream()
+    const fail = () => {
+      throw new Error('canvas lost')
+    }
+
+    expect(() => recorder.start(stream, fail)).toThrow('canvas lost')
+    expect(track.stop).toHaveBeenCalled()
+    expect(recorder.isRecording).toBe(false)
+  })
+
   it('stops every track when the recording completes', () => {
     const { stream, track } = createAudioStream()
     recorder.start(stream)

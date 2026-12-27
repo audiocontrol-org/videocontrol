@@ -6,6 +6,7 @@ import {
   disableRandomEffects,
   expectPlaying,
   expectStopped,
+  inPicture,
   loadTone,
   logMeasured,
   openApp,
@@ -23,6 +24,7 @@ import {
   decodeFrame,
   frameDifference,
   litShare,
+  regionStats,
   rmsLevel,
   toneShare,
 } from '@/e2e/helpers/media'
@@ -156,6 +158,53 @@ test('second recording contains nothing from the first', async ({ page }) => {
   expect(own).toBeGreaterThan(0.5)
   expect(earlier).toBeLessThan(0.05)
   expect(level).toBeGreaterThan(MIN_LEVEL)
+})
+
+test('a recording starts without the sound of an earlier one', async ({
+  page,
+}) => {
+  await page.keyboard.press('3')
+  await loadTone(page, tone(6000, 30))
+  await startButton(page).click()
+  await expect(stopButton(page)).toBeVisible()
+  await page.waitForTimeout(1000)
+  await stopButton(page).click()
+  const first = await savedRecording(page, downloads, test.info())
+  const peak = decodeFrame(first, 0.7)
+  expect(litShare(peak, peakFoot(peak))).toBeGreaterThan(MIN_SPECTRUM_SHARE)
+
+  await loadTone(
+    page,
+    makeWav({ seconds: 2, leftHz: 440, rightHz: 440, amplitude: 0 })
+  )
+  await page.waitForTimeout(1500)
+  await startButton(page).click()
+  const second = await savedRecording(page, downloads, test.info(), 2)
+  const shares = [0, 0.1, 0.2, 0.4].map((seconds) => {
+    const frame = decodeFrame(second, seconds)
+    return litShare(frame, peakFoot(frame))
+  })
+  logMeasured(`share of the old peak in the second video ${shares}`)
+  expect(shares).toEqual([0, 0, 0, 0])
+})
+
+test('the first video frame shows the scope', async ({ page }) => {
+  await loadTone(page, tone(440, 30))
+  for (let recording = 1; recording <= 4; recording++) {
+    await startButton(page).click()
+    await expect(stopButton(page)).toBeVisible()
+    await page.waitForTimeout(400)
+    await stopButton(page).click()
+    const file = await savedRecording(page, downloads, test.info(), recording)
+    const levels = [0, 0.3].map((seconds) => {
+      const frame = decodeFrame(file, seconds)
+      const panel = inPicture(frame, { x: 200, y: 660, width: 400, height: 60 })
+      return regionStats(frame, panel).mean[1]
+    })
+    logMeasured(`panel level ${levels[0]} at first, then ${levels[1]}`)
+    expect(levels[1]).toBeGreaterThan(5)
+    expect(Math.abs(levels[0] - levels[1])).toBeLessThan(3)
+  }
 })
 
 test('starting during playback records from the beginning', async ({

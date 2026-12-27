@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { AudioEngine } from '@videocontrol/video-core'
 import type { AudioEngineState } from '@videocontrol/video-core'
+import { createMessageSlot } from './messageSlot'
 import { useRecordingStore } from './recordingStore'
 
 interface AudioState {
@@ -29,12 +30,7 @@ type AudioStore = AudioState & AudioActions
 export const useAudioStore = create<AudioStore>((set, get) => {
   const engine = new AudioEngine()
 
-  // Counted, because a newer error can have the same text
-  let errorVersion = 0
-  const showError = (error: string) => {
-    errorVersion++
-    set({ error })
-  }
+  const errorSlot = createMessageSlot((error) => set({ error }))
 
   // Subscribe to engine events
   engine.on('statechange', (state: AudioEngineState) => {
@@ -50,11 +46,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
   })
 
   engine.on('error', (error) => {
-    showError(`Could not play the audio. Try again. (${error.message})`)
-  })
-
-  engine.on('ended', () => {
-    set({ isPlaying: false })
+    errorSlot.show(`Could not play the audio. Try again. (${error.message})`)
   })
 
   return {
@@ -68,7 +60,7 @@ export const useAudioStore = create<AudioStore>((set, get) => {
 
     loadFile: async (file: File) => {
       // Errors that appear during a slow load are newer than it
-      const versionAtStart = errorVersion
+      const clearError = errorSlot.capture()
       const clearRecordingMessages = useRecordingStore
         .getState()
         .captureMessages()
@@ -77,10 +69,10 @@ export const useAudioStore = create<AudioStore>((set, get) => {
         await get().engine.loadFile(file)
       } catch {
         // Replaces the message from the engine's own 'error' event
-        showError(`Could not read ${file.name} as audio`)
+        errorSlot.show(`Could not read ${file.name} as audio`)
         return
       }
-      if (versionAtStart === errorVersion) set({ error: null })
+      clearError()
       clearRecordingMessages()
     },
 

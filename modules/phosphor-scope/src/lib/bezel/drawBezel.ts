@@ -24,12 +24,18 @@ function verticalGradient(
   return gradient
 }
 
+/** Adds a rounded rectangle inside the bezel's edges to the path. */
+function outline(ctx: CanvasRenderingContext2D, inset: number, radius: number) {
+  const { width, height } = BEZEL
+  ctx.roundRect(inset, inset, width - 2 * inset, height - 2 * inset, radius)
+}
+
 /** Panel with a hole where the CRT shows through. */
 function drawPanel(ctx: CanvasRenderingContext2D) {
   const { cx, cy, r } = BEZEL.crt
 
   ctx.beginPath()
-  ctx.roundRect(4, 4, BEZEL.width - 8, BEZEL.height - 8, 28)
+  outline(ctx, 4, 28)
   ctx.moveTo(cx + r, cy)
   ctx.arc(cx, cy, r, 0, FULL_TURN)
   ctx.fillStyle = verticalGradient(ctx, 0, BEZEL.height, '#202020', '#111111')
@@ -38,13 +44,13 @@ function drawPanel(ctx: CanvasRenderingContext2D) {
   ctx.lineWidth = 3
   ctx.strokeStyle = '#333333'
   ctx.beginPath()
-  ctx.roundRect(4, 4, BEZEL.width - 8, BEZEL.height - 8, 28)
+  outline(ctx, 4, 28)
   ctx.stroke()
 
   ctx.lineWidth = 2
   ctx.strokeStyle = '#2a2a2a'
   ctx.beginPath()
-  ctx.roundRect(18, 18, BEZEL.width - 36, BEZEL.height - 36, 18)
+  outline(ctx, 18, 18)
   ctx.stroke()
 }
 

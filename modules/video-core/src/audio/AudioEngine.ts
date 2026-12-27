@@ -40,7 +40,8 @@ export class AudioEngine {
 
   constructor(config: AudioEngineConfig = {}) {
     this.fftSize = config.fftSize ?? DEFAULT_FFT_SIZE
-    this.smoothingTimeConstant = config.smoothingTimeConstant ?? DEFAULT_SMOOTHING
+    this.smoothingTimeConstant =
+      config.smoothingTimeConstant ?? DEFAULT_SMOOTHING
   }
 
   /**
@@ -51,9 +52,20 @@ export class AudioEngine {
     if (this.audioContext) return
 
     this.audioContext = new AudioContext()
-    this.analyserLeft = this.audioContext.createAnalyser()
-    this.analyserRight = this.audioContext.createAnalyser()
     this.splitter = this.audioContext.createChannelSplitter(2)
+    this.createAnalysers(this.audioContext, this.splitter)
+  }
+
+  /** Analysers keep earlier sound, so only new ones know nothing of it. */
+  private createAnalysers(
+    context: AudioContext,
+    splitter: ChannelSplitterNode
+  ): void {
+    splitter.disconnect()
+    this.analyserLeft = context.createAnalyser()
+    this.analyserRight = context.createAnalyser()
+    splitter.connect(this.analyserLeft, 0)
+    splitter.connect(this.analyserRight, 1)
 
     this.configureAnalysers()
     this.allocateBuffers()
@@ -165,10 +177,14 @@ export class AudioEngine {
    * Stop playback and reset to beginning.
    */
   stop(): void {
+    this.resetPlayback()
+    this.emitStateChange()
+  }
+
+  private resetPlayback(): void {
     this.disconnectSource()
     this._isPlaying = false
     this._pauseTime = 0
-    this.emitStateChange()
   }
 
   /**
@@ -203,23 +219,15 @@ export class AudioEngine {
     offset: number,
     recordingDestination?: MediaStreamAudioDestinationNode
   ): AudioBufferSourceNode {
-    if (
-      !this.audioBuffer ||
-      !this.audioContext ||
-      !this.splitter ||
-      !this.analyserLeft ||
-      !this.analyserRight
-    ) {
+    if (!this.audioBuffer || !this.audioContext || !this.splitter) {
       throw new Error('Cannot start playback: no audio is loaded')
     }
 
     const source = this.audioContext.createBufferSource()
     source.buffer = this.audioBuffer
 
-    // Connect: source -> splitter -> analysers (L/R)
+    // The splitter feeds the analysers
     source.connect(this.splitter)
-    this.splitter.connect(this.analyserLeft, 0)
-    this.splitter.connect(this.analyserRight, 1)
 
     // Also connect to destination for audio output
     source.connect(this.audioContext.destination)
@@ -232,9 +240,7 @@ export class AudioEngine {
       // A replaced source can still report its end; only the current one counts
       if (this.source !== source) return
 
-      this.disconnectSource()
-      this._isPlaying = false
-      this._pauseTime = 0
+      this.resetPlayback()
       this.events.emit('ended', undefined)
       this.emitStateChange()
     }
@@ -336,13 +342,13 @@ export class AudioEngine {
 
   /**
    * Play from the beginning through the speakers and into a recording
-   * destination. The context must already be running: await resume() first.
+   * destination, with nothing of earlier sound in the analysis data. The context must already be running: await resume() first.
    * Returns a cleanup function that disconnects the recording destination and
    * stops playback. It does nothing once that playback has ended or been
    * replaced.
    */
   playForRecording(destination: MediaStreamAudioDestinationNode): () => void {
-    if (!this.audioBuffer || !this.audioContext) {
+    if (!this.audioBuffer || !this.audioContext || !this.splitter) {
       throw new Error('Cannot play for recording: no audio is loaded')
     }
     if (this.audioContext.state !== 'running') {
@@ -352,6 +358,7 @@ export class AudioEngine {
     }
 
     this.stop()
+    this.createAnalysers(this.audioContext, this.splitter)
     const source = this.createAndStartSource(0, destination)
 
     return () => {

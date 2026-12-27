@@ -7,6 +7,7 @@ import type { Layer } from '@/lib/canvas/layer'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
 import { lissajous } from './lissajous'
+import { addNoise } from './noise'
 import { spectrum } from './spectrum'
 import { strokeBeam } from './strokeBeam'
 import type { Trace } from './trace'
@@ -80,19 +81,10 @@ function drawGlass(
     }
   }
 
-  const noiseScale = scope.noiseAmount * 50
-  // Up to half a level either way rounds back to the same pixel, and reading
-  // the pixels is slow
-  if (noiseScale > 1) {
-    const imageData = ctx.getImageData(0, 0, size, size)
-    const data = imageData.data
-    for (let i = 0; i < data.length; i += 4) {
-      const noise = (Math.random() - 0.5) * noiseScale
-      data[i] = Math.max(0, Math.min(255, data[i] + noise))
-      data[i + 1] = Math.max(0, Math.min(255, data[i + 1] + noise))
-      data[i + 2] = Math.max(0, Math.min(255, data[i + 2] + noise))
-    }
-    ctx.putImageData(imageData, 0, 0)
+  if (scope.noiseAmount > 0) {
+    const image = ctx.getImageData(0, 0, size, size)
+    addNoise(image.data, scope.noiseAmount)
+    ctx.putImageData(image, 0, 0)
   }
 }
 

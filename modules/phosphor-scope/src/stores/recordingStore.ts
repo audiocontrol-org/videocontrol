@@ -1,6 +1,8 @@
+import { DEFAULT_VIDEO_FORMAT } from '@videocontrol/video-core'
 import { create } from 'zustand'
 import type { VideoFormat } from '@videocontrol/video-core'
 import type { RecordingPhase } from '@/lib/recording'
+import { createMessageSlot } from './messageSlot'
 
 interface RecordingState {
   phase: RecordingPhase
@@ -24,15 +26,14 @@ interface RecordingActions {
 type RecordingStore = RecordingState & RecordingActions
 
 export const useRecordingStore = create<RecordingStore>((set) => {
-  // Counted, because a newer message can have the same text
-  let errorVersion = 0
-  let noticeVersion = 0
+  const errorSlot = createMessageSlot((error) => set({ error }))
+  const noticeSlot = createMessageSlot((notice) => set({ notice }))
 
   return {
     phase: 'idle',
     error: null,
     notice: null,
-    format: 'youtube',
+    format: DEFAULT_VIDEO_FORMAT,
     elapsedTime: 0,
 
     setFormat: (format) => set({ format }),
@@ -41,20 +42,14 @@ export const useRecordingStore = create<RecordingStore>((set) => {
       set(
         phase === 'recording' ? { phase, error: null, notice: null } : { phase }
       ),
-    setError: (error) => {
-      errorVersion++
-      set({ error })
-    },
-    setNotice: (notice) => {
-      noticeVersion++
-      set({ notice })
-    },
+    setError: errorSlot.show,
+    setNotice: noticeSlot.show,
     captureMessages: () => {
-      const error = errorVersion
-      const notice = noticeVersion
+      const clearError = errorSlot.capture()
+      const clearNotice = noticeSlot.capture()
       return () => {
-        if (error === errorVersion) set({ error: null })
-        if (notice === noticeVersion) set({ notice: null })
+        clearError()
+        clearNotice()
       }
     },
     setElapsedTime: (elapsedTime) => set({ elapsedTime }),

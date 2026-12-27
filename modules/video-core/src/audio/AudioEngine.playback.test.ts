@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
-import {
-  createAudioFile,
-  deferred,
-  settle,
-  stubAudioContext,
-} from '../test'
+import { createAudioFile, deferred, settle, stubAudioContext } from '../test'
 import type { FakeAudioContext, FakeSource } from '../test'
 import { AudioEngine } from './AudioEngine'
 
@@ -134,15 +129,34 @@ describe('AudioEngine playback', () => {
       engine.playForRecording(destination)
 
       const splitter = context.createChannelSplitter.mock.results[0]?.value
-      const [left, right] = context.createAnalyser.mock.results
       const source = sourceAt(0)
       expect(source.connect).toHaveBeenCalledWith(context.destination)
       expect(source.connect).toHaveBeenCalledWith(splitter)
       expect(source.connect).toHaveBeenCalledWith(destination)
+    })
+
+    it('analyses the recording with new analysers, which hold no earlier sound', () => {
+      engine.play()
+      const splitter = context.createChannelSplitter.mock.results[0]?.value
+      splitter?.connect.mockClear()
+      splitter?.disconnect.mockClear()
+
+      engine.playForRecording(createDestination())
+      engine.getAnalysisData()
+
+      const [oldLeft, oldRight, left, right] =
+        context.createAnalyser.mock.results.map((result) => result.value)
+      expect(splitter?.disconnect).toHaveBeenCalledTimes(1)
       expect(splitter?.connect.mock.calls).toEqual([
-        [left?.value, 0],
-        [right?.value, 1],
+        [left, 0],
+        [right, 1],
       ])
+      for (const analyser of [left, right]) {
+        expect(analyser?.getByteTimeDomainData).toHaveBeenCalledTimes(1)
+      }
+      for (const analyser of [oldLeft, oldRight]) {
+        expect(analyser?.getByteTimeDomainData).not.toHaveBeenCalled()
+      }
     })
 
     it('starts recording playback at 0 even when paused at 5 seconds', () => {

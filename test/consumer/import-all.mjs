@@ -1,5 +1,14 @@
 const expected = {
-  '@videocontrol/video-core': ['AudioEngine', 'VideoRecorder', 'VIDEO_FORMATS'],
+  '@videocontrol/video-core': [
+    'AudioEngine',
+    'VideoRecorder',
+    'VIDEO_FORMATS',
+    'createEventEmitter',
+    'errorMessage',
+    'formatElapsedTime',
+    'get2dContext',
+    'toError',
+  ],
   '@videocontrol/video-core/audio': ['AudioEngine'],
   '@videocontrol/video-core/recording': ['VideoRecorder'],
   '@videocontrol/video-core/types': ['VIDEO_FORMATS'],
@@ -21,4 +30,14 @@ for (const [entry, names] of Object.entries(expected)) {
       `${entry} has its own copy of ${copies.join(', ')}, not the root's`
     )
   }
+}
+
+// The fakes for this repository's own tests are not part of the package
+const fakes = '@videocontrol/video-core/test'
+const outcome = await import(fakes).then(
+  () => 'it can be imported',
+  (error) => error.code
+)
+if (outcome !== 'ERR_PACKAGE_PATH_NOT_EXPORTED') {
+  throw new Error(`${fakes} must not be exported: ${outcome}`)
 }

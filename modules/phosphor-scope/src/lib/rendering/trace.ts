@@ -25,9 +25,15 @@ export interface Trace {
   ) => Point[]
 }
 
-/** Converts a time domain byte, which has silence at 128, to -1..1 and gain. */
-export function toSample(byte: number, gain: number): number {
-  return ((byte - 128) / 128) * gain
+/** How far a full-scale sample reaches from the center of the screen. */
+const TRACE_REACH = 0.4
+
+/**
+ * Converts a time domain byte, which has silence at 128, to the distance in
+ * pixels from the center of the screen.
+ */
+export function deflect(byte: number, gain: number, size: number): number {
+  return ((byte - 128) / 128) * gain * (size * TRACE_REACH)
 }
 
 /** How many samples to move on for each point. */

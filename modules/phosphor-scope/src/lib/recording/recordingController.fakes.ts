@@ -58,7 +58,9 @@ export function setup() {
   }
   const recorder = {
     setFormat: vi.fn(),
-    start: vi.fn((_stream?: MediaStream) => {}),
+    start: vi.fn((_stream?: MediaStream, drawFirstFrame?: () => void) =>
+      drawFirstFrame?.()
+    ),
     stop: vi.fn(),
     cancel: vi.fn(),
     on: recorderEvents.on,
@@ -75,6 +77,7 @@ export function setup() {
     recorder,
     createFrameDrawer: vi.fn(() => drawFrame),
     getFormat: vi.fn(() => 'square' as const),
+    now: () => 5,
     requestFrame: vi.fn((callback: (timestamp: number) => void) => {
       const id = nextFrameId++
       frames.set(id, callback)

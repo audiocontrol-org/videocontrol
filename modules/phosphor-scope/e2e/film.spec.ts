@@ -4,6 +4,7 @@ import {
   capturePicture,
   collectDownloads,
   disableRandomEffects,
+  inPicture,
   loadTone,
   logMeasured,
   openApp,
@@ -16,15 +17,16 @@ import {
 } from '@/e2e/helpers/app'
 import {
   decodeFrame,
+  frameDifference,
   largestBlockDifference,
+  largestLineDifference,
+  litShare,
   regionStats,
 } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
-import { BEZEL, layoutBezel } from '@/lib/bezel/geometry'
+import { layoutBezel } from '@/lib/bezel/geometry'
 import { BEZEL_FILL } from '@/lib/picture/drawPicture'
-
-type Size = Pick<Frame, 'width' | 'height'>
 
 /** Silence leaves only the film effects moving. */
 const SILENCE = makeWav({
@@ -33,6 +35,19 @@ const SILENCE = makeWav({
   rightHz: 220,
   amplitude: 0,
 })
+
+/**
+ * 128 samples per wave, the size of the audio engine's blocks, so that the
+ * waveform looks the same in every frame.
+ */
+const STEADY_TONE = makeWav({
+  seconds: 30,
+  leftHz: 375,
+  rightHz: 375,
+  amplitude: 0.8,
+})
+/** The middle of the screen, in the bezel's own units. */
+const TRACE_AREA: Region = { x: 250, y: 300, width: 300, height: 120 }
 
 /** Areas without a trace or an edge, in the bezel's own units. */
 const AREAS: { name: string; area: Region }[] = [
@@ -59,16 +74,36 @@ const BLOCK_SIZE = 120
 /** Grain that is plainly there. Without it, dark areas measure below 1. */
 const MIN_GRAIN = 2
 
-/** Finds an area given in the bezel's units in a picture. */
-function inPicture({ width, height }: Size, area: Region): Region {
-  const bezel = layoutBezel(width, height, BEZEL_FILL)
-  const scale = bezel.width / BEZEL.width
-  return {
-    x: bezel.x + area.x * scale,
-    y: bezel.y + area.y * scale,
-    width: area.width * scale,
-    height: area.height * scale,
+/** How far around the edges of the bezel to compare single lines of pixels. */
+const EDGE_REACH = 8
+/** Grain and compression give up to 4. A shift by 1 pixel or a blur gives 12. */
+const MAX_EDGE_DIFFERENCE = 7
+/**
+ * The share of pixels that may differ plainly when a trace is on the screen.
+ * Compression alone gives 0.005, and a shift by one pixel gives 0.025.
+ */
+const MAX_TRACE_DIFFERENCE = 0.01
+
+/** Compares the pixels across the left and the top edge of the bezel. */
+function edgeDifference(a: Frame, b: Frame): number {
+  const { x, y, width, height } = layoutBezel(a.width, a.height, BEZEL_FILL)
+  const across = 2 * EDGE_REACH
+  const left = {
+    x: Math.round(x) - EDGE_REACH,
+    y: y + height * 0.2,
+    width: across,
+    height: height * 0.6,
   }
+  const top = {
+    x: x + width * 0.2,
+    y: Math.round(y) - EDGE_REACH,
+    width: width * 0.6,
+    height: across,
+  }
+  return Math.max(
+    largestLineDifference(a, b, left, 'columns'),
+    largestLineDifference(a, b, top, 'rows')
+  )
 }
 
 test.beforeEach(async ({ page }) => {
@@ -77,46 +112,60 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('1')
 })
 
+/** Records, and returns what the page showed meanwhile and a recorded frame. */
+async function recordAndCapture(
+  page: Page
+): Promise<{ shown: Frame; recorded: Frame }> {
+  const downloads = collectDownloads(page)
+  await startButton(page).click()
+  await expect(stopButton(page)).toBeVisible()
+  await waitForFrames(page, 60)
+  const shown = await capturePicture(page)
+  // Otherwise the trace may have faded from the page already
+  await expect(stopButton(page)).toBeVisible()
+  await stopButton(page).click()
+  const file = await savedRecording(page, downloads, test.info())
+  return { shown, recorded: decodeFrame(file, 0.5) }
+}
+
+function expectSamePicture(shown: Frame, recorded: Frame): void {
+  expect([shown.width, shown.height]).toEqual([recorded.width, recorded.height])
+  const blocks = largestBlockDifference(shown, recorded, BLOCK_SIZE)
+  const edges = edgeDifference(shown, recorded)
+  logMeasured(`largest difference in blocks ${blocks}, at the edges ${edges}`)
+  expect(blocks).toBeLessThan(MAX_LEVEL_DIFFERENCE)
+  expect(edges).toBeLessThan(MAX_EDGE_DIFFERENCE)
+}
+
 for (const { name, settings } of LOOKS) {
   test(`${name} looks the same in the recording`, async ({ page }) => {
-    const downloads = collectDownloads(page)
     await loadTone(page, SILENCE)
     for (const [label, value] of settings) await setSlider(page, label, value)
+    const { shown, recorded } = await recordAndCapture(page)
 
-    await startButton(page).click()
-    await expect(stopButton(page)).toBeVisible()
-    await waitForFrames(page, 60)
-    const shown = await capturePicture(page)
-    // Otherwise the trace may have faded from the page already
-    await expect(stopButton(page)).toBeVisible()
-    await stopButton(page).click()
-    const file = await savedRecording(page, downloads, test.info())
-    const recorded = decodeFrame(file, 0.5)
-    expect([shown.width, shown.height]).toEqual([
-      recorded.width,
-      recorded.height,
-    ])
-    const difference = largestBlockDifference(shown, recorded, BLOCK_SIZE)
-    logMeasured(`largest block difference ${difference}`)
-    expect(difference).toBeLessThan(MAX_LEVEL_DIFFERENCE)
-
+    expectSamePicture(shown, recorded)
     for (const { name: areaName, area } of AREAS) {
-      const onPage = regionStats(shown, inPicture(shown, area))
-      const inVideo = regionStats(recorded, inPicture(recorded, area))
-      logMeasured(
-        `${areaName}: page ${JSON.stringify(onPage)}, video ${JSON.stringify(inVideo)}`
+      const [onPage, inVideo] = [shown, recorded].map(
+        (frame) => regionStats(frame, inPicture(frame, area)).deviation
       )
-      onPage.mean.forEach((level, channel) => {
-        expect(
-          Math.abs(level - inVideo.mean[channel]),
-          `${areaName}, channel ${channel}`
-        ).toBeLessThan(MAX_LEVEL_DIFFERENCE)
-      })
-      expect(onPage.deviation, areaName).toBeGreaterThan(MIN_GRAIN)
-      expect(inVideo.deviation, areaName).toBeGreaterThan(MIN_GRAIN)
+      logMeasured(`${areaName}: grain ${onPage} on page, ${inVideo} in video`)
+      expect(onPage, areaName).toBeGreaterThan(MIN_GRAIN)
+      expect(inVideo, areaName).toBeGreaterThan(MIN_GRAIN)
     }
   })
 }
+
+test('a trace looks the same in the recording', async ({ page }) => {
+  await loadTone(page, STEADY_TONE)
+  const { shown, recorded } = await recordAndCapture(page)
+
+  expectSamePicture(shown, recorded)
+  const difference = frameDifference(shown, recorded)
+  const lit = litShare(shown, inPicture(shown, TRACE_AREA))
+  logMeasured(`${difference} of the pixels differ, ${lit} of the trace is lit`)
+  expect(lit).toBeGreaterThan(0.05)
+  expect(difference).toBeLessThan(MAX_TRACE_DIFFERENCE)
+})
 
 test('the page shows the chosen video format', async ({ page }) => {
   await loadTone(page, SILENCE)

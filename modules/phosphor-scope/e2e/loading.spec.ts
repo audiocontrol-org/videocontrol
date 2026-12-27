@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
-import { chooseFile, expectPlaying, openApp, playButton } from '@/e2e/helpers/app'
+import {
+  chooseFile,
+  expectPlaying,
+  openApp,
+  playButton,
+} from '@/e2e/helpers/app'
 import { makeWav } from '@/e2e/helpers/wav'
 
 const TONE = makeWav({ seconds: 5, leftHz: 440, rightHz: 440, amplitude: 0.8 })
@@ -19,7 +24,11 @@ async function dropFile(
         new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer })
       )
     },
-    { name: file.name, type: file.type, base64: file.content.toString('base64') }
+    {
+      name: file.name,
+      type: file.type,
+      base64: file.content.toString('base64'),
+    }
   )
 }
 

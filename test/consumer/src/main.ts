@@ -2,6 +2,11 @@ import {
   AudioEngine,
   VideoRecorder,
   VIDEO_FORMATS,
+  createEventEmitter,
+  errorMessage,
+  formatElapsedTime,
+  get2dContext,
+  toError,
   type VideoFormat,
   type VideoFormatConfig,
 } from '@videocontrol/video-core'
@@ -21,9 +26,27 @@ const subpathConfig: VideoFormatConfig = SUBPATH_VIDEO_FORMATS[format]
 const durations: number[] = [engine.duration, subpathEngine.duration]
 const recording: boolean = subpathRecorder.isRecording
 
+// The listeners must get the type of their event's data
+const stopRecorder: () => void = recorder.on('complete', ({ blob, filename }) =>
+  console.log(blob.size.toFixed(), filename.trim())
+)
+const events = createEventEmitter<{ count: number }>()
+events.on('count', (count) => console.log(count.toFixed()))
+events.emit('count', 1)
+stopRecorder()
+
+const error: Error = toError('no codec')
+const messages: string[] = [errorMessage(error), formatElapsedTime(75.5)]
+const ctx: CanvasRenderingContext2D = get2dContext(
+  document.createElement('canvas'),
+  'the consumer check'
+)
+
 document.body.textContent = JSON.stringify({
   rootConfig,
   subpathConfig,
   durations,
   recording,
+  messages,
+  alpha: ctx.globalAlpha,
 })

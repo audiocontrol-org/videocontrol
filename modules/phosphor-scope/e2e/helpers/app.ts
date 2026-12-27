@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test'
 import type { Download, Locator, Page, TestInfo } from '@playwright/test'
 import { decodeFrame } from '@/e2e/helpers/media'
-import type { Frame } from '@/e2e/helpers/media'
+import type { Frame, Region } from '@/e2e/helpers/media'
+import { BEZEL, layoutBezel } from '@/lib/bezel/geometry'
+import { BEZEL_FILL } from '@/lib/picture/drawPicture'
 
 /** Slider labels and how many sliders have each one. */
 const RANDOM_EFFECTS: [label: string, count: number][] = [
@@ -200,15 +202,31 @@ export async function pictureSize(
  * that lies over it. The page must show it at its full size.
  */
 export async function capturePicture(page: Page): Promise<Frame> {
-  const picture = page.getByTestId('picture')
+  // Not the canvas itself, because its screenshot would move along with it
+  const area = page.getByTestId('picture').locator('..')
   const { width, height } = await pictureSize(page)
-  const box = await picture.boundingBox()
+  const box = await area.boundingBox()
   if (box?.width !== width || box.height !== height) {
     throw new Error(
       `The page shows the ${width}x${height} picture in a ${box?.width}x${box?.height} area, so a screenshot would not have every pixel`
     )
   }
   const file = test.info().outputPath('picture.png')
-  await picture.screenshot({ path: file })
+  await area.screenshot({ path: file })
   return decodeFrame(file, 0)
+}
+
+/** Finds an area given in the bezel's units in a picture. */
+export function inPicture(
+  { width, height }: Pick<Frame, 'width' | 'height'>,
+  area: Region
+): Region {
+  const bezel = layoutBezel(width, height, BEZEL_FILL)
+  const scale = bezel.width / BEZEL.width
+  return {
+    x: bezel.x + area.x * scale,
+    y: bezel.y + area.y * scale,
+    width: area.width * scale,
+    height: area.height * scale,
+  }
 }

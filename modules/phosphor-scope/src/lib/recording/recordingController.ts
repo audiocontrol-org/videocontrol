@@ -30,6 +30,8 @@ export interface RecordingDeps {
   /** Starts a new picture and returns what draws it; called once per recording. */
   createFrameDrawer: () => (timestamp: number) => void
   getFormat: () => VideoFormat
+  /** The time now, on the clock of the frame timestamps. */
+  now: () => number
   requestFrame: (cb: (timestamp: number) => void) => number
   cancelFrame: (id: number) => void
   checkPlayable: (blob: Blob) => Promise<PlayableCheck>
@@ -108,7 +110,7 @@ export function createRecordingController(
       if (!destination) {
         throw new Error('no audio is loaded')
       }
-      recorder.start(destination.stream)
+      recorder.start(destination.stream, () => drawFrame(deps.now()))
       recorderStarted = true
 
       const stopPlayback = engine.playForRecording(destination)

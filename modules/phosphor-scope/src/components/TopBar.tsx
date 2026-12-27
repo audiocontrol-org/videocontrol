@@ -1,7 +1,6 @@
 import { useRef } from 'react'
-import { formatElapsedTime } from '@videocontrol/video-core'
-import { useAudioStore, useRecordingStore } from '@/stores'
-import { useRecording } from '@/hooks/useRecording'
+import { Button } from '@/components/ui'
+import { useAudioStore } from '@/stores'
 import { Messages } from './Messages'
 import { RecordButton } from './RecordButton'
 
@@ -9,8 +8,6 @@ export function TopBar() {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { isLoaded, isPlaying, fileName, loadFile, togglePlayback, stop } =
     useAudioStore()
-  const { elapsedTime } = useRecordingStore()
-  const { phase } = useRecording()
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const input = e.target
@@ -34,16 +31,6 @@ export function TopBar() {
 
       {/* File controls */}
       <div className="flex items-center gap-3">
-        {/* Recording indicator */}
-        {phase === 'recording' && (
-          <div className="flex items-center gap-2 text-red-500">
-            <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-            <span className="font-mono text-xs">
-              {formatElapsedTime(elapsedTime)}
-            </span>
-          </div>
-        )}
-
         {/* Track name */}
         {fileName && (
           <span className="text-xs text-gray-500 max-w-[200px] truncate">
@@ -53,32 +40,18 @@ export function TopBar() {
 
         {/* Transport controls */}
         <div className="flex gap-1">
-          <button
+          <Button
+            size="icon"
+            active={isPlaying}
             onClick={togglePlayback}
             disabled={!isLoaded}
-            className={`
-              px-3 py-1.5 text-sm border transition-all
-              ${
-                isPlaying
-                  ? 'border-phosphor-green text-phosphor-green bg-phosphor-green/5'
-                  : 'border-crt-border text-gray-500 hover:border-gray-500'
-              }
-              disabled:opacity-30 disabled:cursor-not-allowed
-            `}
             title="Play/Pause (Space)"
           >
             {isPlaying ? '❚❚' : '▶'}
-          </button>
-          <button
-            onClick={stop}
-            disabled={!isLoaded}
-            className="px-3 py-1.5 text-sm border border-crt-border text-gray-500
-              hover:border-gray-500 transition-all
-              disabled:opacity-30 disabled:cursor-not-allowed"
-            title="Stop"
-          >
+          </Button>
+          <Button size="icon" onClick={stop} disabled={!isLoaded} title="Stop">
             ■
-          </button>
+          </Button>
         </div>
 
         {/* Record button */}
@@ -92,15 +65,9 @@ export function TopBar() {
           onChange={handleFileChange}
           className="hidden"
         />
-        <button
-          onClick={() => fileInputRef.current?.click()}
-          className="px-4 py-1.5 text-xs font-medium uppercase tracking-wide
-            border border-crt-border text-gray-500
-            hover:border-phosphor-green hover:text-phosphor-green
-            transition-all"
-        >
+        <Button onClick={() => fileInputRef.current?.click()}>
           Load Audio
-        </button>
+        </Button>
       </div>
 
       <Messages />

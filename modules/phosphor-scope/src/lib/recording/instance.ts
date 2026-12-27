@@ -53,9 +53,14 @@ function createInstance(): Instance {
   const picture = createPictureSource(() => ({
     // Choosing another format does not change a recording that is running
     format: recorder.isRecording ? recorder.format : getFormat(),
-    analysisData: engine.isPlaying ? engine.getAnalysisData() : null,
-    scope: useScopeStore.getState(),
-    film: useFilmStore.getState(),
+    // A recording's first picture is drawn before its own playback starts, when
+    // earlier playback may still be running
+    analysisData:
+      engine.isPlaying && useRecordingStore.getState().phase !== 'starting'
+        ? engine.getAnalysisData()
+        : null,
+    scope: useScopeStore.getState().params,
+    film: useFilmStore.getState().params,
   }))
 
   const controller = createRecordingController({
@@ -67,6 +72,7 @@ function createInstance(): Instance {
         picture.drawFrame(recorder.getRecordingContext(), timestamp)
     },
     getFormat,
+    now: () => performance.now(),
     requestFrame: (callback) => requestAnimationFrame(callback),
     cancelFrame: (id) => cancelAnimationFrame(id),
     checkPlayable,

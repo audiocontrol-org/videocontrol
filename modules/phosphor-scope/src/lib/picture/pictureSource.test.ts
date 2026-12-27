@@ -31,9 +31,9 @@ describe('createPictureSource', () => {
   const readInputs = vi.fn(() => ({
     format: 'square' as const,
     analysisData: null,
-    scope: useScopeStore.getInitialState(),
+    scope: useScopeStore.getInitialState().params,
     film: {
-      ...useFilmStore.getInitialState(),
+      ...useFilmStore.getInitialState().params,
       grain: 1,
       scratches: 1,
       dust: 1,
@@ -97,7 +97,7 @@ describe('createPictureSource', () => {
     expect(readInputs).toHaveBeenCalledTimes(2)
   })
 
-  it.each([0, 1, 2, 3, 4, 5])(
+  it.each([0, 1, 2, 3, 4, 5, 6])(
     'fails to restart if only %i contexts are available',
     (count) => {
       const source = createPictureSource(readInputs)

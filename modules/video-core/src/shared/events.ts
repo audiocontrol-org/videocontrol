@@ -14,7 +14,10 @@ export interface EventEmitter<Events> {
 
 /** Creates an emitter for the events that a map names, with their data. */
 export function createEventEmitter<Events>(): EventEmitter<Events> {
-  let listeners: { [K in keyof Events]?: Set<Listener<Events[K]>> } = {}
+  type Listeners = { [K in keyof Events]?: Set<Listener<Events[K]>> }
+  // Without a prototype, so that an event may be called 'constructor'
+  const createListeners = (): Listeners => Object.create(null)
+  let listeners = createListeners()
 
   const off: EventEmitter<Events>['off'] = (event, listener) => {
     listeners[event]?.delete(listener)
@@ -32,7 +35,7 @@ export function createEventEmitter<Events>(): EventEmitter<Events> {
       listeners[event]?.forEach((listener) => listener(data))
     },
     clear() {
-      listeners = {}
+      listeners = createListeners()
     },
   }
 }
