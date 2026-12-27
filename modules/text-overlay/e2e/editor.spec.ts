@@ -126,6 +126,23 @@ test("marks each validation error on its line", async ({ page }) => {
   await expect.poll(() => markedLines(page)).toEqual(["3", "8"]);
 });
 
+test("recovers from a saved framerate of 0", async ({ page }) => {
+  await openEditor(page, PROJECT.replace("name: Test", "name: Test\n  framerate: 0"));
+
+  await expect(page.locator(".monaco-editor .view-lines")).toBeVisible();
+  await expect(page.getByText("Line 3:")).toBeVisible();
+  await expect.poll(() => markedLines(page)).toEqual(["3"]);
+  await expect(page.locator("pre.shiki")).toHaveCount(0);
+
+  // Double-clicking the number selects it, and typing replaces it
+  await page.locator(".view-line").getByText("0", { exact: true }).dblclick();
+  await page.keyboard.type("30");
+
+  await expect(page.locator("pre.shiki")).toHaveText("const answer = 42;");
+  await expect(page.getByText("Parse Error")).toBeHidden();
+  await expect.poll(() => markedLines(page)).toEqual([]);
+});
+
 test("shows the project's explicit duration", async ({ page }) => {
   await openEditor(page, PROJECT);
 

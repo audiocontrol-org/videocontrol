@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { describe, expect, it } from "vitest";
 import { SAMPLE_PROJECT } from "@/cli/commands/init";
 import { useEditorStore } from "@/editor/stores/editorStore";
-import { parseProject } from "@/parser/parse";
+import { ParseError, parseProject } from "@/parser/parse";
 import { parseRange } from "@/utils/range";
 import { parseTimecode } from "@/utils/timing";
 
@@ -99,6 +99,53 @@ describe("project format", () => {
   });
 });
 
+describe("numbers that cannot be drawn", () => {
+  const withSetting = (setting: string) =>
+    projectYaml().replace("  name: Test", `  name: Test\n  ${setting}`);
+
+  it.each(["0", "-30", ".inf", ".nan"])("rejects the framerate %s", (value) => {
+    expect(() => parseProject(withSetting(`framerate: ${value}`))).toThrow(
+      "project, framerate: Expected"
+    );
+  });
+
+  it.each(["29.97", "23.976", "60"])("accepts the framerate %s", (value) => {
+    const parsed = parseProject(withSetting(`framerate: ${value}`));
+    expect(parsed.project.fps).toBe(Number(value));
+  });
+
+  it.each(["0", "-1080", "1080.5", ".inf", ".nan"])(
+    "rejects %s as a width or height",
+    (value) => {
+      expect(() =>
+        parseProject(withSetting(`resolution: [${value}, 1080]`))
+      ).toThrow("project, resolution, 0: Expected");
+      expect(() =>
+        parseProject(withSetting(`resolution: [1920, ${value}]`))
+      ).toThrow("project, resolution, 1: Expected");
+    }
+  );
+
+  it.each(["-0.5", ".inf", ".nan"])(
+    "rejects the transition duration %s",
+    (value) => {
+      const transition = ["transition:", `  duration: ${value}`];
+      expect(() =>
+        parseProject(projectYaml({ overlayLines: transition }))
+      ).toThrow("Overlay intro, transition, duration: Expected");
+      const defaults = ["defaults:", ...transition.map((line) => `  ${line}`)];
+      expect(() =>
+        parseProject([projectYaml(), ...defaults].join("\n"))
+      ).toThrow("defaults, transition, duration: Expected");
+    }
+  );
+
+  it("accepts a transition that takes no time", () => {
+    const yaml = projectYaml({ overlayLines: ["transition:", "  duration: 0"] });
+    expect(parseProject(yaml).overlays[0].transitionInFrames).toBe(0);
+  });
+});
+
 describe("project duration", () => {
   it("rejects an overlay that ends after an explicit duration", () => {
     const parse = () =>
@@ -186,6 +233,39 @@ describe("overlay and section times", () => {
     expect(() => parseProject(yaml)).toThrow(
       'Overlay intro, section 1: "out" time must be after "in" time'
     );
+  });
+
+  it.each([
+    ["at", 90],
+    ["after", 100],
+  ])("rejects a section that starts %s its overlay's end", (_case, start) => {
+    const yaml = projectYaml({
+      overlayLines: ["sections:", "  - text: One", `    in: ${start}`, "    out: 120"],
+    });
+    let error: unknown;
+    try {
+      parseProject(yaml);
+    } catch (thrown) {
+      error = thrown;
+    }
+    expect(error).toBeInstanceOf(ParseError);
+    // The editor marks the line at the path
+    expect(error).toMatchObject({
+      issues: [
+        {
+          message:
+            'Overlay intro, section 1: "in" time must be before the "out" time of its overlay, or the section is never drawn',
+          path: ["overlays", 0, "sections", 0, "in"],
+        },
+      ],
+    });
+  });
+
+  it("accepts a section that starts on its overlay's last frame", () => {
+    const yaml = projectYaml({
+      overlayLines: ["sections:", "  - text: One", "    in: 89"],
+    });
+    expect(parseProject(yaml).overlays[0].sections?.[0].inFrame).toBe(89);
   });
 
   it.each(["in", "out"])("reports a missing %s as missing", (key) => {

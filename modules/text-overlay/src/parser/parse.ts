@@ -293,6 +293,12 @@ export function parseProject(content: string): ParsedProject {
           ? toFrames(section.out, [...sectionPath, "out"])
           : outFrame;
         requireOutAfterIn(sectionInFrame, sectionOutFrame, sectionPath);
+        if (sectionInFrame >= outFrame) {
+          throw errorAt(
+            [...sectionPath, "in"],
+            `${describePath(sectionPath, source)}: "in" time must be before the "out" time of its overlay, or the section is never drawn`
+          );
+        }
         requireWithinDuration(sectionOutFrame, sectionPath);
         const sectionDuration = sectionOutFrame - sectionInFrame;
 

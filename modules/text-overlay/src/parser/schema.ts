@@ -28,6 +28,16 @@ const DurationSchema = z.union([z.string(), z.number()], {
   }),
 });
 
+const FRAMERATE_MESSAGE = "Expected a number of frames per second above 0";
+const PIXEL_SIZE_MESSAGE = "Expected a whole number of pixels above 0";
+const TRANSITION_DURATION_MESSAGE = "Expected a number of seconds, 0 or more";
+
+/** Width or height of the video */
+const PixelSizeSchema = z
+  .number()
+  .int(PIXEL_SIZE_MESSAGE)
+  .positive(PIXEL_SIZE_MESSAGE);
+
 /**
  * Position can be a preset or pixel coordinates
  */
@@ -68,7 +78,12 @@ const TransitionTypeSchema = z.enum([
 const TransitionSchema = z.object({
   in: TransitionTypeSchema.optional().default("cut"),
   out: TransitionTypeSchema.optional().default("cut"),
-  duration: z.number().optional().default(0.25),
+  duration: z
+    .number()
+    .finite(TRANSITION_DURATION_MESSAGE)
+    .nonnegative(TRANSITION_DURATION_MESSAGE)
+    .optional()
+    .default(0.25),
 }).strict();
 
 /**
@@ -191,8 +206,12 @@ const DefaultsSchema = z.object({
  */
 const ProjectConfigSchema = z.object({
   name: z.string(),
-  resolution: z.tuple([z.number(), z.number()]).default([1920, 1080]),
-  framerate: z.number().default(30),
+  resolution: z.tuple([PixelSizeSchema, PixelSizeSchema]).default([1920, 1080]),
+  framerate: z
+    .number()
+    .finite(FRAMERATE_MESSAGE)
+    .positive(FRAMERATE_MESSAGE)
+    .default(30),
   duration: DurationSchema.optional(),
 }).strict();
 
