@@ -1,8 +1,10 @@
 export { createLayer, resizeLayer, type Layer } from './canvas/layer'
 export { createSpeckleDrawer } from './canvas/speckle'
+export { isObject } from './check'
 export { mixColors, type Rgb } from './color'
 export * from './effects'
 export { filmFrameAt, TICKS_PER_PICTURE, TICKS_PER_SECOND } from './filmTime'
+export { createContext, made } from './gl/context'
 export { createLoudness } from './loudness'
 export { createPaper, type Paper } from './paper/paper'
 export type {
@@ -24,7 +26,7 @@ export {
   type Stage,
 } from './scene'
 export { SPACE_WIDTH } from './space'
-export { between, stepped } from './time'
+export { between, stepNumber, stepped } from './time'
 export { edgeGlow, glowAt } from './words/glow'
 export { createMeasure } from './fonts/measure'
 export {

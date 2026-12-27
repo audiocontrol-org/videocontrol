@@ -1,5 +1,5 @@
 /** The words of a song and when each is sung. */
-import { finite, wholeNumber } from '../check'
+import { finite, isObject, wholeNumber } from '../check'
 
 export interface Word {
   text: string
@@ -11,9 +11,6 @@ export interface Word {
 }
 
 type Numbered = 'start' | 'end' | 'line'
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Errors name a word by its place in the list, counted from 1. */
 export const named = (number: number, text: string, noun = 'word') =>

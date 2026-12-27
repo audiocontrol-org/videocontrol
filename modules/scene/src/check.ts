@@ -29,3 +29,7 @@ export function wholeAboveZero(value: number, name: string): void {
   const holds = Number.isSafeInteger(value) && value > 0
   must(holds, name, 'a whole number above 0', value)
 }
+
+/** Whether data from outside, such as JSON, is an object with named values. */
+export const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
