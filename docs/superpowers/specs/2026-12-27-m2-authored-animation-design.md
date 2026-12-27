@@ -1,0 +1,123 @@
+# M2: authored animation
+
+- **Status:** proposed, waiting for the owner's approval. Nothing is built yet.
+- **Parent:** [direction for M2-M4](2026-12-26-videocontrol-restoration-and-programmatic-video-design.md). Where the two differ, this document wins for M2.
+
+## What it is for
+
+With M2, a person and a coding agent can write an animated scene in code, watch it with its sound, and export it as a video file that matches the preview exactly.
+
+The need is concrete. A prototype music video in a cut paper style, lit from behind, has been drawn with throwaway scripts, and its owner approved the look, the timing and one long scene change. M2 is done well if that video can be made with videocontrol instead of those scripts.
+
+The scope app records in real time. An authored scene does not: it is drawn picture by picture, as slowly as it needs, and no picture is ever missed.
+
+## What the prototype showed
+
+| The scene needs | So the tool must |
+| --- | --- |
+| Paper sheets with shadows, grain and light through their edges | Draw soft shadows, blurs, masks and textures at full size |
+| Words that pass at the speed of the singing, and light up as they are sung | Take a list of words with times, and place text by it |
+| Trees, water, clouds and words that each move at their own speed | Let every layer move by its own rule |
+| A wave that turns into a shore within one shot | Let anything change over a stretch of time: color, light, position, shape |
+| Old film effects over everything | Share the scope app's film effects |
+| Paper that moves in small steps while words glide | Let a layer update less often than the video |
+
+Every movement in the prototype follows from the time in the song alone. Nothing depends on the picture before it.
+
+## Goals
+
+1. **A scene is a function of time.** Given a time, it draws that picture, and always the same one.
+2. **One renderer.** Preview and export call the same drawing function, as the repository's rules demand.
+3. **Sound belongs to the scene.** The preview plays it in time, and the export contains it.
+4. **Quick to revise.** One picture, a stretch of a few seconds, or the whole video can be rendered.
+5. **Open source all the way.** No Remotion in the default install.
+
+## Not in M2
+
+- The music video itself. It gets its own repository, with its song, lyrics and scenes. No lyrics, songs or recordings come here.
+- Finding the word times in a recording. The prototype did it with speech models that need Python and a large download. M2 reads the finished list. Making the list may become a tool in M3.
+- A visual editor or timeline.
+- Portrait and square versions of a scene. That is M3.
+- Replacing Remotion in `text-overlay`.
+
+Two things move out of M2, compared with the parent document, because nothing needs them yet: analysis of separate instrument tracks, and simulations that must replay from the start. Loudness over time stays in, as the one feature taken from the sound itself.
+
+## Approaches
+
+All three draw with Canvas 2D in a browser or something close to it, which is how the scope app already draws. The question is what drives the drawing.
+
+| | What it is | For | Against |
+| --- | --- | --- | --- |
+| **A. Our own small loop** (recommended) | Our code asks the scene for each picture in Chromium, which the tests already use, and passes the pictures to ffmpeg | Least to learn and depend on. The scope's drawing code fits as it is. Full control over exact times | We write and maintain the loop, the preview page and the export |
+| **B. [HyperFrames](https://github.com/heygen-com/hyperframes)** | An open-source tool (Apache-2.0) that steps a web page through time in headless Chrome and encodes with ffmpeg | Preview, export and sound exist already. Made for coding agents | First released in 2026, so it is young. Its timing lives in HTML attributes, which suits clips more than one long drawn scene |
+| **C. [Motion Canvas](https://github.com/motion-canvas/motion-canvas)** | An MIT-licensed animation library with an editor | Good tools for movement written in code | Its [documented export](https://motioncanvas.io/docs/rendering) runs through the editor. The newest release found was from February 2025 |
+
+**C is dropped** for those two reasons, although the parent document asked for it to be tried.
+
+**A and B are compared with the same scene.** That is cheap, because the drawing function is identical and only the part around it differs. A wins unless B gives the same exact pictures with clearly less code to maintain. The result is recorded in a short decision document, with measurements.
+
+## The comparison scene
+
+It is original and synthetic, so it can live in this repository: three sheets of water, a floating object, a line of made-up words with times, one change from night to day, film effects, and a generated melody with a click at known times.
+
+Each approach must show:
+
+- the same picture whether it is drawn alone, in order, or out of order
+- the same picture in the preview and in the export, before encoding
+- every click and its flash in the same picture of the finished file
+- time and memory for each picture at 1920x1080
+
+## Parts
+
+| Part | Job |
+| --- | --- |
+| `modules/scene` (new) | Time helpers, layers, paper sheets with light and shadow, the text track, and the film effects. Draws to a canvas and knows nothing about files or browsers |
+| `modules/render` (new) | The preview page and the command line. Loads a scene, steps it through time, encodes it with its sound |
+| `modules/phosphor-scope` | Its film effects move to `modules/scene`, and it uses them from there. There is one copy |
+| `modules/video-core` | Unchanged, except for anything both sides turn out to need |
+
+A scene project is a folder of its own that installs these packages. It holds a scene file in TypeScript, a sound file, a word list and any images.
+
+The word list is plain data: for each word its text, its start and end in seconds, and its line. A person can correct it by hand, which the prototype showed is needed for some short words.
+
+Three commands cover the work:
+
+- `videocontrol preview`: watch the scene with its sound, and jump to any time
+- `videocontrol frame --at 82.6`: write one picture
+- `videocontrol render --from 62 --to 91`: write a video, or the whole one without `--from` and `--to`
+
+Missing sound, fonts, images or words stop the command with an error that names what is missing. Nothing is silently replaced. A failed or canceled export leaves an earlier file untouched.
+
+## Defaults
+
+- 1920x1080 at 24 frames per second, evenly spaced
+- MP4 with H.264 and AAC, which YouTube and Instagram accept
+- Fonts are files in the scene project, never whatever the computer has. The prototype used a font that comes with macOS, so the video will need one that may be shipped with it, or the owner's agreement to a similar one
+
+## Done when
+
+1. The decision between A and B is recorded, with its measurements.
+2. The comparison scene renders from a fresh clone with one documented command, without Remotion.
+3. A picture is identical, pixel for pixel, alone, in order, out of order, and in the preview. This holds on one computer with the pinned browser. Other computers may differ slightly.
+4. A finished file has exactly the expected number of pictures, and sound and picture agree to within one of them.
+5. Each word lights up in the picture nearest its time.
+6. The scope app looks the same with the shared film effects, and all its tests pass.
+7. Outside this repository, the owner's two approved excerpts are rebuilt with videocontrol, and the owner agrees that they look as good.
+
+Tests follow the repository's rules: unit tests, static checks and builds in CI, and everything with a browser or an encoder in the local integration suite. Every review looks for duplicated logic.
+
+## Risks
+
+- **The look may be hard to match.** The prototype draws its blurs and textures in Python. The comparison scene therefore starts with one lit paper sheet, before anything else is built.
+- **Drawing may be slow.** Blurs at full size are expensive. Speed is measured in the comparison, and a smaller preview is allowed if the page says so.
+- **Building too much.** The paper style is the only look that M2 supports well. Other looks wait until a video needs them.
+
+## Order of work
+
+1. One lit paper sheet in Canvas 2D, compared by eye with the prototype
+2. The comparison scene, then the decision between A and B
+3. Shared film effects
+4. Text track, preview page and commands
+5. The owner's excerpts, in their own repository
+
+Each step ends with something the owner can look at.
