@@ -109,14 +109,15 @@ export function createPaper({
   return {
     begin(sky, lamp, touch) {
       wholeNumber(touch, 'touch')
+      const light = checkedLamp(lamp)
       layered.apply(SKY, {
         ...grained,
-        ...lampValues(checkedLamp(lamp)),
+        ...lampValues(light),
         colour: parseColor(sky),
-        tint: lamp.tint,
+        tint: light.tint,
         grainAt: grainPlace(seed, SKY_SHEET, touch),
       })
-      started = { lamp, touch, sheets: SKY_SHEET }
+      started = { lamp: light, touch, sheets: SKY_SHEET }
     },
 
     moon(radius, color) {

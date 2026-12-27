@@ -7,13 +7,15 @@ function checkRgb(color: Rgb, name: string): void {
   for (const part of color) fraction(part, name)
 }
 
+/** A checked copy, so that a later change to the caller's lamp has no effect. */
 export function checkedLamp(lamp: Lamp): Lamp {
   finite(lamp.x, 'lamp x')
   finite(lamp.y, 'lamp y')
   aboveZero(lamp.reach, 'lamp reach')
   atLeastZero(lamp.power, 'lamp power')
   checkRgb(lamp.tint, 'lamp tint')
-  return lamp
+  const [red, green, blue] = lamp.tint
+  return { ...lamp, tint: [red, green, blue] }
 }
 
 /** How one sheet is to be drawn, with its color read. */

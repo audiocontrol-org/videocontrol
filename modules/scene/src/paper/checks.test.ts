@@ -6,6 +6,16 @@ const LAMP: Lamp = { x: 1, y: 2, reach: 400, power: 0.9, tint: [0, 0, 0] }
 const LOOK = { color: '#FF0000', lift: 1, glow: 1 }
 
 describe('checkedLamp', () => {
+  it('gives a copy that later changes to the lamp leave alone', () => {
+    const tint: [number, number, number] = [0.1, 0.2, 0.3]
+    const lamp = { ...LAMP, tint }
+    const checked = checkedLamp(lamp)
+    lamp.power = -1
+    lamp.tint[0] = 7
+
+    expect(checked).toEqual({ ...LAMP, tint: [0.1, 0.2, 0.3] })
+  })
+
   it('accepts a lamp without power', () => {
     expect(checkedLamp({ ...LAMP, power: 0 })).toEqual({ ...LAMP, power: 0 })
   })

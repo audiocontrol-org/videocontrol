@@ -1,3 +1,5 @@
+import { wholeNumber } from './check'
+
 /** Returns the next number, at least 0 and below 1. */
 export type Random = () => number
 
@@ -11,18 +13,16 @@ function mix(state: number): number {
   return (t ^ (t >>> 14)) >>> 0
 }
 
-function bits(value: number, what: string): number {
-  if (!Number.isSafeInteger(value)) {
-    throw new Error(`A random ${what} must be a whole number, not ${value}`)
-  }
+function bits(value: number, name: string): number {
+  wholeNumber(value, name)
   return value >>> 0
 }
 
 /** The same seed and keys always give the same numbers. */
 export function seededRandom(seed: number, ...keys: number[]): Random {
   let state = keys.reduce(
-    (folded, key) => mix((mix((folded + STEP) >>> 0) + bits(key, 'key')) >>> 0),
-    bits(seed, 'seed')
+    (folded, key) => mix((mix((folded + STEP) >>> 0) + bits(key, 'random key')) >>> 0),
+    bits(seed, 'random seed')
   )
   return () => {
     state = (state + STEP) >>> 0
