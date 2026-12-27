@@ -138,6 +138,21 @@ describe('recording controller frames', () => {
     )
   })
 
+  it.each(['before', 'during'])(
+    'asks to keep the tab visible if hidden drawing fails %s the recording',
+    async (moment) => {
+      const t = setup()
+      if (moment === 'before') t.controller.warnToStayVisible()
+      expect(t.notices).toEqual([])
+
+      await t.controller.start()
+      if (moment === 'during') t.controller.warnToStayVisible()
+      expect(t.notices).toEqual([
+        expect.stringContaining('Keep this tab visible while it records'),
+      ])
+    }
+  )
+
   it('says nothing about short delays, or about an earlier recording', async () => {
     const t = setup()
 

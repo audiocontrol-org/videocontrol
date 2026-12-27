@@ -49,10 +49,15 @@ export interface RecordingController {
   start(): Promise<void>
   stop(): void
   toggle(): void
+  /** To call if frames will not come while the page is hidden. */
+  warnToStayVisible(): void
 }
 
 const WEBM_NOTICE =
   'This browser cannot record MP4, so the file is WebM. Instagram does not accept WebM files. Record in a current Chrome to get MP4.'
+
+const KEEP_VISIBLE_NOTICE =
+  'Keep this tab visible while it records, or the picture will stand still. The part of the app that draws in hidden tabs did not load. Reload the page to try again.'
 
 /** Without a new picture for this long, the video visibly stands still. */
 const STANDSTILL_MS = 500
@@ -78,6 +83,7 @@ export function createRecordingController(
   /** Why drawing ended the current recording early, if it did. */
   let drawingFailure: string | null = null
   let fileType: RecordingFileType | null = null
+  let mustStayVisible = false
   let startedAt = 0
   let lastFrameAt = 0
   /** From when to when the picture stood still. */
@@ -107,6 +113,12 @@ export function createRecordingController(
 
   function showNotices(notices: string[]): void {
     if (notices.length > 0) deps.onNotice(notices.join(' '))
+  }
+
+  function showRecordingNotices(): void {
+    const notices = describeFile()
+    if (mustStayVisible) notices.push(KEEP_VISIBLE_NOTICE)
+    showNotices(notices)
   }
 
   /** Notes the time of a frame, and any standstill that ends with it. */
@@ -199,7 +211,7 @@ export function createRecordingController(
     }
     setPhase('recording')
     // Before a long recording, not only once it is saved
-    showNotices(describeFile())
+    showRecordingNotices()
   }
 
   async function start(): Promise<void> {
@@ -311,5 +323,10 @@ export function createRecordingController(
     )
   })
 
-  return { start, stop, toggle }
+  function warnToStayVisible(): void {
+    mustStayVisible = true
+    if (phase === 'recording') showRecordingNotices()
+  }
+
+  return { start, stop, toggle, warnToStayVisible }
 }

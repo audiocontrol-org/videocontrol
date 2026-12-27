@@ -3,7 +3,13 @@ import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { CDPSession } from '@playwright/test'
 import { FILM_FRAME_RATE } from '@videocontrol/video-core'
-import { STOP_TITLE, logMeasured } from '@/e2e/helpers/app'
+import {
+  STOP_TITLE,
+  loadTone,
+  logMeasured,
+  openApp,
+  startButton,
+} from '@/e2e/helpers/app'
 import { audioSeconds, decodeAudio, frameTimes } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 
@@ -11,6 +17,13 @@ const VISIBLE_SECONDS = 2
 const HIDDEN_SECONDS = 5
 /** Three film frames. Hidden pages get no animation frames for seconds. */
 const MAX_GAP_MS = 125
+
+const TONE = makeWav({
+  seconds: 30,
+  leftHz: 220,
+  rightHz: 330,
+  amplitude: 0.8,
+})
 
 test.use({
   // The other headless mode has no real tabs
@@ -69,10 +82,7 @@ test('a recording goes on while its tab is hidden', async ({
   const downloads = test.info().outputPath('downloads')
   mkdirSync(downloads, { recursive: true })
   const wav = test.info().outputPath('hidden.wav')
-  writeFileSync(
-    wav,
-    makeWav({ seconds: 30, leftHz: 220, rightHz: 330, amplitude: 0.8 })
-  )
+  writeFileSync(wav, TONE)
   const cdp = await browser.newBrowserCDPSession()
   await cdp.send('Browser.setDownloadBehavior', {
     behavior: 'allow',
@@ -128,4 +138,16 @@ test('a recording goes on while its tab is hidden', async ({
   expect(largestGap).toBeLessThan(MAX_GAP_MS)
   expect(Math.abs(times.length / seconds - FILM_FRAME_RATE)).toBeLessThan(0.5)
   expect(Math.abs(sound - seconds)).toBeLessThan(0.3)
+})
+
+test('without its timer for hidden tabs, the app asks to keep the tab visible', async ({
+  page,
+}) => {
+  await page.route(/timer\.worker/, (route) => route.abort())
+  await openApp(page)
+  await loadTone(page, TONE)
+  await startButton(page).click()
+  await expect(page.getByRole('status')).toContainText(
+    'Keep this tab visible while it records'
+  )
 })

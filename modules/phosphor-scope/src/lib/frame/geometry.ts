@@ -12,7 +12,8 @@ export const GLASS: Rect = { x: 170, y: 196, width: 784, height: 632 }
 /** The lines of the grid that the photo shows on the glass. */
 export const GRID: Rect = { x: 201, y: 218, width: 740, height: 590 }
 
-const WHOLE_PANEL: Rect = { x: 17, y: 0, width: 2542, height: 1027 }
+/** Ends where the case does at its lower right, which is not quite level. */
+const WHOLE_PANEL: Rect = { x: 17, y: 0, width: 2542, height: 1016 }
 /** Ends in the groove beside the screen's surround. */
 const SCREEN_SECTION: Rect = { x: 17, y: 0, width: 1041, height: 1027 }
 /** A picture at least this wide for its height has room for the whole panel. */

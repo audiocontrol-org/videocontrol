@@ -5,11 +5,16 @@ import { GLASS, layoutFrame, toPicture } from './geometry'
 /** The panel is right of the screen's surround, which ends about here. */
 const SURROUND_RIGHT = 1070
 
+/** The case is a little lower on its left. */
+const CASE_BOTTOM_RIGHT = 1016
+
 describe('layoutFrame', () => {
   it('shows the whole panel in a wide picture', () => {
     const { source, x, width } = layoutFrame(1920, 1080)
 
     expect(source.width).toBeGreaterThan(2500)
+    // Below the case, the photo shows what is behind it
+    expect(source.y + source.height).toBeLessThanOrEqual(CASE_BOTTOM_RIGHT)
     expect(width).toBeGreaterThan(1920 * 0.9)
     expect(x + width).toBeLessThan(1920)
   })

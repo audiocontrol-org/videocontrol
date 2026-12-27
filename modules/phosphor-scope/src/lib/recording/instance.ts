@@ -13,10 +13,10 @@ import { createRecordingController } from './recordingController'
 import type { PlayableCheck, RecordingController } from './recordingController'
 
 /**
- * Fine film grain needs this much. Encoders use 40 to 80 % of it at 24 pictures
- * per second. Instagram accepts up to 25 Mbit/s.
+ * Enough for fine film grain. Encoders write 40 to 80 % of it at 24 pictures per
+ * second, and more makes large files with only slightly sharper grain.
  */
-const VIDEO_BITRATE = 20_000_000
+const VIDEO_BITRATE = 12_000_000
 const PLAYABLE_TIMEOUT_MS = 5000
 
 /** Finds out whether the browser can decode a video frame from the file. */
@@ -46,7 +46,7 @@ async function checkPlayable(blob: Blob): Promise<PlayableCheck> {
 }
 
 /** Connects a frame requester to this page and to a timer in a worker. */
-function createPageFrameRequester() {
+function createPageFrameRequester(onTimerFailure: () => void) {
   const timer = new Worker(new URL('./timer.worker.ts', import.meta.url), {
     type: 'module',
   })
@@ -57,6 +57,7 @@ function createPageFrameRequester() {
     now: () => performance.now(),
     isHidden: () => document.hidden,
   })
+  timer.onerror = onTimerFailure
   timer.onmessage = ({ data }: MessageEvent<number>) => onTimer(data)
   return { requestFrame, cancelFrame }
 }
@@ -99,7 +100,7 @@ function createInstance(): Instance {
     },
     getFormat,
     now: () => performance.now(),
-    ...createPageFrameRequester(),
+    ...createPageFrameRequester(() => controller.warnToStayVisible()),
     checkPlayable,
     save: (blob, filename) => VideoRecorder.downloadBlob(blob, filename),
     onPhase: setPhase,

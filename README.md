@@ -136,7 +136,7 @@ Oscilloscope app:
 
 - It records in real time. Two recordings of the same audio are not identical, and a machine that cannot draw 24 pictures per second records fewer frames. The recording still has the right length.
 - A browser that cannot record MP4 records WebM, which Instagram does not accept. The app says so when the recording starts and when it is saved.
-- In Chrome, a minute of recording takes about 125 MB. [Instagram's rules for uploads by other apps](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media) allow 300 MB per reel. The MP4 file is fragmented, which those rules do not mention.
+- In Chrome, a minute of recording takes about 73 MB.
 - A recording has 24 frames per second on average, but they are not evenly spaced. Each frame is recorded when the page draws it, so on a 60 Hz display the gaps alternate between about 33 and 50 ms. Video editors see a variable frame rate, and some convert such a file when they import it.
 - It goes on recording while its tab is hidden or its window is covered. This was checked in Chrome on macOS only. If a browser still pauses the drawing, the app says from when to when the picture stood still.
 - If you choose two audio files in quick succession, the first one can end up loaded.

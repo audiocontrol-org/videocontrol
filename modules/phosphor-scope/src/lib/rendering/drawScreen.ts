@@ -3,6 +3,7 @@ import { createLayer, resizeLayer } from '@/lib/canvas/layer'
 import type { Layer } from '@/lib/canvas/layer'
 import { createNoiseDrawer } from '@/lib/canvas/noise'
 import type { Sound } from '@/lib/picture/soundSampler'
+import { TICKS_PER_SECOND } from '@/lib/filmTime'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
 import { lissajous } from './lissajous'
@@ -29,22 +30,58 @@ const NOISE_LEVELS = 125
 /** The beam and the bloom were tuned on a square screen of this size. */
 const TUNED_SIZE = 600
 
+/**
+ * What old traces lose besides the fade. A canvas rounds to whole levels, so the
+ * fade alone would leave them at up to 25 of 255 levels for good.
+ */
+const LEVELS_PER_TICK = 8 / TICKS_PER_SECOND
+
+/** Takes some of the 255 levels from every pixel, down to black at most. */
+function subtractLevels(
+  ctx: CanvasRenderingContext2D,
+  { width, height }: Screen,
+  levels: number
+): void {
+  // There is no way to subtract, but adding to the inverted picture is the same
+  const steps = [
+    ['difference', 255],
+    ['lighter', levels],
+    ['difference', 255],
+  ] as const
+  for (const [operation, level] of steps) {
+    ctx.globalCompositeOperation = operation
+    ctx.fillStyle = `rgb(${level}, ${level}, ${level})`
+    ctx.fillRect(0, 0, width, height)
+  }
+}
+
 /** Keeps the beam and the bloom as large relative to the screen. */
 function lineScale({ width, height }: Screen): number {
   return Math.sqrt(width * height) / TUNED_SIZE
 }
 
-/** Adds a trace for each sound, and fades the ones before it. */
+/**
+ * Adds a trace for each sound, and fades the ones before it. Takes the levels
+ * that are still to be subtracted, and returns those left for the next picture.
+ */
 function drawTraces(
   { ctx }: Layer,
   screen: Screen,
   sounds: Sound[],
-  scope: ScopeParams
-): void {
+  scope: ScopeParams,
+  levelsDue: number
+): number {
+  let due = levelsDue
   for (const { analysisData, ticks } of sounds) {
     ctx.globalCompositeOperation = 'source-over'
     ctx.fillStyle = `rgba(0, 0, 0, ${1 - scope.persistence ** ticks})`
     ctx.fillRect(0, 0, screen.width, screen.height)
+    due += ticks * LEVELS_PER_TICK
+    if (due >= 1) {
+      const levels = Math.floor(due)
+      subtractLevels(ctx, screen, levels)
+      due -= levels
+    }
     if (!analysisData) continue
 
     // Adding the light up instead would turn a steady trace white
@@ -61,6 +98,7 @@ function drawTraces(
       scope.beamWidth * lineScale(screen)
     )
   }
+  return due
 }
 
 /** Draws the traces with bloom, scanlines and noise. */
@@ -106,10 +144,11 @@ function drawGlass(
 export function createScreenDrawer(): ScreenDrawer {
   const traces = createLayer()
   const drawNoise = createNoiseDrawer(1)
+  let levelsDue = 0
 
   return (target, screen, sounds, scope) => {
     resizeLayer(traces, screen.width, screen.height)
-    drawTraces(traces, screen, sounds, scope)
+    levelsDue = drawTraces(traces, screen, sounds, scope, levelsDue)
     drawGlass(target, traces, screen, scope, drawNoise)
   }
 }
