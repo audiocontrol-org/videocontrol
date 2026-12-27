@@ -5,9 +5,9 @@
 import { atLeastZero } from '../../check'
 import { borrowing } from '../../gl/borrow'
 import { checkMoment, ontoTarget, type Effect, type Rect } from '../effect'
-import { createBench, GRAIN_SIZE, type Bench } from './bench'
+import { createBench, type Bench } from './bench'
 import { paintPrint } from './paintPrint'
-import { pictureNumber, printAt } from './print'
+import { GRAIN_SIZE, pictureNumber, printAt } from './print'
 import { FILM } from './shader'
 
 export interface WarmPrintSettings {

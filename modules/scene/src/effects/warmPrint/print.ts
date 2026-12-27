@@ -8,6 +8,8 @@ import { normal, poisson, seededRandom, type Random } from '../../random'
 const PICTURES_PER_SECOND = 12
 /** A time that is this close to the next picture, in pictures, counts as it. */
 const TOLERANCE = 1e-6
+/** The side of the square of grain, which repeats. */
+export const GRAIN_SIZE = 512
 
 export function pictureNumber(time: number): number {
   return Math.floor(time * PICTURES_PER_SECOND + TOLERANCE)
@@ -111,8 +113,8 @@ export function printAt(
   const hairs = some(0.8, hair)
   const lines = some(1.3, line)
   const grainAt: [number, number] = [
-    Math.floor(random() * 512),
-    Math.floor(random() * 512),
+    Math.floor(random() * GRAIN_SIZE),
+    Math.floor(random() * GRAIN_SIZE),
   ]
   const flick = normal(random) * 0.022
   const moved = (swing: number, shake: number, size: number) =>

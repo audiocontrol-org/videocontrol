@@ -3,10 +3,8 @@ import { smoothNoise, createNoiseTexture } from '../../gl/noise'
 import { createContext } from '../../gl/context'
 import { createWorkshop } from '../../gl/workshop'
 import { seededRandom } from '../../random'
-
-export const GRAIN_SIZE = 512
-/** The width of the space in which dirt and grain are measured. */
-const SPACE_WIDTH = 1280
+import { SPACE_WIDTH } from '../../space'
+import { GRAIN_SIZE } from './print'
 
 export function createBench(seed: number, width: number, height: number) {
   const { canvas, gl } = createContext(width, height, 'The warm print')

@@ -14,13 +14,11 @@ import {
   checkShape,
   type CheckedLook,
 } from './checks'
+import { SPACE_WIDTH } from '../space'
 import { GRAIN_SIZE, grainPlace, paperGrain, SKY_SHEET } from './grain'
 import { paintDisc, paintLetters, paintShape } from './paint'
 import { ADD_LIGHT, LIT_HOLES, SHEET, SKY, WITHOUT } from './shaders'
 import type { Lamp, Letter, LetterLook, Shape, SheetLook } from './types'
-
-/** The width of the space in which positions are given. */
-const SPACE_WIDTH = 1280
 
 /** The values that place the lamp's light in a shader. */
 function lampValues({ x, y, reach, power }: Lamp) {

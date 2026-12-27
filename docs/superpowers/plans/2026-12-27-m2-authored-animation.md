@@ -37,7 +37,7 @@
 | File                                                         | Job                                          |
 | ------------------------------------------------------------ | -------------------------------------------- |
 | `modules/scene/src/random.ts`                                | Seeded random numbers                        |
-| `modules/scene/src/canvas/{layer,noise}.ts`                  | Moved from the scope app                     |
+| `modules/scene/src/canvas/{layer,speckle}.ts`                | Moved from the scope app                     |
 | `modules/scene/src/effects/{projector,warmPrint}/*`          | The two film effects, one folder each        |
 | `modules/scene/src/gl/*`                                     | WebGL helpers for paper and effects          |
 | `modules/scene/src/paper/{gl,shaders,grain,paper}.ts`        | Lit paper sheets                             |
