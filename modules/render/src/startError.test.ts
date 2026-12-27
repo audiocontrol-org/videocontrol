@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { startError } from '@/startError'
+import { startError } from '@/shared/startError'
 
 describe('startError', () => {
   it('says how to install a missing program', () => {

@@ -6,6 +6,7 @@
     "paths": {
       "@/e2e/*": ["./e2e/*"],
       "@/examples/*": ["../../examples/*"],
+      "@/shared/*": ["../../shared/*"],
       "@/test/media/*": ["../../test/media/*"],
       "@/*": ["./src/*"]
     },

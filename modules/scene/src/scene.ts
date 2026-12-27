@@ -15,7 +15,11 @@ export interface SceneFiles {
 
 /** What a scene may draw with. All files are loaded. */
 export interface Stage {
-  /** The size of the scene, also when a preview draws it smaller. */
+  /**
+   * The size of the scene in pixels, also when a preview draws it smaller. This
+   * is not where to place things: positions on the paper are in a space that is
+   * SPACE_WIDTH (1280) wide, whatever the size.
+   */
   width: number
   height: number
   seed: number

@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { checkPicture } from '@videocontrol/scene'
 import { toError } from '@videocontrol/video-core'
 import type { Page } from 'playwright'
+import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
 import type { Opened, Outcome, SceneInfo } from '@/page/exportPage'
 import { startServer, type SceneServer } from '@/server'
@@ -20,25 +21,6 @@ export interface FrameSource {
    */
   frame(n: number): Promise<Buffer>
   close(): Promise<void>
-}
-
-type Close = () => Promise<void>
-
-/** Closes what was opened, the last first, all of it and only once. */
-function createCloser() {
-  const open: Close[] = []
-  let closing: Promise<void> | undefined
-  async function closeAll(): Promise<void> {
-    const errors: Error[] = []
-    for (const close of open.reverse()) {
-      await close().catch((error) => errors.push(toError(error)))
-    }
-    if (errors.length > 0) throw errors[0]
-  }
-  return {
-    add: (close: Close) => void open.push(close),
-    close: () => (closing ??= closeAll()),
-  }
 }
 
 /** What Vite could not load is not in the browser's own message. */
@@ -65,24 +47,23 @@ function createSource(
   server: SceneServer,
   uploads: Uploads,
   { scene, renderer }: Opened,
-  close: Close
+  closer: Closer
 ): FrameSource {
   const bytes = scene.width * scene.height * BYTES_PER_PIXEL
   let failure: Error | undefined
-  let sent = 0
 
   async function draw(n: number): Promise<Buffer> {
     if (failure) throw failure
     throwIfFailed()
-    const id = sent++
+    const url = uploads.expect(bytes)
     const outcome = await page.evaluate(
-      ([frame, url]) => window.videocontrol.send(frame, url),
-      [n, uploads.urlFor(id)] as const
+      ([frame, to]) => window.videocontrol.send(frame, to),
+      [n, url] as const
     )
     resultOf(outcome, server)
     // An error outside of drawing, such as in a timer of the scene
     throwIfFailed()
-    return uploads.take(id, bytes)
+    return uploads.take(url)
   }
 
   return {
@@ -94,13 +75,13 @@ function createSource(
         return await draw(n)
       } catch (error) {
         failure ??= toError(error)
-        await close()
+        await closer.abandon()
         throw failure
       }
     },
     close() {
       failure ??= new Error('The pictures of this scene are closed')
-      return close()
+      return closer.close()
     },
   }
 }
@@ -122,16 +103,9 @@ export async function openFrames(sceneFile: string): Promise<FrameSource> {
     throwIfFailed()
     const outcome = await page.evaluate(() => window.videocontrol.open())
     const opened = resultOf(outcome, server)
-    return createSource(
-      page,
-      throwIfFailed,
-      server,
-      uploads,
-      opened,
-      closer.close
-    )
+    return createSource(page, throwIfFailed, server, uploads, opened, closer)
   } catch (error) {
-    await closer.close()
+    await closer.abandon()
     throw error
   }
 }

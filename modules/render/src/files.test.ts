@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { sceneFilePath } from '@/files'
-import { fileUrl, pathInUrl } from '@/fileUrl'
+import { fileUrl, modulePath, pathInUrl } from '@/fileUrl'
 
 describe('sceneFilePath', () => {
   it('starts at the folder of the scene', () => {
@@ -27,5 +27,17 @@ describe('fileUrl', () => {
 
   it('refuses an address without a path', () => {
     expect(() => pathInUrl('/scene-file')).toThrow('No file is named')
+  })
+})
+
+describe('modulePath', () => {
+  it('gives an address for a path with a space or a percent sign', () => {
+    expect(modulePath('/a b/50%/ü.ts')).toBe('/@fs/a%20b/50%25/%C3%BC.ts')
+  })
+
+  it('refuses a path that Vite cannot serve', () => {
+    for (const path of ['/a #1/b.ts', '/why?/b.ts']) {
+      expect(() => modulePath(path)).toThrow(`"${path}" must not contain`)
+    }
   })
 })

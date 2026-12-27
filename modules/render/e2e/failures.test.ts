@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
-import { browsersRunning } from '@/e2e/helpers/processes'
+import { browsersRunning, killBrowsers } from '@/e2e/helpers/processes'
 import {
   createSceneFolder,
   EXAMPLE,
@@ -119,8 +119,9 @@ describe('a scene that fails while it is drawn', () => {
     [
       'uses another font',
       `if (time > 0) stage.paper.letters({ poly: [] },
-        { color: '#000000', light: [1, 1, 1], font: 'Arial', size: 9 }, [])`,
-      'The font "Arial" is not in the files of the scene',
+        { color: '#000000', light: [1, 1, 1], font: 'Arial', size: 9 },
+        [{ text: 'a', x: 0, y: 0, degrees: 0, light: 1 }])`,
+      'The font "Arial" is not loaded',
     ],
     [
       'fails later',
@@ -153,6 +154,36 @@ describe('a scene that fails while it is drawn', () => {
       await source.close()
     }
   )
+})
+
+describe('a browser that ends in the middle of a picture', () => {
+  it('is an error, and nothing stays open', async () => {
+    const folder = createSceneFolder()
+    const file = folder.change(
+      'slow',
+      `{ create(stage) {
+        const draw = crossing.create(stage)
+        return (time) => {
+          const end = performance.now() + (time > 0 ? 5000 : 0)
+          while (performance.now() < end);
+          draw(time)
+        }
+      } }`
+    )
+    try {
+      const source = await openFrames(file)
+      await source.frame(0)
+      const failed = expect(source.frame(1)).rejects.toThrow(/closed|crashed/)
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      await killBrowsers()
+      await failed
+      expect(await browsersRunning()).toBe(0)
+      await expect(source.frame(0)).rejects.toThrow(/closed|crashed/)
+      await source.close()
+    } finally {
+      folder.remove()
+    }
+  })
 })
 
 describe('openFrames', () => {

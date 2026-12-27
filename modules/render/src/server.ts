@@ -1,10 +1,15 @@
 /** Serves the page, the scene and the scene's files with Vite. */
 import { existsSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import type { IncomingMessage, ServerResponse } from 'node:http'
-import { dirname, join } from 'node:path'
+import type {
+  IncomingMessage,
+  RequestListener,
+  ServerResponse,
+} from 'node:http'
+import { dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
+import type { Scene } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
 import {
   createLogger,
@@ -12,10 +17,11 @@ import {
   searchForWorkspaceRoot,
   type Logger,
   type Plugin,
+  type ViteDevServer,
 } from 'vite'
-import { sceneFilePath } from '@/files'
-import { FILE_ROUTE, pathInUrl } from '@/fileUrl'
-import { listenLocally } from '@/listen'
+import { listedPaths, sceneFilePath } from '@/files'
+import { FILE_ROUTE, modulePath, pathInUrl } from '@/fileUrl'
+import { listenLocally, ownOrigin } from '@/listen'
 
 /** This package's modules: its sources, or what was built from them. */
 const MODULES = dirname(fileURLToPath(import.meta.url))
@@ -36,7 +42,7 @@ function findModules(sceneFile: string): Plugin {
     enforce: 'pre',
     resolveId(id, importer) {
       if (id === SCENE_ID) return sceneFile
-      if (id.startsWith('@/') && importer?.startsWith(MODULES)) {
+      if (id.startsWith('@/') && importer?.startsWith(MODULES + sep)) {
         return this.resolve(join(MODULES, id.slice(2)), importer)
       }
       return null
@@ -44,7 +50,21 @@ function findModules(sceneFile: string): Plugin {
   }
 }
 
+/**
+ * The files that the scene lists now. Its module runs in Node for this, but no
+ * more than that: a scene draws only in the page.
+ */
+async function listedFiles(
+  vite: ViteDevServer,
+  sceneFile: string
+): Promise<string[]> {
+  const { default: scene }: { default?: Scene } =
+    await vite.ssrLoadModule(sceneFile)
+  return scene ? listedPaths(scene.files) : []
+}
+
 async function sendFile(
+  vite: ViteDevServer,
   sceneFile: string,
   request: IncomingMessage,
   response: ServerResponse
@@ -52,6 +72,9 @@ async function sendFile(
   try {
     const path = pathInUrl(request.url ?? '')
     const place = sceneFilePath(sceneFile, path)
+    if (!(await listedFiles(vite, sceneFile)).includes(path)) {
+      throw new Error(`The file "${path}" is not in the files of the scene`)
+    }
     if (!existsSync(place)) {
       throw new Error(`The file "${path}" of the scene is missing: ${place}`)
     }
@@ -67,10 +90,9 @@ async function sendFile(
 function sendFiles(sceneFile: string): Plugin {
   return {
     name: 'videocontrol:files',
-    configureServer: (server) => () => {
-      // Here Vite has already refused requests of other hosts
-      server.middlewares.use(FILE_ROUTE, (request, response) => {
-        void sendFile(sceneFile, request, response)
+    configureServer: (vite) => () => {
+      vite.middlewares.use(FILE_ROUTE, (request, response) => {
+        void sendFile(vite, sceneFile, request, response)
       })
     },
   }
@@ -83,10 +105,28 @@ function collecting(problems: string[]): Logger {
   }
 }
 
+/**
+ * Answers only what this server's own page asks. A page of another origin could
+ * otherwise read the files of the scene and of its project.
+ */
+const forOwnPage =
+  (answer: RequestListener): RequestListener =>
+  (request, response) => {
+    const { origin } = request.headers
+    if (origin === undefined || origin === ownOrigin(request)) {
+      answer(request, response)
+    } else {
+      response.writeHead(403).end('This origin is not allowed')
+    }
+  }
+
 export async function startServer(sceneFile: string): Promise<SceneServer> {
   if (!existsSync(sceneFile)) {
     throw new Error(`There is no scene file ${sceneFile}`)
   }
+  const page = modulePath(join(MODULES, 'page/index.html'))
+  // Throws for a folder that Vite cannot serve
+  modulePath(sceneFile)
   const root = dirname(sceneFile)
   const problems: string[] = []
   const vite = await createServer({
@@ -106,16 +146,17 @@ export async function startServer(sceneFile: string): Promise<SceneServer> {
       // A scene that is saved during an export must not change it halfway
       hmr: false,
       ws: false,
+      // By default, any page on this computer may read the answers
+      cors: false,
       watch: null,
       fs: { allow: [searchForWorkspaceRoot(root), MODULES] },
     },
   })
-  const page = encodeURI(join(MODULES, 'page/index.html'))
   try {
-    const { origin, close } = await listenLocally(vite.middlewares)
+    const { origin, close } = await listenLocally(forOwnPage(vite.middlewares))
     return {
       origin,
-      pageUrl: `${origin}/@fs${page}`,
+      pageUrl: `${origin}${page}`,
       problems,
       async close() {
         await close()

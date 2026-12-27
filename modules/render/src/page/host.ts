@@ -32,15 +32,12 @@ function scaled(side: number, scale: number, name: string): number {
  * changes only the size in pixels: the scene cannot see it.
  */
 export async function createHost(scene: Scene, scale: number): Promise<Host> {
-  const { frameRate, seed, files } = scene
+  const { frameRate, seed } = scene
   const width = scaled(scene.width, scale, 'width')
   const height = scaled(scene.height, scale, 'height')
   const loaded = await loadFiles(scene)
 
-  const sheets = createScenePaper(
-    createPaper({ width, height, seed }),
-    Object.keys(files.fonts)
-  )
+  const sheets = createScenePaper(createPaper({ width, height, seed }))
   const drawScene = scene.create({
     ...loaded,
     width: scene.width,

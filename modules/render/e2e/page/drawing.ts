@@ -33,9 +33,15 @@ const HILL = {
 const LETTERS = {
   color: '#0b1c26',
   light: [1, 0.9, 0.6],
-  font: 'serif',
+  font: 'Test',
   size: 60,
 } as const
+/** The font of the example, by another name. */
+async function loadFont(path: string): Promise<void> {
+  const face = new FontFace('Test', `url("${fileUrl(path)}")`)
+  document.fonts.add(await face.load())
+}
+
 const LETTER = { text: 'A', x: 600, y: 500, degrees: 4, light: 1 }
 
 const SEED = 7
@@ -69,13 +75,15 @@ function hashPaper(paper: Paper): Promise<string> {
   return hash(read(canvas))
 }
 
+const NOTHING = 'nothing was thrown'
+
 const thrownBy = (draw: () => void): string => {
   try {
     draw()
   } catch (error) {
     return errorMessage(error)
   }
-  return 'nothing was thrown'
+  return NOTHING
 }
 
 /** Two halves in different colors, so that a moved picture is noticed. */
@@ -120,14 +128,50 @@ function range(
 }
 
 const tests = {
-  /** The width of a word in a font from a file, and in one that is not there. */
-  async widths(path: string) {
-    const face = new FontFace('Measured', `url("${fileUrl(path)}")`)
-    document.fonts.add(await face.load())
+  loadFont,
+
+  /** The width of a word, and the same from a canvas with that font. */
+  widths() {
+    const pen = pictureOf(SMALL).ctx
+    pen.font = '60px "Test"'
     return {
-      whole: createMeasure('Measured', 60)('Wave'),
-      half: createMeasure('Measured', 30)('Wave'),
-      other: createMeasure('Not There', 60)('Wave'),
+      measured: createMeasure('Test', 60)('Wave'),
+      half: createMeasure('Test', 30)('Wave'),
+      expected: pen.measureText('Wave').width,
+    }
+  },
+
+  /** What is said to each text, when measured and when cut out of paper. */
+  lettersOf(font: string, texts: string[]) {
+    const paper = createPaper({ ...SMALL, seed: SEED })
+    paper.begin('#27455a', LAMP, 0)
+    return texts.map((text) => ({
+      measuring: thrownBy(() => void createMeasure(font, 60)(text)),
+      cutting: thrownBy(() =>
+        paper.letters(HILL, { ...LETTERS, font }, [{ ...LETTER, text }])
+      ),
+    }))
+  },
+
+  /** How often the canvas measures for two pictures with the same letters. */
+  looksPerPicture() {
+    const paper = createPaper({ ...SMALL, seed: SEED })
+    const pen = OffscreenCanvasRenderingContext2D.prototype
+    const { measureText } = pen
+    let looks = 0
+    pen.measureText = function (text) {
+      looks++
+      return measureText.call(this, text)
+    }
+    try {
+      return [1, 2].map((touch) => {
+        looks = 0
+        paper.begin('#27455a', LAMP, touch)
+        paper.letters(HILL, LETTERS, [{ ...LETTER, text: 'Q' }])
+        return looks
+      })
+    } finally {
+      pen.measureText = measureText
     }
   },
 

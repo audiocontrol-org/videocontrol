@@ -23,9 +23,10 @@ export {
   type SceneFiles,
   type Stage,
 } from './scene'
+export { SPACE_WIDTH } from './space'
 export { between, stepped } from './time'
 export { edgeGlow, glowAt } from './words/glow'
-export { createMeasure } from './words/measure'
+export { createMeasure } from './fonts/measure'
 export {
   createTrack,
   type PlacedLetter,

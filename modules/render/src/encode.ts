@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { resolve } from 'node:path'
 import { checkPicture } from '@videocontrol/scene'
 import type { FrameSource } from '@/browser'
-import { startError } from '@/startError'
+import { startError } from '@/shared/startError'
 
 export interface EncodeOptions {
   source: Pick<FrameSource, 'scene' | 'frame'>

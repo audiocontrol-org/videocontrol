@@ -11,7 +11,7 @@ import {
   vi,
 } from 'vitest'
 import { openFrames, type FrameSource } from '@/browser'
-import { childCommands } from '@/e2e/helpers/processes'
+import { childrenLike } from '@/e2e/helpers/processes'
 import { EXAMPLE } from '@/e2e/helpers/scenes'
 import { encode } from '@/encode'
 import example, { CLICKS } from '@/examples/crossing/scene'
@@ -26,6 +26,8 @@ import { SAMPLE_RATE } from '@/test/media/wav'
 
 const SOUND = join(dirname(EXAMPLE), example.files.sound)
 const RATE = example.frameRate
+/** In seconds. A person would accept a picture, but the sound is exact. */
+const TOLERANCE = 0.005
 /** Louder than the melody ever is. */
 const CLICK_LEVEL = 0.4
 
@@ -65,7 +67,7 @@ function expectTogether(file: string, clicks: number[]): void {
   expect(seen).toEqual(clicks)
   expect(heard).toHaveLength(clicks.length)
   heard.forEach((time, i) => {
-    expect(Math.abs(time - seen[i])).toBeLessThanOrEqual(1 / RATE)
+    expect(Math.abs(time - seen[i])).toBeLessThan(TOLERANCE)
   })
 }
 
@@ -118,9 +120,7 @@ describe('encode', () => {
     })
 
   const expectNoFfmpeg = async () =>
-    expect(
-      (await childCommands()).filter((command) => /ffmpeg/.test(command))
-    ).toEqual([])
+    expect(await childrenLike(/ffmpeg/)).toEqual([])
 
   it('gives the message of ffmpeg when that ends early', async () => {
     const soundFile = join(folder, 'gone.wav')

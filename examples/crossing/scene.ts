@@ -11,6 +11,7 @@ import {
   edgeGlow,
   glowAt,
   mixColors,
+  SPACE_WIDTH,
   stepped,
   warmPrint,
   type Lamp,
@@ -41,7 +42,6 @@ const PAPER_RATE = 12
 /** How often the paper looks as if it had been touched. */
 const TOUCH_RATE = 6
 
-const WIDTH = 1280
 const FONT = 'Jost'
 const LETTER_SIZE = 60
 const LETTER_LIGHT: Rgb = [1, 0.87, 0.62]
@@ -128,13 +128,13 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
   function lettersOn(front: Edge, time: number): Letter[] {
     return track
       .lettersAt(time, SUNG_AT)
-      .filter(({ x }) => x > -LETTER_SIZE && x < WIDTH + LETTER_SIZE)
+      .filter(({ x }) => x > -LETTER_SIZE && x < SPACE_WIDTH + LETTER_SIZE)
       .map(({ text, x, word }) => ({
         text,
         x,
         y: front(x) + 78,
         degrees: (afloat(front, x, 30).radians * 180) / Math.PI,
-        light: glowAt(word, time, FRAME_RATE) * edgeGlow(x, WIDTH),
+        light: glowAt(word, time, FRAME_RATE) * edgeGlow(x, SPACE_WIDTH),
       }))
   }
 

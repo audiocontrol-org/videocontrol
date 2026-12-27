@@ -7,28 +7,16 @@ export interface ScenePaper {
   picture(draw: () => void): OffscreenCanvas
 }
 
-/** Fonts are the names of the families that the scene has files for. */
-export function createScenePaper(
-  paper: Paper,
-  fonts: readonly string[]
-): ScenePaper {
+export function createScenePaper(paper: Paper): ScenePaper {
   let begun = false
   return {
     paper: {
       glowingDisc: paper.glowingDisc,
       sheet: paper.sheet,
+      letters: paper.letters,
       begin(background, lamp, touch) {
         paper.begin(background, lamp, touch)
         begun = true
-      },
-      letters(shape, look, letters) {
-        // Another font would come from this computer, or be a replacement
-        if (!fonts.includes(look.font)) {
-          throw new Error(
-            `The font "${look.font}" is not in the files of the scene`
-          )
-        }
-        paper.letters(shape, look, letters)
       },
       get canvas() {
         return paper.canvas

@@ -1,8 +1,13 @@
-/** The cut paper shapes of the scene. The picture is 1280 wide and 720 high. */
-import type { Limb, Point, Shape } from '@videocontrol/scene'
+/** The cut paper shapes of the scene. The picture is 720 high. */
+import {
+  SPACE_WIDTH,
+  type Limb,
+  type Point,
+  type Shape,
+} from '@videocontrol/scene'
 
 const LEFT = -40
-const RIGHT = 1320
+const RIGHT = SPACE_WIDTH + 40
 const BELOW = 780
 
 /** The height of an edge at a place. */

@@ -1,6 +1,10 @@
 /** Servers that only this computer can reach. */
 import { once } from 'node:events'
-import { createServer, type RequestListener } from 'node:http'
+import {
+  createServer,
+  type IncomingMessage,
+  type RequestListener,
+} from 'node:http'
 
 const LOCAL = '127.0.0.1'
 
@@ -11,11 +15,24 @@ export interface LocalServer {
   close(): Promise<void>
 }
 
-/** Starts a server on a free port. */
+/** The origin of the server that a request has reached. */
+export const ownOrigin = ({ socket }: IncomingMessage): string =>
+  `http://${LOCAL}:${socket.localPort}`
+
+/**
+ * Starts a server on a free port. It refuses requests for any other host, since
+ * a page elsewhere can have its own host name lead to this computer.
+ */
 export async function listenLocally(
   answer: RequestListener
 ): Promise<LocalServer> {
-  const server = createServer(answer)
+  const server = createServer((request, response) => {
+    if (`http://${request.headers.host}` === ownOrigin(request)) {
+      answer(request, response)
+    } else {
+      response.writeHead(403).end('This host is not allowed')
+    }
+  })
   server.listen(0, LOCAL)
   await once(server, 'listening')
   const address = server.address()

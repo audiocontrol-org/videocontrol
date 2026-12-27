@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { startError } from '../../modules/render/src/startError'
+import { startError } from '../../shared/startError'
 import { SAMPLE_RATE } from './wav'
 
 // Shared by the tests of several modules, which have separate installs, so

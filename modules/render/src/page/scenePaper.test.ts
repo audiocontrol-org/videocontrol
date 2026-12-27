@@ -20,7 +20,7 @@ function setup() {
       throw new Error('the canvas was read')
     },
   } satisfies Paper
-  return { inner: paper, ...createScenePaper(paper, ['Known']) }
+  return { inner: paper, ...createScenePaper(paper) }
 }
 
 describe('createScenePaper', () => {
@@ -37,12 +37,5 @@ describe('createScenePaper', () => {
     const { paper, picture } = setup()
     expect(() => picture(() => paper.begin('#000000', LAMP, 0))).toThrow()
     expect(() => picture(() => undefined)).toThrow('it needs begin()')
-  })
-
-  it('refuses a font that the scene has no file for', () => {
-    const { inner, paper } = setup()
-    const other = { ...LOOK, font: 'Arial' }
-    expect(() => paper.letters({ poly: [] }, other, [])).toThrow('"Arial"')
-    expect(inner.letters).not.toHaveBeenCalled()
   })
 })

@@ -1,6 +1,7 @@
 /** Lit paper sheets, laid one on another and drawn with WebGL 2. */
 import { atLeastZero, wholeAboveZero, wholeNumber } from '../check'
 import { parseColor } from '../color'
+import { checkLetters } from '../fonts/checkLetters'
 import { borrowing } from '../gl/borrow'
 import { createContext } from '../gl/context'
 import { createLayered } from '../gl/layered'
@@ -148,6 +149,7 @@ export function createPaper({
       checkShape(shape)
       const checked = checkedLook({ color: look.color, lift: 1.7, glow: 0 })
       checkLettering(look, letters)
+      for (const { text } of letters) checkLetters(look.font, text)
       borrow((keep) => {
         const sheet = keep(workshop.painted((pen) => paintShape(pen, shape)))
         const cut = keep(

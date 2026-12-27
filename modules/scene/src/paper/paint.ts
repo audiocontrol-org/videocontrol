@@ -1,4 +1,5 @@
 /** The 2D drawings that shape the sheets. */
+import { canvasFont } from '../fonts/canvasFont'
 import type { Letter, LetterLook, Shape } from './types'
 
 export function paintShape(
@@ -35,17 +36,13 @@ export function paintDisc(
   pen.fill()
 }
 
-/** The canvas font of a family at a size, for drawing and for measuring. */
-export const canvasFont = (family: string, size: number): string =>
-  `${size}px "${family}"`
-
 /** Each letter in a gray that says how much light is behind it. */
 export function paintLetters(
   pen: OffscreenCanvasRenderingContext2D,
   { font, size }: Pick<LetterLook, 'font' | 'size'>,
   letters: readonly Letter[]
 ): void {
-  pen.font = canvasFont(font, size)
+  pen.font = canvasFont(size, font)
   pen.textAlign = 'center'
   for (const { text, x, y, degrees, light } of letters) {
     pen.save()

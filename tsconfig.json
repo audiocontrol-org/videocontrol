@@ -5,6 +5,8 @@
   },
   "include": [
     "scripts/**/*.ts",
+    "shared/**/*.ts",
+    "test/media/**/*.ts",
     "modules/video-core/tsup.config.ts",
     "modules/scene/tsup.config.ts",
     "modules/render/tsup.config.ts"

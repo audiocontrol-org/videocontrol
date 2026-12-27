@@ -12,3 +12,16 @@ export function pathInUrl(url: string): string {
   if (path === null) throw new Error(`No file is named in ${url}`)
   return path
 }
+
+/**
+ * Where Vite serves a file by its place on the computer. Vite itself takes "#"
+ * and "?" for the end of a path, so that it cannot serve such a folder.
+ */
+export function modulePath(file: string): string {
+  if (/[#?]/.test(file)) {
+    throw new Error(
+      `The path "${file}" must not contain "#" or "?". Rename the folder`
+    )
+  }
+  return `/@fs${encodeURI(file)}`
+}

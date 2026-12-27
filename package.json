@@ -11,10 +11,10 @@
     "test": "pnpm check:duplicates && pnpm -r test",
     "lint": "eslint . --ext .ts,.tsx",
     "typecheck": "tsc -p tsconfig.json && pnpm -r typecheck",
-    "check:duplicates": "jscpd --config .jscpd.json modules examples scripts && jscpd --config .jscpd.tests.json modules examples test",
+    "check:duplicates": "jscpd --config .jscpd.json modules examples scripts shared && jscpd --config .jscpd.tests.json modules examples test",
     "check:isolation": "tsx scripts/assert-isolation.ts root",
     "check:consumer": "tsx scripts/check-consumer.ts",
-    "test:integration": "pnpm check:consumer && pnpm --filter @videocontrol/phosphor-scope test:e2e && pnpm --filter @videocontrol/render test:integration",
+    "test:integration": "tsx scripts/test-integration.ts",
     "render:example": "pnpm --filter @videocontrol/example-crossing sound && pnpm --filter @videocontrol/render render:example",
     "format": "prettier --write \"**/*.{ts,tsx,js,json,md}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,json,md}\""

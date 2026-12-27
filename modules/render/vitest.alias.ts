@@ -6,6 +6,7 @@ const from = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 export const alias = {
   '@/e2e': from('./e2e'),
   '@/examples': from('../../examples'),
+  '@/shared': from('../../shared'),
   '@/test/media': from('../../test/media'),
   '@': from('./src'),
 }

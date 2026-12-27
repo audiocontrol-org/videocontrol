@@ -1,4 +1,5 @@
-// The tests of other modules use this too, so it imports nothing.
+// For the render module and for test/media, which modules with separate installs
+// use. So it imports nothing.
 
 /** What to tell a person when ffmpeg or ffprobe could not be started. */
 export function startError(
