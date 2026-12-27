@@ -10,7 +10,8 @@
     ".": {
       "types": "./src/index.ts",
       "import": "./src/index.ts"
-    }
+    },
+    "./fakes": "./src/canvas/canvas.fakes.ts"
   },
   "files": [
     "dist"

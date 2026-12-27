@@ -1,10 +1,11 @@
 import { expect, it } from 'vitest'
-import { fillNoise } from './noise'
+import { seededRandom } from '../random'
+import { fillSpeckle } from './speckle'
 
 /** The largest change, and the share of the pixels that change. */
 function measure(levels: number): { largest: number; share: number } {
   const pixels = new Uint8ClampedArray(40_000)
-  fillNoise(pixels, levels)
+  fillSpeckle(pixels, levels, seededRandom(1))
   // Their alpha is the change over black or white
   const changes = Array.from(pixels).filter((_value, i) => i % 4 === 3)
   return {

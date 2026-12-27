@@ -1,9 +1,13 @@
 import type { VisualizationMode } from '@videocontrol/video-core'
-import { createLayer, resizeLayer } from '@/lib/canvas/layer'
-import type { Layer } from '@/lib/canvas/layer'
-import { createNoiseDrawer } from '@/lib/canvas/noise'
+import {
+  createLayer,
+  createSpeckleDrawer,
+  resizeLayer,
+  seededRandom,
+  TICKS_PER_SECOND,
+} from '@videocontrol/scene'
+import type { Layer, Random } from '@videocontrol/scene'
 import type { Sound } from '@/lib/picture/soundSampler'
-import { TICKS_PER_SECOND } from '@/lib/filmTime'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'
 import { lissajous } from './lissajous'
@@ -107,7 +111,8 @@ function drawGlass(
   traces: Layer,
   screen: Screen,
   scope: ScopeParams,
-  drawNoise: ReturnType<typeof createNoiseDrawer>
+  drawNoise: ReturnType<typeof createSpeckleDrawer>,
+  random: Random
 ): void {
   ctx.fillStyle = '#0a0a0a'
   ctx.fillRect(0, 0, screen.width, screen.height)
@@ -133,7 +138,7 @@ function drawGlass(
   }
 
   if (scope.noiseAmount > 0) {
-    drawNoise(ctx, screen, scope.noiseAmount * NOISE_LEVELS)
+    drawNoise(ctx, screen, scope.noiseAmount * NOISE_LEVELS, random)
   }
 }
 
@@ -141,14 +146,15 @@ function drawGlass(
  * Returns a function that draws the scope's screen over the whole target.
  * Each drawer keeps its own fading traces.
  */
-export function createScreenDrawer(): ScreenDrawer {
+export function createScreenDrawer(seed: number): ScreenDrawer {
   const traces = createLayer()
-  const drawNoise = createNoiseDrawer(1)
+  const drawNoise = createSpeckleDrawer(1)
+  const random = seededRandom(seed)
   let levelsDue = 0
 
   return (target, screen, sounds, scope) => {
     resizeLayer(traces, screen.width, screen.height)
     levelsDue = drawTraces(traces, screen, sounds, scope, levelsDue)
-    drawGlass(target, traces, screen, scope, drawNoise)
+    drawGlass(target, traces, screen, scope, drawNoise, random)
   }
 }

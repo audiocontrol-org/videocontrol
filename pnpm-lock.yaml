@@ -38,6 +38,9 @@ importers:
 
   modules/phosphor-scope:
     dependencies:
+      '@videocontrol/scene':
+        specifier: workspace:*
+        version: link:../scene
       '@videocontrol/video-core':
         specifier: workspace:*
         version: link:../video-core

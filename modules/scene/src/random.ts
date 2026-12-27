@@ -21,7 +21,8 @@ function bits(value: number, name: string): number {
 /** The same seed and keys always give the same numbers. */
 export function seededRandom(seed: number, ...keys: number[]): Random {
   let state = keys.reduce(
-    (folded, key) => mix((mix((folded + STEP) >>> 0) + bits(key, 'random key')) >>> 0),
+    (folded, key) =>
+      mix((mix((folded + STEP) >>> 0) + bits(key, 'random key')) >>> 0),
     bits(seed, 'random seed')
   )
   return () => {

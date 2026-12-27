@@ -1,4 +1,5 @@
-import type { FilmParams } from '@/stores/filmStore'
+import type { Random } from '../../random'
+import type { ProjectorSettings } from './settings'
 
 /**
  * Calculate film brightness flicker using multiple layers:
@@ -8,7 +9,11 @@ import type { FilmParams } from '@/stores/filmStore'
  * - Occasional bright flashes
  * - Per-frame jitter
  */
-function calculateFlicker(timestamp: number, intensity: number): number {
+function calculateFlicker(
+  timestamp: number,
+  intensity: number,
+  random: Random
+): number {
   const t = timestamp * 0.001
 
   // Layer 1: Slow drift
@@ -32,7 +37,7 @@ function calculateFlicker(timestamp: number, intensity: number): number {
   }
 
   // Layer 5: Per-frame jitter
-  const jitter = (Math.random() - 0.5) * 0.3
+  const jitter = (random() - 0.5) * 0.3
 
   const f = 1 + intensity * (drift + ripple + dip + flash + jitter)
   return Math.max(0.4, Math.min(1.5, f))
@@ -41,11 +46,12 @@ function calculateFlicker(timestamp: number, intensity: number): number {
 /** The canvas filter for flicker and color fade, which change the whole picture. */
 export function getFilmGrade(
   timestamp: number,
-  { flicker, colorFade }: Pick<FilmParams, 'flicker' | 'colorFade'>
+  { flicker, colorFade }: Pick<ProjectorSettings, 'flicker' | 'colorFade'>,
+  random: Random
 ): string {
   const filters: string[] = []
   if (flicker > 0) {
-    filters.push(`brightness(${calculateFlicker(timestamp, flicker)})`)
+    filters.push(`brightness(${calculateFlicker(timestamp, flicker, random)})`)
   }
   if (colorFade > 0) filters.push(`sepia(${colorFade})`)
   return filters.join(' ') || 'none'

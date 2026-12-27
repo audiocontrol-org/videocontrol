@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createFakeContext, createTarget } from '@/lib/canvas/canvas.fakes'
+import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
 import { useScopeStore } from '@/stores'
 import { createScreenDrawer } from './drawScreen'
 
@@ -18,7 +18,7 @@ it('draws the trace of each sound at its own height', () => {
       return { getContext: () => ctx }
     },
   })
-  const drawScreen = createScreenDrawer()
+  const drawScreen = createScreenDrawer(1)
   const sounds = [100, 128, 156].map((level) => ({
     analysisData: {
       timeDomainLeft: new Uint8Array(8).fill(level),
