@@ -1,0 +1,15 @@
+import { defineConfig } from 'vitest/config'
+import { alias } from './vitest.alias'
+
+// These tests start browsers and ffmpeg, so they run locally and never in CI.
+export default defineConfig({
+  resolve: { alias },
+  test: {
+    include: ['e2e/**/*.test.ts'],
+    // Some tests count the processes that they have started
+    pool: 'forks',
+    globalSetup: './e2e/helpers/makeSound.ts',
+    testTimeout: 120_000,
+    hookTimeout: 120_000,
+  },
+})

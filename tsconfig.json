@@ -6,6 +6,7 @@
   "include": [
     "scripts/**/*.ts",
     "modules/video-core/tsup.config.ts",
-    "modules/scene/tsup.config.ts"
+    "modules/scene/tsup.config.ts",
+    "modules/render/tsup.config.ts"
   ]
 }
