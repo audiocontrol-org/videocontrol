@@ -3,11 +3,11 @@ import { defineConfig, devices } from '@playwright/test'
 const PORT = 4173
 const BASE_URL = `http://localhost:${PORT}`
 
+/** An integration suite to run locally with `pnpm test:e2e`. CI does not run it. */
 export default defineConfig({
   testDir: 'e2e',
   testMatch: '*.spec.ts',
   tsconfig: './tsconfig.node.json',
-  forbidOnly: Boolean(process.env.CI),
   fullyParallel: true,
   retries: 0,
   reporter: [['list'], ['html', { open: 'never' }]],
