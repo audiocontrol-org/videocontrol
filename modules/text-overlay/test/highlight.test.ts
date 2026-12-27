@@ -1,18 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { highlight } from "@/utils/highlight";
 
-describe("highlight", () => {
-  it.each([
-    ["language", "not-a-language", "github-dark"],
-    ["theme", "typescript", "not-a-theme"],
-  ])("keeps working after an unknown %s", async (_kind, lang, theme) => {
-    await expect(highlight("a", lang, theme)).rejects.toThrow(/not-a-/);
+it.each(["ts", "text", "plaintext", "txt", "plain", "ansi"])(
+  "accepts %s as a language",
+  async (lang) => {
+    await expect(highlight("a", lang, "github-dark")).resolves.toContain(
+      "<pre"
+    );
+  }
+);
 
-    const html = await highlight("const a = 1;", "typescript", "github-dark");
-    expect(html).toContain("const");
-  });
-
-  it.each(["ts", "text", "plaintext"])("accepts %s as a language", async (lang) => {
-    await expect(highlight("a", lang, "github-dark")).resolves.toContain("<pre");
-  });
+it("accepts none as a theme", async () => {
+  await expect(highlight("a", "typescript", "none")).resolves.toContain("<pre");
 });

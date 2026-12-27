@@ -6,6 +6,7 @@ import {
   continueRender,
   delayRender,
   cancelRender,
+  getRemotionEnvironment,
 } from "remotion";
 import { getTransitionState } from "@/transitions";
 import { highlight } from "@/utils/highlight";
@@ -63,9 +64,13 @@ export const Code: React.FC<CodeProps> = ({ overlay, name, defaultTransition, de
         const error = new Error(
           `Overlay ${name}: cannot highlight code with syntax "${lang}" and theme "${theme}": ${reason}`
         );
-        // The editor's preview shows the error; a render stops here
+        // The editor's preview shows the error
         setFailure(error);
-        cancelRender(error);
+        // A render stops here. The preview has no render to cancel, and
+        // cancelRender would only throw where nothing catches it
+        if (getRemotionEnvironment().isRendering) {
+          cancelRender(error);
+        }
       }
     };
 
@@ -74,6 +79,10 @@ export const Code: React.FC<CodeProps> = ({ overlay, name, defaultTransition, de
       superseded = true;
     };
   }, [codeText, name, overlay.syntax, overlay.theme, handle]);
+
+  // Release the render if the overlay is removed while still highlighting.
+  // Not on a change of code or settings: the next highlight is still to come
+  useEffect(() => () => continueRender(handle), [handle]);
 
   const state = getTransitionState({
     frame,

@@ -7,9 +7,9 @@ import {
 } from "shiki";
 
 /**
- * Highlight code as HTML. Shiki keeps every name it has been asked for and
- * loads them all again on each call, so one unknown name would break all
- * highlighting after it. Unknown names are refused before Shiki sees them.
+ * Highlight code as HTML. Shiki's shared highlighter keeps the promise made by
+ * its first call: if that call asks for an unknown name, every later call fails
+ * with the same error. Unknown names are refused before Shiki sees them.
  */
 export async function highlight(
   code: string,
