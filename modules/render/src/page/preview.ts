@@ -3,18 +3,19 @@ import { errorMessage } from '@videocontrol/video-core'
 import { frameDueAt } from '@/page/clock'
 import { explain, listenForChanges, sendFiles } from '@/page/connection'
 import { createControls } from '@/page/controls'
-import { createFinishedCheck, nextPaint } from '@/page/finished'
+import { createFinishedCheck } from '@/page/finished'
 import { createFollower, type Follower } from '@/page/follower'
 import { createHost } from '@/page/host'
 import type { Command } from '@/page/keys'
 import { loadScene } from '@/page/loadScene'
 import { createPlayer } from '@/page/player'
 import { createRate } from '@/page/rate'
-import { readView, saveView } from '@/page/saved'
+import { FIRST_VIEW, readView, saveView } from '@/page/saved'
 import { createTransport, type Start, type Transport } from '@/page/transport'
+import { nextPaint } from '@/page/wait'
 
 /** What the user wants to see. The page is loaded again with it. */
-let view = readView()
+let view = { ...FIRST_VIEW }
 let opened: { transport: Transport; follower: Follower } | undefined
 let failed = false
 let ticking = false
@@ -48,12 +49,18 @@ function fail(error: unknown): void {
     .then(controls.showError)
 }
 
+/** What the sound does now. When it has ended by itself, a new page waits. */
+function checkSound({ check }: Transport): ReturnType<Transport['check']> {
+  const state = check()
+  if (state === 'ended' || state === 'stuck') view.playing = false
+  return state
+}
+
 function keepTime(): void {
   if (!opened || failed) return
   const { transport } = opened
   // In a tab in the background, the end may have come unnoticed
-  const state = transport.check()
-  if (state === 'ended' || state === 'stuck') view.playing = false
+  checkSound(transport)
   view.seconds = transport.seconds()
 }
 
@@ -61,8 +68,7 @@ function keepTime(): void {
 function refresh(): void {
   if (!opened || failed) return
   const { transport, follower } = opened
-  const state = transport.check()
-  if (state === 'ended' || state === 'stuck') view.playing = false
+  const state = checkSound(transport)
   if (state === 'stuck') controls.showNotice('stuck', true)
   const playing = state === 'playing'
   controls.showPlaying(playing)
@@ -126,12 +132,17 @@ function command(name: Command): void {
 function seek(frame: number, done: boolean): void {
   if (failed) {
     if (done) goAfterError(frame)
-  } else if (opened && frame !== opened.transport.picture()) {
-    follow(opened.transport.showPicture(frame))
+  } else if (opened && !done) {
+    // It is there already when the slider is let go
+    const { transport } = opened
+    // After a start that the browser refused, this is the user's new wish
+    view.playing = transport.isPlaying()
+    follow(transport.showPicture(frame))
   }
 }
 
 async function open(): Promise<void> {
+  view = readView()
   controls.showView(view.scale, view.exact)
   document.title = await listenForChanges({
     onChange({ used }) {
@@ -160,6 +171,8 @@ async function open(): Promise<void> {
     },
     onError: fail,
   })
+  // Something in the scene may have failed on its own, such as a timer
+  if (failed) return
   opened = { transport, follower }
   controls.open(scene, canvas)
   refresh()

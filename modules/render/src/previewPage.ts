@@ -1,6 +1,7 @@
 /** What the server of a preview does more than that of an export. */
 import type { RequestListener, ServerResponse } from 'node:http'
 import { basename, dirname, join, resolve, sep } from 'node:path'
+import { isObject } from '@videocontrol/scene'
 import { errorMessage } from '@videocontrol/video-core'
 import type { Plugin, ViteDevServer } from 'vite'
 import { readUpTo } from '@/body'
@@ -13,15 +14,14 @@ import {
   FILES_ROUTE,
   type Change,
   type ErrorInfo,
+  type ThrownError,
 } from '@/previewRoutes'
-import type { PageKind, SceneSite } from '@/server'
+import { withProblems, type PageKind, type SceneSite } from '@/server'
 
 /** More than any list of files or stack of an error needs. */
 const LONGEST_MESSAGE = 1_000_000
 /** Files that are saved together are one change, in milliseconds. */
 const TOGETHER = 50
-/** What an import may leave out at the end of a file's name. */
-const ENDINGS = ['', '.ts', '.js', '.json']
 
 /** Answers with what comes back for the text that the server's page posts. */
 const answerPost =
@@ -46,6 +46,18 @@ const answerPost =
       response.writeHead(400, { Connection: 'close' }).end(errorMessage(error))
     })
   }
+
+function parseThrown(text: string): ThrownError {
+  const thrown: unknown = JSON.parse(text)
+  if (
+    isObject(thrown) &&
+    typeof thrown.message === 'string' &&
+    typeof thrown.stack === 'string'
+  ) {
+    return { message: thrown.message, stack: thrown.stack }
+  }
+  throw new Error('An error of the page needs a message and a stack')
+}
 
 /** The path of a module without what Vite adds to its address. */
 const clean = (id: string): string => id.replace(/[?#].*$/, '')
@@ -96,14 +108,16 @@ function createPlugin({
   const announcer = createAnnouncer(join(basename(folder), basename(sceneFile)))
   let listed = new Set<string>()
   let watch: (paths: string[]) => void = () => undefined
+  let endings: string[] = []
 
   async function explain(
-    stack: string,
+    { message, stack }: ThrownError,
     vite: ViteDevServer
   ): Promise<ErrorInfo> {
-    const place = await placeOf(stack, vite, sources, folder)
-    const short = (problem: string) => problem.replaceAll(folder + sep, '')
-    return { problems: problems.map(short), place }
+    return {
+      message: withProblems(message, problems).replaceAll(folder + sep, ''),
+      place: await placeOf(stack, vite, sources, folder),
+    }
   }
 
   return {
@@ -120,26 +134,29 @@ function createPlugin({
       })
       const place = resolve(dirname(from), id)
       if (found) sources.add(clean(found.id))
-      else watch(ENDINGS.map((ending) => place + ending))
+      else watch(endings.map((ending) => place + ending))
       return found
     },
 
     configureServer(vite) {
       const { middlewares, moduleGraph, watcher } = vite
       watch = (paths) => void watcher.add(paths)
+      // What an import may leave out at the end of its path
+      const { extensions } = vite.config.resolve
+      endings = ['', ...extensions, ...extensions.map((end) => `/index${end}`)]
 
       watcher.on('all', (_event, file) => {
         // Vite itself keeps the old code of a file that is replaced by another
         moduleGraph.onFileChange(file)
+        // What still is one comes back when the pages load the scene again
+        problems.length = 0
         const modules = moduleGraph.getModulesByFile(file)
         announcer.changed(listed.has(file) || (modules?.size ?? 0) > 0)
       })
 
-      middlewares.use(CHANGES_ROUTE, (_request, response) => {
-        // A page asks for this before it loads the scene afresh
-        problems.length = 0
+      middlewares.use(CHANGES_ROUTE, (_request, response) =>
         announcer.listen(response)
-      })
+      )
       middlewares.use(
         FILES_ROUTE,
         answerPost(async (text) => {
@@ -154,7 +171,7 @@ function createPlugin({
       )
       middlewares.use(
         ERROR_ROUTE,
-        answerPost((stack) => explain(stack, vite))
+        answerPost((text) => explain(parseThrown(text), vite))
       )
       // A short address to open
       middlewares.use((request, response, next) => {

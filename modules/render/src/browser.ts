@@ -6,7 +6,12 @@ import type { Page } from 'playwright'
 import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
 import type { Outcome, SceneInfo } from '@/page/exportPage'
-import { EXPORT_PAGE, startServer, type SceneServer } from '@/server'
+import {
+  EXPORT_PAGE,
+  startServer,
+  withProblems,
+  type SceneServer,
+} from '@/server'
 import { startUploads, type Uploads } from '@/uploads'
 
 const BYTES_PER_PIXEL = 4
@@ -23,13 +28,12 @@ export interface FrameSource {
   close(): Promise<void>
 }
 
-/** What Vite could not load is not in the browser's own message. */
 function resultOf<Result>(
   outcome: Outcome<Result>,
   { problems }: SceneServer
 ): Result {
   if (outcome.ok) return outcome.result
-  throw new Error([outcome.message, ...problems].join('\n'))
+  throw new Error(withProblems(outcome.message, problems))
 }
 
 /** Remembers the first error in the page that no call of Node's would see. */

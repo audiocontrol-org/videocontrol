@@ -4,7 +4,10 @@ import { isObject, type SceneFiles } from '@videocontrol/scene'
 
 /**
  * Where a file of a scene is. Its path is relative to the folder of the scene's
- * file, so that a scene works wherever its folder is.
+ * file, so that a scene works wherever its folder is. It may lead out of that
+ * folder with "../": a scene is its owner's own code, and its song or the parts
+ * that scenes share may lie beside it. So a scene can list any file that its
+ * owner can read, and code from others is not to be run as a scene.
  */
 export function sceneFilePath(sceneFile: string, path: string): string {
   if (path === '' || isAbsolute(path)) {

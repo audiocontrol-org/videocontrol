@@ -1,17 +1,19 @@
 import {
   copyFileSync,
+  mkdirSync,
   readFileSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 import {
   isPlaying,
   lookAt,
   timeShown,
+  untilLater,
   untilPlaying,
   untilShown,
   type OpenPreview,
@@ -22,6 +24,7 @@ import {
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
 import { launchBrowser } from '@/launch'
+import { CHANGES_ROUTE } from '@/previewRoutes'
 
 /** One pixel, as a PNG file. */
 const PIXEL =
@@ -49,8 +52,14 @@ function writeScene(changes = '{}'): string {
   return file
 }
 
-const importing = (file: string, line: string) =>
-  folder.write(file, `${line}\nexport { default } from './scene'\n`)
+/** The file that is previewed. Without a scene of its own it has that one. */
+const writeEntry = (code: string) =>
+  folder.write(
+    'entry',
+    code.includes('export default')
+      ? code
+      : `${code}\nexport { default } from './scene'\n`
+  )
 
 beforeAll(async () => {
   browser = await launchBrowser()
@@ -63,17 +72,19 @@ afterEach(async () => {
 afterAll(() => browser.close())
 
 /** A preview of a folder with all the files, at picture 60. */
-async function open(...[line, at]: [string?, number?]): Promise<Page> {
+async function open(
+  ...[line, at, how]: [string?, number?, Parameters<typeof lookAt>[2]?]
+): Promise<Page> {
   folder = createSceneFolder()
   copyFileSync(join(dirname(EXAMPLE), 'sound.wav'), inFolder('own.wav'))
   save('own.json', WORDS)
   save('dot.png', image())
   save('helper.ts', 'export const helper = 1')
   writeScene()
-  const entry = importing('entry', line ?? "import './helper'")
+  const entry = writeEntry(line ?? "import './helper'")
   // Else the system still reports these files as new when the page is open
   await new Promise((done) => setTimeout(done, 400))
-  preview = await lookAt(browser, entry)
+  preview = await lookAt(browser, entry, how)
   const { page } = preview
   if (at !== undefined) {
     await untilShown(page)
@@ -90,11 +101,44 @@ async function reloadBy(page: Page, change: () => void): Promise<void> {
   await page.waitForFunction(() => !('old' in window))
 }
 
+declare global {
+  interface Window {
+    /** How many files that are not in use the page has heard of. */
+    changes: number
+    /** Whether the page has begun to load again. */
+    leaving: boolean
+    /** Set by a scene that is being started. */
+    created?: boolean
+    contexts: AudioContext[]
+  }
+}
+
+/** Counts what the server tells the page, after the page has dealt with it. */
+const watchChanges = (page: Page) =>
+  page.addInitScript(() => {
+    Object.assign(window, { changes: 0, leaving: false })
+    Reflect.get(window, 'navigation').addEventListener(
+      'navigate',
+      () => (window.leaving = true)
+    )
+    window.EventSource = new Proxy(EventSource, {
+      construct(target, args) {
+        const events: EventSource = Reflect.construct(target, args)
+        events.addEventListener('message', ({ data }) => {
+          const { count, used } = JSON.parse(String(data))
+          // After the page's own listener, which it sets a little later
+          if (count > 0 && !used) setTimeout(() => window.changes++)
+        })
+        return events
+      },
+    })
+  })
+
 describe('saving a file', () => {
   it('loads the page again at the same time, for each file in use', async () => {
     const page = await open(undefined, 60)
     const changes: [string, () => void][] = [
-      ['entry', () => importing('entry', "import './helper' // again")],
+      ['entry', () => writeEntry("import './helper' // again")],
       ['scene', () => writeScene('{ seed: 5 }')],
       ['helper', () => save('helper.ts', 'export const helper = 2')],
       ['words', () => save('own.json', WORDS.replace('Nelo', 'Mave'))],
@@ -134,12 +178,14 @@ describe('saving a file', () => {
   })
 
   it('leaves the page alone for a file that is not in use', async () => {
-    const page = await open(undefined, 60)
-    await page.evaluate(() => Object.assign(window, { old: true }))
-    save('notes.txt', 'nothing')
-    save('other.ts', 'export {}')
-    await page.waitForTimeout(700)
-    expect(await page.evaluate(() => 'old' in window)).toBe(true)
+    const page = await open(undefined, 60, { prepare: watchChanges })
+    for (const name of ['notes.txt', 'other.ts']) {
+      const before = await page.evaluate(() => window.changes)
+      save(name, 'export {}')
+      // The page has heard of it, and has done what it does about it
+      await page.waitForFunction((before) => window.changes > before, before)
+      expect(await page.evaluate(() => window.leaving), name).toBe(false)
+    }
   })
 
   it('plays on if it played, also at another size', async () => {
@@ -148,15 +194,14 @@ describe('saving a file', () => {
     await untilPlaying(page, true)
     await reloadBy(page, () => writeScene('{ seed: 6 }'))
     await untilPlaying(page, true)
-    await page.waitForTimeout(500)
+    await untilLater(page, 1.4)
     const time = Number(await timeShown(page))
-    expect(time).toBeGreaterThan(1.4)
     expect(time).toBeLessThan(5)
 
     await page.getByRole('button', { name: 'Full size' }).click()
     await page.locator('canvas[width="1920"]').waitFor()
     await untilPlaying(page, true)
-    expect(Number(await timeShown(page))).toBeGreaterThan(time)
+    await untilLater(page, time)
   })
 })
 
@@ -225,25 +270,38 @@ describe('a scene with an error', () => {
       '../lost-for-a-test',
     ],
     [
+      'a folder missing in another folder',
+      "import '../lost-for-a-test'",
+      () => {
+        mkdirSync(join(folder.path, '../lost-for-a-test'))
+        writeFileSync(join(folder.path, '../lost-for-a-test/index.tsx'), '')
+      },
+      '../lost-for-a-test',
+    ],
+    [
       'code that cannot be read',
       'const = 1',
-      () => importing('entry', ''),
-      '\nentry.ts:1:6: ERROR: Expected identifier',
+      () => writeEntry(''),
+      ' entry.ts:1:6: ERROR: Expected identifier',
     ],
     [
       'a module that throws',
       "\n\nthrow new Error('no wind')",
-      () => importing('entry', ''),
+      () => writeEntry(''),
       'In entry.ts:3:7',
     ],
   ])('is shown at the first load: %s', async (_name, line, fix, message) => {
     try {
       const page = await open(line)
-      expect(await errorText(page)).toContain(message)
+      // Not at once, as a late report of the system loads the page again
+      await page.getByRole('alert').getByText(message).waitFor()
       await reloadBy(page, fix)
       await untilShown(page, 0)
     } finally {
-      rmSync(join(folder.path, '../lost-for-a-test.ts'), { force: true })
+      for (const lost of ['lost-for-a-test.ts', 'lost-for-a-test']) {
+        const path = join(folder.path, '..', lost)
+        rmSync(path, { force: true, recursive: true })
+      }
     }
   })
 
@@ -259,6 +317,119 @@ describe('a scene with an error', () => {
     )
     await reloadBy(page, () => save('own.json', WORDS))
     await untilShown(page, 60)
+  })
+})
+
+/** Keeps every context for sound that the page makes. */
+const watchContexts = (page: Page) =>
+  page.addInitScript(() => {
+    window.contexts = []
+    window.AudioContext = new Proxy(AudioContext, {
+      construct(target, args) {
+        const context: AudioContext = Reflect.construct(target, args)
+        window.contexts.push(context)
+        return context
+      },
+    })
+  })
+
+/** The scene, which does something else before each picture. */
+const drawing = (code: string) => `import scene from './scene'
+export default { ...scene, create(stage) {
+  const draw = scene.create(stage)
+  return (time) => {
+    ${code}
+    draw(time)
+  }
+} }
+`
+
+describe('an error with something else', () => {
+  it('is shown with its place in a module of another folder', async () => {
+    const shared = createSceneFolder()
+    const parts = join(shared.path, 'parts (1)')
+    mkdirSync(parts)
+    writeFileSync(
+      join(parts, 'sail.ts'),
+      `export interface Sail { at: number }
+
+export function sail({ at }: Sail): void {
+  if (at > 3) throw new Error('the sail is torn')
+}
+`
+    )
+    const from = `../${basename(shared.path)}/parts (1)/sail`
+    try {
+      const page = await open(
+        `import { sail } from '${from}'
+${drawing('sail({ at: time })')}`,
+        60
+      )
+      await page.locator('#slider').fill('100')
+      await page.getByRole('alert').waitFor()
+      expect(await page.locator('#place').innerText()).toBe(
+        `In ${from}.ts:4:21`
+      )
+    } finally {
+      shared.remove()
+    }
+  })
+
+  it('is shown beside a problem of Vite that did not stop the scene', async () => {
+    const page = await open(
+      `import('./broken').catch(() => undefined)
+${drawing("if (time > 3) throw new Error('the real one')")}`,
+      60,
+      {
+        async prepare() {
+          save('broken.ts', 'const = 1')
+        },
+      }
+    )
+    // Another tab, or this one after a break, takes nothing away
+    await page.evaluate(
+      (route) =>
+        new Promise((done) => (new EventSource(route).onmessage = done)),
+      CHANGES_ROUTE
+    )
+    await page.locator('#slider').fill('100')
+    const text = await errorText(page)
+    expect(text).toContain('the real one')
+    expect(text).toMatch(/In entry\.ts:\d+:\d+/)
+    expect(text).toContain('broken.ts:1:6')
+  })
+
+  it.each([
+    ['while it loads', "void Promise.reject(new Error('astray'))", ''],
+    ['when it starts', '', "void Promise.reject(new Error('astray'))"],
+  ])('stops a sound that should play: %s', async (_name, early, late) => {
+    const page = await open('', 24, { prepare: watchContexts })
+    const change = () => {
+      writeScene(`{ create(stage) {
+        window.created = true
+        ${late}
+        return crossing.create(stage)
+      } }`)
+      writeEntry(early)
+    }
+    await page.locator('#toggle').click()
+    await untilPlaying(page, true)
+    await reloadBy(page, change)
+    await page.getByRole('alert').getByText('astray').waitFor()
+    // The page starts the sound in the same task as the scene, if at all
+    await page.waitForFunction(() => window.created)
+    await page.waitForFunction(() =>
+      window.contexts.every(({ state }) => state === 'closed')
+    )
+    expect(await page.locator('canvas').count()).toBe(0)
+    expect(await page.locator('#toggle').isDisabled()).toBe(true)
+  })
+
+  it('shows a saved view that is not usable, but only once', async () => {
+    const page = await open(undefined, undefined, { saved: '{}' })
+    expect(await errorText(page)).toContain('The saved view is not usable')
+    await page.reload()
+    await untilShown(page, 0)
   })
 })
 

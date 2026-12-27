@@ -17,9 +17,16 @@ export interface Change {
   used: boolean
 }
 
+/** An error as the browser gives it. */
+export interface ThrownError {
+  message: string
+  stack: string
+}
+
+/** An error as the page shows it. */
 export interface ErrorInfo {
-  /** What Vite could not load. */
-  problems: string[]
+  /** With what Vite could not load. */
+  message: string
   /** Where in the scene's own code the error was, such as "scene.ts:12:5". */
   place?: string
 }

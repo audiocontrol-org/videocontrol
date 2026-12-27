@@ -14,25 +14,31 @@ interface Look {
   height?: number
   /** Starts with this view, as after a reload. */
   view?: { seconds: number; playing: boolean; scale: number; exact: boolean }
+  /** The same, as the text that the page has saved. */
+  saved?: string
+  /** Does something with the page before it is opened. */
+  prepare?(page: Page): Promise<unknown>
 }
 
 export async function lookAt(
   browser: Browser,
   sceneFile: string,
-  { width = 1440, height = 900, view }: Look = {}
+  { width = 1440, height = 900, view, saved, prepare }: Look = {}
 ): Promise<OpenPreview> {
   const preview = await openPreview(sceneFile)
   const context = await browser.newContext({ viewport: { width, height } })
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await context.newPage()
-  if (view) {
+  const text = saved ?? (view && JSON.stringify(view))
+  if (text !== undefined) {
     await page.addInitScript(
       ([name, text]) => {
         if (sessionStorage.length === 0) sessionStorage.setItem(name, text)
       },
-      ['videocontrol-preview', JSON.stringify(view)]
+      ['videocontrol-preview', text]
     )
   }
+  await prepare?.(page)
   await page.goto(preview.url)
   return {
     page,
@@ -63,6 +69,14 @@ export const isPlaying = async (page: Page): Promise<boolean> =>
 /** Waits until it plays, or no longer does. */
 export const untilPlaying = (page: Page, playing: boolean): Promise<void> =>
   page.locator(`#toggle[aria-label="${playing ? 'Pause' : 'Play'}"]`).waitFor()
+
+/** Waits until the time that is shown is later than this. */
+export const untilLater = async (page: Page, time: number): Promise<void> => {
+  await page.waitForFunction(
+    (time) => Number(document.querySelector('#time')?.textContent) > time,
+    time
+  )
+}
 
 /** The SHA-256 of the pixels that the canvas of the page holds. */
 export const canvasHash = (page: Page): Promise<string> =>

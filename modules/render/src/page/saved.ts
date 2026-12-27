@@ -24,7 +24,7 @@ export const FIRST_VIEW: View = {
 const NAME = 'videocontrol-preview'
 
 export function parseView(text: string | null): View {
-  if (text === null) return FIRST_VIEW
+  if (text === null) return { ...FIRST_VIEW }
   const saved: unknown = JSON.parse(text)
   if (isObject(saved)) {
     const { seconds, playing, exact } = saved

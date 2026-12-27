@@ -6,6 +6,8 @@ import {
   ERROR_ROUTE,
   FILES_ROUTE,
   type Change,
+  type ErrorInfo,
+  type ThrownError,
 } from '@/previewRoutes'
 
 async function post(route: string, body: string): Promise<unknown> {
@@ -19,23 +21,19 @@ export async function sendFiles(files: SceneFiles): Promise<void> {
   await post(FILES_ROUTE, JSON.stringify(files))
 }
 
-/** An error as the page shows it. */
-export interface Explained {
-  message: string
-  place?: string
-}
-
 /** Asks the server what it knows about an error, such as its place. */
-export async function explain(thrown: unknown): Promise<Explained> {
-  const { message, stack } = toError(thrown)
-  const info = await post(ERROR_ROUTE, stack ?? '')
-  if (!isObject(info) || !Array.isArray(info.problems)) {
+export async function explain(thrown: unknown): Promise<ErrorInfo> {
+  const { message, stack = '' } = toError(thrown)
+  const error: ThrownError = { message, stack }
+  const info = await post(ERROR_ROUTE, JSON.stringify(error))
+  if (!isObject(info) || typeof info.message !== 'string') {
     throw new Error('The server of the preview gave no answer about an error')
   }
-  // The browser says only that it could not load a module, and Vite says why
-  if (info.problems.length > 0) return { message: info.problems.join('\n\n') }
   const { place } = info
-  return typeof place === 'string' ? { message, place } : { message }
+  return {
+    message: info.message,
+    place: typeof place === 'string' ? place : undefined,
+  }
 }
 
 function parseChange(text: string): Change {

@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs'
 import { request, type OutgoingHttpHeaders } from 'node:http'
-import { join } from 'node:path'
+import { join, relative } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createSceneFolder, type SceneFolder } from '@/e2e/helpers/scenes'
 import { fileUrl, modulePath } from '@/fileUrl'
@@ -118,6 +118,22 @@ describe('the server of a scene', () => {
     }
   )
 
+  it('gives a file beside the folder of the scene, if it is listed', async () => {
+    const beside = createSceneFolder()
+    beside.write('shared', 'export const shared = 1')
+    const fresh = await startServer(join(folder.path, 'scene.ts'), EXPORT_PAGE)
+    const path = relative(folder.path, join(beside.path, 'shared.ts'))
+    try {
+      fresh.allowFiles({ ...FILES, sound: path })
+      const { status, text } = await ask(fresh.origin + fileUrl(path))
+      expect(status).toBe(200)
+      expect(text).toBe('export const shared = 1')
+    } finally {
+      await fresh.close()
+      beside.remove()
+    }
+  })
+
   it('gives only the files that the scene lists', async () => {
     const unlisted = ['secret.ts', './scene.ts', '../../../package.json']
     for (const path of unlisted) {
@@ -185,7 +201,7 @@ describe('the server of a preview', () => {
     expect(await canLoad('secret.ts')).toBe(false)
   })
 
-  it('refuses a list that is none, or that leaves the computer open', async () => {
+  it('refuses a list that is none, a path from the root, and one too long', async () => {
     const own = { Origin: server.origin }
     for (const [body, message] of [
       ['{}', 'must be a sound, fonts and images'],

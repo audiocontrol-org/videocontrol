@@ -4,7 +4,7 @@ import { relative } from 'node:path'
 import type { ViteDevServer } from 'vite'
 
 /** A line of a stack ends with the address of a module, a line and a column. */
-const PLACE = /(https?:\/\/[^\s()@]+?):(\d+):(\d+)\)?$/
+const PLACE = /(https?:\/\/\S+?):(\d+):(\d+)\)?$/
 
 interface Place {
   file: string

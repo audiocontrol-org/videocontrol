@@ -1,4 +1,5 @@
 /** Plays a decoded sound, and knows which moment of it is heard. */
+import { wait } from '@/page/wait'
 
 /** The parts of an AudioContext that tell the time. */
 export interface OutputClock {
@@ -48,9 +49,6 @@ interface Playing {
   source: AudioBufferSourceNode
 }
 
-const wait = (milliseconds: number) =>
-  new Promise<void>((done) => setTimeout(done, milliseconds))
-
 /** The sound ends with the scene, also when its file is longer. */
 export function createPlayer(sound: AudioBuffer, seconds: number): Player {
   // Only while it plays: a context that waits can lose its device in a sleep
@@ -68,7 +66,8 @@ export function createPlayer(sound: AudioBuffer, seconds: number): Player {
     stop,
 
     async play(from) {
-      playing?.source.disconnect()
+      // One that waits for the context was not started, and cannot be stopped
+      if (playing?.startsAt !== undefined) playing.source.stop()
       context ??= new AudioContext({ sampleRate: sound.sampleRate })
       const running = context
       const source = running.createBufferSource()

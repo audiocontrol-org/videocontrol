@@ -26,12 +26,18 @@ import { listenLocally, ownOrigin } from '@/listen'
 const MODULES = dirname(fileURLToPath(import.meta.url))
 const SCENE_ID = 'virtual:videocontrol-scene'
 
+/** A message, and what Vite could not load, which the browser does not say. */
+export const withProblems = (
+  message: string,
+  problems: readonly string[]
+): string => [message, ...problems].join('\n')
+
 /** The parts of a server that the plugin of a page may use. */
 export interface SceneSite {
   readonly sceneFile: string
   /** Where Vite serves the page. */
   readonly page: string
-  /** The plugin may empty this list, when a page loads the scene again. */
+  /** The plugin may empty this list, when a file has changed. */
   readonly problems: string[]
   readonly allowFiles: SceneServer['allowFiles']
 }

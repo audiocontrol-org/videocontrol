@@ -1,9 +1,9 @@
 /** The controls around the picture. They only show and ask, and draw nothing. */
 import { pictureCount, type Scene } from '@videocontrol/scene'
 import { timeText } from '@/page/clock'
-import type { Explained } from '@/page/connection'
 import { commandFor, type Command } from '@/page/keys'
 import { SCALES, type Scale } from '@/page/saved'
+import type { ErrorInfo } from '@/previewRoutes'
 
 /** What the user asks for. */
 export interface Requests {
@@ -24,7 +24,7 @@ export interface Controls {
   showRate(perSecond: number | undefined): void
   showNotice(kind: Notice, on: boolean): void
   /** Shows an error in the place of the picture. */
-  showError(error: Explained): void
+  showError(error: ErrorInfo): void
 }
 
 const NOTICES = {

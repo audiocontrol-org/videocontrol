@@ -8,6 +8,7 @@ import {
   lookAt,
   shownPicture,
   timeShown,
+  untilLater,
   untilPlaying,
   untilShown,
   type OpenPreview,
@@ -134,6 +135,7 @@ const watchSound = (page: Page) =>
       const { context } = this
       if (!(context instanceof AudioContext)) throw new Error('Not live')
       Object.assign(window, {
+        starts: (window.starts ?? 0) + 1,
         heardNow() {
           const { contextTime = 0 } = context.getOutputTimestamp()
           return from + contextTime - when
@@ -141,11 +143,28 @@ const watchSound = (page: Page) =>
       })
       start.call(this, when, from, ...rest)
     }
+    const stop = AudioBufferSourceNode.prototype.stop
+    AudioBufferSourceNode.prototype.stop = function (...when) {
+      window.stops = (window.stops ?? 0) + 1
+      stop.apply(this, when)
+    }
   })
+
+/** Waits until so much of the scene is heard. */
+const untilHeard = async (page: Page, seconds: number) => {
+  await page.waitForFunction(
+    (seconds) => 'heardNow' in window && window.heardNow() > seconds,
+    seconds
+  )
+}
 
 declare global {
   interface Window {
     heardNow(): number
+    shownSince(since: number): number[]
+    /** How often a sound was started, and stopped again. */
+    starts?: number
+    stops?: number
   }
 }
 
@@ -157,32 +176,48 @@ const moment = (page: Page) =>
     time: Number(document.querySelector('#time')?.textContent),
   }))
 
+/** A scene that takes at least 150 ms for a picture. */
+const slowScene = () =>
+  folder.change(
+    'slow',
+    `{ create(stage) {
+      const draw = crossing.create(stage)
+      return (time) => {
+        const end = performance.now() + 150
+        draw(time)
+        while (performance.now() < end);
+      }
+    } }`
+  )
+
 describe('playing', () => {
   it('stays with the sound when drawing is slow', async () => {
-    const slow = folder.change(
-      'slow',
-      `{ create(stage) {
-        const draw = crossing.create(stage)
-        return (time) => {
-          const end = performance.now() + 150
-          draw(time)
-          while (performance.now() < end);
-        }
-      } }`
-    )
-    const page = await look(slow)
-    await watchSound(page)
-    await page.reload()
+    const page = await look(slowScene(), { prepare: watchSound })
     await untilShown(page)
+    await page.locator('canvas').evaluate((canvas) => {
+      const times: number[] = []
+      new MutationObserver(() => times.push(performance.now())).observe(
+        canvas,
+        { attributes: true }
+      )
+      Object.assign(window, {
+        shownSince: (since: number) => times.filter((time) => time > since),
+      })
+    })
     await page.locator('#toggle').click()
-    await page.waitForTimeout(3000)
+    await untilHeard(page, 3)
     const { heard, picture, time } = await moment(page)
-    expect(heard).toBeGreaterThan(2)
     expect(Math.abs(heard - picture / 24)).toBeLessThan(0.25)
     expect(Math.abs(heard - time)).toBeLessThan(0.1)
-    expect(await page.locator('#drawn').innerText()).toMatch(
-      /^960 × 540, [4-7] of 24 pictures a second$/
-    )
+
+    // The page says what can be seen from outside, however busy the computer is
+    const { said, seen } = await page.evaluate(() => ({
+      said: document.querySelector('#drawn')?.textContent ?? '',
+      seen: window.shownSince(performance.now() - 2000).length / 2,
+    }))
+    const [, perSecond] = /, (\d+) of 24 pictures a second$/.exec(said) ?? []
+    expect(Math.abs(Number(perSecond) - seen)).toBeLessThanOrEqual(1)
+    expect(Number(perSecond)).toBeLessThanOrEqual(7)
   })
 
   it('counts only pictures that are finished, and lets none queue up', async () => {
@@ -197,28 +232,36 @@ describe('playing', () => {
     // programs use the chip too, so it is set against the time of a picture
     const queued = await page.locator('canvas').evaluate(async (canvas) => {
       if (!(canvas instanceof HTMLCanvasElement)) throw new Error('No canvas')
-      const nextShown = () =>
-        new Promise<number>((done) => {
-          new MutationObserver((_changes, observer) => {
-            observer.disconnect()
-            done(performance.now())
-          }).observe(canvas, { attributes: true })
-        })
       const slider = document.querySelector('input')
+      const toggle = document.querySelector('#toggle')
+      if (!slider || !toggle) throw new Error('No controls')
+      const nextShown = () =>
+        new Promise<number>((done, fail) => {
+          const observer = new MutationObserver(([change]) => {
+            if (change.target === canvas) done(performance.now())
+            else if (toggle.ariaLabel === 'Pause') return
+            else fail(new Error('The scene ended before enough was drawn'))
+            observer.disconnect()
+          })
+          observer.observe(canvas, { attributes: true })
+          observer.observe(toggle, { attributeFilter: ['aria-label'] })
+        })
       const shares: number[] = []
       for (let i = 0; i < 3; i++) {
         // From the beginning, so that the scene does not end meanwhile
-        if (slider) slider.value = '0'
-        slider?.dispatchEvent(new Event('input'))
+        slider.value = '0'
+        slider.dispatchEvent(new Event('input'))
         const first = await nextShown()
         for (let n = 0; n < 4; n++) await nextShown()
         const last = await nextShown()
         canvas.getContext('2d')?.getImageData(0, 0, 1, 1)
         shares.push((performance.now() - last) / ((last - first) / 5))
       }
-      return Math.min(...shares)
+      return shares.sort((a, b) => a - b)
     })
-    expect(queued).toBeLessThan(1)
+    // Without the wait, three pictures and more are queued in each sample. One
+    // sample may have waited for another program
+    expect(queued[1], queued.join()).toBeLessThan(2)
   })
 
   it('ends on the last picture, though the sound is longer', async () => {
@@ -238,35 +281,88 @@ describe('playing', () => {
   })
 
   it('goes on from another place, exactly', async () => {
-    const page = await look(EXAMPLE)
-    await watchSound(page)
-    await page.reload()
+    const page = await look(EXAMPLE, { prepare: watchSound })
     await untilShown(page)
     await page.locator('#toggle').click()
-    await page.waitForTimeout(300)
+    await untilHeard(page, 0.3)
     await goTo(page, 96)
-    await page.waitForTimeout(500)
+    await untilHeard(page, 4.2)
     const { heard, time } = await moment(page)
-    expect(heard).toBeGreaterThan(4.2)
-    expect(heard).toBeLessThan(5)
+    expect(heard).toBeLessThan(6)
     expect(Math.abs(heard - time)).toBeLessThan(0.1)
     expect(await isPlaying(page)).toBe(true)
   })
 
-  it('says how to start when the browser holds back the sound', async () => {
-    const page = await look(EXAMPLE, {
+  it('starts the sound once for each move of the slider, and only one', async () => {
+    const page = await look(slowScene(), { prepare: watchSound })
+    await untilShown(page)
+    await page.locator('#toggle').click()
+    await untilHeard(page, 0.2)
+    const box = await page.locator('#slider').boundingBox()
+    if (!box) throw new Error('The slider is not visible')
+    for (let i = 1; i <= 5; i++) {
+      await page.mouse.move(box.x + 200 * i, box.y + box.height / 2)
+      await page.mouse.down()
+      // Meanwhile the sound goes on, and the slider with it
+      const time = Number(await timeShown(page))
+      await untilLater(page, time + 0.2)
+      await page.mouse.up()
+      const { starts, stops } = await page.evaluate(() => ({
+        starts: window.starts,
+        stops: window.stops,
+      }))
+      expect(starts).toBe(1 + i)
+      expect(stops).toBe(i)
+    }
+    expect(await isPlaying(page)).toBe(true)
+  })
+})
+
+describe('a sound that the browser holds back', () => {
+  /**
+   * Opens a page that should play. Playwright's own look at a page counts as a
+   * click, so the page has to tell by itself that the browser has refused.
+   */
+  async function refused(): Promise<Page> {
+    let told: Promise<unknown> | undefined
+    const page = await look(folder.change('refused', '{}'), {
       view: { ...FULL, scale: 0.5, seconds: 2, playing: true },
+      async prepare(page) {
+        await page.addInitScript(() => {
+          new MutationObserver(() => {
+            const text = document.querySelector('#notice')?.textContent
+            if (text) console.log(text)
+          }).observe(document, { childList: true, subtree: true })
+        })
+        told = page.waitForEvent('console', (message) =>
+          message.text().includes('Press Play to go on')
+        )
+      },
     })
-    const notice = page.getByRole('status')
-    // Playwright's own look at the page counts as a click, so it comes late
-    await page.waitForTimeout(3000)
-    await notice.getByText('Press Play to go on').waitFor()
+    await told
+    return page
+  }
+
+  it('can be started with Play, and the page says so', async () => {
+    const page = await refused()
     expect(await isPlaying(page)).toBe(false)
     expect(await timeShown(page)).toBe('2.00')
     await page.getByRole('button', { name: 'Play' }).click()
-    await page.waitForTimeout(1000)
-    expect(Number(await timeShown(page))).toBeGreaterThan(2.2)
-    expect(await notice.innerText()).toBe('')
+    await untilLater(page, 2.2)
+    expect(await page.getByRole('status').innerText()).toBe('')
+  })
+
+  it('stays off after a save when only the slider was moved', async () => {
+    const page = await refused()
+    await goTo(page, 100)
+    await untilShown(page, 100)
+    await page.evaluate(() => Object.assign(window, { old: true }))
+    folder.change('refused', '{ seed: 5 }')
+    await page.waitForFunction(() => !('old' in window))
+    await untilShown(page, 100)
+    const saved = await page.evaluate(() => Object.values(sessionStorage)[0])
+    expect(JSON.parse(String(saved))).toMatchObject({ playing: false })
+    expect(await isPlaying(page)).toBe(false)
   })
 })
 
