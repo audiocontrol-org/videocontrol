@@ -1,5 +1,27 @@
 import * as fs from "node:fs";
-import { parseProject, validateYaml } from "../../parser/parse.js";
+import {
+  parseProject,
+  validateYaml,
+  type ParsedProject,
+} from "@/parser/parse";
+import { describeUnknownNames } from "@/utils/highlight";
+
+/** Find code overlays that a render would refuse to highlight. */
+function findHighlightErrors({ overlays }: ParsedProject): string[] {
+  return overlays.flatMap((overlay, index) =>
+    overlay.type === "code"
+      ? describeUnknownNames(overlay.syntax, overlay.theme).map(
+          (problem) => `Overlay ${overlay.id ?? `#${index + 1}`}: ${problem}`
+        )
+      : []
+  );
+}
+
+function reportErrors(errors: string[]): never {
+  console.error("❌ Validation failed:\n");
+  errors.forEach((err) => console.error(`  ${err}`));
+  process.exit(1);
+}
 
 export async function validateCommand(projectPath: string): Promise<void> {
   // Validate project file exists
@@ -15,14 +37,17 @@ export async function validateCommand(projectPath: string): Promise<void> {
   const errors = validateYaml(content);
 
   if (errors.length > 0) {
-    console.error("❌ Validation failed:\n");
-    errors.forEach((err) => console.error(`  ${err}`));
-    process.exit(1);
+    reportErrors(errors);
   }
 
   // Parse to show summary
   try {
     const project = parseProject(content);
+
+    const highlightErrors = findHighlightErrors(project);
+    if (highlightErrors.length > 0) {
+      reportErrors(highlightErrors);
+    }
 
     console.log("✅ Validation passed\n");
     console.log(`Project: ${project.project.name}`);

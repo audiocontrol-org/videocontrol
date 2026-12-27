@@ -1,7 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { runCli } from "./run-cli";
 
 const TINY_PROJECT = `project:
@@ -22,6 +22,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   fs.rmSync(directory, { recursive: true, force: true });
 });
 
@@ -61,6 +62,58 @@ it("validate exits 1 and names a misspelled key", async () => {
   expect(result.stderr).toContain('Overlay tiny: Unknown key "titel"');
 });
 
+it.each([
+  ["language", "syntax: not-a-language", 'Shiki has no language "not-a-language"'],
+  ["theme", "theme: not-a-theme", 'Shiki has no theme "not-a-theme"'],
+])("validate exits 1 for an unknown code %s", async (_kind, setting, problem) => {
+  const project = path.join(directory, "project.yaml");
+  fs.writeFileSync(
+    project,
+    TINY_PROJECT.replace("type: title", `type: code\n    ${setting}`)
+  );
+
+  const result = await runCli("validate", project);
+
+  expect(result.code).toBe(1);
+  expect(result.stderr).toContain(`Overlay tiny: ${problem}`);
+  expect(result.stdout).not.toContain("Validation passed");
+});
+
+it.each(["validate", "render"])(
+  "%s explains that it cannot read a project",
+  async (command) => {
+    // A directory exists, but cannot be read as a file
+    const result = await runCli(command, directory);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/^Error: EISDIR/m);
+    expect(result.stderr).not.toMatch(/^\s+at /m);
+  }
+);
+
+it("render explains that it cannot write its temporary file", async () => {
+  const project = path.join(directory, "project.yaml");
+  fs.writeFileSync(project, TINY_PROJECT);
+  // tsx, which runs the CLI, needs its own directory there to start
+  const temporary = path.join(directory, "read-only");
+  fs.mkdirSync(path.join(temporary, `tsx-${os.userInfo().uid}`), {
+    recursive: true,
+  });
+  fs.chmodSync(temporary, 0o555);
+  vi.stubEnv("TMPDIR", temporary);
+
+  try {
+    const output = path.join(directory, "output.mov");
+    const result = await runCli("render", project, "-o", output);
+
+    expect(result.code).toBe(1);
+    expect(result.stderr).toMatch(/^Error: EACCES.*remotion-props-/m);
+    expect(result.stderr).not.toMatch(/^\s+at /m);
+  } finally {
+    fs.chmodSync(temporary, 0o755);
+  }
+});
+
 it("templates documents title, not text", async () => {
   const result = await runCli("templates");
   expect(result.code, result.stderr).toBe(0);
@@ -72,6 +125,8 @@ it("templates documents title, not text", async () => {
     expect(templates.get(name), name).toMatch(/• title\b/);
     expect(templates.get(name), name).not.toMatch(/• text\b/);
   }
+  // Accepted in a project, but nothing reads them
+  expect(result.stdout).not.toMatch(/• (font|showLineNumbers)\b/);
 });
 
 it("help calls the command by the name that runs it", async () => {

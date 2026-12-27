@@ -44,7 +44,6 @@ export async function templatesCommand(): Promise<void> {
         "title: Code content",
         "syntax: Language for highlighting (default: typescript)",
         "theme: Shiki theme name (default: github-dark)",
-        "showLineNumbers: true/false (default: true)",
         "position: Position preset or [x, y] coordinates",
         "fontSize: Font size in pixels (default: 18)",
       ],
@@ -80,6 +79,5 @@ export async function templatesCommand(): Promise<void> {
   console.log("  • transition.in: Entry animation (cut, fade, slide-*, typewriter)");
   console.log("  • transition.out: Exit animation");
   console.log("  • transition.duration: Animation duration in seconds");
-  console.log("  • font: Custom font family");
   console.log("  • color: Text color override");
 }

@@ -58,4 +58,7 @@ program
   .option("-o, --output <path>", "Output file path (defaults to stdout)")
   .action(initCommand);
 
-program.parse();
+program.parseAsync().catch((err: unknown) => {
+  console.error(`Error: ${err instanceof Error ? err.message : String(err)}`);
+  process.exitCode = 1;
+});
