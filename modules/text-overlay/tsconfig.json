@@ -18,5 +18,5 @@
     "resolveJsonModule": true,
     "moduleResolution": "bundler"
   },
-  "exclude": ["remotion.config.ts", "vite.config.ts", "dist"]
+  "exclude": ["dist"]
 }

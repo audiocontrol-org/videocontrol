@@ -24,7 +24,7 @@
     "test:render": "vitest run -c vitest.integration.config.ts render",
     "test:e2e": "playwright test",
     "test:integration": "pnpm test:cli && pnpm test:render && pnpm test:e2e",
-    "clean": "rm -rf dist out"
+    "clean": "rm -rf dist build out"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
@@ -49,7 +49,6 @@
   "dependencies": {
     "@monaco-editor/react": "^4.6.0",
     "@remotion/cli": "4.0.419",
-    "@remotion/google-fonts": "4.0.419",
     "@remotion/player": "4.0.419",
     "commander": "^13.0.0",
     "js-yaml": "^4.1.0",
