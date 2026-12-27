@@ -23,15 +23,11 @@ export function startFfmpeg(args: string[]): Ffmpeg {
   const child = spawn('ffmpeg', ['-v', 'error', '-y', ...args], {
     stdio: ['pipe', 'ignore', 'pipe'],
   })
-  const kill = () => void child.kill('SIGKILL')
-  // Otherwise ffmpeg would go on with what it has when Node ends at once
-  process.prependOnceListener('exit', kill)
   const messages: Buffer[] = []
   child.stderr.on('data', (data: Buffer) => messages.push(data))
   const ended = new Promise<void>((done, fail) => {
     child.on('error', (error) => fail(startError('ffmpeg', error)))
     child.on('close', (status, signal) => {
-      process.off('exit', kill)
       if (status === 0) return done()
       const message = Buffer.concat(messages).toString().trim()
       fail(endError(signal ?? status, message))
@@ -56,7 +52,7 @@ export function startFfmpeg(args: string[]): Ffmpeg {
       return ended
     },
     async stop() {
-      kill()
+      child.kill('SIGKILL')
       await ended.catch(() => undefined)
     },
   }

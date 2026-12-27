@@ -22,10 +22,9 @@ describe('createCloser', () => {
 
   it('closes at once what comes when all is closed', async () => {
     const { closed, closer } = setup()
-    const closing = closer.abandon()
+    await closer.abandon()
     closer.add(async () => void closed.push('late'))
     await closer.abandon()
-    await closing
     expect(closed).toEqual(['second', 'first', 'late'])
   })
 

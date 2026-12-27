@@ -162,6 +162,7 @@ describe('videocontrol preview', () => {
     expect((await fetch(out.trim())).status).toBe(200)
     stopping.abort()
     await expect(ended).rejects.toThrow('aborted')
+    await expect(fetch(out.trim())).rejects.toThrow()
     return { opened, out, err }
   }
 
@@ -321,7 +322,9 @@ describe('a render that ends early', () => {
     // Two different ones, because equal ones may arrive as one
     ['a second signal', ['SIGINT', 'SIGTERM'], 130],
   ])('leaves only the earlier file on %s', async (_name, signals, status) => {
-    const { interrupt, ended } = await begin()
+    const { ffmpeg, interrupt, ended } = await begin()
+    // So that it is not enough to wait until ffmpeg ends by itself
+    process.kill(ffmpeg.pid, 'SIGSTOP')
     for (const signal of signals) interrupt(signal)
     const result = await ended
     expect(result).toMatchObject({ status, out: '', left: [] })
