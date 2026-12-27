@@ -208,6 +208,35 @@ it("says so when it cannot tell whether a quote is unclosed", () => {
   ]);
 });
 
+it.each([
+  [
+    "code in a later overlay",
+    [
+      "overlays:",
+      "  - type: title",
+      '    title: "Hello',
+      "    in: 0",
+      "    out: 90",
+      "  - type: code",
+      "    title: |",
+      "      const re = /\\d+/;",
+    ],
+    7,
+  ],
+  ["a later path", ["project:", '  name: "Test', "  x: C:\\Users\\me"], 2],
+])("hints at an unclosed quote that runs into a backslash in %s", (_case, lines, line) => {
+  const hint = "may be an unclosed quote on an earlier line";
+  expect(errorsIn(lines.join("\n"))).toMatchObject([
+    { line, message: expect.stringContaining(hint) },
+  ]);
+});
+
+it("gives no hint for a bad escape on the line where the string opens", () => {
+  const [error] = errorsIn('project:\n  name: "C:\\Users"');
+  expect(error.line).toBe(1);
+  expect(error.message).toMatch(/^YAML syntax error/);
+});
+
 describe("closed quotes", () => {
   it.each([
     ["a Windows path", ['  name: "C:\\Users"'], 1],
@@ -284,6 +313,18 @@ describe("keys without a value", () => {
     expect(columnOf("title")).toBe(9);
     expect(columnOf("empty")).toBe(19);
     expect(columnOf("in")).toBe(28);
+  });
+
+  it("are read quickly when a long comment follows", () => {
+    const yaml = `{ draft ${"# ".repeat(20)}\n, title: 5 }`;
+    const start = performance.now();
+    expect(findLocationForPath(yaml, ["title"])?.line).toBe(1);
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  it("can have a comment before the colon", () => {
+    const yaml = "? draft # note\r\n: 5\r\nin: 3";
+    expect(findLocationForPath(yaml, ["in"])?.line).toBe(2);
   });
 
   it("do not move later keys written with a question mark", () => {

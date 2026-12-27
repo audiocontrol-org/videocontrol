@@ -109,7 +109,7 @@ function findEntry(
   let index = 0;
   while (index < children.length) {
     const key = children[index];
-    const hasValue = /^(?:\s|#.*)*:/.test(yamlContent.slice(key.end));
+    const hasValue = /^(?:\s|#[^\n]*\n)*:/.test(yamlContent.slice(key.end));
     if (String(key.value) === name) {
       return { key, value: hasValue ? children.at(index + 1) : undefined };
     }
@@ -153,9 +153,13 @@ const AFTER_CLOSING_QUOTE = /^[^\S\n]*(?:$|[\n,\]}:]|(?<=\s)#)/;
  * text of that string follows it. Without a next quote, it never ends.
  *
  * A quoted string over several lines that ends normally is probably intended,
- * so it is not blamed, but it makes the cause of the error uncertain.
+ * so it is not blamed, but it makes the cause of the error uncertain. So does
+ * a string cut short on a later line, by a backslash that js-yaml rejects.
  */
-function findUnclosedQuote(yamlContent: string): {
+function findUnclosedQuote(
+  yamlContent: string,
+  errorLine = 0
+): {
   location?: Location;
   isUncertain: boolean;
 } {
@@ -171,14 +175,20 @@ function findUnclosedQuote(yamlContent: string): {
   const runsOn = multiline.find(
     ({ end }) => !AFTER_CLOSING_QUOTE.test(yamlContent.slice(end))
   );
+  const last = nodes.at(-1);
+  const isCutShort =
+    last !== undefined &&
+    last.end === undefined &&
+    /^["']/.test(yamlContent.slice(textStart(last, yamlContent))) &&
+    locate(last, yamlContent).line < errorLine;
   const neverEnds = /^unexpected end of .* quoted scalar$/.test(syntaxError)
-    ? nodes.at(-1)
+    ? last
     : undefined;
 
   const node = runsOn ?? neverEnds;
   return {
     location: node && locate(node, yamlContent),
-    isUncertain: !node && multiline.length > 0,
+    isUncertain: !node && (multiline.length > 0 || isCutShort),
   };
 }
 
@@ -197,7 +207,7 @@ export function locateErrors(
   }
 
   const { message, line, column } = error;
-  const { location, isUncertain } = findUnclosedQuote(yamlContent);
+  const { location, isUncertain } = findUnclosedQuote(yamlContent, line);
   if (location) {
     return [{ message: `This quote may not be closed. ${message}`, ...location }];
   }
