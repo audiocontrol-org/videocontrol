@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { afterEach, describe, it, expect, beforeEach, vi } from 'vitest'
 import { stubMediaRecorder } from '../test'
 import type { FakeMediaRecorder } from '../test'
 import { VideoRecorder } from './VideoRecorder'
@@ -38,6 +38,10 @@ describe('VideoRecorder recording sessions', () => {
     onError = vi.fn()
     recorder.on('complete', onComplete)
     recorder.on('error', onError)
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
   })
 
   it('refuses to start while the previous recording is being finalized', () => {
@@ -246,6 +250,51 @@ describe('VideoRecorder recording sessions', () => {
     expect(recorder.isRecording).toBe(false)
     expect(() => recorder.start()).not.toThrow()
   })
+
+  it('stops capturing only after the last picture can have arrived', () => {
+    vi.useFakeTimers()
+    recorder.start()
+    recorder.stop()
+    expect(browser.latest().stop).not.toHaveBeenCalled()
+
+    vi.runOnlyPendingTimers()
+    expect(browser.latest().stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('a late stop does not reach the recording after a cancelled one', () => {
+    vi.useFakeTimers()
+    recorder.start()
+    recorder.stop()
+    recorder.cancel()
+    recorder.start()
+
+    vi.advanceTimersByTime(1000)
+    expect(browser.latest().stop).not.toHaveBeenCalled()
+    expect(recorder.isRecording).toBe(true)
+  })
+
+  it.each([
+    [
+      'canvas.captureStream',
+      () => Reflect.deleteProperty(browser.canvas, 'captureStream'),
+    ],
+    ['MediaRecorder', () => vi.stubGlobal('MediaRecorder', undefined)],
+  ])(
+    'says so if the browser has no %s, before anything is drawn',
+    (feature, remove) => {
+      const { stream, track } = createAudioStream()
+      const drawFirstFrame = vi.fn()
+      remove()
+
+      expect(() => recorder.start(stream, drawFirstFrame)).toThrow(
+        `This browser cannot record video, because it has no ${feature}`
+      )
+      expect(drawFirstFrame).not.toHaveBeenCalled()
+      expect(browser.canvas.width).toBe(0)
+      expect(track.stop).toHaveBeenCalledTimes(1)
+      expect(recorder.isRecording).toBe(false)
+    }
+  )
 
   it('releases audio tracks if the canvas cannot be captured', () => {
     browser.canvas.captureStream.mockImplementationOnce(() => {

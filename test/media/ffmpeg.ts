@@ -29,10 +29,10 @@ export function runMediaTool(
   return result.stdout
 }
 
-/** Asks ffprobe about the first video stream. Values are split by commas. */
-export function probeVideo(
+/** Has ffprobe show entries of a section, such as "stream=width,height". */
+function showEntries(
   file: string,
-  entries: string,
+  sectionEntries: string,
   options: string[] = []
 ): string {
   return runMediaTool('ffprobe', [
@@ -40,13 +40,22 @@ export function probeVideo(
     '-select_streams',
     'v:0',
     '-show_entries',
-    `stream=${entries}`,
+    sectionEntries,
     '-of',
     'csv=p=0',
     file,
   ])
     .toString()
     .trim()
+}
+
+/** Asks ffprobe about the first video stream. Values are split by commas. */
+export function probeVideo(
+  file: string,
+  entries: string,
+  options?: string[]
+): string {
+  return showEntries(file, `stream=${entries}`, options)
 }
 
 function probePositiveIntegers(
@@ -71,4 +80,15 @@ export function countFrames(file: string): number {
 export function readSize(file: string): { width: number; height: number } {
   const [width, height] = probePositiveIntegers(file, 'width,height')
   return { width, height }
+}
+
+/** When each video frame is shown, in seconds. */
+export function frameTimes(file: string): number[] {
+  const times = showEntries(file, 'frame=pts_time')
+    .split('\n')
+    .map((line) => parseFloat(line))
+  if (times.some(Number.isNaN)) {
+    throw new Error(`ffprobe could not read the frame times of ${file}`)
+  }
+  return times
 }

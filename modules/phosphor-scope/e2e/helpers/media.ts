@@ -1,7 +1,7 @@
 import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { readSize, runMediaTool } from '@/test/media/ffmpeg'
 
-export { countFrames } from '@/test/media/ffmpeg'
+export { countFrames, frameTimes } from '@/test/media/ffmpeg'
 
 /** 100 ms, which gives frequency bins 10 Hz apart. */
 const WINDOW_SAMPLES = SAMPLE_RATE / 10
@@ -124,28 +124,6 @@ export function decodeFrame(file: string, atSeconds: number): Frame {
     )
   }
   return { width, height, rgb }
-}
-
-/** When each video frame is shown, in seconds. */
-export function frameTimes(file: string): number[] {
-  const output = runMediaTool('ffprobe', [
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    'frame=pts_time',
-    '-of',
-    'csv=p=0',
-    file,
-  ])
-  const times = output
-    .toString()
-    .trim()
-    .split('\n')
-    .map((line) => parseFloat(line))
-  if (times.some(Number.isNaN)) {
-    throw new Error(`ffprobe could not read the frame times of ${file}`)
-  }
-  return times
 }
 
 /** Calls back with the offset of each pixel in a region. */

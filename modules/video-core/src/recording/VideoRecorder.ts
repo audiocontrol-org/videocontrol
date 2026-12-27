@@ -14,6 +14,13 @@ import { DEFAULT_VIDEO_FORMAT, VIDEO_FORMATS } from '../types'
 
 const DEFAULT_VIDEO_BITRATE = 8_000_000 // 8 Mbps
 
+/**
+ * How long a stopped recording goes on, because the browser is late in handing
+ * the last changes of the canvas to the recorder. That takes up to 3 frames at
+ * 60 Hz. A timer also works in a hidden tab, which gets no animation frames.
+ */
+const DELIVERY_MS = 100
+
 /** A recording from start() until it completes, fails or is cancelled. */
 interface RecordingSession {
   mediaRecorder: MediaRecorder
@@ -135,6 +142,7 @@ export class VideoRecorder {
     }
 
     try {
+      this.requireBrowserSupport()
       const format = this._format
       const { width, height } = this.getFormatDimensions()
       this.recordingCanvas.width = width
@@ -222,9 +230,11 @@ export class VideoRecorder {
     this.stopTimer()
 
     const { mediaRecorder } = this.session
-    if (mediaRecorder.state !== 'inactive') {
-      mediaRecorder.stop()
-    }
+    setTimeout(() => {
+      if (mediaRecorder.state !== 'inactive') {
+        mediaRecorder.stop()
+      }
+    }, DELIVERY_MS)
     this.events.emit('stop', undefined)
   }
 
@@ -276,6 +286,17 @@ export class VideoRecorder {
    */
   getElapsedTimeFormatted(): string {
     return formatElapsedTime(this.getElapsedTime())
+  }
+
+  private requireBrowserSupport(): void {
+    const missing = [
+      !('captureStream' in this.recordingCanvas) && 'canvas.captureStream',
+      typeof MediaRecorder === 'undefined' && 'MediaRecorder',
+    ].filter(Boolean)
+    if (missing.length === 0) return
+    throw new Error(
+      `This browser cannot record video, because it has no ${missing.join(' and no ')}`
+    )
   }
 
   private detectBestCodec(): string {

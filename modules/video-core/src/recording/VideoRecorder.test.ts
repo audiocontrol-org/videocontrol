@@ -104,7 +104,6 @@ describe('VideoRecorder', () => {
       recorder.stop()
 
       expect(recorder.isRecording).toBe(false)
-      expect(browser.latest().stop).toHaveBeenCalled()
       expect(stopHandler).toHaveBeenCalled()
     })
 

@@ -20,7 +20,6 @@ interface AudioActions {
   pause: () => void
   stop: () => void
   togglePlayback: () => void
-  setSmoothing: (value: number) => void
   setFFTSize: (size: number) => void
   dismissError: () => void
 }
@@ -90,10 +89,6 @@ export const useAudioStore = create<AudioStore>((set, get) => {
 
     togglePlayback: () => {
       get().engine.togglePlayback()
-    },
-
-    setSmoothing: (value: number) => {
-      get().engine.setSmoothingTimeConstant(value)
     },
 
     setFFTSize: (size: number) => {

@@ -1,6 +1,7 @@
-import { FILM_FRAME_RATE, VIDEO_FORMATS } from '@videocontrol/video-core'
+import { VIDEO_FORMATS } from '@videocontrol/video-core'
 import type { AudioAnalysisData, VideoFormat } from '@videocontrol/video-core'
 import { createLayer, resizeLayer } from '@/lib/canvas/layer'
+import { filmFrameAt } from '@/lib/filmTime'
 import { createPictureDrawer } from './drawPicture'
 import type { PictureInputs } from './drawPicture'
 import { createSoundSampler } from './soundSampler'
@@ -59,8 +60,7 @@ export function createPictureSource(
     if (Number.isNaN(clock.startedAt)) clock.startedAt = timestamp
     // Counted from the start, so that the rate stays exact however late the
     // animation frames are
-    const elapsed = timestamp - clock.startedAt
-    const filmFrame = Math.floor((elapsed * FILM_FRAME_RATE) / 1000)
+    const filmFrame = filmFrameAt(timestamp - clock.startedAt)
     if (filmFrame <= clock.filmFrame) return
 
     const sounds = sampler.take()

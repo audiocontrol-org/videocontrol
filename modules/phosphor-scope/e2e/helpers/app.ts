@@ -1,6 +1,5 @@
 import { expect, test } from '@playwright/test'
 import type { Download, Locator, Page, TestInfo } from '@playwright/test'
-import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import { decodeFrame } from '@/e2e/helpers/media'
 import type { Frame, Region } from '@/e2e/helpers/media'
 import { SAMPLE_RATE } from '@/e2e/helpers/wav'
@@ -23,11 +22,46 @@ export const PANEL: Region = { x: 130, y: 300, width: 30, height: 400 }
 
 export const STOP_TITLE = 'Stop Recording (R)'
 
+/** Sent to a canvas each time an image is drawn on it. */
+const DRAW_EVENT = 'test-draw'
+const RECORDED_ATTRIBUTE = 'data-test-recorded'
+
 let filesLoaded = 0
 
 /** Writes a measured value to the test output. */
 export function logMeasured(description: string): void {
   console.log(`${test.info().title}: ${description}`)
+}
+
+/** Makes the pictures that the app puts on its canvases countable. */
+async function observePictures(page: Page): Promise<void> {
+  await page.addInitScript(
+    ({ event, attribute }) => {
+      const context = CanvasRenderingContext2D.prototype
+      context.drawImage = new Proxy(context.drawImage, {
+        apply(draw, target: CanvasRenderingContext2D, args) {
+          Reflect.apply(draw, target, args)
+          target.canvas.dispatchEvent(new Event(event))
+        },
+      })
+      const element = HTMLCanvasElement.prototype
+      element.captureStream = new Proxy(element.captureStream, {
+        apply(capture, canvas: HTMLCanvasElement, args) {
+          // The first picture is on the canvas already
+          let count = 1
+          const show = () =>
+            document.documentElement.setAttribute(attribute, String(count))
+          show()
+          canvas.addEventListener(event, () => {
+            count++
+            show()
+          })
+          return Reflect.apply(capture, canvas, args)
+        },
+      })
+    },
+    { event: DRAW_EVENT, attribute: RECORDED_ATTRIBUTE }
+  )
 }
 
 /**
@@ -36,6 +70,7 @@ export function logMeasured(description: string): void {
  * because some tones look steady only at their own rate.
  */
 export async function openApp(page: Page): Promise<void> {
+  await observePictures(page)
   await page.addInitScript((sampleRate) => {
     window.AudioContext = new Proxy(AudioContext, {
       construct: (target, [options]) => new target({ sampleRate, ...options }),
@@ -184,31 +219,31 @@ export async function savedRecording(
   return file
 }
 
-/** Waits until the page has drawn at least this many new pictures. */
+/** Waits until the page has shown this many new pictures. */
 export async function waitForPictures(
   page: Page,
   count: number
 ): Promise<void> {
-  await page.evaluate(
-    ({ pictures, rate }) =>
+  await page.getByTestId('picture').evaluate(
+    (canvas, { pictures, event }) =>
       new Promise<void>((resolve) => {
-        // The first change may be due just after this starts to count, so one
-        // more is needed to be sure
-        let left = pictures + 1
-        let filmFrame = NaN
-        const onFrame = (timestamp: number) => {
-          const current = Math.floor((timestamp * rate) / 1000)
-          if (current !== filmFrame && left-- === 0) {
-            resolve()
-            return
-          }
-          filmFrame = current
-          requestAnimationFrame(onFrame)
+        let left = pictures
+        const onDraw = () => {
+          if (--left > 0) return
+          canvas.removeEventListener(event, onDraw)
+          resolve()
         }
-        requestAnimationFrame(onFrame)
+        canvas.addEventListener(event, onDraw)
       }),
-    { pictures: count, rate: FILM_FRAME_RATE }
+    { pictures: count, event: DRAW_EVENT }
   )
+}
+
+/** How many pictures the current or last recording was given. */
+export async function countRecordedPictures(page: Page): Promise<number> {
+  const count = await page.locator('html').getAttribute(RECORDED_ATTRIBUTE)
+  if (count === null) throw new Error('Nothing has been recorded')
+  return Number(count)
 }
 
 /** The size of the picture itself, whatever size the page shows it at. */

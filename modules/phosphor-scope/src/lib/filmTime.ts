@@ -8,3 +8,8 @@ export const TICKS_PER_SECOND = 60
 
 /** How many ticks pass between two pictures. */
 export const TICKS_PER_PICTURE = TICKS_PER_SECOND / FILM_FRAME_RATE
+
+/** The number of the film frame that is due after some time, from 0. */
+export function filmFrameAt(milliseconds: number): number {
+  return Math.floor((milliseconds * FILM_FRAME_RATE) / 1000)
+}

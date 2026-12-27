@@ -135,6 +135,7 @@ The package also has the entry points `@videocontrol/video-core/audio`, `/record
 Oscilloscope app:
 
 - It records in real time. Two recordings of the same audio are not identical, and a machine that cannot draw 24 pictures per second records fewer frames. The recording still has the right length.
+- A recording has 24 frames per second on average, but they are not evenly spaced. Each frame is recorded when the page draws it, so on a 60 Hz display the gaps alternate between about 33 and 50 ms. Video editors see a variable frame rate, and some convert such a file when they import it.
 - Keep its tab visible while it records. Browsers pause drawing in a hidden tab, but the audio goes on, so the picture stands still in that part of the recording.
 - If you choose two audio files in quick succession, the first one can end up loaded.
 
