@@ -1,4 +1,4 @@
-import { errorMessage } from '@videocontrol/video-core'
+import { errorMessage, formatElapsedTime } from '@videocontrol/video-core'
 import type {
   AudioEngine,
   AudioEngineState,
@@ -54,6 +54,9 @@ export interface RecordingController {
 const WEBM_NOTICE =
   'This browser cannot record MP4, so the file is WebM. Instagram does not accept WebM files. Record in a current Chrome to get MP4.'
 
+/** Without a new picture for this long, the video visibly stands still. */
+const STANDSTILL_MS = 500
+
 /** What must be released when a recording ends, however it ends. */
 interface ActiveRecording {
   stopPlayback: () => void
@@ -75,10 +78,47 @@ export function createRecordingController(
   /** Why drawing ended the current recording early, if it did. */
   let drawingFailure: string | null = null
   let fileType: RecordingFileType | null = null
+  let startedAt = 0
+  let lastFrameAt = 0
+  /** From when to when the picture stood still. */
+  let standstills: { from: number; to: number }[] = []
 
   function setPhase(next: RecordingPhase): void {
     phase = next
     deps.onPhase(next)
+  }
+
+  /** What the user must know about the file, during the recording and after. */
+  function describeFile(): string[] {
+    const notices: string[] = []
+    if (fileType === 'webm') notices.push(WEBM_NOTICE)
+    if (standstills.length > 0) {
+      const times = standstills.map((standstill) =>
+        [standstill.from, standstill.to]
+          .map((time) => formatElapsedTime((time - startedAt) / 1000))
+          .join(' to ')
+      )
+      notices.push(
+        `The picture stood still from ${times.join(' and from ')}, because the browser paused drawing. Keep this tab visible while it records.`
+      )
+    }
+    return notices
+  }
+
+  function showNotices(notices: string[]): void {
+    if (notices.length > 0) deps.onNotice(notices.join(' '))
+  }
+
+  /** Notes the time of a frame, and any standstill that ends with it. */
+  function noteFrame(timestamp: number): void {
+    const previous = lastFrameAt
+    lastFrameAt = timestamp
+    if (timestamp - previous < STANDSTILL_MS) return
+    // Single pictures, far apart, are one long standstill
+    const last = standstills.at(-1)
+    if (last?.to === previous) last.to = timestamp
+    else standstills.push({ from: previous, to: timestamp })
+    showNotices(describeFile())
   }
 
   /** Runs at most once per recording. */
@@ -107,6 +147,7 @@ export function createRecordingController(
   function beginRecording(isCancelled: () => boolean): void {
     let recorderStarted = false
     drawingFailure = null
+    standstills = []
     try {
       recorder.setFormat(deps.getFormat())
       const drawFrame = deps.createFrameDrawer()
@@ -115,7 +156,8 @@ export function createRecordingController(
       if (!destination) {
         throw new Error('no audio is loaded')
       }
-      recorder.start(destination.stream, () => drawFrame(deps.now()))
+      startedAt = lastFrameAt = deps.now()
+      recorder.start(destination.stream, () => drawFrame(startedAt))
       recorderStarted = true
 
       const stopPlayback = engine.playForRecording(destination)
@@ -125,6 +167,7 @@ export function createRecordingController(
       const recording: ActiveRecording = { stopPlayback, frameId: 0 }
       const onFrame = (timestamp: number) => {
         if (active !== recording) return
+        noteFrame(timestamp)
         try {
           drawFrame(timestamp)
         } catch (error) {
@@ -156,7 +199,7 @@ export function createRecordingController(
     }
     setPhase('recording')
     // Before a long recording, not only once it is saved
-    if (fileType === 'webm') deps.onNotice(WEBM_NOTICE)
+    showNotices(describeFile())
   }
 
   async function start(): Promise<void> {
@@ -191,6 +234,7 @@ export function createRecordingController(
       startAttempt++
       setPhase('idle')
     } else if (phase === 'recording') {
+      noteFrame(deps.now())
       setPhase('finalizing')
       release()
       recorder.stop()
@@ -230,8 +274,7 @@ export function createRecordingController(
     }
     setPhase('idle')
 
-    const notices: string[] = []
-    if (fileType === 'webm') notices.push(WEBM_NOTICE)
+    const notices = describeFile()
     if (drawingFailure) {
       notices.push(
         `Recording stopped early because the video could not be drawn (${drawingFailure}). The part before that was saved.`
@@ -242,7 +285,7 @@ export function createRecordingController(
         'The recording was saved, but it could not be checked. Play the file to make sure it is complete.'
       )
     }
-    if (notices.length > 0) deps.onNotice(notices.join(' '))
+    showNotices(notices)
   }
 
   recorder.on('start', (started) => {

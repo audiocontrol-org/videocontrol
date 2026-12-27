@@ -79,7 +79,7 @@ export function setup(fileType: RecordingFileType = 'mp4') {
     recorder,
     createFrameDrawer: vi.fn(() => drawFrame),
     getFormat: vi.fn(() => 'square' as const),
-    now: () => 5,
+    now: vi.fn(() => 5),
     requestFrame: vi.fn((callback: (timestamp: number) => void) => {
       const id = nextFrameId++
       frames.set(id, callback)

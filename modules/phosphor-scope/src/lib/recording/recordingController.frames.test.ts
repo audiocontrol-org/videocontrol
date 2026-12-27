@@ -98,6 +98,65 @@ describe('recording controller frames', () => {
     expect(t.notices).toHaveLength(1)
   })
 
+  it('says when the picture stood still, at once and with the saved file', async () => {
+    const t = setup()
+
+    await t.controller.start()
+    t.runFrame(30_005)
+    const standstill = 'stood still from 00:00 to 00:30,'
+    expect(t.notices).toEqual([expect.stringContaining(standstill)])
+
+    t.runFrame(30_040)
+    t.controller.stop()
+    t.complete()
+    await settle()
+    expect(t.notices).toHaveLength(2)
+    expect(t.notices[1]).toContain(standstill)
+  })
+
+  it('notices a standstill that lasts until the recording ends', async () => {
+    const t = setup()
+
+    await t.controller.start()
+    t.runFrame(10)
+    t.deps.now.mockReturnValue(65_005)
+    t.controller.stop()
+    t.complete()
+    await settle()
+
+    expect(t.notices.at(-1)).toContain('stood still from 00:00 to 01:05,')
+  })
+
+  it('describes one picture per second as one standstill', async () => {
+    const t = setup()
+
+    await t.controller.start()
+    for (const time of [1005, 2005, 3005, 3040, 9005]) t.runFrame(time)
+
+    expect(t.notices.at(-1)).toContain(
+      'stood still from 00:00 to 00:03 and from 00:03 to 00:09,'
+    )
+  })
+
+  it('says nothing about short delays, or about an earlier recording', async () => {
+    const t = setup()
+
+    await t.controller.start()
+    t.runFrame(2000)
+    t.controller.stop()
+    t.complete()
+    await settle()
+    const earlier = t.notices.length
+    expect(earlier).toBeGreaterThan(0)
+
+    await t.controller.start()
+    t.runFrame(400)
+    t.controller.stop()
+    t.complete()
+    await settle()
+    expect(t.notices).toHaveLength(earlier)
+  })
+
   it('does not start if the first frame cannot be drawn', async () => {
     const t = setup()
     t.drawFrame.mockImplementation(() => {

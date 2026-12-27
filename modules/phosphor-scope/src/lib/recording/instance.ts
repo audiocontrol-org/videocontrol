@@ -8,6 +8,7 @@ import {
   useRecordingStore,
   useScopeStore,
 } from '@/stores'
+import { createFrameRequester } from './frameRequester'
 import { createRecordingController } from './recordingController'
 import type { PlayableCheck, RecordingController } from './recordingController'
 
@@ -42,6 +43,22 @@ async function checkPlayable(blob: Blob): Promise<PlayableCheck> {
     video.removeAttribute('src')
     URL.revokeObjectURL(url)
   }
+}
+
+/** Connects a frame requester to this page and to a timer in a worker. */
+function createPageFrameRequester() {
+  const timer = new Worker(new URL('./timer.worker.ts', import.meta.url), {
+    type: 'module',
+  })
+  const { requestFrame, cancelFrame, onTimer } = createFrameRequester({
+    requestAnimationFrame: (callback) => requestAnimationFrame(callback),
+    cancelAnimationFrame: (id) => cancelAnimationFrame(id),
+    requestTimer: (request) => timer.postMessage(request),
+    now: () => performance.now(),
+    isHidden: () => document.hidden,
+  })
+  timer.onmessage = ({ data }: MessageEvent<number>) => onTimer(data)
+  return { requestFrame, cancelFrame }
 }
 
 interface Instance {
@@ -82,8 +99,7 @@ function createInstance(): Instance {
     },
     getFormat,
     now: () => performance.now(),
-    requestFrame: (callback) => requestAnimationFrame(callback),
-    cancelFrame: (id) => cancelAnimationFrame(id),
+    ...createPageFrameRequester(),
     checkPlayable,
     save: (blob, filename) => VideoRecorder.downloadBlob(blob, filename),
     onPhase: setPhase,
