@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
+import { COMPOSITION_CLASS, ISOLATION_CSS } from "@/composition/isolation";
 import { Title, LowerThird, Callout, Code, Parameter } from "@/templates";
 import type {
   ParsedProject,
@@ -21,7 +22,11 @@ export const OverlayComposition: React.FC<OverlayCompositionProps> = ({ project 
   const { theme, defaults, overlays } = project;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: "transparent" }}>
+    <AbsoluteFill
+      className={COMPOSITION_CLASS}
+      style={{ backgroundColor: "transparent" }}
+    >
+      <style>{ISOLATION_CSS}</style>
       {overlays.map((overlay, index) => (
         <OverlayRenderer
           key={overlay.id ?? `overlay-${index}`}

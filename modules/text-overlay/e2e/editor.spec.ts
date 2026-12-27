@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
-
-const STORAGE_KEY = "text-overlay-editor";
+import { openEditor } from "./open-editor";
 
 /** Ten seconds long, although its only overlay ends at four. */
 const PROJECT = `project:
@@ -15,31 +14,6 @@ overlays:
     out: "0:04"
     transition: { in: cut, out: cut }
 `;
-
-/**
- * Opens the editor on a project. Every request that does not go to the local
- * server is blocked, and its URL is added to the returned list.
- */
-async function openEditor(page: Page, yamlContent: string): Promise<string[]> {
-  const outsideRequests: string[] = [];
-  const isOutside = (url: URL) => url.hostname !== "localhost";
-  await page.context().route(isOutside, async (route) => {
-    outsideRequests.push(route.request().url());
-    await route.abort();
-  });
-  await page.context().routeWebSocket(isOutside, async (socket) => {
-    outsideRequests.push(socket.url());
-    await socket.close();
-  });
-
-  await page.addInitScript(
-    ([key, value]) => localStorage.setItem(key, value),
-    [STORAGE_KEY, JSON.stringify({ state: { yamlContent }, version: 0 })]
-  );
-  // The load event waits for Monaco, which one test holds back
-  await page.goto("/editor.html", { waitUntil: "domcontentloaded" });
-  return outsideRequests;
-}
 
 /** The numbers of the lines that have an error marker, from top to bottom. */
 async function markedLines(page: Page): Promise<string[]> {

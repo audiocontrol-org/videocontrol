@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
-import * as path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const moduleRoot = path.resolve(__dirname, "../..");
+// Playwright runs this as an ES module, which has no __dirname
+const moduleRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 export interface CliResult {
   code: number | null;

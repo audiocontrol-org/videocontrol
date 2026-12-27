@@ -27,9 +27,15 @@ function createLimiter(limit: number) {
   };
 }
 
+/** A name that suits the format: PNG images go to a directory. */
+function outputName(options: string[]): string {
+  if (options.includes("--format=png-sequence")) return "out";
+  return options.includes("--format=webm") ? "out.webm" : "out.mov";
+}
+
 /**
  * Run `pnpm cli render` on projects written below the directory. `attempt`
- * reports what happened; `render` expects success and returns the video's path.
+ * reports what happened; `render` expects success and returns the output's path.
  */
 export function createRenderer(directory: string) {
   const limited = createLimiter(PARALLEL_RENDERS);
@@ -39,8 +45,7 @@ export function createRenderer(directory: string) {
     const own = path.join(directory, String(++renders));
     fs.mkdirSync(own);
     const projectFile = path.join(own, "project.yaml");
-    const extension = options.includes("--format=webm") ? "webm" : "mov";
-    const output = path.join(own, `out.${extension}`);
+    const output = path.join(own, outputName(options));
     fs.writeFileSync(projectFile, project);
 
     const result = await limited(() =>
