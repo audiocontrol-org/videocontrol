@@ -74,6 +74,7 @@ Visualizers should implement a common interface for:
 - **CI runs unit tests only**, plus static checks and builds. Never add browser, rendering, CLI-process or packaging tests to CI: they bog it down.
 - Integration tests are a separate suite, run locally on fast machines with `pnpm test:integration`. Run it before merging changes to recording, rendering or packaging.
 - `pnpm test` runs unit tests only and never starts a browser.
+- The root `pnpm test` first runs `pnpm check:duplicates`, which covers every module and fails on copied code. Fix a finding by sharing the code, never by an exclusion or a higher limit. It cannot see logic that was rewritten in other words, so reviews must.
 - Use Vitest for unit tests
 - Playwright for browser integration tests
 - **A test must be able to fail for the thing it names.** Break the behavior on purpose and see the test fail before you trust it.
