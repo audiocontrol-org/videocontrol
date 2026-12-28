@@ -25,6 +25,7 @@ import { preview } from '@/commands'
 import { clickTimes } from '@/e2e/helpers/clicks'
 import { start, type Started } from '@/e2e/helpers/command'
 import { sha256 } from '@/e2e/helpers/hash'
+import { signalAll } from '@/e2e/helpers/processes'
 import {
   createSceneFolder,
   EXAMPLE,
@@ -412,7 +413,7 @@ describe('a render that ends early', () => {
   it('ends at once on a second signal, whatever does not', async () => {
     const { browsers, interrupt, closed, ended } = await begin()
     // A browser that stands still cannot be closed, only killed
-    for (const { pid } of browsers) process.kill(pid, 'SIGSTOP')
+    signalAll(browsers, 'SIGSTOP')
     const start = performance.now()
     interrupt('SIGINT')
     await new Promise((done) => setTimeout(done, 200))

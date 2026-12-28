@@ -1,5 +1,11 @@
 /** Limits how long something may take, so that nothing waits forever. */
 
+/**
+ * A limit is counted in steps of this length, in milliseconds. Node's timers go
+ * on while the computer sleeps, so that a sleep is over in one step.
+ */
+const STEP = 1000
+
 /** Waits for work, but only so many milliseconds. Tells whether it is done. */
 export async function settledWithin(
   work: Promise<unknown>,
@@ -7,7 +13,14 @@ export async function settledWithin(
 ): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined
   const late = new Promise<false>((done) => {
-    timer = setTimeout(() => done(false), milliseconds)
+    function count(left: number): void {
+      const step = Math.min(STEP, left)
+      timer = setTimeout(
+        () => (left > step ? count(left - step) : done(false)),
+        step
+      )
+    }
+    count(milliseconds)
   })
   try {
     return await Promise.race([work.then(() => true), late])

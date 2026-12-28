@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { allProcesses, killAll, type Running } from '@/e2e/helpers/processes'
+import { allProcesses, signalAll, type Running } from '@/e2e/helpers/processes'
 
 /** How long a process that was ended may take to be gone, in milliseconds. */
 const GRACE = 3000
@@ -85,7 +85,7 @@ export function start(
     }
     const left = processes.map(({ command }) => command)
     left.push(...readdirSync(temporary))
-    killAll(processes)
+    signalAll(processes, 'SIGKILL')
     rmSync(temporary, { recursive: true, force: true })
     return left
   }
@@ -108,7 +108,8 @@ export function start(
     closed,
     async end() {
       const { exitCode, signalCode } = child
-      if (exitCode === null && signalCode === null) killAll(await running())
+      if (exitCode === null && signalCode === null)
+        signalAll(await running(), 'SIGKILL')
       await ended
     },
   }

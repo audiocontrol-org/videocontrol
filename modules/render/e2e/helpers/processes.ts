@@ -25,11 +25,14 @@ export async function allProcesses(): Promise<Running[]> {
   })
 }
 
-/** Ends processes at once. Some may have ended by themselves by now. */
-export function killAll(processes: readonly Running[]): void {
+/** Some may have ended by themselves by now. */
+export function signalAll(
+  processes: readonly Running[],
+  signal: NodeJS.Signals
+): void {
   for (const { pid } of processes) {
     try {
-      process.kill(pid, 'SIGKILL')
+      process.kill(pid, signal)
     } catch (error) {
       if (!errorMessage(error).includes('ESRCH')) throw error
     }
@@ -45,17 +48,22 @@ export async function childrenLike(pattern: RegExp): Promise<Running[]> {
 
 const browsers = () => childrenLike(/chrom/i)
 
+async function signalBrowsers(signal: NodeJS.Signals): Promise<void> {
+  const found = await browsers()
+  if (found.length === 0) throw new Error('No browser is running')
+  signalAll(found, signal)
+}
+
 /** How many browsers this process has started that still run. */
 export async function browsersRunning(): Promise<number> {
   return (await browsers()).length
 }
 
 /** Ends the browsers that this process has started, as a crash would. */
-export async function killBrowsers(): Promise<void> {
-  const found = await browsers()
-  if (found.length === 0) throw new Error('No browser is running')
-  killAll(found)
-}
+export const killBrowsers = () => signalBrowsers('SIGKILL')
+
+/** Makes them stand still, so that they answer nothing and do not end. */
+export const freezeBrowsers = () => signalBrowsers('SIGSTOP')
 
 /** How many servers listen in this process. */
 export const serversRunning = (): number =>

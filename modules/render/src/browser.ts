@@ -156,7 +156,12 @@ export async function openFrames(
       startUploads(server.origin)
     )
     const browser = await opened('The browser was not started', launchBrowser())
-    const page = await opened('The browser opened no page', browser.newPage())
+    // Closed with the browser. A browser that stands still would not close it
+    const page = await within(
+      limit,
+      'The browser opened no page',
+      browser.newPage()
+    )
     const throwIfFailed = watchErrors(page, server)
     await within(
       limit,

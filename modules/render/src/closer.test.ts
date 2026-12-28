@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { createCloser } from '@/closer'
 
 function setup() {
@@ -26,6 +26,21 @@ describe('createCloser', () => {
     closer.add(async () => void closed.push('late'))
     await closer.abandon()
     expect(closed).toEqual(['second', 'first', 'late'])
+  })
+
+  it('leaves no error without an owner when a late thing cannot be closed', async () => {
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      const { closer } = setup()
+      await expect(closer.close()).rejects.toThrow('stuck')
+      closer.add(() => Promise.reject(new Error('late')))
+      await new Promise((done) => setTimeout(done))
+      expect(unhandled).not.toHaveBeenCalled()
+      await expect(closer.close()).rejects.toThrow('stuck')
+    } finally {
+      process.off('unhandledRejection', unhandled)
+    }
   })
 
   it('keeps errors to itself after another error, then and later', async () => {

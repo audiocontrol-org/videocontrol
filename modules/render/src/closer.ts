@@ -4,7 +4,10 @@ export type Close = () => Promise<void>
 
 /** Closes what was opened, the last first, all of it and only once. */
 export interface Closer {
-  /** What is added after closing has begun is closed at once. */
+  /**
+   * What is added after closing has begun is closed at once. An error of that is
+   * dropped, because whoever has closed the rest may not wait any more.
+   */
   add(close: Close): void
   /** Fails with the first error of closing, after everything was closed. */
   close: Close
@@ -30,8 +33,10 @@ export function createCloser(): Closer {
 
   return {
     add(close) {
-      if (closing) closing = closing.finally(close)
-      else open.push(close)
+      if (!closing) return void open.push(close)
+      closing = closing.finally(() => close().catch(() => undefined))
+      // The first error goes to those who ask for it
+      closing.catch(() => undefined)
     },
     close: () => (closing ??= closeAll()),
     abandon: () => (closing = (closing ?? closeAll()).catch(() => undefined)),
