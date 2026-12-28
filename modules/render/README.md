@@ -181,6 +181,8 @@ ffmpeg -f lavfi -i "sine=frequency=220:duration=4" -af "tremolo=f=1:d=0.9" song.
 
 A sound may be longer than the scene, but not shorter. It can be any format that Chromium can play, such as WAV or MP3.
 
+A scene must also be a whole number of pictures long. For a song that lasts 214.33 s, write `seconds: Math.floor(214.33 * FRAME_RATE) / FRAME_RATE`.
+
 To write files, the commands also need the browser that draws the pictures. Install it once:
 
 ```bash browser
@@ -235,7 +237,9 @@ The README in the root of this repository lists commands that show and render an
 
 Fonts must be files too. A font that is only installed on your computer is not used, because the video would look different elsewhere. `create` gets the images by their names in `images`.
 
-A scene can import modules of your own, such as `./shared/trees`. Keep them inside your project: a module outside of it does not find the packages that you installed there.
+Paper cannot show an image yet. To show one anyway, keep it in a variable of your module in `create`, and draw it in [an effect of your own](#effects) in the same module, after the effect has drawn the picture. The image then lies over the whole picture, without the grain or the shadow of paper. List this effect before `warmPrint`, so that the film look covers the image too. The preview draws smaller than the video, so reckon its place and size from `target.canvas.width`.
+
+A scene can import modules of your own, such as `./shared/trees`. Import them by relative paths, because short forms such as `@/shared/trees` do not work in a scene. Keep them inside your project: a module outside of it does not find the packages that you installed there.
 
 Only run scenes that you trust. A scene is a program, and it can load any file that you can read.
 
