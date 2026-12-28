@@ -6,6 +6,7 @@ export * from './effects'
 export { filmFrameAt, TICKS_PER_PICTURE, TICKS_PER_SECOND } from './filmTime'
 export { assertNotLost, createContext, made } from './gl/context'
 export { createLoudness } from './loudness'
+export { below, type Edge } from './paper/below'
 export { disc } from './paper/disc'
 export { createPaper, type Paper } from './paper/paper'
 export type {

@@ -72,6 +72,7 @@ The third is the scene:
 
 ```ts scene.ts
 import {
+  below,
   between,
   choose,
   createMeasure,
@@ -85,7 +86,6 @@ import {
   stepNumber,
   stepped,
   warmPrint,
-  type Point,
   type Shape,
   type Stage,
 } from '@videocontrol/scene'
@@ -96,11 +96,7 @@ const LETTER_SIZE = 64
 
 /** A sheet of paper whose upper edge is a row of hills. */
 function hills(top: number, height: number, shift: number): Shape {
-  const edge: Point[] = []
-  for (let x = -40; x <= SPACE_WIDTH + 40; x += 8) {
-    edge.push([x, top + height * Math.sin((x + shift) / 160)])
-  }
-  return { poly: [...edge, [SPACE_WIDTH + 40, 800], [-40, 800]] }
+  return below((x) => top + height * Math.sin((x + shift) / 160))
 }
 
 // This part runs once, before the first picture
@@ -250,6 +246,7 @@ Only run scenes that you trust. A scene is a program, and it can load any file t
 Positions are always in a space that is 1280 wide, whatever the size of the video. At 1920x1080, that space is 720 high.
 
 - A shape is either `{ poly }`, the points of an outline, or `{ limbs }`. A limb is a rounded line: `[x1, y1, x2, y2, width1, width2]`. `disc(x, y, radius)` gives a round one.
+- `below(edge)` gives a sheet that covers everything under an edge, such as land or water. `edge` gets an `x` and returns the height there.
 - `lift` says how far a sheet lies above the one below, which sets its shadow. `glow` says how much of the lamp shines through.
 - `paper.letters` cuts letters out of a sheet and lights them from behind.
 - `paper.glowingDisc` puts a round, bright sheet where the lamp is.

@@ -3,6 +3,7 @@
  * A scene is loaded as it is, so it finds its own files by relative imports.
  */
 import {
+  below,
   between,
   choose,
   createMeasure,
@@ -12,8 +13,10 @@ import {
   letterLight,
   mixColors,
   SPACE_WIDTH,
+  stepNumber,
   stepped,
   warmPrint,
+  type Edge,
   type Lamp,
   type Letter,
   type Limb,
@@ -22,14 +25,12 @@ import {
 } from '@videocontrol/scene'
 import {
   afloat,
-  below,
   BOAT,
   cloud,
   gull,
   LANTERN,
   placedLimbs,
   placedSails,
-  type Edge,
 } from './shapes'
 
 /** Seconds at which the sound clicks and the disc in the corner is white. */
@@ -149,11 +150,7 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
       paper.sheet(below(edge), { color: color(part), lift, glow })
 
     const lamp = lampAt(day, loudness(t))
-    paper.begin(
-      skyAt(day),
-      lamp,
-      Math.round(stepped(t, TOUCH_RATE) * TOUCH_RATE)
-    )
+    paper.begin(skyAt(day), lamp, stepNumber(t, TOUCH_RATE))
     if (day < 1) {
       const left = 1 - day
       lit(

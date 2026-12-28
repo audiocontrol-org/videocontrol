@@ -1,25 +1,11 @@
 /** The cut paper shapes of the scene. The picture is 720 high. */
 import {
   disc,
-  SPACE_WIDTH,
+  type Edge,
   type Limb,
   type Point,
   type Shape,
 } from '@videocontrol/scene'
-
-const LEFT = -40
-const RIGHT = SPACE_WIDTH + 40
-const BELOW = 780
-
-/** The height of an edge at a place. */
-export type Edge = (x: number) => number
-
-/** A sheet that covers everything below an edge. */
-export function below(edge: Edge): Shape {
-  const poly: Point[] = []
-  for (let x = LEFT; x <= RIGHT; x += 8) poly.push([x, edge(x)])
-  return { poly: [...poly, [RIGHT, BELOW], [LEFT, BELOW]] }
-}
 
 /** Where a small object is, and how far it leans. */
 export interface Place {
