@@ -31,10 +31,16 @@ function outsideEnvironment(): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(kept), PATH: path.join(delimiter) }
 }
 
-const outputOf = (error: unknown, stream: 'stdout' | 'stderr'): string =>
-  error instanceof Error && stream in error
-    ? String(Reflect.get(error, stream))
-    : ''
+/** What a program wrote before it failed, or why it could not be started. */
+function outputOf(error: unknown): string {
+  if (!(error instanceof Error)) return String(error)
+  // The compilers report on stdout, which the error message leaves out
+  const output = ['stdout', 'stderr']
+    .map((stream) => Reflect.get(error, stream))
+    .filter((text) => typeof text === 'string')
+    .join('')
+  return output.trim() === '' ? String(error) : output
+}
 
 /** Runs a program and returns what it writes to standard output. */
 export async function run(
@@ -51,16 +57,17 @@ export async function run(
     })
     return stdout
   } catch (error) {
-    // The compilers report on stdout, which the error message leaves out
     throw new Error(
-      `"${command} ${args.join(' ')}" failed in ${cwd}\n${outputOf(error, 'stdout')}${String(error)}`
+      `"${command} ${args.join(' ')}" failed in ${cwd}\n${outputOf(error)}`
     )
   }
 }
 
 /** Runs lines as they are typed into a terminal, up to the first that fails. */
-export const runLines = (cwd: string, lines: string): Promise<string> =>
-  run(cwd, 'bash', ['-e', '-c', lines])
+export async function runLines(cwd: string, lines: string): Promise<void> {
+  for (const line of lines.trim().split('\n'))
+    await run(cwd, 'bash', ['-c', line])
+}
 
 /** Runs what has to fail, and returns what it says about it. */
 export async function runInVain(

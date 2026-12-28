@@ -26,7 +26,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
   },
 }
 
-/** All that a package may hold. A file by others would need its license. */
+/** All that a package may hold. For a file by others, add its license too. */
 const ALLOWED = [
   /^(LICENSE|README\.md|package\.json)$/,
   /^dist\/.*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
@@ -59,7 +59,10 @@ function violationsOf(
       .map((file) => `the file ${file} is missing`),
     ...files
       .filter((file) => !ALLOWED.some((pattern) => pattern.test(file)))
-      .map((file) => `the file ${file} does not belong in it`),
+      .map(
+        (file) =>
+          `the file ${file} is not one that it may hold. A file by others needs its license beside it`
+      ),
   ]
 }
 
@@ -93,7 +96,7 @@ export async function checkTarballs(folder: string): Promise<string[]> {
   return violations
 }
 
-const exists = (path: string): Promise<boolean> =>
+export const exists = (path: string): Promise<boolean> =>
   access(path).then(
     () => true,
     () => false

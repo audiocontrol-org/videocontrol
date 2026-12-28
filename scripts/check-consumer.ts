@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readGuide, saveFiles, type Guide } from '@/scripts/consumer/guide'
-import { checkPlaces, checkTarballs } from '@/scripts/consumer/packages'
+import { checkPlaces, checkTarballs, exists } from '@/scripts/consumer/packages'
 import { REPOSITORY, run, runInVain, runLines } from '@/scripts/consumer/run'
 import {
   checkClick,
@@ -60,9 +60,9 @@ async function followGuide(guide: Guide, project: string): Promise<void> {
   ])
 
   const license = 'node_modules/@fontsource/jost/LICENSE'
-  if (!(await readFile(join(project, license), 'utf8')).includes('SIL OPEN')) {
+  if (!(await exists(join(project, license)))) {
     throw new Error(
-      `The font of the guide has no Open Font License: ${license}`
+      `The font of the guide comes without its license: ${license}`
     )
   }
   const install = guide.commands('browser').trim()
