@@ -5,6 +5,7 @@ export {
   countFrames,
   decodeAudio,
   frameTimes,
+  lengthOfPictures,
   readSize,
   showEntries,
 } from '@/test/media/ffmpeg'

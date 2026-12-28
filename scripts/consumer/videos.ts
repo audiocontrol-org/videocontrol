@@ -6,6 +6,7 @@ import {
   countFrames,
   decodeAudio,
   frameTimes,
+  lengthOfPictures,
   readSize,
   runMediaTool,
 } from '@/test/media/ffmpeg'
@@ -50,9 +51,8 @@ export function checkVideo(file: string, expected: ExpectedVideo): string[] {
   const size = readSize(file)
   same('the size', `${size.width}x${size.height}`, `${width}x${height}`)
   same('the pictures', `${countFrames(file)}`, `${seconds * frameRate}`)
-  const last = frameTimes(file).at(-1) ?? NaN
-  const wanted = seconds - 1 / frameRate
-  same('its last picture at', last.toFixed(2), wanted.toFixed(2))
+  const pictures = lengthOfPictures(frameTimes(file), frameRate)
+  same('a length in seconds of', pictures.toFixed(2), seconds.toFixed(2))
 
   const sound = decodeAudio(file)
   const length = sound.length / SAMPLE_RATE

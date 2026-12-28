@@ -92,6 +92,15 @@ export function frameTimes(file: string): number[] {
   return times
 }
 
+/**
+ * How long the pictures with these start times last. The last one is shown for
+ * the time of a picture too, which its start does not tell.
+ */
+export function lengthOfPictures(times: number[], frameRate: number): number {
+  if (times.length === 0) throw new Error('There are no pictures')
+  return times[times.length - 1] - times[0] + 1 / frameRate
+}
+
 /** Decodes stereo audio to the average of both channels, at 48 kHz. */
 export function decodeAudio(file: string): Float32Array {
   const raw = runMediaTool('ffmpeg', [
