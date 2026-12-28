@@ -1,17 +1,94 @@
 /** Reads the words of a command line. */
 import { parseArgs } from 'node:util'
 
+/** What was given to a command, by the names of its options. */
+interface Words {
+  sceneFile: string
+  has(option: string): boolean
+  get(option: string): string | undefined
+  /** Throws if the option is not there. */
+  need(option: string): string
+}
+
+interface Option {
+  /** A value to show. An option without one takes no value. */
+  example?: string
+  needed?: boolean
+}
+
+interface Entry {
+  about: readonly string[]
+  options: Readonly<Record<string, Option>>
+}
+
+/** All there is to know of each command: its help, options and result. */
+const COMMANDS = {
+  preview: {
+    about: [
+      'Shows the scene with its sound in your browser, until Ctrl+C.',
+      '--no-open only prints the address.',
+    ],
+    options: { 'no-open': {} },
+    read: ({ sceneFile, has }: Words) => ({
+      name: 'preview' as const,
+      sceneFile,
+      open: !has('no-open'),
+    }),
+  },
+  frame: {
+    about: ['Writes the picture that the preview shows at a time in seconds.'],
+    options: {
+      at: { example: '82.6', needed: true },
+      out: { example: 'picture.png', needed: true },
+    },
+    read: ({ sceneFile, need }: Words) => ({
+      name: 'frame' as const,
+      sceneFile,
+      at: need('at'),
+      out: need('out'),
+    }),
+  },
+  render: {
+    about: [
+      'Writes a video with its sound: all of the scene, or a part of it.',
+    ],
+    options: {
+      from: { example: '62' },
+      to: { example: '91' },
+      out: { example: 'video.mp4', needed: true },
+    },
+    read: ({ sceneFile, get, need }: Words) => ({
+      name: 'render' as const,
+      sceneFile,
+      from: get('from'),
+      to: get('to'),
+      out: need('out'),
+    }),
+  },
+}
+
+type CommandName = keyof typeof COMMANDS
+
+export type Command =
+  | { name: 'help' }
+  | ReturnType<(typeof COMMANDS)[CommandName]['read']>
+
+/** An option as a person writes it, such as "--at 82.6". */
+const written = (option: string, { example }: Option): string =>
+  example === undefined ? `--${option}` : `--${option} ${example}`
+
+function helpOf([name, { about, options }]: [string, Entry]): string {
+  const words = Object.entries(options).map(([option, details]) => {
+    const text = written(option, details)
+    return details.needed ? text : `[${text}]`
+  })
+  const usage = `  videocontrol ${name} [scene.ts] ${words.join(' ')}`
+  return [usage, ...about.map((line) => `      ${line}`)].join('\n')
+}
+
 export const HELP = `Shows and renders an animated scene that is written in code.
 
-  videocontrol preview [scene.ts] [--no-open]
-      Shows the scene with its sound in your browser, until Ctrl+C.
-      --no-open only prints the address.
-
-  videocontrol frame [scene.ts] --at 82.6 --out picture.png
-      Writes the picture that the preview shows at a time in seconds.
-
-  videocontrol render [scene.ts] [--from 62] [--to 91] --out video.mp4
-      Writes a video with its sound: all of the scene, or a part of it.
+${Object.entries(COMMANDS).map(helpOf).join('\n\n')}
 
 The scene is the file scene.ts in the current folder unless you name another.
 
@@ -19,38 +96,17 @@ Example:
   videocontrol render --from 62 --to 91 --out chorus.mp4
 `
 
-export type Command =
-  | { name: 'help' }
-  | { name: 'preview'; sceneFile: string; open: boolean }
-  | { name: 'frame'; sceneFile: string; at: string; out: string }
-  | {
-      name: 'render'
-      sceneFile: string
-      from?: string
-      to?: string
-      out: string
-    }
-
-/** The options of each command, and a value for those that need one. */
-const COMMANDS: Record<string, Record<string, string | undefined>> = {
-  preview: { 'no-open': undefined },
-  frame: { at: '82.6', out: 'picture.png' },
-  render: { from: '62', to: '91', out: 'video.mp4' },
-}
-
 const SEE_HELP = 'See "videocontrol --help".'
 
-interface Words {
-  sceneFile: string
-  options: ReadonlyMap<string, string>
-}
+const isCommand = (name: string): name is CommandName =>
+  Object.hasOwn(COMMANDS, name)
 
-function readWords(name: string, args: string[]): Words {
-  const known = new Map(Object.entries(COMMANDS[name]))
+function readWords(name: string, { options }: Entry, args: string[]): Words {
+  const known = new Map(Object.entries(options))
   const { tokens } = parseArgs({
     args,
     options: Object.fromEntries(
-      [...known].map(([option, example]) => [
+      [...known].map(([option, { example }]) => [
         option,
         { type: example === undefined ? 'boolean' : 'string' } as const,
       ])
@@ -60,18 +116,19 @@ function readWords(name: string, args: string[]): Words {
     tokens: true,
   })
   const scenes: string[] = []
-  const options = new Map<string, string>()
+  const given = new Map<string, string>()
   for (const token of tokens) {
     if (token.kind === 'positional') scenes.push(token.value)
     if (token.kind !== 'option') continue
     const { rawName, value } = token
-    if (!known.has(token.name)) {
+    const option = known.get(token.name)
+    if (!option) {
       throw new Error(`"${name}" has no option ${rawName}. ${SEE_HELP}`)
     }
-    if (options.has(token.name)) {
+    if (given.has(token.name)) {
       throw new Error(`${rawName} is given twice`)
     }
-    const example = known.get(token.name)
+    const { example } = option
     if (example === undefined && value !== undefined) {
       throw new Error(`${rawName} takes no value`)
     }
@@ -79,14 +136,24 @@ function readWords(name: string, args: string[]): Words {
     if (example !== undefined && (!value || value.startsWith('--'))) {
       throw new Error(`${rawName} needs a value, such as ${rawName} ${example}`)
     }
-    options.set(token.name, value ?? '')
+    given.set(token.name, value ?? '')
   }
   if (scenes.length > 1) {
     throw new Error(
       `Only one scene can be named, not ${scenes.map((scene) => `"${scene}"`).join(' and ')}. A path with spaces needs quote marks.`
     )
   }
-  return { sceneFile: scenes[0] ?? 'scene.ts', options }
+  return {
+    sceneFile: scenes[0] ?? 'scene.ts',
+    has: (option) => given.has(option),
+    get: (option) => given.get(option),
+    need(option) {
+      const value = given.get(option)
+      if (value !== undefined) return value
+      const example = written(option, options[option])
+      throw new Error(`"${name}" needs --${option}, such as ${example}`)
+    },
+  }
 }
 
 /** Reads what comes after "videocontrol". Throws what a person can correct. */
@@ -95,31 +162,10 @@ export function readCommand(args: string[]): Command {
   if (name === undefined || args.includes('--help') || args.includes('-h')) {
     return { name: 'help' }
   }
-  if (!Object.hasOwn(COMMANDS, name)) {
+  if (!isCommand(name)) {
     const names = Object.keys(COMMANDS).join(', ')
     throw new Error(`There is no command "${name}", only ${names}. ${SEE_HELP}`)
   }
-  const { sceneFile, options } = readWords(name, rest)
-
-  function needed(option: string): string {
-    const value = options.get(option)
-    if (value !== undefined) return value
-    throw new Error(
-      `"${name}" needs --${option}, such as --${option} ${COMMANDS[name][option]}`
-    )
-  }
-
-  if (name === 'preview') {
-    return { name, sceneFile, open: !options.has('no-open') }
-  }
-  if (name === 'frame') {
-    return { name, sceneFile, at: needed('at'), out: needed('out') }
-  }
-  return {
-    name: 'render',
-    sceneFile,
-    from: options.get('from'),
-    to: options.get('to'),
-    out: needed('out'),
-  }
+  const command = COMMANDS[name]
+  return command.read(readWords(name, command, rest))
 }

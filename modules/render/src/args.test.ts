@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { readCommand } from '@/args'
+import { HELP, readCommand } from '@/args'
 
 const read = (line: string) => readCommand(line.split(' '))
 
@@ -42,6 +42,16 @@ describe('readCommand', () => {
       expect(read(line)).toEqual({ name: 'help' })
     }
   )
+
+  it('shows in the help which options can be left out', () => {
+    const usage = HELP.split('\n').filter((line) => /^ {2}video/.test(line))
+    expect(usage).toEqual([
+      '  videocontrol preview [scene.ts] [--no-open]',
+      '  videocontrol frame [scene.ts] --at 82.6 --out picture.png',
+      '  videocontrol render [scene.ts] [--from 62] [--to 91] --out video.mp4',
+      '  videocontrol render --from 62 --to 91 --out chorus.mp4',
+    ])
+  })
 
   it('gives help without a command', () => {
     expect(readCommand([])).toEqual({ name: 'help' })
