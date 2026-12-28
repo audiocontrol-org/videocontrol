@@ -35,7 +35,8 @@
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@videocontrol/video-core": "workspace:*"
+    "@videocontrol/video-core": "workspace:*",
+    "earcut": "3.3.0"
   },
   "devDependencies": {
     "@types/node": "^20.11.5",

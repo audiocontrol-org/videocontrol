@@ -27,9 +27,13 @@ function compile(
   return shader
 }
 
-function link(gl: WebGL2RenderingContext, fragment: string): WebGLProgram {
+function link(
+  gl: WebGL2RenderingContext,
+  vertex: string,
+  fragment: string
+): WebGLProgram {
   const program = made(gl.createProgram(), 'a program')
-  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, VERTEX))
+  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertex))
   gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, fragment))
   gl.bindAttribLocation(program, 0, 'p')
   gl.linkProgram(program)
@@ -41,11 +45,14 @@ function link(gl: WebGL2RenderingContext, fragment: string): WebGLProgram {
   return program
 }
 
-/** Returns a function that gives the program of a fragment shader, made once. */
-export function createPrograms(gl: WebGL2RenderingContext) {
+/**
+ * Returns a function that gives the program of a fragment shader, made once. The
+ * vertex shader covers everything, unless another one is given.
+ */
+export function createPrograms(gl: WebGL2RenderingContext, vertex = VERTEX) {
   const known = new Map<string, WebGLProgram>()
   return (fragment: string): WebGLProgram => {
-    const program = known.get(fragment) ?? link(gl, fragment)
+    const program = known.get(fragment) ?? link(gl, vertex, fragment)
     known.set(fragment, program)
     return program
   }
