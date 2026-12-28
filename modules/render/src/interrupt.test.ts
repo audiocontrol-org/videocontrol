@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PATIENCE, watchInterrupts } from '@/interrupt'
+import { ECHO, PATIENCE, watchInterrupts } from '@/interrupt'
 
 describe('watchInterrupts', () => {
   beforeEach(() => void vi.useFakeTimers())
@@ -34,6 +34,17 @@ describe('watchInterrupts', () => {
     const { signals, exit } = setup()
     signals.emit('SIGINT')
     signals.emit('SIGTERM')
+    expect(exit).toHaveBeenCalledWith(130)
+  })
+
+  it('takes the same signal shortly after for one, and later for a second', () => {
+    const { signals, exit } = setup()
+    signals.emit('SIGINT')
+    vi.advanceTimersByTime(ECHO - 1)
+    signals.emit('SIGINT')
+    expect(exit).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1)
+    signals.emit('SIGINT')
     expect(exit).toHaveBeenCalledWith(130)
   })
 
