@@ -22,6 +22,8 @@ export interface Stage {
    */
   width: number
   height: number
+  /** Pictures per second, as letterLight needs it. */
+  frameRate: number
   seed: number
   paper: Paper
   words: readonly Word[]

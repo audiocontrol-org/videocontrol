@@ -31,7 +31,8 @@ function colorOf(image: ImageBitmap): string {
   return `#${parts.map((part) => part.padStart(2, '0')).join('')}`
 }
 
-function create({ paper, words, images, loudness, seed }: Stage) {
+function create(stage: Stage) {
+  const { paper, words, images, loudness, frameRate, seed } = stage
   const background = colorOf(images.red)
   const random = seededRandom(seed)
   const dots = Array.from({ length: 5 }, () =>
@@ -55,7 +56,7 @@ function create({ paper, words, images, loudness, seed }: Stage) {
         ...letter,
         y: 640,
         degrees: 0,
-        light: letterLight(letter, time, FRAME_RATE),
+        light: letterLight(letter, time, frameRate),
       }))
     )
   }

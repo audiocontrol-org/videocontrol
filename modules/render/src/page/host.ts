@@ -45,6 +45,7 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
     ...loaded,
     width: scene.width,
     height: scene.height,
+    frameRate,
     seed,
     paper: sheets.paper,
   })

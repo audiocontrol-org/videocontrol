@@ -100,7 +100,7 @@ function hills(top: number, height: number, shift: number): Shape {
 }
 
 // This part runs once, before the first picture
-function create({ paper, words, loudness, seed }: Stage) {
+function create({ paper, words, loudness, frameRate, seed }: Stage) {
   const random = seededRandom(seed)
   const stars = Array.from({ length: 40 }, () =>
     disc(random() * SPACE_WIDTH, random() * 320, 2)
@@ -145,7 +145,7 @@ function create({ paper, words, loudness, seed }: Stage) {
         ...letter,
         y: 660,
         degrees: 0,
-        light: letterLight(letter, time, FRAME_RATE),
+        light: letterLight(letter, time, frameRate),
       }))
     )
   }

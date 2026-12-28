@@ -121,7 +121,12 @@ function lampAt(day: number, loudness: number): Lamp {
   }
 }
 
-function create({ paper, words, loudness }: Stage): (time: number) => void {
+function create({
+  paper,
+  words,
+  loudness,
+  frameRate,
+}: Stage): (time: number) => void {
   const measure = createMeasure(FONT, LETTER_SIZE)
   const track = createTrack(words, { size: LETTER_SIZE, spacing: 1.6, measure })
 
@@ -133,7 +138,7 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
         ...letter,
         y: front(letter.x) + 78,
         degrees: (afloat(front, letter.x, 30).radians * 180) / Math.PI,
-        light: letterLight(letter, time, FRAME_RATE),
+        light: letterLight(letter, time, frameRate),
       }))
   }
 
@@ -232,7 +237,7 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
 
     // The first picture of each click, to check sound against picture
     const clicks = CLICKS.some(
-      (click) => Math.round((time - click) * FRAME_RATE) === 0
+      (click) => Math.round((time - click) * frameRate) === 0
     )
     paper.sheet(
       { limbs: [disc(1240, 40, 11)] },
