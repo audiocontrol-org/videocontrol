@@ -33,8 +33,10 @@ export async function launchBrowser(): Promise<Browser> {
   } catch (error) {
     if (!errorMessage(error).includes("Executable doesn't exist")) throw error
     const version = playwrightVersion()
+    // In a project of pnpm's that has Playwright only through this package, npx
+    // finds it, and then not its command
     throw new Error(
-      `The browser that draws the pictures is not installed. Install it with "npx playwright@${version} install chromium".`
+      `The browser that draws the pictures is not installed. Install it with "pnpm dlx playwright@${version} install chromium".`
     )
   }
 }

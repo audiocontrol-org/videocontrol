@@ -234,7 +234,7 @@ describe('openFrames', () => {
       PLAYWRIGHT_BROWSERS_PATH: '/nowhere',
     })
     expect(stdout).toMatch(
-      /failed: .*Install it with "npx playwright@[\d.]+ install chromium"/
+      /failed: .*Install it with "pnpm dlx playwright@[\d.]+ install chromium"/
     )
   })
 })

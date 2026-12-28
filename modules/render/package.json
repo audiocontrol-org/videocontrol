@@ -41,7 +41,7 @@
   "dependencies": {
     "@videocontrol/scene": "workspace:*",
     "@videocontrol/video-core": "workspace:*",
-    "playwright": "^1.66.1",
+    "playwright": "1.66.1",
     "vite": "^5.0.12"
   },
   "devDependencies": {
