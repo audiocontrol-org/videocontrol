@@ -87,17 +87,18 @@ function layOut(
   let lineX = 0
   lines.forEach((line, i) => {
     const whole = characters(line.text)
-    // Each letter is placed by the text up to it, so that kerning counts
-    const before = (k: number) =>
-      lineX + measure(whole.slice(0, k).join('')) + k * spacing
+    const upTo = (k: number) => measure(whole.slice(0, k).join(''))
     let k = 0
     for (const word of line.words) {
       marks.push({
         time: word.start + IN_MIDDLE,
-        x: before(k) + measure(word.text) / 2,
+        x: lineX + upTo(k) + k * spacing + measure(word.text) / 2,
       })
       for (const text of characters(word.text)) {
-        letters.push({ text, x: before(k) + measure(text) / 2, word })
+        // A letter ends where the text up to and including it ends, so that
+        // its kerning with the letter before it counts
+        const middle = upTo(k + 1) - measure(text) / 2
+        letters.push({ text, x: lineX + middle + k * spacing, word })
         k++
       }
       k++

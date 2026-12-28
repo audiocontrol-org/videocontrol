@@ -90,20 +90,21 @@ describe('createTrack', () => {
     )
   })
 
-  it('places each letter by the width of the text up to it', () => {
+  it('draws a kerned pair closer and leaves the letters after it', () => {
     // The pair "AV" sits 4 units closer together
     const kerned = (text: string) =>
       10 * text.length - (text.includes('AV') ? 4 : 0)
-    const letters = createTrack([word('AVo', 1, 2, 0)], {
+    const letters = createTrack([word('AVoi', 1, 2, 0)], {
       size: 20,
       spacing: 2,
       measure: kerned,
     }).lettersAt(0, CENTER)
 
-    expect(letters.map((letter) => letter.text)).toEqual(['A', 'V', 'o'])
-    // The middle of "o" follows "AV", which is 16 wide, and two spacings
+    expect(letters.map((letter) => letter.text)).toEqual(['A', 'V', 'o', 'i'])
+    // Each letter is 10 wide and ends where the text up to it ends: "AV" at 16,
+    // "AVo" at 26 and "AVoi" at 36, each with 2 for every letter before it
     expect(letters.map((letter) => letter.x - letters[0].x)).toEqual(
-      [0, 12, 20].map((x) => expect.closeTo(x, 9))
+      [0, 8, 20, 32].map((x) => expect.closeTo(x, 9))
     )
   })
 
