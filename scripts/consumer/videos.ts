@@ -51,7 +51,9 @@ export function checkVideo(file: string, expected: ExpectedVideo): string[] {
   const size = readSize(file)
   same('the size', `${size.width}x${size.height}`, `${width}x${height}`)
   same('the pictures', `${countFrames(file)}`, `${seconds * frameRate}`)
-  const pictures = lengthOfPictures(frameTimes(file), frameRate)
+  const times = frameTimes(file)
+  same('its first picture at', `${times[0]}`, '0')
+  const pictures = lengthOfPictures(times, frameRate)
   same('a length in seconds of', pictures.toFixed(2), seconds.toFixed(2))
 
   const sound = decodeAudio(file)

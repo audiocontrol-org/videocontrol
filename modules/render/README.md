@@ -239,7 +239,7 @@ The README in the root of this repository lists commands that show and render an
 
 Fonts must be files too. A font that is only installed on your computer is not used, because the video would look different elsewhere. `create` gets the images by their names in `images`.
 
-A scene can import modules of your own, also from beside its folder, such as `../shared/trees`. Keep them inside your project: a module outside of it does not find the packages that you installed there.
+A scene can import modules of your own, such as `./shared/trees`. Keep them inside your project: a module outside of it does not find the packages that you installed there.
 
 Only run scenes that you trust. A scene is a program, and it can load any file that you can read.
 
