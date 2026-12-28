@@ -6,6 +6,7 @@ export * from './effects'
 export { filmFrameAt, TICKS_PER_PICTURE, TICKS_PER_SECOND } from './filmTime'
 export { assertNotLost, createContext, made } from './gl/context'
 export { createLoudness } from './loudness'
+export { disc } from './paper/disc'
 export { createPaper, type Paper } from './paper/paper'
 export type {
   Lamp,
@@ -29,7 +30,7 @@ export {
 } from './scene'
 export { SPACE_WIDTH } from './space'
 export { between, stepNumber, stepped, stepsUntil, stepTime } from './time'
-export { edgeGlow, glowAt } from './words/glow'
+export { edgeGlow, glowAt, letterLight } from './words/glow'
 export { createMeasure } from './fonts/measure'
 export {
   createTrack,

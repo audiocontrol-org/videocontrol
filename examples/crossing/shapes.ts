@@ -1,5 +1,6 @@
 /** The cut paper shapes of the scene. The picture is 720 high. */
 import {
+  disc,
   SPACE_WIDTH,
   type Limb,
   type Point,
@@ -46,16 +47,6 @@ export const placedLimbs = (place: Place, limbs: readonly Limb[]): Shape => ({
     return [x1, y1, x2, y2, from, to]
   }),
 })
-
-/** A disc is a limb without a length. */
-export const disc = (x: number, y: number, radius: number): Limb => [
-  x,
-  y,
-  x,
-  y,
-  2 * radius,
-  2 * radius,
-]
 
 const HULL_PARTS = 12
 

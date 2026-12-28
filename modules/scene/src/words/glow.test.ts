@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { edgeGlow, glowAt } from './glow'
+import { edgeGlow, glowAt, letterLight } from './glow'
 
 const word = (start: number, end = start + 0.5) => ({
   text: 'blorp',
@@ -68,5 +68,21 @@ describe('edgeGlow', () => {
     [0, 0],
   ])('refuses x %d in a width of %d', (x, width) => {
     expect(() => edgeGlow(x, width)).toThrow('must be')
+  })
+})
+
+describe('letterLight', () => {
+  const at = (x: number, time: number) =>
+    letterLight({ word: word(10), x }, time, 24)
+
+  it('is that of the word in the middle of the picture', () => {
+    expect(at(640, 0)).toBeCloseTo(0.44, 9)
+    expect(at(640, 10.2)).toBe(1)
+  })
+
+  it('is less near the edges of the space of the paper', () => {
+    expect(at(55, 10.2)).toBeCloseTo(0.5, 9)
+    expect(at(1190, 0)).toBeCloseTo(0.22, 9)
+    expect(at(1300, 10.2)).toBe(0)
   })
 })

@@ -8,8 +8,8 @@ import {
   createMeasure,
   createTrack,
   defineScene,
-  edgeGlow,
-  glowAt,
+  disc,
+  letterLight,
   mixColors,
   SPACE_WIDTH,
   stepped,
@@ -25,7 +25,6 @@ import {
   below,
   BOAT,
   cloud,
-  disc,
   gull,
   LANTERN,
   placedLimbs,
@@ -129,12 +128,11 @@ function create({ paper, words, loudness }: Stage): (time: number) => void {
     return track
       .lettersAt(time, SUNG_AT)
       .filter(({ x }) => x > -LETTER_SIZE && x < SPACE_WIDTH + LETTER_SIZE)
-      .map(({ text, x, word }) => ({
-        text,
-        x,
-        y: front(x) + 78,
-        degrees: (afloat(front, x, 30).radians * 180) / Math.PI,
-        light: glowAt(word, time, FRAME_RATE) * edgeGlow(x, SPACE_WIDTH),
+      .map((letter) => ({
+        ...letter,
+        y: front(letter.x) + 78,
+        degrees: (afloat(front, letter.x, 30).radians * 180) / Math.PI,
+        light: letterLight(letter, time, FRAME_RATE),
       }))
   }
 

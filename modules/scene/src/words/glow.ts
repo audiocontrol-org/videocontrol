@@ -1,6 +1,8 @@
 /** How bright the light behind the letters of a word is. */
 import { aboveZero, finite } from '../check'
 import { ramp } from '../ramp'
+import { SPACE_WIDTH } from '../space'
+import type { PlacedLetter } from './track'
 import type { Word } from './wordList'
 
 const WAITING = 0.44
@@ -31,3 +33,10 @@ export function edgeGlow(x: number, width: number): number {
   aboveZero(width, 'width of the picture')
   return ramp(x, -20, 130) * (1 - ramp(x, width - 200, width + 20))
 }
+
+/** The light of a letter where it stands: that of its word, less at the edges. */
+export const letterLight = (
+  { word, x }: Pick<PlacedLetter, 'word' | 'x'>,
+  time: number,
+  frameRate: number
+): number => glowAt(word, time, frameRate) * edgeGlow(x, SPACE_WIDTH)
