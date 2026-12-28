@@ -11,7 +11,8 @@ export default defineConfig({
     // They share one graphics chip, and some measure time
     poolOptions: { forks: { maxForks: 4, minForks: 1 } },
     globalSetup: './e2e/helpers/prepare.ts',
-    testTimeout: 120_000,
+    // Longer than any step of openFrames, whose error says what took so long
+    testTimeout: 150_000,
     hookTimeout: 120_000,
   },
 })

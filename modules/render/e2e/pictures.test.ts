@@ -27,7 +27,10 @@ describe('the pictures of a scene', () => {
     'are the same however they are reached: %s',
     async (name, effects) => {
       const file = folder.change(name, `{ effects: ${effects} }`)
-      const [one, two] = await Promise.all([openFrames(file), openFrames(file)])
+      // Not at the same moment: on macOS a browser that starts beside another
+      // has once waited without end for the lock of the system's Metal cache
+      const one = await openFrames(file)
+      const two = await openFrames(file)
       try {
         const alone = sha256(await two.frame(PICTURE))
         hashes.set(name, alone)

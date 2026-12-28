@@ -23,12 +23,14 @@ export interface Surroundings {
 
 type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
+/** Ends without an error when it is stopped: it has no other end. */
 export async function preview(
   { sceneFile, open }: Options<'preview'>,
   { out, err, stop, openInBrowser }: Surroundings
 ): Promise<void> {
   const { url, close } = await openPreview(sceneFile)
   try {
+    if (stop.aborted) return
     out.write(`${url}\n`)
     err.write('This is the address of the preview. Ctrl+C ends it.\n')
     if (open) {
@@ -39,12 +41,10 @@ export async function preview(
         )
       )
     }
-    if (!stop.aborted) await once(stop, 'abort')
+    await once(stop, 'abort')
   } finally {
     await close()
   }
-  // It never ends by itself, so it was stopped
-  stop.throwIfAborted()
 }
 
 /** Opens the scene and has one file written from its pictures. */
@@ -57,9 +57,9 @@ async function writeFrom(
 ): Promise<void> {
   const { stop } = surroundings
   const output = await checkOutput(out, extension)
-  const source = await openFrames(sceneFile, stop)
+  const source = await openFrames(sceneFile, { stop })
   try {
-    await refuseOwnFiles(output, sceneFile, source.scene.files)
+    await refuseOwnFiles(output, source.ownFiles())
     await writeWhole(output, stop, (unfinished) => write(source, unfinished))
   } finally {
     await source.close()
@@ -90,7 +90,7 @@ export const render = (
       await encode({
         ...range,
         source,
-        soundFile: sceneFilePath(sceneFile, scene.files.sound),
+        soundFile: sceneFilePath(source.sceneFile, scene.files.sound),
         output,
         onPicture: progress.show,
         stop,
@@ -118,7 +118,7 @@ async function runCommand(
 
 /**
  * Runs what comes after "videocontrol". Returns the status to end with, which
- * is 0 if the command was done before anything stopped it.
+ * is 0 unless the command failed or was stopped before it was done.
  */
 export async function run(
   args: string[],

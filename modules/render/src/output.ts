@@ -1,14 +1,22 @@
 /** Writes a file as a whole or not at all. */
 import { rmSync } from 'node:fs'
-import { access, constants, rename, stat } from 'node:fs/promises'
+import {
+  access,
+  constants,
+  lstat,
+  readlink,
+  realpath,
+  rename,
+  stat,
+} from 'node:fs/promises'
 import { basename, dirname, extname, join, resolve } from 'node:path'
-import type { SceneFiles } from '@videocontrol/scene'
-import { listedPaths, sceneFilePath } from '@/files'
 
-/** What is at a path, or nothing. Other problems than that are errors. */
-async function look(path: string) {
+/** The result, or nothing if there is no such file. */
+async function ifThere<Result>(
+  looking: Promise<Result>
+): Promise<Result | undefined> {
   try {
-    return await stat(path, { bigint: true })
+    return await looking
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
       return undefined
@@ -17,40 +25,55 @@ async function look(path: string) {
   }
 }
 
-/** Finds the place for a new file, before the work for it begins. */
-export async function checkOutput(
-  out: string,
-  extension: string
-): Promise<string> {
-  const output = resolve(out)
-  if (extname(output).toLowerCase() !== extension) {
-    throw new Error(`The name after --out must end in ${extension}: ${out}`)
+/** What is at a path, or at the end of a link there. */
+const look = (path: string) => ifThere(stat(path, { bigint: true }))
+
+const isLink = async (path: string): Promise<boolean> =>
+  (await ifThere(lstat(path)))?.isSymbolicLink() ?? false
+
+/** Throws if no file with this ending can be written at a path. */
+async function checkPlace(path: string, extension: string): Promise<void> {
+  if (extname(path).toLowerCase() !== extension) {
+    throw new Error(`The output must end in ${extension}: ${path}`)
   }
-  const folder = dirname(output)
+  const folder = dirname(path)
   if (!(await look(folder))?.isDirectory()) {
     throw new Error(`There is no folder ${folder} to write to`)
   }
-  if ((await look(output))?.isDirectory()) {
-    throw new Error(`${output} is a folder, not a file to write`)
+  if ((await look(path))?.isDirectory()) {
+    throw new Error(`${path} is a folder, not a file to write`)
   }
   try {
     await access(folder, constants.W_OK)
   } catch {
     throw new Error(`The folder ${folder} cannot be written to`)
   }
-  return output
+}
+
+/**
+ * Finds the place for a new file, before the work for it begins. A link leads
+ * to its target, also if that does not exist yet, so that the link stays.
+ */
+export async function checkOutput(
+  out: string,
+  extension: string
+): Promise<string> {
+  const path = resolve(out)
+  await checkPlace(path, extension)
+  if (!(await isLink(path))) return path
+  // Links in a circle have already failed above
+  const target = resolve(await realpath(dirname(path)), await readlink(path))
+  return checkOutput(target, extension)
 }
 
 /** Throws if the output would replace a file that the scene is made of. */
 export async function refuseOwnFiles(
   output: string,
-  sceneFile: string,
-  files: SceneFiles
+  own: readonly string[]
 ): Promise<void> {
   const there = await look(output)
   if (!there) return
-  const own = listedPaths(files).map((path) => sceneFilePath(sceneFile, path))
-  for (const path of [resolve(sceneFile), ...own]) {
+  for (const path of own) {
     // Not by the names, which can differ for the same file
     const file = await look(path)
     if (file?.ino === there.ino && file.dev === there.dev) {

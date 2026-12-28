@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 
 /** The program of the system that opens an address. */
-export const openerOn = (platform: NodeJS.Platform): string =>
+const openerOn = (platform: NodeJS.Platform): string =>
   platform === 'darwin' ? 'open' : 'xdg-open'
 
 export async function openInBrowser(url: string): Promise<void> {

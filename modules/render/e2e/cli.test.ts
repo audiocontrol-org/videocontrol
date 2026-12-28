@@ -1,12 +1,14 @@
 import {
   chmodSync,
-  existsSync,
+  copyFileSync,
+  mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import {
   afterAll,
   afterEach,
@@ -25,9 +27,12 @@ import { start, type Started } from '@/e2e/helpers/command'
 import { sha256 } from '@/e2e/helpers/hash'
 import {
   createSceneFolder,
+  EXAMPLE,
   slowed,
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
+import { PATIENCE } from '@/interrupt'
+import { listenLocally } from '@/listen'
 import { countFrames, runMediaTool } from '@/test/media/ffmpeg'
 
 const SMALL = 'width: 320, height: 180'
@@ -37,29 +42,35 @@ const WAIT = { timeout: 20_000 }
 let folder: SceneFolder
 /** What is in the folder of the scenes before a test. */
 let before: string[]
-let started: Started | undefined
+let started: Started[] = []
 
 const at = (name: string) => join(folder.path, name)
 const added = () =>
   readdirSync(folder.path).filter((name) => !before.includes(name))
 const run = (args: string[], env?: Record<string, string>) => {
-  started = start(folder.path, args, env)
-  return started
+  const command = start(folder.path, args, env)
+  started.push(command)
+  return command
 }
+
+const redImage = () =>
+  runMediaTool('ffmpeg', [
+    ...['-f', 'lavfi', '-i', 'color=red:size=2x2', '-frames:v', '1'],
+    ...['-c:v', 'png', '-f', 'image2pipe', '-'],
+  ])
 
 beforeAll(() => {
   folder = createSceneFolder('mein Stück ')
   folder.change('scene', `{ ${SMALL} }`)
   folder.change('slow', `{ ${SMALL}, ...${slowed('50')} }`)
-  folder.change('stuck', `{ ${SMALL}, ...${slowed('time > 0 ? 1e9 : 0')} }`)
 })
 beforeEach(() => {
   before = readdirSync(folder.path)
 })
 afterEach(async () => {
   // Only a test that has failed leaves it running
-  await started?.end()
-  started = undefined
+  await Promise.all(started.map((command) => command.end()))
+  started = []
   for (const name of added()) rmSync(at(name), { recursive: true })
 })
 afterAll(() => folder.remove())
@@ -96,6 +107,61 @@ describe('videocontrol render', () => {
   })
 })
 
+describe('two renders to one output', () => {
+  it('both write a whole file, and one of them stays', async () => {
+    const args = ['render', '--to', '0.5', '--out', 'a.mp4']
+    const results = await Promise.all([run(args).ended, run(args).ended])
+    for (const { status, left } of results) {
+      expect({ status, left }).toEqual({ status: 0, left: [] })
+    }
+    expect(added()).toEqual(['a.mp4'])
+    expect(countFrames(at('a.mp4'))).toBe(12)
+  })
+})
+
+describe('a scene that is named through a linked folder', () => {
+  const OWN = 'deep/own.png'
+
+  beforeAll(() => {
+    // From the link, "../" leads to another place than from the folder itself
+    mkdirSync(at('deep/inner'), { recursive: true })
+    symlinkSync(at('deep/inner'), at('link'))
+    copyFileSync(join(dirname(EXAMPLE), 'sound.wav'), at('deep/song.wav'))
+    writeFileSync(at(OWN), redImage())
+    folder.write(
+      'deep/inner/scene',
+      `import good from '../../scene'
+const { words, fonts } = good.files
+export default {
+  ...good,
+  files: {
+    sound: '../song.wav',
+    words: '../../' + words,
+    fonts: { Jost: '../../' + fonts.Jost },
+    images: { own: '../own.png' },
+  },
+}
+`
+    )
+  })
+
+  it('has the same sound as in the preview', async () => {
+    const args = ['render', 'link/scene.ts', '--from', '2.5', '--to', '3.5']
+    const { status, err } = await run([...args, '--out', 'a.mp4']).ended
+    expect(err).not.toContain('Error')
+    expect(status).toBe(0)
+    expect(clickTimes(at('a.mp4'))).toHaveLength(1)
+  })
+
+  it('keeps its own files', async () => {
+    const args = ['frame', 'link/scene.ts', '--at', '1', '--out', OWN]
+    const { status, err } = await run(args).ended
+    expect(err).toMatch(/own\.png is a file of the scene/)
+    expect(status).toBe(1)
+    expect(readFileSync(at(OWN)).equals(redImage())).toBe(true)
+  })
+})
+
 describe('videocontrol frame', () => {
   it('writes the raw picture that a time in the preview stands for', async () => {
     const source = await openFrames(at('scene.ts'))
@@ -119,34 +185,26 @@ describe('videocontrol frame', () => {
 })
 
 describe('videocontrol preview', () => {
-  it.each([
-    ['SIGINT', 130],
-    ['SIGTERM', 143],
-  ] as const)('serves the page until %s', async (signal, status) => {
+  it.each(['SIGINT', 'SIGTERM'] as const)('ends well on %s', async (signal) => {
     const { firstLine, interrupt, ended } = run(['preview', '--no-open'])
     const url = await firstLine
     expect(await (await fetch(url)).text()).toContain('id="slider"')
     interrupt(signal)
     const result = await ended
-    expect(result).toMatchObject({ status, out: `${url}\n`, left: [] })
+    expect(result).toMatchObject({ status: 0, out: `${url}\n`, left: [] })
     await expect(fetch(url)).rejects.toThrow()
   })
 
   /** Runs the command here, where nothing can open the user's browser. */
-  async function previewHere(open: boolean, openInBrowser = async () => {}) {
+  function previewHere(open: boolean, openInBrowser = async () => {}) {
     const stopping = new AbortController()
     const opened: string[] = []
-    let out = ''
-    let err = ''
+    const texts = { out: '', err: '' }
     const ended = preview(
       { sceneFile: at('scene.ts'), open },
       {
-        out: { write: (text) => (out += text) },
-        err: {
-          write(text) {
-            err += text
-          },
-        },
+        out: { write: (text) => (texts.out += text) },
+        err: { write: (text) => (texts.err += text) },
         stop: stopping.signal,
         async openInBrowser(url) {
           opened.push(url)
@@ -154,27 +212,44 @@ describe('videocontrol preview', () => {
         },
       }
     )
-    await vi.waitUntil(() => err.includes('Ctrl+C'), WAIT)
+    return { opened, texts, ended, stop: () => stopping.abort() }
+  }
+
+  /** Runs one until all is said, and ends it. */
+  async function whole(...how: Parameters<typeof previewHere>) {
+    const { opened, texts, ended, stop } = previewHere(...how)
+    await vi.waitUntil(() => texts.err.includes('Ctrl+C'), WAIT)
     // What it does after that line, it does before this
     await new Promise((done) => setImmediate(done))
-    expect((await fetch(out.trim())).status).toBe(200)
-    stopping.abort()
-    await expect(ended).rejects.toThrow('aborted')
-    await expect(fetch(out.trim())).rejects.toThrow()
-    return { opened, out, err }
+    const url = texts.out.trim()
+    expect((await fetch(url)).status).toBe(200)
+    stop()
+    await ended
+    await expect(fetch(url)).rejects.toThrow()
+    return { opened, url, err: texts.err }
   }
 
   it('opens the address in the browser, unless it must not', async () => {
-    const { opened, out } = await previewHere(true)
-    expect(opened).toEqual([out.trim()])
-    expect((await previewHere(false)).opened).toEqual([])
+    const { opened, url } = await whole(true)
+    expect(opened).toEqual([url])
+    expect((await whole(false)).opened).toEqual([])
   })
 
   it('goes on when no browser can be opened, and says so', async () => {
-    const { err } = await previewHere(true, () =>
+    const { err } = await whole(true, () =>
       Promise.reject(new Error('no such program'))
     )
     expect(err).toContain('could not be opened (no such program)')
+  })
+
+  it('opens nothing when it is stopped while it starts', async () => {
+    const { opened, texts, ended, stop } = previewHere(true)
+    stop()
+    await ended
+    expect({ opened, texts }).toEqual({
+      opened: [],
+      texts: { out: '', err: '' },
+    })
   })
 })
 
@@ -186,6 +261,10 @@ describe('a command that cannot be done', () => {
     folder.change('no words', without("words: 'gone.json'"))
     folder.change('no font', without("fonts: { Jost: 'gone.woff2' }"))
     folder.change('own', without("images: { sky: 'own.png' }"))
+    folder.write(
+      'importing',
+      "import './own.png?url'\nexport { default } from './scene'"
+    )
     folder.write('broken', 'export default {{')
     folder.write(
       'sinking',
@@ -225,7 +304,7 @@ export default defineScene({
       ['render', '--out', 'gone/a.mp4'],
       /^There is no folder .*gone to write to$/,
     ],
-    ['ending', ['render', '--out', 'a.mov'], /must end in \.mp4: a\.mov$/],
+    ['ending', ['render', '--out', 'a.mov'], /must end in \.mp4: .*a\.mov$/],
     [
       'code',
       ['frame', 'sinking.ts', ...FRAME],
@@ -261,18 +340,18 @@ export default defineScene({
     expect(added()).toEqual([])
   })
 
-  it('replaces no file of the scene, whatever its name', async () => {
-    const image = runMediaTool('ffmpeg', [
-      ...['-f', 'lavfi', '-i', 'color=red:size=2x2', '-frames:v', '1'],
-      ...['-c:v', 'png', '-f', 'image2pipe', '-'],
-    ])
-    writeFileSync(at('own.png'), image)
-    const args = ['frame', 'own.ts', '--at', '1', '--out', './own.png']
-    const { status, err } = await run(args).ended
-    expect(status).toBe(1)
-    expect(err).toMatch(/own\.png is a file of the scene/)
-    expect(readFileSync(at('own.png')).equals(image)).toBe(true)
-  })
+  it.each(['own', 'importing'])(
+    'replaces no file of the scene: %s',
+    async (name) => {
+      const image = redImage()
+      writeFileSync(at('own.png'), image)
+      const args = ['frame', `${name}.ts`, '--at', '1', '--out', './own.png']
+      const { status, err } = await run(args).ended
+      expect(status).toBe(1)
+      expect(err).toMatch(/own\.png is a file of the scene/)
+      expect(readFileSync(at('own.png')).equals(image)).toBe(true)
+    }
+  )
 
   it('names a folder that cannot be written to', async () => {
     const locked = createSceneFolder()
@@ -303,10 +382,11 @@ describe('a render that ends early', () => {
     )
     const running = await command.running()
     // Or the check that nothing is left would look for the wrong thing
-    expect(running.some((one) => /chrom/i.test(one.command))).toBe(true)
+    const browsers = running.filter((one) => /chrom/i.test(one.command))
+    expect(browsers).not.toEqual([])
     const ffmpeg = running.find((one) => /^ffmpeg/.test(one.command))
     if (!ffmpeg) throw new Error('ffmpeg is not running')
-    return { ...command, ffmpeg }
+    return { ...command, ffmpeg, browsers }
   }
 
   function expectEarlierFile(): void {
@@ -317,8 +397,7 @@ describe('a render that ends early', () => {
   it.each<[string, NodeJS.Signals[], number]>([
     ['Ctrl+C', ['SIGINT'], 130],
     ['SIGTERM', ['SIGTERM'], 143],
-    // Two different ones, because equal ones may arrive as one
-    ['a second signal', ['SIGINT', 'SIGTERM'], 130],
+    ['two signals', ['SIGINT', 'SIGTERM'], 130],
   ])('leaves only the earlier file on %s', async (_name, signals, status) => {
     const { ffmpeg, interrupt, ended } = await begin()
     // So that it is not enough to wait until ffmpeg ends by itself
@@ -327,6 +406,20 @@ describe('a render that ends early', () => {
     const result = await ended
     expect(result).toMatchObject({ status, out: '', left: [] })
     expect(result.err).not.toContain('Error')
+    expectEarlierFile()
+  })
+
+  it('ends at once on a second signal, whatever does not', async () => {
+    const { browsers, interrupt, closed, ended } = await begin()
+    // A browser that stands still cannot be closed, only killed
+    for (const { pid } of browsers) process.kill(pid, 'SIGSTOP')
+    const start = performance.now()
+    interrupt('SIGINT')
+    await new Promise((done) => setTimeout(done, 200))
+    interrupt('SIGTERM')
+    expect(await closed).toBe(130)
+    expect(performance.now() - start).toBeLessThan(PATIENCE)
+    expect((await ended).left).toEqual([])
     expectEarlierFile()
   })
 
@@ -340,17 +433,38 @@ describe('a render that ends early', () => {
   })
 
   it('can be stopped while a picture of the scene never ends', async () => {
-    const args = ['render', 'stuck.ts', '--out', 'a.mp4']
-    const { running, interrupt, ended } = run(args)
-    const busy = async () =>
-      (await running()).some(({ command }) => /^ffmpeg/.test(command))
-    await vi.waitUntil(busy, WAIT)
-    // Long enough to be in the second picture
-    await new Promise((done) => setTimeout(done, 500))
-    interrupt('SIGINT')
-    expect(await ended).toMatchObject({ status: 130, left: [] })
-    expect(added()).toEqual([])
-    expect(existsSync(at('a.mp4'))).toBe(false)
+    let begun = false
+    const server = await listenLocally((_request, response) => {
+      begun = true
+      response.end()
+    })
+    folder.change(
+      'stuck',
+      `{ ${SMALL}, create(stage) {
+        const draw = crossing.create(stage)
+        return (time) => {
+          if (time === 0) return draw(time)
+          const request = new XMLHttpRequest()
+          request.open('GET', '${server.origin}', false)
+          // The page may not read the answer, but it has asked
+          try { request.send() } catch {}
+          while (true);
+        }
+      } }`
+    )
+    try {
+      const command = run(['render', 'stuck.ts', '--out', 'a.mp4'])
+      await vi.waitUntil(() => begun, WAIT)
+      const start = performance.now()
+      command.interrupt('SIGINT')
+      await command.closed
+      // After that time it would end in any case
+      expect(performance.now() - start).toBeLessThan(PATIENCE)
+      expect(await command.ended).toMatchObject({ status: 130, left: [] })
+      expect(added()).toEqual(['stuck.ts'])
+    } finally {
+      await server.close()
+    }
   })
 })
 

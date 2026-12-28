@@ -3,8 +3,10 @@ import { resolve } from 'node:path'
 import { checkPicture } from '@videocontrol/scene'
 import { toError } from '@videocontrol/video-core'
 import type { Page } from 'playwright'
+import { timeText } from '@/clock'
 import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
+import { within } from '@/limit'
 import type { Outcome, SceneInfo } from '@/page/exportPage'
 import { EXPORT_PAGE, startServer, type SceneServer } from '@/server'
 import { thrownParts, type Thrown } from '@/thrown'
@@ -12,8 +14,24 @@ import { startUploads, type Uploads } from '@/uploads'
 
 const BYTES_PER_PIXEL = 4
 
+/**
+ * How long each step of opening and each picture may take, in milliseconds. It
+ * is far more than a scene needs, and only ends what would never end.
+ */
+const LONGEST_STEP = 120_000
+
+export interface OpenOptions {
+  /** Closes the source at any time. Whatever waits for it then fails. */
+  stop?: AbortSignal
+  limit?: number
+}
+
 export interface FrameSource {
   readonly scene: SceneInfo
+  /** Where the scene really is. Its files are relative to this folder. */
+  readonly sceneFile: string
+  /** All that the scene is made of: its modules and the files it lists. */
+  ownFiles(): string[]
   /** What draws, such as the name of the graphics chip. */
   readonly renderer: string
   /**
@@ -30,6 +48,7 @@ interface Drawing {
   server: SceneServer
   uploads: Uploads
   closer: Closer
+  limit: number
 }
 
 /** Throws an error of the page, with its place in the scene's own code. */
@@ -58,7 +77,7 @@ function watchErrors(page: Page, server: SceneServer): () => Promise<void> {
 }
 
 function createSource(
-  { page, server, uploads, closer }: Drawing,
+  { page, server, uploads, closer, limit }: Drawing,
   scene: SceneInfo,
   renderer: string,
   throwIfFailed: () => Promise<void>
@@ -82,11 +101,14 @@ function createSource(
 
   return {
     scene,
+    sceneFile: server.sceneFile,
+    ownFiles: server.ownFiles,
     renderer,
     async frame(n) {
       checkPicture(scene, n)
       try {
-        return await draw(n)
+        const name = `Picture ${n} (${timeText(n, scene)} s)`
+        return await within(limit, `${name} was not finished`, draw(n))
       } catch (error) {
         failure ??= toError(error)
         await closer.abandon()
@@ -100,22 +122,23 @@ function createSource(
   }
 }
 
-/**
- * Opens a scene in a browser of its own. Close it after use. The signal closes
- * it at any time, also while it opens, and whatever waits for it then fails.
- */
+/** Opens a scene in a browser of its own. Close it after use. */
 export async function openFrames(
   sceneFile: string,
-  stop?: AbortSignal
+  { stop, limit = LONGEST_STEP }: OpenOptions = {}
 ): Promise<FrameSource> {
   const closer = createCloser()
 
-  async function opened<Thing>(
-    opening: Promise<Thing>,
-    close: (thing: Thing) => Promise<void>
+  async function opened<Thing extends { close(): Promise<void> }>(
+    failure: string,
+    opening: Promise<Thing>
   ): Promise<Thing> {
-    const thing = await opening
-    closer.add(() => close(thing))
+    // Also closes what is ready only after its limit
+    const ready = opening.then((thing) => {
+      closer.add(() => thing.close())
+      return thing
+    })
+    const thing = await within(limit, failure, ready)
     stop?.throwIfAborted()
     return thing
   }
@@ -125,24 +148,37 @@ export async function openFrames(
   try {
     stop?.throwIfAborted()
     const server = await opened(
-      startServer(resolve(sceneFile), EXPORT_PAGE),
-      ({ close }) => close()
+      'The server of the scene was not started',
+      startServer(resolve(sceneFile), EXPORT_PAGE)
     )
-    const uploads = await opened(startUploads(server.origin), ({ close }) =>
-      close()
+    const uploads = await opened(
+      'The server for the pictures was not started',
+      startUploads(server.origin)
     )
-    const browser = await opened(launchBrowser(), (browser) => browser.close())
-
-    const page = await browser.newPage()
+    const browser = await opened('The browser was not started', launchBrowser())
+    const page = await opened('The browser opened no page', browser.newPage())
     const throwIfFailed = watchErrors(page, server)
-    await page.goto(server.pageUrl)
+    await within(
+      limit,
+      'The page for the scene was not opened',
+      // The limit is ours
+      page.goto(server.pageUrl, { timeout: 0 })
+    )
     await throwIfFailed()
-    const loaded = await page.evaluate(() => window.videocontrol.load())
+    const loaded = await within(
+      limit,
+      'The code of the scene was not loaded',
+      page.evaluate(() => window.videocontrol.load())
+    )
     const scene = await resultOf(loaded, server)
     server.allowFiles(scene.files)
-    const begun = await page.evaluate(() => window.videocontrol.open())
+    const begun = await within(
+      limit,
+      'The scene had not loaded its files and finished create()',
+      page.evaluate(() => window.videocontrol.open())
+    )
     const renderer = await resultOf(begun, server)
-    const drawing = { page, server, uploads, closer }
+    const drawing = { page, server, uploads, closer, limit }
     return createSource(drawing, scene, renderer, throwIfFailed)
   } catch (error) {
     await closer.abandon()

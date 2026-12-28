@@ -24,7 +24,9 @@ videocontrol frame --at 82.6 --out picture.png
 videocontrol render --from 62 --to 91 --out chorus.mp4
 ```
 
-`render` and `frame` write to a file with `unfinished` in its name and rename it at the end. If you press Ctrl+C or something goes wrong, an earlier file stays as it was. Progress and errors go to standard error, and the path of the finished file goes to standard output. The status is 0 after success, 1 after an error, 130 after Ctrl+C and 143 after SIGTERM.
+`render` and `frame` write to a file with `unfinished` in its name and rename it at the end. If you press Ctrl+C or something goes wrong, an earlier file stays as it was. Progress and errors go to standard error, and the path of the finished file goes to standard output. The status is 0 after success and 1 after an error. A `frame` or `render` that you stop has the status 130 after Ctrl+C and 143 after SIGTERM. Stopping a preview is its normal end, so its status is 0.
+
+If a step takes longer than 120 seconds, such as a single picture, the command stops and says which step it was.
 
 To write files, the commands need [ffmpeg](https://ffmpeg.org) and the browser that Playwright installs. If one is missing, the error says how to install it.
 

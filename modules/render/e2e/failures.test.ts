@@ -184,6 +184,48 @@ describe('a browser that ends in the middle of a picture', () => {
   })
 })
 
+describe('what never ends', () => {
+  let folder: SceneFolder
+  beforeAll(() => {
+    folder = createSceneFolder()
+  })
+  afterAll(() => folder.remove())
+
+  /** Far more than the steps before the one that hangs need. */
+  const limit = 5000
+
+  it.each([
+    [
+      'code',
+      '(await new Promise(() => {}), {})',
+      'The code of the scene was not loaded after 5 s',
+    ],
+    [
+      'create',
+      '{ create() { while (true); } }',
+      'The scene had not loaded its files and finished create() after 5 s',
+    ],
+  ])('is named while a scene opens: %s', async (name, changes, message) => {
+    const before = serversRunning()
+    const file = folder.change(name, changes)
+    await expect(openFrames(file, { limit })).rejects.toThrow(message)
+    expect(await browsersRunning()).toBe(0)
+    expect(serversRunning()).toBe(before)
+  })
+
+  it('is named with the number and the time of its picture', async () => {
+    const before = serversRunning()
+    const file = folder.change('picture', slowed('time > 0 ? 1e9 : 0'))
+    const source = await openFrames(file, { limit })
+    await source.frame(0)
+    await expect(source.frame(100)).rejects.toThrow(
+      'Picture 100 (4.17 s) was not finished after 5 s'
+    )
+    expect(await browsersRunning()).toBe(0)
+    expect(serversRunning()).toBe(before)
+  })
+})
+
 describe('openFrames', () => {
   it('refuses pictures outside of the scene and goes on', async () => {
     const source = await openFrames(EXAMPLE)

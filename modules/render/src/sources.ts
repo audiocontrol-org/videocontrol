@@ -7,6 +7,8 @@ import type { ErrorInfo, ThrownError } from '@/thrown'
 export interface Sources {
   /** Takes note of the modules as Vite finds them. */
   readonly plugin: Plugin
+  /** The files of these modules, so far. */
+  readonly files: ReadonlySet<string>
   /** Adds what Vite could not load, and the place in the scene's own code. */
   explain(error: ThrownError): Promise<ErrorInfo>
   /** Calls back with each place where a module was looked for in vain. */
@@ -41,6 +43,7 @@ export function createSources(
   let vite: ViteDevServer | undefined
 
   return {
+    files,
     plugin: {
       name: 'videocontrol:sources',
       enforce: 'pre',

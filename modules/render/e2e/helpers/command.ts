@@ -8,6 +8,8 @@ import { allProcesses, killAll, type Running } from '@/e2e/helpers/processes'
 
 /** How long a process that was ended may take to be gone, in milliseconds. */
 const GRACE = 3000
+/** After this, it is printed, so that a person can see that it was slow. */
+const SOON = 500
 
 const CLI = fileURLToPath(new URL('../../dist/cli.js', import.meta.url))
 
@@ -27,6 +29,8 @@ export interface Started {
   /** Sends a signal to its whole group, as Ctrl+C in a terminal does. */
   interrupt(signal: NodeJS.Signals): void
   ended: Promise<Result>
+  /** Resolves with the status, before anything is checked. */
+  closed: Promise<number | null>
   /** Ends it at once, if it still runs. */
   end(): Promise<void>
 }
@@ -63,14 +67,21 @@ export function start(
     })
   )
   async function clear(): Promise<string[]> {
-    const end = performance.now() + GRACE
+    const start = performance.now()
+    const passed = () => Math.round(performance.now() - start)
+    let slow: Running[] = []
     let processes = await running()
-    while (processes.length > 0 && performance.now() < end) {
+    while (processes.length > 0 && passed() < GRACE) {
       const now = await running()
       // Only those from before: a new process of others may get the same number
       processes = processes.filter((old) =>
         now.some(({ pid }) => pid === old.pid)
       )
+      if (slow.length === 0 && passed() > SOON) slow = processes
+    }
+    if (slow.length > 0) {
+      const names = slow.map(({ command }) => command.slice(0, 150)).join('\n')
+      console.warn(`Gone only after ${passed()} ms:\n${names}`)
     }
     const left = processes.map(({ command }) => command)
     left.push(...readdirSync(temporary))
@@ -94,6 +105,7 @@ export function start(
     firstLine,
     interrupt: (signal) => void process.kill(-pid, signal),
     ended,
+    closed,
     async end() {
       const { exitCode, signalCode } = child
       if (exitCode === null && signalCode === null) killAll(await running())

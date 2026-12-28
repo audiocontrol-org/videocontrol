@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs'
 import { request, type OutgoingHttpHeaders } from 'node:http'
 import { join, relative } from 'node:path'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createSceneFolder, type SceneFolder } from '@/e2e/helpers/scenes'
 import { fileUrl, modulePath } from '@/fileUrl'
 import { PREVIEW_PAGE } from '@/previewPage'
@@ -117,6 +117,27 @@ describe('the server of a scene', () => {
       expect(answer).toEqual({ status: 404, allowed: undefined, text: '' })
     }
   )
+
+  it('closes also while Vite works on something that never ends', async () => {
+    let asked = false
+    const fresh = await startServer(join(folder.path, 'scene.ts'), {
+      ...EXPORT_PAGE,
+      createPlugin: () => ({
+        name: 'stuck',
+        transform() {
+          asked = true
+          return new Promise<never>(() => undefined)
+        },
+      }),
+    })
+    const answer = ask(
+      fresh.origin + modulePath(join(folder.path, 'secret.ts'))
+    )
+    const failed = expect(answer).rejects.toThrow()
+    await vi.waitUntil(() => asked)
+    await fresh.close()
+    await failed
+  })
 
   it('gives a file beside the folder of the scene, if it is listed', async () => {
     const beside = createSceneFolder()

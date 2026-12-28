@@ -20,12 +20,15 @@ import {
 } from 'vite'
 import { listedPaths, sceneFilePath } from '@/files'
 import { FILE_ROUTE, modulePath, pathInUrl } from '@/fileUrl'
+import { settledWithin } from '@/limit'
 import { listenLocally, ownOrigin } from '@/listen'
 import { createSources, type Sources } from '@/sources'
 
 /** This package's modules: its sources, or what was built from them. */
 const MODULES = dirname(fileURLToPath(import.meta.url))
 const SCENE_ID = 'virtual:videocontrol-scene'
+/** In milliseconds. */
+const LONGEST_CLOSE = 2000
 
 /** The parts of a server that the plugin of a page may use. */
 export interface SceneSite {
@@ -49,6 +52,8 @@ export interface PageKind {
 export const EXPORT_PAGE: PageKind = { html: 'index.html', watch: false }
 
 export interface SceneServer {
+  /** Where the scene really is. Its files are relative to this folder. */
+  readonly sceneFile: string
   readonly origin: string
   readonly pageUrl: string
   /** Tells what is known of an error of the page, also after closing. */
@@ -58,6 +63,8 @@ export interface SceneServer {
    * the page runs the scene, so whoever opens the page has to pass this on.
    */
   allowFiles(files: SceneFiles): void
+  /** All that the scene is made of: its modules and the files it lists. */
+  ownFiles(): string[]
   close(): Promise<void>
 }
 
@@ -169,7 +176,8 @@ export async function startServer(
   modulePath(sceneFile)
   const problems: string[] = []
   const allowed = new Set<string>()
-  const { plugin, explain, onMissing } = createSources(sceneFile, problems)
+  const sources = createSources(sceneFile, problems)
+  const { plugin, explain, onMissing } = sources
   function allowFiles(files: SceneFiles): void {
     allowed.clear()
     for (const path of listedPaths(files)) allowed.add(path)
@@ -214,13 +222,19 @@ export async function startServer(
   try {
     const { origin, close } = await listenLocally(forOwnPage(vite.middlewares))
     return {
+      sceneFile,
       origin,
       pageUrl: `${origin}${page}`,
       explain,
       allowFiles,
+      ownFiles: () => [
+        ...sources.files,
+        ...[...allowed].map((path) => sceneFilePath(sceneFile, path)),
+      ],
       async close() {
         await close()
-        await vite.close()
+        // Vite waits for all that it still works on. Nobody needs that now
+        await settledWithin(vite.close(), LONGEST_CLOSE)
       },
     }
   } catch (error) {
