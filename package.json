@@ -14,7 +14,7 @@
     "check:duplicates": "jscpd --config .jscpd.json modules examples scripts shared && jscpd --config .jscpd.tests.json modules examples test",
     "check:isolation": "tsx scripts/assert-isolation.ts root",
     "check:consumer": "tsx scripts/check-consumer.ts",
-    "pack:modules": "pnpm --filter \"./modules/{video-core,scene,render}\" exec pnpm pack --pack-destination",
+    "pack:modules": "tsx scripts/pack-modules.ts",
     "test:integration": "tsx scripts/test-integration.ts",
     "render:example": "pnpm --filter @videocontrol/example-crossing sound && pnpm --filter @videocontrol/render render:example",
     "preview:example": "pnpm --filter @videocontrol/example-crossing sound && pnpm --filter @videocontrol/render preview:example",

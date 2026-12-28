@@ -11,6 +11,9 @@ export const REPOSITORY = realpathSync(
 
 const exec = promisify(execFile)
 
+/** Far more than any command needs, in milliseconds. */
+const LONGEST = 600_000
+
 export function isInRepository(path: string): boolean {
   const fromHere = relative(REPOSITORY, path)
   return (
@@ -54,6 +57,7 @@ export async function run(
       cwd,
       env: { ...outsideEnvironment(), ...env },
       maxBuffer: 16 * 1024 * 1024,
+      timeout: LONGEST,
     })
     return stdout
   } catch (error) {
@@ -64,9 +68,13 @@ export async function run(
 }
 
 /** Runs lines as they are typed into a terminal, up to the first that fails. */
-export async function runLines(cwd: string, lines: string): Promise<void> {
+export async function runLines(
+  cwd: string,
+  lines: string,
+  env: Record<string, string> = {}
+): Promise<void> {
   for (const line of lines.trim().split('\n'))
-    await run(cwd, 'bash', ['-c', line])
+    await run(cwd, 'bash', ['-c', line], env)
 }
 
 /** Runs what has to fail, and returns what it says about it. */
