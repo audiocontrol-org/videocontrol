@@ -49,14 +49,7 @@ It opens http://localhost:3001/editor.html. The [text-overlay README](modules/te
 
 ## Write an animated scene
 
-A scene is a TypeScript file that draws the picture for any time in a song. Look at the example, a small boat on paper water, from the repository root:
-
-```bash
-pnpm install
-pnpm preview:example
-```
-
-It opens in your browser, and Ctrl+C ends it. `pnpm render:example` writes it to `examples/crossing/crossing.mp4`.
+A scene is a TypeScript file that draws the picture for any time in a song. The example in [`examples/crossing`](examples/crossing) is a small boat on paper water. After `pnpm install`, watch it with `pnpm preview:example`, one of the commands below.
 
 Your own video belongs in a repository of its own. [The guide](modules/render/README.md) explains how to install the packages there, with a complete small scene to start from.
 
@@ -74,8 +67,8 @@ Run the first group in the repository root, and the second in `modules/text-over
 | `pnpm test:integration`      | Runs the integration tests                                                                   |
 | `pnpm check:consumer`        | Checks that other projects can install and use the packages                                  |
 | `pnpm pack:modules <folder>` | Packs `video-core`, `scene` and `render` for another project. The folder needs its full path |
-| `pnpm preview:example`       | Shows the example scene in your browser                                                      |
-| `pnpm render:example`        | Writes the example scene to a video                                                          |
+| `pnpm preview:example`       | Shows the example scene in your browser, until Ctrl+C                                        |
+| `pnpm render:example`        | Writes the example scene to `examples/crossing/crossing.mp4`                                 |
 | `pnpm check:isolation`       | Checks that the root install contains no Remotion package                                    |
 
 | In `modules/text-overlay` | What it does                                               |
@@ -107,7 +100,7 @@ CI runs the static checks, builds and unit tests, but no integration tests. **Ru
 Install Chromium for the browser tests once, from the repository root after `pnpm install`:
 
 ```bash
-pnpm --filter @videocontrol/phosphor-scope exec playwright install chromium
+pnpm --filter @videocontrol/render exec playwright install chromium
 ```
 
 Or from `modules/text-overlay`, if that is the only part you installed:

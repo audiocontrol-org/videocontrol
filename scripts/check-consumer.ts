@@ -1,12 +1,21 @@
-import { cp, mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
+import {
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  realpath,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { isObject } from '@/modules/scene/src/check'
 import { readGuide, saveFiles, type Guide } from '@/scripts/consumer/guide'
 import { checkPlaces, checkTarballs, exists } from '@/scripts/consumer/packages'
 import { REPOSITORY, run, runInVain, runLines } from '@/scripts/consumer/run'
 import {
   checkClick,
-  checkRed,
+  checkRedFade,
   checkVideo,
   CLICK_AT,
   makeMedia,
@@ -39,6 +48,34 @@ async function all(work: Promise<unknown>[]): Promise<void> {
   )
 }
 
+type Json = Record<string, unknown>
+
+async function readManifest(folder: string): Promise<Json> {
+  const file = join(folder, 'package.json')
+  const manifest: unknown = JSON.parse(await readFile(file, 'utf8'))
+  if (!isObject(manifest)) throw new Error(`${file} is not an object`)
+  return manifest
+}
+
+const objectIn = (manifest: Json, field: string): Json => {
+  const value = manifest[field]
+  return isObject(value) ? value : {}
+}
+
+/** Adds what only the test project needs to the package.json of the guide. */
+async function addToManifest(guided: string, project: string): Promise<void> {
+  const [theirs, own] = [
+    await readManifest(guided),
+    await readManifest(project),
+  ]
+  const field = 'devDependencies'
+  const both = { ...objectIn(theirs, field), ...objectIn(own, field) }
+  await writeFile(
+    join(project, 'package.json'),
+    JSON.stringify({ ...theirs, ...own, [field]: both }, undefined, 2)
+  )
+}
+
 /** Does what the guide says, in a folder that is empty at first. */
 async function followGuide(guide: Guide, project: string): Promise<void> {
   await saveFiles(guide, project)
@@ -58,6 +95,12 @@ async function followGuide(guide: Guide, project: string): Promise<void> {
       seconds: 4,
     }),
   ])
+
+  const { packageManager } = await readManifest(project)
+  const ours = (await readManifest(REPOSITORY)).packageManager
+  if (packageManager !== ours) {
+    throw new Error(`The guide uses ${packageManager}, not ${ours} as here`)
+  }
 
   const license = 'node_modules/@fontsource/jost/LICENSE'
   if (!(await exists(join(project, license)))) {
@@ -110,7 +153,11 @@ async function checkProject(guide: Guide, project: string): Promise<void> {
   assertNone([
     ...checkVideo(part, { ...size, frameRate: 24, seconds: 1 }),
     ...checkClick(part, CLICK_AT - 1),
-    ...checkRed(part),
+    ...checkRedFade(part, 24),
+  ])
+  // Its default scene is in the root, and imports from outside of the project
+  await run(project, 'pnpm', [
+    ...['exec', 'videocontrol', 'frame', '--at', '0', '--out', 'root.png'],
   ])
   await run(project, 'node', ['preview.mjs'])
 }
@@ -123,16 +170,22 @@ async function checkConsumer(workspace: string): Promise<void> {
   await mkdir(guided)
   await runLines(
     REPOSITORY,
-    guide.commands('pack').replaceAll(READERS_PROJECT, guided)
+    guide.commands('pack').replaceAll(READERS_PROJECT, guided),
+    // A lockfile that is out of date must fail here, and not be changed
+    { npm_config_frozen_lockfile: 'true' }
   )
   assertNone(await checkTarballs(join(guided, 'packages')))
   await cp(join(REPOSITORY, 'test/consumer'), project, { recursive: true })
+  await cp(join(REPOSITORY, 'test/beside'), join(workspace, 'beside'), {
+    recursive: true,
+  })
   await cp(join(guided, 'packages'), join(project, 'packages'), {
     recursive: true,
   })
 
   // One after the other, because both draw
   await followGuide(guide, guided)
+  await addToManifest(guided, project)
   await checkProject(guide, project)
 }
 

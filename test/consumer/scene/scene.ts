@@ -5,17 +5,18 @@ import {
   createMeasure,
   createTrack,
   defineScene,
-  edgeGlow,
-  glowAt,
+  disc,
+  letterLight,
   projector,
   seededRandom,
   SPACE_WIDTH,
   warmPrint,
   type Stage,
 } from '@videocontrol/scene'
-// The check takes this effect from the guide for authors
+// The check takes this effect from the guide for authors. It still fades in
+// during the part that is rendered
 import { fadeFromBlack } from '../shared/fadeFromBlack.ts'
-import { dot, strip } from '../shared/shapes.ts'
+import { strip } from '../shared/shapes.ts'
 
 const FONT = 'Jost'
 const SIZE = 60
@@ -34,7 +35,7 @@ function create({ paper, words, images, loudness, seed }: Stage) {
   const background = colorOf(images.red)
   const random = seededRandom(seed)
   const dots = Array.from({ length: 5 }, () =>
-    dot(random() * SPACE_WIDTH, random() * 200, 12)
+    disc(random() * SPACE_WIDTH, random() * 200, 6)
   )
   const measure = createMeasure(FONT, SIZE)
   const track = createTrack(words, { size: SIZE, spacing: 1, measure })
@@ -50,12 +51,11 @@ function create({ paper, words, images, loudness, seed }: Stage) {
     paper.letters(
       strip(560),
       { color: background, light: [1, 0.5, 0.4], font: FONT, size: SIZE },
-      track.lettersAt(time, 640).map(({ text, x, word }) => ({
-        text,
-        x,
+      track.lettersAt(time, 640).map((letter) => ({
+        ...letter,
         y: 640,
         degrees: 0,
-        light: glowAt(word, time, FRAME_RATE) * edgeGlow(x, SPACE_WIDTH),
+        light: letterLight(letter, time, FRAME_RATE),
       }))
     )
   }
@@ -77,7 +77,7 @@ export default defineScene({
     images: { red: 'red.png' },
   },
   effects: [
-    choose(fadeFromBlack),
+    choose(fadeFromBlack, { seconds: 3 }),
     choose(projector, { grain: 0.2 }),
     choose(warmPrint),
   ],

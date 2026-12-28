@@ -75,15 +75,34 @@ export function checkClick(file: string, at: number): string[] {
     : [`${file} clicks at [${clicks.join(', ')}] s, not once at ${at} s`]
 }
 
-/** Checks that a video shows the color that its scene takes from an image. */
-export function checkRed(file: string): string[] {
-  const [red, green, blue] = runMediaTool('ffmpeg', [
-    ...['-i', file, '-frames:v', '1', '-vf', 'scale=1:1:flags=area'],
+/** The average red, green and blue of a picture, each from 0 to 255. */
+const averageColor = (file: string, picture: number): number[] => [
+  ...runMediaTool('ffmpeg', [
+    ...['-i', file, '-frames:v', '1'],
+    ...['-vf', `select=eq(n\\,${picture}),scale=1:1:flags=area`],
     ...['-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
-  ])
-  return red > 2 * green && red > 2 * blue
-    ? []
-    : [
-        `${file} does not have the red of its image, but on average ${red}, ${green}, ${blue}`,
-      ]
+  ]),
+]
+
+/**
+ * Checks that a video has the red that its scene takes from an image, and that
+ * it is still fading in: an effect that does nothing leaves it equally bright.
+ */
+export function checkRedFade(file: string, pictures: number): string[] {
+  const violations: string[] = []
+  const first = averageColor(file, 0)
+  const last = averageColor(file, pictures - 1)
+  const [red, green, blue] = last
+  if (!(red > 2 * green && red > 2 * blue)) {
+    violations.push(
+      `${file} does not end with the red of its image, but with ${last.join(', ')}`
+    )
+  }
+  // The fade lets 1/3 of the light through at first, and almost 2/3 at last
+  if (!(first[0] < 0.75 * red)) {
+    violations.push(
+      `${file} does not fade in: its red goes from ${first[0]} to ${red}`
+    )
+  }
+  return violations
 }

@@ -1,26 +1,9 @@
 {
   "name": "@videocontrol/consumer-check",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@8.15.1",
-  "dependencies": {
-    "@fontsource/jost": "5.3.1",
-    "@videocontrol/render": "file:packages/videocontrol-render-0.1.0.tgz",
-    "@videocontrol/scene": "file:packages/videocontrol-scene-0.1.0.tgz",
-    "@videocontrol/video-core": "file:packages/videocontrol-video-core-0.1.0.tgz"
-  },
   "devDependencies": {
     "@types/node": "22.10.5",
-    "typescript": "5.9.3",
+    "@videocontrol/video-core": "*",
     "vite": "5.4.21"
-  },
-  "pnpm": {
-    "overrides": {
-      "@videocontrol/render>@videocontrol/scene": "file:packages/videocontrol-scene-0.1.0.tgz",
-      "@videocontrol/render>@videocontrol/video-core": "file:packages/videocontrol-video-core-0.1.0.tgz",
-      "@videocontrol/scene>@videocontrol/video-core": "file:packages/videocontrol-video-core-0.1.0.tgz"
-    }
   }
 }

@@ -14,16 +14,18 @@ const NEWS = 'The saved module is in use'
 const render = realpathSync('node_modules/@videocontrol/render/package.json')
 const { chromium } = createRequire(render)('playwright')
 
+const browser = await chromium.launch()
 const command = spawn(
   'node_modules/.bin/videocontrol',
   ['preview', 'scene/scene.ts', '--no-open'],
   { stdio: ['ignore', 'pipe', 'inherit'] }
 )
 const ended = once(command, 'close')
-const browser = await chromium.launch()
 try {
   const [url] = await Promise.race([
-    once(createInterface(command.stdout), 'line'),
+    once(createInterface(command.stdout), 'line', {
+      signal: AbortSignal.timeout(60_000),
+    }),
     ended.then(([status]) => {
       throw new Error(`The preview ended with the status ${status}`)
     }),

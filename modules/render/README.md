@@ -16,7 +16,7 @@ So do not write "move the boat a little further". Write where the boat is: `392 
 
 You need:
 
-- Node 22 and pnpm 8.15.1. Corepack comes with Node 22 and provides pnpm: run `corepack enable` once.
+- Node 22 and pnpm. Corepack comes with Node 22 and provides the right pnpm: run `corepack enable` once.
 - [ffmpeg](https://ffmpeg.org), which also brings `ffprobe`. On macOS, `brew install ffmpeg` installs both.
 - A copy of this repository, because the packages are not published to npm. You pack them into files and install those.
 
@@ -29,7 +29,7 @@ pnpm install
 pnpm pack:modules "/path/to/my-video/packages"
 ```
 
-Your folder now has three files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder.
+Your folder now has three files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder. The names of the files stay the same.
 
 ### 2. Save three files
 
@@ -43,13 +43,13 @@ Save these in your folder. The first one says what to install:
   "packageManager": "pnpm@8.15.1",
   "dependencies": {
     "@fontsource/jost": "5.3.1",
-    "@videocontrol/render": "file:packages/videocontrol-render-0.1.0.tgz",
-    "@videocontrol/scene": "file:packages/videocontrol-scene-0.1.0.tgz"
+    "@videocontrol/render": "file:packages/videocontrol-render.tgz",
+    "@videocontrol/scene": "file:packages/videocontrol-scene.tgz"
   },
   "pnpm": {
     "overrides": {
-      "@videocontrol/render>@videocontrol/scene": "file:packages/videocontrol-scene-0.1.0.tgz",
-      "@videocontrol/video-core": "file:packages/videocontrol-video-core-0.1.0.tgz"
+      "@videocontrol/render>@videocontrol/scene": "file:packages/videocontrol-scene.tgz",
+      "@videocontrol/video-core": "file:packages/videocontrol-video-core.tgz"
     }
   }
 }
@@ -77,15 +77,14 @@ import {
   createMeasure,
   createTrack,
   defineScene,
-  edgeGlow,
-  glowAt,
+  disc,
+  letterLight,
   mixColors,
   seededRandom,
   SPACE_WIDTH,
   stepNumber,
   stepped,
   warmPrint,
-  type Limb,
   type Point,
   type Shape,
   type Stage,
@@ -107,11 +106,9 @@ function hills(top: number, height: number, shift: number): Shape {
 // This part runs once, before the first picture
 function create({ paper, words, loudness, seed }: Stage) {
   const random = seededRandom(seed)
-  const stars = Array.from({ length: 40 }, (): Limb => {
-    const x = random() * SPACE_WIDTH
-    const y = random() * 320
-    return [x, y, x, y, 4, 4]
-  })
+  const stars = Array.from({ length: 40 }, () =>
+    disc(random() * SPACE_WIDTH, random() * 320, 2)
+  )
   const measure = createMeasure(FONT, LETTER_SIZE)
   const track = createTrack(words, { size: LETTER_SIZE, spacing: 2, measure })
 
@@ -148,12 +145,11 @@ function create({ paper, words, loudness, seed }: Stage) {
         size: LETTER_SIZE,
       },
       // The words glide, so they use the exact time
-      track.lettersAt(time, SPACE_WIDTH / 2).map(({ text, x, word }) => ({
-        text,
-        x,
+      track.lettersAt(time, SPACE_WIDTH / 2).map((letter) => ({
+        ...letter,
         y: 660,
         degrees: 0,
-        light: glowAt(word, time, FRAME_RATE) * edgeGlow(x, SPACE_WIDTH),
+        light: letterLight(letter, time, FRAME_RATE),
       }))
     )
   }
@@ -235,15 +231,15 @@ videocontrol render --from 62 --to 91 --out chorus.mp4
 
 If a step takes longer than 120 seconds, such as a single picture, the command stops and says which step it was.
 
-To try the commands with the example scene, run `pnpm preview:example` or `pnpm render:example` in the root of this repository.
+The README in the root of this repository lists commands that show and render an example scene.
 
 ## Files of a scene
 
-`files` lists all that the scene loads: one sound, and if you like a word list, fonts and images. The paths start at the folder of the scene's file. They may lead out of it with `../`, for example to a song that several scenes share. If a file is missing, the command stops and names it.
+`files` lists all that the scene loads. It needs a `sound`. `fonts` and `images` have a name for each file, and are `{}` if there are none. You can leave out `words`. The paths start at the folder of the scene's file. They may lead out of it with `../`, for example to a song that several scenes share. If a file is missing, `frame` and `render` stop and name it. The preview shows the error in its page, and goes on when the file is there.
 
 Fonts must be files too. A font that is only installed on your computer is not used, because the video would look different elsewhere. `create` gets the images by their names in `images`.
 
-A scene can import modules of your own, also from beside its folder, such as `../shared/trees`.
+A scene can import modules of your own, also from beside its folder, such as `../shared/trees`. Keep them inside your project: a module outside of it does not find the packages that you installed there.
 
 Only run scenes that you trust. A scene is a program, and it can load any file that you can read.
 
@@ -253,7 +249,7 @@ Only run scenes that you trust. A scene is a program, and it can load any file t
 
 Positions are always in a space that is 1280 wide, whatever the size of the video. At 1920x1080, that space is 720 high.
 
-- A shape is either `{ poly }`, the points of an outline, or `{ limbs }`. A limb is a rounded line: `[x1, y1, x2, y2, width1, width2]`. With both ends in one place, it is a dot.
+- A shape is either `{ poly }`, the points of an outline, or `{ limbs }`. A limb is a rounded line: `[x1, y1, x2, y2, width1, width2]`. `disc(x, y, radius)` gives a round one.
 - `lift` says how far a sheet lies above the one below, which sets its shadow. `glow` says how much of the lamp shines through.
 - `paper.letters` cuts letters out of a sheet and lights them from behind.
 - `paper.glowingDisc` puts a round, bright sheet where the lamp is.
@@ -271,7 +267,7 @@ The word list is a JSON file that you can write or correct by hand. Each word ha
 
 The words must be in the order in which they are sung, and may not overlap. If something is wrong, the error names the word.
 
-`createTrack` puts the words on one long line that passes from right to left, so that each word is near the middle when it is sung. `glowAt` tells how bright a word is at a time: it lights up when it is sung. You can also place words by your own rules. `words` holds the list.
+`createTrack` puts the words on one long line that passes from right to left, so that each word is near the middle when it is sung. `letterLight` tells how bright a letter is at a time: it lights up when its word is sung, and fades near the edges of the picture. You can also place words by your own rules. `words` holds the list.
 
 ## Sound and loudness
 

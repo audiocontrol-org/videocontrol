@@ -29,7 +29,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
 /** All that a package may hold. For a file by others, add its license too. */
 const ALLOWED = [
   /^(LICENSE|README\.md|package\.json)$/,
-  /^dist\/.*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
+  /^dist\/(?!test\/).*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
 ]
 
 /** All paths in a part of package.json, such as in "exports". */
