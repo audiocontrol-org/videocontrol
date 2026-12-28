@@ -309,7 +309,7 @@ export default defineScene({
     [
       'code',
       ['frame', 'sinking.ts', ...FRAME],
-      /^the boat sank\nat sinking\.ts:6:11$/,
+      /^Picture 24 \(1\.00 s\): the boat sank\nat sinking\.ts:6:11$/,
     ],
     [
       'syntax',
