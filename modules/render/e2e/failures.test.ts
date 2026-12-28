@@ -114,26 +114,38 @@ describe('a scene that fails while it is drawn', () => {
   })
   afterAll(() => folder.remove())
 
-  const DRAWN: [name: string, draw: string, message: string][] = [
-    ['throws', "if (time > 0) throw new Error('the boat sank')", 'boat sank'],
-    ['draws nothing', 'if (time > 0) return', 'it needs begin()'],
+  /** The first picture after the time 0, where most of these fail. */
+  const SECOND = /^Picture 1 \(0\.05 s\): /
+  /** A timer fails at a time of its own. */
+  const ANY = /^Picture \d+ \(\d\.\d\d s\): /
+
+  const DRAWN: [name: string, draw: string, message: string, at: RegExp][] = [
+    [
+      'throws',
+      "if (time > 0) throw new Error('the boat sank')",
+      'boat sank',
+      SECOND,
+    ],
+    ['draws nothing', 'if (time > 0) return', 'it needs begin()', SECOND],
     [
       'uses another font',
       `if (time > 0) stage.paper.letters({ poly: [] },
         { color: '#000000', light: [1, 1, 1], font: 'Arial', size: 9 },
         [{ text: 'a', x: 0, y: 0, degrees: 0, light: 1 }])`,
       'The font "Arial" is not loaded',
+      SECOND,
     ],
     [
       'fails later',
       "if (time > 0) setTimeout(() => { throw new Error('too late') })",
       'too late',
+      ANY,
     ],
   ]
 
   it.each(DRAWN)(
-    'gives its error and stops: %s',
-    async (name, code, message) => {
+    'gives its error, says when, and stops: %s',
+    async (name, code, message, at) => {
       const file = folder.change(
         name.replaceAll(' ', '-'),
         `{ create(stage) {
@@ -152,6 +164,7 @@ describe('a scene that fails while it is drawn', () => {
       await expect(more()).rejects.toThrow(message)
       expect(await browsersRunning()).toBe(0)
       await expect(source.frame(0)).rejects.toThrow(message)
+      await expect(source.frame(0)).rejects.toThrow(at)
       await source.close()
     }
   )

@@ -53,7 +53,7 @@ describe('what never ends', () => {
     const source = await openFrames(file, { limit })
     await source.frame(0)
     await expect(source.frame(100)).rejects.toThrow(
-      'Picture 100 (4.17 s) was not finished after 5 s'
+      'Picture 100 (4.17 s): Not finished after 5 s'
     )
     expect(await browsersRunning()).toBe(0)
     expect(serversRunning()).toBe(before)
@@ -66,7 +66,7 @@ describe('what never ends', () => {
     await freezeBrowsers()
     // Playwright waits for 30 s before it kills such a browser
     await expect(source.frame(1)).rejects.toThrow(
-      'Picture 1 (0.05 s) was not finished after 5 s'
+      'Picture 1 (0.05 s): Not finished after 5 s'
     )
     expect(await browsersRunning()).toBe(0)
     expect(serversRunning()).toBe(before)

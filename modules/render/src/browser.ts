@@ -36,7 +36,8 @@ export interface FrameSource {
   readonly renderer: string
   /**
    * The RGBA bytes of a picture, row by row from the top. After an error in the
-   * scene the source is closed, and every later call fails with that error.
+   * scene the source is closed, and every later call fails with that error. It
+   * starts with the number and the time of the picture.
    */
   frame(n: number): Promise<Buffer>
   close(): Promise<void>
@@ -107,10 +108,13 @@ function createSource(
     async frame(n) {
       checkPicture(scene, n)
       try {
-        const name = `Picture ${n} (${timeText(n, scene)} s)`
-        return await within(limit, `${name} was not finished`, draw(n))
+        return await within(limit, 'Not finished', draw(n))
       } catch (error) {
-        failure ??= toError(error)
+        // Says which picture failed, with a time for "frame --at"
+        const at = `Picture ${n} (${timeText(n, scene)} s)`
+        failure ??= new Error(`${at}: ${toError(error).message}`, {
+          cause: error,
+        })
         await closer.abandon()
         throw failure
       }
