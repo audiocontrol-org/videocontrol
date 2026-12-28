@@ -1,7 +1,7 @@
-import { decodeAudio } from '@/test/media/ffmpeg'
-import { SAMPLE_RATE } from '@/test/media/wav'
+import { decodeAudio } from './ffmpeg'
+import { SAMPLE_RATE } from './wav'
 
-/** Louder than the melody of the example ever is. */
+/** Louder than anything else in the sounds of the tests. */
 const CLICK_LEVEL = 0.4
 
 /** When the sound gets loud after at least half a second without a click. */

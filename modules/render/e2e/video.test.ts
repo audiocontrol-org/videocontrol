@@ -11,11 +11,11 @@ import {
   vi,
 } from 'vitest'
 import { openFrames, type FrameSource } from '@/browser'
-import { clickTimes } from '@/e2e/helpers/clicks'
 import { childrenLike } from '@/e2e/helpers/processes'
 import { EXAMPLE } from '@/e2e/helpers/scenes'
 import { encode } from '@/encode'
 import example, { CLICKS } from '@/examples/crossing/scene'
+import { clickTimes } from '@/test/media/clicks'
 import {
   countFrames,
   decodeAudio,

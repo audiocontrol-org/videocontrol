@@ -22,7 +22,6 @@ import {
 import { openFrames } from '@/browser'
 import { timeText } from '@/clock'
 import { preview } from '@/commands'
-import { clickTimes } from '@/e2e/helpers/clicks'
 import { start, type Started } from '@/e2e/helpers/command'
 import { sha256 } from '@/e2e/helpers/hash'
 import { signalAll } from '@/e2e/helpers/processes'
@@ -34,6 +33,7 @@ import {
 } from '@/e2e/helpers/scenes'
 import { PATIENCE } from '@/interrupt'
 import { listenLocally } from '@/listen'
+import { clickTimes } from '@/test/media/clicks'
 import { countFrames, runMediaTool } from '@/test/media/ffmpeg'
 
 const SMALL = 'width: 320, height: 180'
@@ -333,7 +333,9 @@ export default defineScene({
     expect(ffmpeg.err).toMatch(/\nError: ffmpeg is not installed.*install.*\n$/)
     const browser = await run(render, { PLAYWRIGHT_BROWSERS_PATH: '/nowhere' })
       .ended
-    expect(browser.err).toMatch(/^Error: .*"npx playwright@.*chromium"\.\n$/)
+    expect(browser.err).toMatch(
+      /^Error: .*"pnpm dlx playwright@.*chromium"\.\n$/
+    )
     expect([ffmpeg.status, browser.status]).toEqual([1, 1])
     expect(ffmpeg.left).toEqual([])
     // Playwright makes two empty folders before it looks for the browser
