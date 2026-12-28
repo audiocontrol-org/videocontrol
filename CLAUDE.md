@@ -37,6 +37,7 @@ Video Control is a collection of tools for generating music videos that respond 
 - **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`. For authored scenes, `createHost` in `modules/render/src/page/host.ts` is the only place that finishes a picture.
 - **No unseeded randomness in a picture.** A picture depends only on the scene, its files, its seed and its time. Use `seededRandom`, never `Math.random`, `Date.now` or `performance.now`.
 - **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
+- **Judge problems by realistic use:** one person making a video on one computer. Do not chase rare edge cases, such as many instances at once or several computers.
 
 ## Commands for scenes
 
