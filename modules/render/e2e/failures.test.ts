@@ -1,8 +1,6 @@
-import { execFile } from 'node:child_process'
-import { fileURLToPath } from 'node:url'
-import { promisify } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
+import { runAlone } from '@/e2e/helpers/alone'
 import {
   browsersRunning,
   killBrowsers,
@@ -14,8 +12,6 @@ import {
   slowed,
   type SceneFolder,
 } from '@/e2e/helpers/scenes'
-
-const run = promisify(execFile)
 
 /** Scenes that cannot be opened, and what the error has to say. */
 const UNUSABLE: [name: string, changes: string, message: string][] = [
@@ -196,23 +192,18 @@ describe('openFrames', () => {
     await expect(source.frame(0)).rejects.toThrow('are closed')
   })
 
-  /** Runs in a process of its own, which ends only when nothing is left open. */
+  /** Its process ends only when nothing is left open. */
   const openAlone = (
     sceneFile: string,
     env: Record<string, string> = {},
     kind = 'export'
   ) =>
-    run(
-      process.execPath,
-      ['--import', 'tsx', 'e2e/helpers/openAndClose.ts', sceneFile, kind],
-      {
-        cwd: fileURLToPath(new URL('..', import.meta.url)),
-        env: { ...process.env, ...env },
-        timeout: 20_000,
-        // Vite would end the process well on a gentler signal
-        killSignal: 'SIGKILL',
-      }
-    )
+    runAlone('openAndClose.ts', [sceneFile, kind], {
+      env: { ...process.env, ...env },
+      timeout: 20_000,
+      // Vite would end the process well on a gentler signal
+      killSignal: 'SIGKILL',
+    })
 
   it('leaves nothing open', async () => {
     const { stdout } = await openAlone(EXAMPLE)

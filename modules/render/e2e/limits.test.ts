@@ -1,9 +1,7 @@
-import { spawn } from 'node:child_process'
-import { once } from 'node:events'
 import { setTimeout as wait } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { openFrames } from '@/browser'
+import { runAlone } from '@/e2e/helpers/alone'
 import {
   browsersRunning,
   freezeBrowsers,
@@ -22,9 +20,9 @@ describe('what never ends', () => {
     folder = createSceneFolder()
   })
   afterAll(async () => {
-    folder.remove()
     // Only a test that has failed leaves one, and a frozen one never ends
     if ((await browsersRunning()) > 0) await killBrowsers()
+    folder.remove()
   })
 
   /** Far more than the steps before the one that hangs need. */
@@ -77,19 +75,14 @@ describe('what never ends', () => {
 
 describe('a limit', () => {
   it('does not count the time for which the computer sleeps', async () => {
-    const child = spawn(
-      process.execPath,
-      ['--import', 'tsx', 'e2e/helpers/workWithin.ts', '4000'],
-      { cwd: fileURLToPath(new URL('..', import.meta.url)) }
-    )
+    const working = runAlone('workWithin.ts', ['4000'])
+    const { child } = working
     let out = ''
-    child.stdout.on('data', (data) => (out += String(data)))
-    const closed = once(child, 'close')
+    child.stdout?.on('data', (data) => (out += String(data)))
     await vi.waitUntil(() => out.includes('begun'), { timeout: 20_000 })
     child.kill('SIGSTOP')
     await wait(5000)
     child.kill('SIGCONT')
-    await closed
-    expect(out).toBe('begun\nfinished\n')
+    expect((await working).stdout).toBe('begun\nfinished\n')
   })
 })
