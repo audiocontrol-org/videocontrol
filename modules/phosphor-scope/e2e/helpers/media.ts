@@ -1,9 +1,11 @@
-import { SAMPLE_RATE } from '@/e2e/helpers/wav'
 import { readSize, runMediaTool } from '@/test/media/ffmpeg'
+import { SAMPLE_RATE } from '@/test/media/wav'
 
 export {
   countFrames,
+  decodeAudio,
   frameTimes,
+  lengthOfPictures,
   readSize,
   showEntries,
 } from '@/test/media/ffmpeg'
@@ -28,28 +30,6 @@ export interface Frame {
   height: number
   /** Three bytes per pixel. */
   rgb: Buffer
-}
-
-/** Decodes stereo audio to the average of both channels, at 48 kHz. */
-export function decodeAudio(file: string): Float32Array {
-  const raw = runMediaTool('ffmpeg', [
-    '-i',
-    file,
-    '-vn',
-    // Halved, because '-ac 1' would make equal channels 3 dB louder
-    '-af',
-    'pan=mono|c0=0.5*c0+0.5*c1',
-    '-ar',
-    String(SAMPLE_RATE),
-    '-f',
-    'f32le',
-    '-',
-  ])
-  const samples = new Float32Array(raw.length / 4)
-  for (let i = 0; i < samples.length; i++) {
-    samples[i] = raw.readFloatLE(i * 4)
-  }
-  return samples
 }
 
 /** The average level: a full-scale sine has 0.707, silence has 0. */
@@ -102,10 +82,14 @@ export function toneShare(samples: Float32Array, hz: number): number {
 }
 
 /**
- * Decodes the first frame at or after a time. Throws if there is none. An image
- * has one frame, at 0.
+ * Decodes a number of frames in a row, from the first one at or after a time.
+ * Throws if there are fewer. An image has one frame, at 0.
  */
-export function decodeFrame(file: string, atSeconds: number): Frame {
+export function decodeFrames(
+  file: string,
+  atSeconds: number,
+  count: number
+): Frame[] {
   const { width, height } = readSize(file)
   // Seeking after -i decodes from the start, as the file has no index
   const rgb = runMediaTool('ffmpeg', [
@@ -114,7 +98,7 @@ export function decodeFrame(file: string, atSeconds: number): Frame {
     '-ss',
     String(atSeconds),
     '-frames:v',
-    '1',
+    String(count),
     '-fps_mode',
     'passthrough',
     '-pix_fmt',
@@ -123,12 +107,22 @@ export function decodeFrame(file: string, atSeconds: number): Frame {
     'rawvideo',
     '-',
   ])
-  if (rgb.length === 0 || rgb.length !== width * height * 3) {
+  const size = width * height * 3
+  if (rgb.length === 0 || rgb.length !== count * size) {
     throw new Error(
-      `No complete frame at ${atSeconds} s in ${file}: got ${rgb.length} bytes for ${width}x${height}`
+      `Not ${count} complete frames at ${atSeconds} s in ${file}: got ${rgb.length} bytes for ${width}x${height}`
     )
   }
-  return { width, height, rgb }
+  return Array.from({ length: count }, (_value, i) => ({
+    width,
+    height,
+    rgb: rgb.subarray(i * size, (i + 1) * size),
+  }))
+}
+
+/** Decodes the first frame at or after a time. */
+export function decodeFrame(file: string, atSeconds: number): Frame {
+  return decodeFrames(file, atSeconds, 1)[0]
 }
 
 /** Calls back with the offset of each pixel in a region. */
@@ -196,6 +190,20 @@ function requireSameSize(a: Frame, b: Frame): void {
       `Cannot compare a ${a.width}x${a.height} frame with a ${b.width}x${b.height} one`
     )
   }
+}
+
+/** The mean of frames of the same size, which evens out what is random. */
+export function averageFrame(frames: Frame[]): Frame {
+  const [first, ...others] = frames
+  if (!first) throw new Error('There are no frames to average')
+  for (const other of others) requireSameSize(first, other)
+  const rgb = Buffer.alloc(first.rgb.length)
+  for (let i = 0; i < rgb.length; i++) {
+    let sum = 0
+    for (const frame of frames) sum += frame.rgb[i]
+    rgb[i] = Math.round(sum / frames.length)
+  }
+  return { ...first, rgb }
 }
 
 /** What the first frame adds to the second one, with no change as 128. */

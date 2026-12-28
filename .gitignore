@@ -36,6 +36,9 @@ test-results/
 *.webm
 *.mp4
 
+# Generated sound of the examples
+examples/**/*.wav
+
 # Temp files
 tmp/
 .tmp/

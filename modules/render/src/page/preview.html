@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="color-scheme" content="dark" />
+    <title>Preview</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./preview.css" />
+    <script type="module" src="./preview.ts"></script>
+  </head>
+  <body>
+    <main id="stage" aria-label="Picture">
+      <section id="error" role="alert" hidden>
+        <h1>The scene has an error</h1>
+        <p id="place" hidden></p>
+        <pre id="message"></pre>
+        <p class="hint">It loads again when a file of the scene is saved.</p>
+      </section>
+    </main>
+
+    <footer>
+      <input
+        id="slider"
+        type="range"
+        min="0"
+        max="1"
+        step="1"
+        value="0"
+        aria-label="Time"
+        disabled
+      />
+      <div class="row">
+        <div class="keys" role="group" aria-label="Playback">
+          <button id="back" aria-label="One picture back" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 5.5v13M18 5.5v13L9.5 12z" />
+            </svg>
+          </button>
+          <button id="toggle" aria-label="Play" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="play" d="M7 4.5v15L20 12z" />
+              <path class="pause" d="M8 5v14M16 5v14" />
+            </svg>
+          </button>
+          <button id="forward" aria-label="One picture forward" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M17 5.5v13M6 5.5v13l8.5-6.5z" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="time">
+          <span id="time">0.00</span>
+          <span class="quiet"><span id="length"></span></span>
+          <button id="copy" class="word" disabled>Copy time</button>
+        </div>
+
+        <div class="picture-settings">
+          <span id="drawn" class="quiet"></span>
+          <div class="sizes" role="group" aria-label="Size of the picture">
+            <button data-scale="0.5" class="word" disabled>Half size</button>
+            <button data-scale="1" class="word" disabled>Full size</button>
+          </div>
+          <button id="exact" class="word" aria-pressed="false" disabled>
+            Pixel for pixel
+          </button>
+        </div>
+      </div>
+      <p id="notice" role="status"></p>
+    </footer>
+  </body>
+</html>

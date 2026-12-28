@@ -13,6 +13,8 @@ Video Control is a collection of tools for generating music videos that respond 
 - **Modules** live in `modules/` directory
 - **Shared code** in `modules/video-core/` for audio analysis, recording infrastructure
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
+- **`modules/scene`** is what an authored scene draws with: paper, words in time, effects, time and seeded randomness. It knows nothing about files or commands
+- **`modules/render`** is the command `videocontrol` with `preview`, `frame` and `render`. Its [README](modules/render/README.md) is the guide for authors. `pnpm check:consumer` runs the guide's files and commands, so keep the words after its code fences
 
 ## Technical Standards
 
@@ -32,8 +34,16 @@ Video Control is a collection of tools for generating music videos that respond 
 - Use composition over inheritance
 - Interface-first design for cross-boundary contracts
 - **Never write the same logic twice.** Find the existing code and share it, or extract it first. Similar code that must stay in step counts as duplicate, even if it is not identical.
-- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`.
+- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`. For authored scenes, `createHost` in `modules/render/src/page/host.ts` is the only place that finishes a picture.
+- **No unseeded randomness in a picture.** A picture depends only on the scene, its files, its seed and its time. Use `seededRandom`, never `Math.random`, `Date.now` or `performance.now`.
 - **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
+- **Judge problems by realistic use:** one person making a video on one computer. Do not chase rare edge cases, such as many instances at once or several computers.
+
+## Commands for scenes
+
+- `pnpm preview:example` and `pnpm render:example` show and write `examples/crossing`
+- `pnpm pack:modules <full path>` packs the packages for a video's own repository
+- `pnpm check:consumer` packs, installs and uses them outside this repository. Local only, never in CI
 
 ## Module Structure
 
@@ -64,6 +74,7 @@ modules/<visualizer-name>/
 ## Key Interfaces
 
 Visualizers should implement a common interface for:
+
 - Audio input (file upload, drag-drop)
 - Parameter controls (sliders, buttons)
 - Video recording (format selection, export)

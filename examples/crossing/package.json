@@ -1,0 +1,23 @@
+{
+  "name": "@videocontrol/example-crossing",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "sound": "tsx make-sound.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "rm -f sound.wav crossing.mp4"
+  },
+  "dependencies": {
+    "@fontsource/jost": "^5.2.8",
+    "@videocontrol/scene": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.5",
+    "tsx": "^4.7.0",
+    "typescript": "^5.3.3",
+    "vitest": "^1.2.2"
+  }
+}

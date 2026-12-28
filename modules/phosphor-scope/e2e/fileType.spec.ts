@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { VIDEO_FORMATS } from '@videocontrol/video-core'
+import { FILM_FRAME_RATE, VIDEO_FORMATS } from '@videocontrol/video-core'
 import {
   collectDownloads,
   loadTone,
@@ -14,6 +14,7 @@ import {
   audioSeconds,
   decodeAudio,
   frameTimes,
+  lengthOfPictures,
   readSize,
   showEntries,
 } from '@/e2e/helpers/media'
@@ -75,7 +76,8 @@ for (const [format, { name, width, height }] of Object.entries(VIDEO_FORMATS)) {
 
     const times = frameTimes(file)
     expect(times[0]).toBe(0)
-    expect(Math.abs(times[times.length - 1] - SECONDS)).toBeLessThan(0.3)
+    const seconds = lengthOfPictures(times, FILM_FRAME_RATE)
+    expect(Math.abs(seconds - SECONDS)).toBeLessThan(0.3)
     expect(Math.abs(audioSeconds(decodeAudio(file)) - SECONDS)).toBeLessThan(
       0.3
     )

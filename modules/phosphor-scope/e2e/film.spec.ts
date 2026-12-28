@@ -18,7 +18,8 @@ import {
   waitForPictures,
 } from '@/e2e/helpers/app'
 import {
-  decodeFrame,
+  averageFrame,
+  decodeFrames,
   difference,
   frameDifference,
   largestBlockDifference,
@@ -69,9 +70,19 @@ const BLOCK_SIZE = 120
 /** Grain that is plainly there. Without it, dark areas measure below 1. */
 const MIN_GRAIN = 2
 
+/**
+ * How many frames to measure for looks with grain, which is new in each frame.
+ * Their mean shows what stays, and one frame alone is sometimes far off. A fault
+ * in only a few of the frames is made smaller by the mean, and may pass.
+ */
+const GRAINY_FRAMES = 12
+
 /** How far around an edge to compare single lines of pixels. */
 const EDGE_REACH = 8
-/** Grain and compression give up to 5. A shift by 1 pixel or a blur gives 24. */
+/**
+ * Grain and compression give up to 5 in the mean of the frames. A shift by 1
+ * pixel gives 45 or more, and a blur of 1 pixel 19 or more.
+ */
 const MAX_EDGE_DIFFERENCE = 7
 /**
  * The share of pixels that may differ plainly when a trace is on the screen.
@@ -110,29 +121,50 @@ test.beforeEach(async ({ page }) => {
   await page.keyboard.press('1')
 })
 
-/** Records, and returns what the page showed meanwhile and a recorded frame. */
+/** Records, and returns frames that the page showed meanwhile and recorded. */
 async function recordAndCapture(
-  page: Page
-): Promise<{ shown: Frame; recorded: Frame }> {
+  page: Page,
+  count: number
+): Promise<{ shown: Frame[]; recorded: Frame[] }> {
   const downloads = collectDownloads(page)
   await startButton(page).click()
   await expect(stopButton(page)).toBeVisible()
   await waitForPictures(page, 24)
-  const shown = await capturePicture(page)
+  const shown: Frame[] = []
+  while (shown.length < count) {
+    // A new picture each time, because the grain is new only then
+    await waitForPictures(page, 1)
+    shown.push(await capturePicture(page))
+  }
   // Otherwise the trace may have faded from the page already
   await expect(stopButton(page)).toBeVisible()
   await stopButton(page).click()
   const file = await savedRecording(page, downloads, test.info())
-  return { shown, recorded: decodeFrame(file, 0.5) }
+  return { shown, recorded: decodeFrames(file, 0.5, count) }
 }
 
-function expectSamePicture(shown: Frame, recorded: Frame): void {
+function expectSamePicture(shownFrames: Frame[], frames: Frame[]): void {
+  const shown = averageFrame(shownFrames)
+  const recorded = averageFrame(frames)
   expect([shown.width, shown.height]).toEqual([recorded.width, recorded.height])
   const blocks = largestBlockDifference(shown, recorded, BLOCK_SIZE)
   const edges = edgeDifference(shown, recorded)
   logMeasured(`largest difference in blocks ${blocks}, at the edges ${edges}`)
   expect(blocks).toBeLessThan(MAX_LEVEL_DIFFERENCE)
   expect(edges).toBeLessThan(MAX_EDGE_DIFFERENCE)
+}
+
+/** How much an area varies by what each frame adds to a plain picture. */
+function meanAddedDeviation(
+  frames: Frame[],
+  plain: Frame,
+  area: Region
+): number {
+  const deviations = frames.map(
+    (frame) =>
+      regionStats(difference(frame, plain), inPicture(frame, area)).deviation
+  )
+  return deviations.reduce((sum, value) => sum + value, 0) / frames.length
 }
 
 for (const { name, grain, colorFade } of LOOKS) {
@@ -142,15 +174,13 @@ for (const { name, grain, colorFade } of LOOKS) {
     await waitForPictures(page, 1)
     const plain = await capturePicture(page)
     await setSlider(page, 'Grain', grain)
-    const { shown, recorded } = await recordAndCapture(page)
+    const { shown, recorded } = await recordAndCapture(page, GRAINY_FRAMES)
 
     expectSamePicture(shown, recorded)
     // The photo has a texture of its own, so only what is added to it counts
     for (const { name: areaName, area } of AREAS) {
-      const [onPage, inVideo] = [shown, recorded].map(
-        (frame) =>
-          regionStats(difference(frame, plain), inPicture(frame, area))
-            .deviation
+      const [onPage, inVideo] = [shown, recorded].map((frames) =>
+        meanAddedDeviation(frames, plain, area)
       )
       logMeasured(`${areaName}: grain ${onPage} on page, ${inVideo} in video`)
       expect(onPage, areaName).toBeGreaterThan(MIN_GRAIN)
@@ -161,11 +191,11 @@ for (const { name, grain, colorFade } of LOOKS) {
 
 test('a trace looks the same in the recording', async ({ page }) => {
   await loadTone(page, STEADY_TONE)
-  const { shown, recorded } = await recordAndCapture(page)
+  const { shown, recorded } = await recordAndCapture(page, 1)
 
   expectSamePicture(shown, recorded)
-  const difference = frameDifference(shown, recorded)
-  const lit = litShare(shown, onGlass(shown, TRACE_AREA))
+  const difference = frameDifference(shown[0], recorded[0])
+  const lit = litShare(shown[0], onGlass(shown[0], TRACE_AREA))
   logMeasured(`${difference} of the pixels differ, ${lit} of the trace is lit`)
   expect(lit).toBeGreaterThan(0.05)
   expect(difference).toBeLessThan(MAX_TRACE_DIFFERENCE)

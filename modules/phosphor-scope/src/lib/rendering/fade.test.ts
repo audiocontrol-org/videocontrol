@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFakeContext, createTarget } from '@/lib/canvas/canvas.fakes'
-import { TICKS_PER_PICTURE, TICKS_PER_SECOND } from '@/lib/filmTime'
+import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
+import { TICKS_PER_PICTURE, TICKS_PER_SECOND } from '@videocontrol/scene'
 import { useScopeStore } from '@/stores'
 import { createScreenDrawer } from './drawScreen'
 
@@ -36,6 +36,39 @@ const SCREEN = {
   baseline: 90,
 }
 
+function alphaOf(color: unknown): number {
+  const alpha = Number(/([\d.e-]+)\)$/.exec(String(color))?.[1])
+  if (Number.isNaN(alpha)) throw new Error(`No alpha in ${String(color)}`)
+  return alpha
+}
+
+describe('a trace at the film frame rate', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('fades by the time that passes', () => {
+    const colors: unknown[] = []
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const ctx = createFakeContext()
+        Object.defineProperty(ctx, 'fillStyle', {
+          set: (value: unknown) => colors.push(value),
+        })
+        return { width: 0, height: 0, getContext: () => ctx }
+      },
+    })
+    const drawScreen = createScreenDrawer(1)
+    const { params } = useScopeStore.getInitialState()
+    const sounds = [1, 30].map((ticks) => ({ analysisData: null, ticks }))
+    drawScreen(createTarget(), SCREEN, sounds, { ...params, persistence: 0.9 })
+
+    const left = colors.slice(0, 2).map((color) => 1 - alphaOf(color))
+    expect(left[0]).toBeCloseTo(0.9, 10)
+    expect(left[1]).toBeCloseTo(0.9 ** 30, 10)
+  })
+})
+
 describe('a trace after the sound has ended', () => {
   let pixels: RoundingPixel[]
 
@@ -66,7 +99,7 @@ describe('a trace after the sound has ended', () => {
   /** The level of the trace's pixel after each picture. */
   function fade(persistence: number, seconds: number): number[] {
     const target = createTarget()
-    const drawScreen = createScreenDrawer()
+    const drawScreen = createScreenDrawer(1)
     // The target's pixel, then the traces' pixel, then the noise's
     const traces = pixels[1]
     const { params } = useScopeStore.getInitialState()

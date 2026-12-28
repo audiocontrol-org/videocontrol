@@ -1,5 +1,6 @@
+import type { ProjectorSettings } from '@videocontrol/scene'
 import { useScopeStore, useFilmStore, useRecordingStore } from '@/stores'
-import type { FilmParams, ScopeParams } from '@/stores'
+import type { ScopeParams } from '@/stores'
 import { Slider, ButtonGroup, ColorSwatch, Section } from '@/components/ui'
 import { VIDEO_FORMATS } from '@videocontrol/video-core'
 import { DISPLAY_MODES } from '@/lib/displayModes'
@@ -76,7 +77,7 @@ const SCOPE_SECTIONS: { title: string; sliders: ScopeSlider[] }[] = [
   },
 ]
 
-const FILM_SLIDERS: SliderOptions<keyof FilmParams>[] = [
+const FILM_SLIDERS: SliderOptions<keyof ProjectorSettings>[] = [
   { name: 'grain', label: 'Grain', min: 0, max: 1, step: 0.05 },
   { name: 'weave', label: 'Gate Weave', min: 0, max: 2, step: 0.1 },
   { name: 'flicker', label: 'Flicker', min: 0, max: 0.6, step: 0.01 },

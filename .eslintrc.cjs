@@ -23,6 +23,34 @@ module.exports = {
     ],
     '@typescript-eslint/no-explicit-any': 'warn',
   },
+  overrides: [
+    {
+      // A picture depends only on the scene, its files, its seed and the time
+      files: ['modules/scene/src/**/*.{ts,tsx}', 'examples/**/*.{ts,tsx}'],
+      rules: {
+        'no-restricted-properties': [
+          'error',
+          {
+            object: 'Math',
+            property: 'random',
+            message: 'Use seededRandom, so that a picture can be drawn again.',
+          },
+          {
+            object: 'Date',
+            property: 'now',
+            message:
+              'A picture depends on its time in the scene, not the clock.',
+          },
+          {
+            object: 'performance',
+            property: 'now',
+            message:
+              'A picture depends on its time in the scene, not the clock.',
+          },
+        ],
+      },
+    },
+  ],
   ignorePatterns: [
     'dist',
     'node_modules',

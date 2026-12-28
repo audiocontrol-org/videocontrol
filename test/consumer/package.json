@@ -1,12 +1,9 @@
 {
   "name": "@videocontrol/consumer-check",
-  "version": "0.0.0",
-  "private": true,
-  "type": "module",
   "license": "Apache-2.0",
-  "packageManager": "pnpm@8.15.1",
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@types/node": "22.10.5",
+    "@videocontrol/video-core": "*",
     "vite": "5.4.21"
   }
 }

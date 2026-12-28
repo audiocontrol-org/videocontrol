@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFilmStore, useScopeStore } from '@/stores'
-import { createFakeContext, createTarget } from '@/lib/canvas/canvas.fakes'
+import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
 import { createPictureSource } from './pictureSource'
 
 describe('createPictureSource', () => {
@@ -194,7 +194,7 @@ describe('createPictureSource', () => {
     expect(createElement).toHaveBeenCalledTimes(canvasesPerStart)
   })
 
-  it.each([0, 1, 2, 3, 4, 5, 6, 7])(
+  it.each([0, 1, 2, 3, 4, 5, 6, 7, 8])(
     'fails to restart if only %i contexts are available',
     (count) => {
       const source = createPictureSource(readSettings, () => null, photo)

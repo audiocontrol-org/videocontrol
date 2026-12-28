@@ -1,7 +1,7 @@
 import { VIDEO_FORMATS } from '@videocontrol/video-core'
 import type { AudioAnalysisData, VideoFormat } from '@videocontrol/video-core'
-import { createLayer, resizeLayer } from '@/lib/canvas/layer'
-import { filmFrameAt } from '@/lib/filmTime'
+import { createLayer, filmFrameAt, resizeLayer } from '@videocontrol/scene'
+import type { Moment } from '@videocontrol/scene'
 import { createPictureDrawer } from './drawPicture'
 import type { PictureInputs } from './drawPicture'
 import { createSoundSampler } from './soundSampler'
@@ -46,12 +46,12 @@ export function createPictureSource(
   let shownOn = new WeakSet<CanvasRenderingContext2D>()
   let failed = false
 
-  function render(timestamp: number, sounds: Sound[]): void {
+  function render(moment: Moment, sounds: Sound[]): void {
     const { format, ...settings } = readSettings()
     const { width, height } = VIDEO_FORMATS[format]
     const { output, drawPicture } = canvases
     resizeLayer(output, width, height)
-    drawPicture(output.ctx, timestamp, { ...settings, sounds })
+    drawPicture(output.ctx, moment, { ...settings, sounds })
   }
 
   function draw(timestamp: number): void {
@@ -64,13 +64,15 @@ export function createPictureSource(
     if (filmFrame <= clock.filmFrame) return
 
     const sounds = sampler.take()
+    // Numbered from the start too, so that no number comes twice
+    const moment = { frame: filmFrame, time: timestamp / 1000 }
     const failedBefore = failed
     failed = true
-    render(timestamp, sounds)
+    render(moment, sounds)
     if (failedBefore) {
       // Drawing works again. New canvases for each failed attempt would pile up.
       canvases = createCanvases()
-      render(timestamp, sounds)
+      render(moment, sounds)
     }
     failed = false
     clock.filmFrame = filmFrame

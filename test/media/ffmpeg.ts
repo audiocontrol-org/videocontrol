@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process'
+import { startError } from '../../shared/startError'
+import { SAMPLE_RATE } from './wav'
 
 // Shared by the tests of several modules, which have separate installs, so
-// this file may import only what Node provides.
+// this file and what it imports may use only what Node provides.
 
 const MAX_OUTPUT_BYTES = 256 * 1024 * 1024
 
@@ -13,14 +15,7 @@ export function runMediaTool(
   const result = spawnSync(tool, ['-v', 'error', ...args], {
     maxBuffer: MAX_OUTPUT_BYTES,
   })
-  if (result.error) {
-    const missing = 'code' in result.error && result.error.code === 'ENOENT'
-    throw new Error(
-      missing
-        ? `${tool} is not installed. These tests need ffmpeg and ffprobe to read videos. Install both with "brew install ffmpeg" on macOS or "sudo apt-get install ffmpeg" on Debian and Ubuntu.`
-        : `Could not run ${tool}: ${result.error.message}`
-    )
-  }
+  if (result.error) throw startError(tool, result.error)
   if (result.status !== 0) {
     throw new Error(
       `${tool} failed with status ${result.status}: ${result.stderr.toString().trim()}`
@@ -95,4 +90,35 @@ export function frameTimes(file: string): number[] {
     throw new Error(`ffprobe could not read the frame times of ${file}`)
   }
   return times
+}
+
+/**
+ * How long the pictures with these start times last. The last one is shown for
+ * the time of a picture too, which its start does not tell.
+ */
+export function lengthOfPictures(times: number[], frameRate: number): number {
+  if (times.length === 0) throw new Error('There are no pictures')
+  return times[times.length - 1] - times[0] + 1 / frameRate
+}
+
+/** Decodes stereo audio to the average of both channels, at 48 kHz. */
+export function decodeAudio(file: string): Float32Array {
+  const raw = runMediaTool('ffmpeg', [
+    '-i',
+    file,
+    '-vn',
+    // Halved, because '-ac 1' would make equal channels 3 dB louder
+    '-af',
+    'pan=mono|c0=0.5*c0+0.5*c1',
+    '-ar',
+    String(SAMPLE_RATE),
+    '-f',
+    'f32le',
+    '-',
+  ])
+  const samples = new Float32Array(raw.length / 4)
+  for (let i = 0; i < samples.length; i++) {
+    samples[i] = raw.readFloatLE(i * 4)
+  }
+  return samples
 }

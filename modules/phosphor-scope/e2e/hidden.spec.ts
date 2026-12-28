@@ -10,7 +10,12 @@ import {
   openApp,
   startButton,
 } from '@/e2e/helpers/app'
-import { audioSeconds, decodeAudio, frameTimes } from '@/e2e/helpers/media'
+import {
+  audioSeconds,
+  decodeAudio,
+  frameTimes,
+  lengthOfPictures,
+} from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 
 const VISIBLE_SECONDS = 2
@@ -126,7 +131,7 @@ test('a recording goes on while its tab is hidden', async ({
   expect(await page.evaluate(message)).toBe(true)
 
   const times = frameTimes(file)
-  const seconds = times[times.length - 1]
+  const seconds = lengthOfPictures(times, FILM_FRAME_RATE)
   const largestGap = Math.max(
     ...times.slice(1).map((time, i) => (time - times[i]) * 1000)
   )

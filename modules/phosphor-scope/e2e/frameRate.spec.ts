@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { FILM_FRAME_RATE } from '@videocontrol/video-core'
 import {
   collectDownloads,
   countRecordedPictures,
@@ -14,6 +15,7 @@ import {
   countFrames,
   decodeAudio,
   frameTimes,
+  lengthOfPictures,
 } from '@/e2e/helpers/media'
 import { makeWav } from '@/e2e/helpers/wav'
 
@@ -35,8 +37,8 @@ test('a recording has 24 frames per second and every picture', async ({
   const pictures = await countRecordedPictures(page)
   const times = frameTimes(file)
   const gaps = times.slice(1).map((time, i) => (time - times[i]) * 1000)
-  const videoSeconds = times[times.length - 1] - times[0]
-  const rate = gaps.length / videoSeconds
+  const videoSeconds = lengthOfPictures(times, FILM_FRAME_RATE)
+  const rate = gaps.length / (times[times.length - 1] - times[0])
   const largestGap = Math.max(...gaps)
   const sound = audioSeconds(decodeAudio(file))
   logMeasured(

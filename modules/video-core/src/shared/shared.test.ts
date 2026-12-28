@@ -39,6 +39,16 @@ describe('get2dContext', () => {
       'Cannot create a 2D canvas context for the test'
     )
   })
+
+  it('takes an offscreen canvas too', () => {
+    const canvas: Pick<OffscreenCanvas, 'getContext'> = {
+      getContext: () => null,
+    }
+
+    expect(() => get2dContext(canvas, 'an offscreen test')).toThrow(
+      'Cannot create a 2D canvas context for an offscreen test'
+    )
+  })
 })
 
 describe('createEventEmitter', () => {
