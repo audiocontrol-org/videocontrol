@@ -123,7 +123,7 @@ The steps overlap, and work goes back to an earlier step whenever it has to. Wha
 
 ### Commenting
 
-- **Comment right where you look:** on a shot, on a part, on an answer or on the whole video. Nothing to install, no account to set up, and it works on a phone.
+- **Comment right where you look:** on a shot, on a part, on an answer or on the whole video. Nothing to install, no new account to set up, and it works on a phone.
 - **Any comment is welcome in any form.** "Weird" is useful. It is the agent's job to find out what causes it, not the commenter's to explain it.
 - **Record praise too.** It says what must not get lost in the next change.
 - **Comments that arrive another way count as well,** such as a message that someone passes on. They are added to the same record, so that nothing is lost and everything gets its answer.
@@ -209,5 +209,5 @@ The first such tool is [the review website](../superpowers/specs/2026-12-29-revi
 1. **When people disagree,** is it right that the owner decides, or does it depend on what it is about, such as the words or the pictures?
 2. **What is enough for approval?** Can a collaborator approve a shot, or only the owner?
 3. **How do people hear** that there is a new round, or a new comment?
-4. **How does an invited person prove who they are** without an account, on a phone?
+4. **What about people who have no account to log in with?** Invited people log in with one that they already have, such as Google or GitHub (the owner's decision of 2026-12-29).
 5. **How far may the agent go on alone** when many rounds have no answer yet?

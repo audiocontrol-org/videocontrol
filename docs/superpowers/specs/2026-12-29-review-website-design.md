@@ -6,7 +6,7 @@ status: draft, for the owner to approve
 # Review website
 
 - **Based on:** [how we make a video together](../../workflow/principles-and-practices.md). Practices named there are not explained again here.
-- **Decided by the owner on 2026-12-29:** the tools are for anyone who uses videocontrol, Netlify is the first service that is known to work, others can take its place, and people can write drivers of their own.
+- **Decided by the owner on 2026-12-29:** the tools are for anyone who uses videocontrol, Netlify is the first service that is known to work, others can take its place, people can write drivers of their own, and people log in through existing services such as Google and GitHub.
 - Everything else in this document is a proposal.
 
 ## What it is for
@@ -55,7 +55,7 @@ review/comments.json   <-   commands: invite, comments, ...  <-
 
 - **Builder:** makes a folder with pages, stills, clips and videos. It knows nothing about people or services.
 - **Gate:** answers every request. It takes a web `Request` and returns a `Response`, so it runs wherever JavaScript does. Every driver uses this one.
-- **Driver:** puts the folder and the gate somewhere, and gives the gate a store.
+- **Driver:** puts the folder and the gate somewhere, and gives the gate a store and a login service.
 - **Commands:** what a person or an agent uses.
 
 They live in a new package, `modules/review`, with its own command `videocontrol-review`. It uses `modules/render` to draw stills. `modules/render` does not know that it exists.
@@ -77,7 +77,7 @@ An answer names the comments that it answers. So the command can tell which ones
 
 Comments can hold private things. The guide says so, because some people keep the project of their video in public.
 
-**Secrets are never in these files.** A link for an invited person is shown once. The store keeps only a fingerprint of it, from which the link cannot be made again.
+**Secrets are never in these files,** and neither are the email addresses of the people who are invited.
 
 ## What is on the page
 
@@ -102,13 +102,26 @@ The owner works with the commands on their computer, and is a collaborator on th
 
 ### How someone gets in
 
-1. The owner runs `videocontrol-review invite "Sam"` and sends the link in any way they like.
-2. The person opens it and sees one button: "Continue as Sam". There is no password and no account.
-3. The button uses up the link. That browser now has a cookie that scripts cannot read, and it stays let in.
+People log in with an account that they already have, such as Google or GitHub. The owner asked for this on 2026-12-29. It replaces an earlier proposal of personal links that work once.
 
-A link that has been used is worth nothing to anyone else. It is used up by the button and not by opening the page, because message apps open links to show a preview. For a second device, the person makes a new link on the first one, or the owner sends another. An unused link ends after seven days, which is a setting.
+1. The owner runs `videocontrol-review invite sam@example.com "Sam"` and sends Sam the address of the review in any way they like.
+2. Sam opens it, presses "Continue with Google" and is in. It works the same on every device.
 
-This does not stop somebody who gets the link first. Then the real person finds that it was used and says so, and the owner removes that entry with one command. For a video that is not out yet, that is a fair balance between safety and ease.
+**Two questions are kept apart:**
+
+| Question          | Who answers it                                                                                     |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| Who is this?      | A login service. It hands over an email address that it has verified, and an id that never changes |
+| May they come in? | The gate, from the owner's list of invited people                                                  |
+
+So having an account is never enough. The address of the review is not a secret, and passing it on lets nobody in.
+
+- **The list is checked at every request.** Someone who is removed is out at once, even if their login is still valid.
+- **An address counts only if the login service says it is verified.**
+- **At the first login the entry is tied to the id of that account,** because an email address can change hands. Google [advises the same](https://developers.google.com/identity/openid-connect/openid-connect).
+- **Someone who logs in with another address than the invited one** sees which address they used and is asked to tell the owner. This will be the most common trouble.
+- **The list is kept in the store** and not in the project, because the project may be public. Comments that are fetched carry the name and never the email address.
+- **videocontrol never handles passwords.**
 
 ### The page for friends
 
@@ -118,7 +131,7 @@ Friends get one link that works many times, because sharing it is what it is for
 
 ## Comments and the agent
 
-Only invited people can write, and that is the main protection. It is not the only one, because an invited person can paste something from elsewhere, and a phone can be lost.
+Only invited people can write, and that is the main protection. It is not the only one, because an invited person can paste something from elsewhere, and an account can be stolen.
 
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
 - **Text only.** A comment has at most 4,000 characters. There are no files, control characters are removed, and nothing opens links that are in it.
@@ -158,10 +171,27 @@ interface ReviewDriver {
 interface ReviewPlace {
   /** The same store that the gate uses there. */
   readonly store: ReviewStore
+  /** Whether the login service is ready, and if not, what to do. */
+  checkLogin(): Promise<readonly string[]>
   /** Puts the folder and the gate online, and returns the address. */
   publish(site: BuiltSite): Promise<{ address: string }>
   /** Addresses at which earlier versions can still be reached. */
   earlier(): Promise<readonly string[]>
+}
+
+/** Runs beside the gate, which decides what the person may do. */
+interface Login {
+  /** Undefined if nobody is logged in, or if the proof is not valid. */
+  whoIs(request: Request): Promise<Account | undefined>
+  /** The choices for the page, such as Google and GitHub. */
+  readonly ways: readonly LoginWay[]
+}
+
+interface Account {
+  /** Never changes, unlike an email address. */
+  readonly id: string
+  readonly email: string
+  readonly emailVerified: boolean
 }
 
 interface ReviewStore {
@@ -173,12 +203,14 @@ interface ReviewStore {
 }
 ```
 
-The store must not show old entries, and `set` must not overwrite what somebody else just wrote. Without that, one link could be used twice.
+The store must not show old entries, and `set` must not overwrite what somebody else just wrote. Without that, someone who was removed could still get in, or a comment could be lost.
+
+`Login` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what `whoIs` has checked.
 
 ### The two that come with it
 
-- **`local`:** runs on this computer, reachable only from it, with the store in a folder that Git ignores. It uses the same gate and the same links. It serves people who work alone, and it is what the tests use without the internet.
-- **`netlify`:** the folder is deployed to a site of the user's own, with the gate as an edge function in front of every path. The store is Netlify Blobs. It uses no forms of Netlify.
+- **`local`:** runs on this computer, reachable only from it, with the store in a folder that Git ignores. It uses the same gate. Nobody logs in: whoever sits at this computer is the owner. Tests give the gate a made-up login instead, so that they need no internet.
+- **`netlify`:** the folder is deployed to a site of the user's own, with the gate as an edge function in front of every path. The store is Netlify Blobs, and the login is Netlify Identity. It uses no forms of Netlify.
 
 Two drivers from the start show whether the interface is right. One alone would only show what Netlify is like.
 
@@ -186,14 +218,22 @@ Two drivers from the start show whether the interface is right. One alone would 
 
 It says that an edge function can cover all paths, read a cookie, refuse a request or pass it on ([API](https://docs.netlify.com/build/edge-functions/api/)). It says that Blobs can be read without delay when asked for, can be written only if new or unchanged, and are shared by all deploys of a site ([Blobs](https://docs.netlify.com/build/data-and-storage/netlify-blobs/)). A password for a whole site is not part of its free plans ([password protection](https://docs.netlify.com/manage/security/secure-access-to-sites/password-protection/)), and this design needs none.
 
+**Netlify Identity** offers login with Google, GitHub, GitLab and Bitbucket. It is part of the free plans, without a limit on users ([overview](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/overview/)). It uses Netlify's own registration with those services unless told otherwise ([login](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/registration-login/)), so the owner of a video does not have to register anything with Google or GitHub. An edge function can ask it who is logged in ([functions](https://docs.netlify.com/manage/security/secure-access-to-sites/identity/use-identity-in-functions/)).
+
+It can also restrict who registers, but the documentation does not say whether an invitation is tied to an email address. This design does not depend on that, because the gate has its own list.
+
 It does not answer these, so a small trial comes before the driver is built:
 
 1. Does a video still start quickly and jump to any time when the gate passes it on? Safari on a phone needs this.
 2. Is the gate deployed by the command line tool alone, without Git and without a build on the server?
 3. Does the gate also stand before the addresses of earlier deploys?
 4. What does it cost in the free plan when a few people watch a video of 100 MB several times?
+5. Does the edge function get a verified address and an id that never changes, for Google and for GitHub?
+6. Can the command switch the login service on, or does the owner have to do it once on Netlify's website?
 
-If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the driver deletes earlier deploys. If 2 fails, or 4 is too much, we look for another service before building this driver.
+If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the driver deletes earlier deploys. If 2 fails, or 4 is too much, we look for another service before building this driver. If 5 fails, the gate talks to Google and GitHub itself, and each owner has to register the review there once. If 6 fails, the guide shows the one step.
+
+**Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `Login` for it.
 
 ## Tests that every driver must pass
 
@@ -203,9 +243,10 @@ If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the drive
 - \* A stranger cannot write a comment, and afterwards none is stored.
 - \* The same holds at every address of an earlier version.
 - \* Someone with the link for friends gets the video, and nothing of the review.
-- A link lets in one browser, also when two use it at the same moment.
-- Opening a link without pressing the button does not use it up.
-- Someone who was removed gets nothing from then on.
+- \* A made-up or changed proof of login gets nothing.
+- Someone who is logged in but not invited gets nothing, and cannot write.
+- An address that is not verified gets nothing.
+- Someone who was removed gets nothing from then on, although they are still logged in.
 - When comments are closed, nobody can write, also not by sending directly.
 - A comment comes back exactly as it was written, with the right name.
 - A video can be started in the middle.
@@ -215,7 +256,7 @@ A driver that fails cannot be used for `publish`. There is no option to skip the
 
 ## Settings
 
-The first version has only these: the driver, how many rounds stay at the top, after how many days an unused link ends, and a style sheet. More may follow from the discussion about policies.
+The first version has only these: the driver, how many rounds stay at the top, the ways to log in, and a style sheet. More may follow from the discussion about policies.
 
 ## Steps
 
@@ -229,5 +270,5 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 ## Open questions
 
 1. **How do people hear about news?** Without it, the owner still has to tell collaborators about a new round. A driver could offer it later, for example by email.
-2. **Is a link that works once easy enough?** It is safer than one link for all, but a second device takes one more step.
+2. **What about people who have none of these accounts, or do not want to use them?** Netlify Identity also has login with an email address and a password. It could be offered as a further way, at the price of one more password.
 3. **Should the owner approve a version on the page,** or is telling the agent enough? This is part of the discussion about policies.
