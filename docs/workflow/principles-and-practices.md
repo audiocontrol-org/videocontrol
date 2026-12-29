@@ -28,7 +28,7 @@ What else follows from it (_proposed_):
 - **It is safe before anybody thinks about it.** What a person puts online is closed to strangers until they open it. They should not need to know the dangers to be protected from them.
 - **Room for others does not make it less safe.** A part that someone adds has to show that it keeps strangers out, in the same way as ours, before it is used for a review.
 - **Our habits are defaults.** How many rounds stay at the top, or who may approve, can be different for other people.
-- **Our taste stays out.** Rules about a look or a story belong to a video, and never to the tools.
+- **Our taste is never forced on anyone.** Ways of working that are about art, such as how a video builds, can come with the tools as an offer. They hold only for people who choose them.
 - **The guide is enough.** Someone who never met us can set it up and use it with what is written down.
 
 ## Who takes part
@@ -86,18 +86,39 @@ A video is a feeling, not a set of facts to get right. At some point more change
 
 The steps overlap, and work goes back to an earlier step whenever it has to. What matters is what is settled at the end of each one.
 
-| Step               | What happens                                                                      | Settled at the end                                             |
-| ------------------ | --------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Gather**         | The song, a clean vocal if there is one, the words, a story if there is one       | When each word is sung, and which sources may be used for what |
-| **Find the look**  | Several clearly different directions, as moving pictures. People pick and combine | One look, and the reasons for it                               |
-| **Plan the story** | A list of shots over the song, with one idea each                                 | What each part shows, and how the video builds                 |
-| **Draw one part**  | One important part, all the way, with the music                                   | That the look works in motion                                  |
-| **Draw the rest**  | Part after part, reviewed in rounds                                               | A video of the whole song                                      |
-| **Refine**         | Rounds of comments and changes                                                    | A version that the owner approves                              |
-| **Keep and share** | The approved version is saved. Other formats and pages are made from it           | What was approved, and how to make it again                    |
-| **Rest**           | No more changes, until someone wants to go on                                     | What is still open, written down                               |
+| Step                     | What happens                                                                                                         | Settled at the end                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Gather**               | The song, a clean vocal if there is one, the words, a story if there is one                                          | When each word is sung, and which sources may be used for what |
+| **Talk about the video** | What the song is about, what the people want from this video and from all of theirs, and how the story could be told | What matters to them, in their own words                       |
+| **Find the look**        | Several clearly different directions, as moving pictures. People pick and combine                                    | One look, and the reasons for it                               |
+| **Plan the story**       | A list of shots over the song, with one idea each                                                                    | What each part shows, and how the video builds                 |
+| **Draw one part**        | One important part, all the way, with the music                                                                      | That the look works in motion                                  |
+| **Draw the rest**        | Part after part, reviewed in rounds                                                                                  | A video of the whole song                                      |
+| **Refine**               | Rounds of comments and changes                                                                                       | A version that the owner approves                              |
+| **Keep and share**       | The approved version is saved. Other formats and pages are made from it                                              | What was approved, and how to make it again                    |
+| **Rest**                 | No more changes, until someone wants to go on                                                                        | What is still open, written down                               |
 
 ## Practices
+
+### The first conversation
+
+The owner decided this on 2026-12-29. The conversation itself has not been tried yet.
+
+Every video starts with a conversation, before anything is drawn. It looks for three things, which lead into each other:
+
+- **The design language:** what this song should look like, and why.
+- **The means of telling it:** what carries the story, such as a figure, a place, a color or the weather.
+- **What these people want from their videos,** whatever the song. One songwriter wants the intensity to rise over three acts to a climax and then settle, and wants something in the picture to carry that. In one of their videos it was the weather, in the other the color. Somebody else may not think of a video that way at all.
+
+How it goes:
+
+- **People often do not know the third one beforehand.** So nobody is asked for a list. The agent listens for it, says back what it heard, and asks whether it is meant for this video or for all of them.
+- **There are ready-made ones to choose from,** and people can make their own. None is on unless somebody chose it.
+- **Each one asks a question and leaves the answer open.** "What carries the intensity, and how strong is it in each part?" has a new answer in every video.
+- **It goes on after the first conversation.** Some of it shows only in reactions to pictures. When a comment sounds like more than a wish about one shot, the agent asks.
+- **What was found is written down** in plain words, so that it is kept to in this video and is there for the next.
+
+**A word for ourselves:** in the design and the code we call these _creative policies_, and settings such as who approves or when a round goes out _working policies_. People who make videos never see the word "policy", neither on a page, nor in a command, nor from the agent.
 
 ### Finding the look
 
