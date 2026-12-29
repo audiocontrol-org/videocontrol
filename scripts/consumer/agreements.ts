@@ -50,4 +50,5 @@ export async function checkAgreements(
     throw new Error(`The version ${name} is not the video that was kept`)
   }
   expectIn(await ask('check'), 'Nothing is wrong')
+  expectIn(await ask('guide'), 'How to keep to what was agreed')
 }

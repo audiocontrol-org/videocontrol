@@ -33,7 +33,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
     commands: ['videocontrol'],
   },
   '@videocontrol/project': {
-    files: ['README.md', ...STANDARD],
+    files: ['README.md', 'guide.md', 'skill/SKILL.md', ...STANDARD],
     commands: ['videocontrol-project'],
   },
 }
@@ -41,7 +41,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
 /** All that a package may hold. For a file by others, add its license too. */
 const ALLOWED = [
   /^(LICENSE|README\.md|package\.json)$/,
-  /^standard\/(process|creative)\/[a-z-]+\.md$/,
+  /^(guide|skill\/SKILL|standard\/(process|creative)\/[a-z-]+)\.md$/,
   /^dist\/(?!test\/).*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
 ]
 

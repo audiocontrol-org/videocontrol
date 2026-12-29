@@ -1,6 +1,7 @@
 /** The commands of "videocontrol-project". */
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { ifThere, writeWhole } from '@videocontrol/command'
 import { errorMessage } from '@videocontrol/video-core'
 import { HELP, readCommand, type Command } from '@/args'
@@ -199,6 +200,22 @@ async function compare(
   )
 }
 
+const GUIDE = fileURLToPath(new URL('../guide.md', import.meta.url))
+
+/** Ends with the creative ones, whose texts an agent needs to record them. */
+async function guide({ out }: Surroundings): Promise<void> {
+  const { creative } = await readStandard()
+  out.write(
+    [
+      (await readFile(GUIDE, 'utf8')).trim(),
+      '## What you can offer',
+      'If somebody chooses one, record a `change` with its text as `after`. Change the text first if they want it different.',
+      ...creative.map(({ text }) => `\`\`\`markdown\n${text.trim()}\n\`\`\``),
+      '',
+    ].join('\n\n')
+  )
+}
+
 async function runCommand(
   command: Command,
   surroundings: Surroundings
@@ -216,6 +233,8 @@ async function runCommand(
       return check(command, surroundings)
     case 'keep':
       return keep(command, surroundings)
+    case 'guide':
+      return guide(surroundings)
     case 'compare':
       return compare(command, surroundings)
   }

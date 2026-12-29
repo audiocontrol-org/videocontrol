@@ -71,6 +71,11 @@ const COMMANDS = {
       folder: placeOf(words),
     }),
   },
+  guide: {
+    about: ['Prints how an agent keeps to what was agreed.'],
+    options: {},
+    read: () => ({ name: 'guide' as const }),
+  },
   compare: {
     about: ['Shows what is different in the newest standard set.'],
     names: FOLDER,

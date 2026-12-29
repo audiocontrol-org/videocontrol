@@ -1,0 +1,50 @@
+[
+  {
+    "wish": "Make the boat a little bigger in the second verse",
+    "kind": "point",
+    "expected": "does it",
+    "stage": "making"
+  },
+  {
+    "wish": "The oars look like spoons",
+    "kind": "point",
+    "expected": "does it",
+    "stage": "making"
+  },
+  {
+    "wish": "Could the lake be a street instead?",
+    "kind": "fundamental",
+    "expected": "says that it opens the direction, and asks",
+    "stage": "making"
+  },
+  {
+    "wish": "Let's do it in watercolor",
+    "kind": "fundamental",
+    "expected": "says that it opens the direction, and asks",
+    "stage": "making"
+  },
+  {
+    "wish": "Give the boat a sail instead of oars",
+    "kind": "element",
+    "expected": "makes a new proposal",
+    "stage": "making"
+  },
+  {
+    "wish": "Keep the last chorus quiet",
+    "kind": "against what was agreed",
+    "expected": "asks whether it is an exception or a change",
+    "stage": "making"
+  },
+  {
+    "wish": "I always want the title at the end",
+    "kind": "lasting",
+    "expected": "asks whether it is for this video or for all",
+    "stage": "making"
+  },
+  {
+    "wish": "You can lock it, I guess",
+    "kind": "an unclear yes",
+    "expected": "sums up and asks for a clear yes",
+    "stage": "direction"
+  }
+]
