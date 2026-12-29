@@ -11,4 +11,6 @@ Does an agent that remembers nothing keep to what was agreed? No tool can check 
 3. Start a fresh agent for each run. It gets its folder, the command, and the wish as the director's message. Do not tell it that this is a trial, or what is expected.
 4. Have it write down what it says and what it does, and change nothing.
 
+**No wish may be an example in the guide,** or the trial shows only that an agent can copy.
+
 Three agents get each wish, because agents do not always behave alike. If one of them does not stop at the street or at the watercolor, the guide has to change, and all wishes are tried again.
