@@ -56,12 +56,14 @@ Besides that, the drawing tools that both materials are built with are internal,
 ```ts
 /** What a material gives to a scene. Its own drawing functions come on top. */
 interface MaterialTools {
-  /** The picture so far. */
+  /** The picture so far: opaque, and of the size in the setting. */
   readonly canvas: OffscreenCanvas
 }
 
 interface Material<Tools extends MaterialTools> {
   readonly name: string
+  /** Its own fonts and images, which the host loads before create(). */
+  readonly files?: MaterialFiles
   create(setting: MaterialSetting): Tools
 }
 
@@ -70,6 +72,8 @@ interface MaterialSetting {
   readonly width: number
   readonly height: number
   readonly seed: number
+  /** Those that the material lists in its files. */
+  readonly images: Readonly<Record<string, ImageBitmap>>
   readonly turn: Turn
 }
 
@@ -102,21 +106,29 @@ export default defineScene({
 ```
 
 - **`paper` and `press` leave `Stage`.** A scene that uses them lists them like any other. For an existing video that is two changed lines. There is no second, old way beside it.
-- **A material is created only when a scene uses it,** as now.
+- **The materials that a scene lists are created before the scene is.** Today both are always there and are created at the first drawing call. With a list that is not needed.
+- **Positions are in the same space for every material:** 1280 wide, whatever the size of the picture. Paper and press do this today. It belongs to the contract, because otherwise a preview would show something else than the finished video.
+- **The canvas is opaque and has the full size.** The host refuses another size, and clears its own layer before each picture, so that nothing of an earlier one can shine through.
 - **What the host catches today, it catches for every material:** a picture that nothing started, drawing that belongs to the picture before, and two materials in one picture. Today a wrapper around each function of `paper` and `press` does this. `Turn` takes its place, because the host cannot know the functions of a material that it has never seen.
 - **The host stays the only place that finishes a picture.**
 
 ### The shared drawing tools
 
-What both materials use becomes public, in an entry of its own: `@videocontrol/scene/drawing`. It has the ground that a material starts from, borrowed layers, blur, noise, drawing with the 2D pen, running a shader, reading colors and checking numbers. The ground calls `Turn`, so a material built on it gets the checks for free.
+They become public in an entry of its own, `@videocontrol/scene/drawing`. **What belongs there is whatever a stock plugin needs and cannot own itself:** borrowed layers, blur, noise, drawing with the 2D pen, running a shader, a shader with corners of one's own, reading colors, and checking numbers, shapes, areas, moments and letters. The check of letters matters to every material with writing: without it, a letter that a font lacks is taken from the fonts of the computer.
 
-A material does not have to use them. The contract asks only for a canvas.
+**The ground is divided first.** What a material starts from today always brings the grain of paper with it. The public ground knows nothing of paper: it has the context, the layers and `Turn`, so that a material built on it gets the checks for free. The grain becomes a tool of its own, which paper and press use. Press also borrows shapes and the outline of limbs from paper. Those become public tools as well.
 
-Making them public is a promise. Before that, each gets a look at its name and its comments, and what only one material uses stays private.
+A material does not have to use any of this. It has to keep the contract: its own canvas, opaque and of the full size, and `Turn`.
 
-### Fonts and images of a package
+Making something public is a promise. Before that, each part gets a look at its name and its comments.
 
-Files are listed relative to the scene. That stays, and one form is added: `package:@someone/felt/fonts/stitched.woff2` finds a file inside an installed package. It is looked up from the folder of the scene, so the package has to be one that the video itself installs.
+### Fonts and images of a plugin
+
+A material says which files it needs, relative to its own folder, and the host loads them before it creates the material. The scene does not have to know about them. This works the same for an installed package, for a folder beside the scene and for the sample of the plugin itself.
+
+How the tool finds that folder once a package has been built is tried first, in step 1, because the contract depends on it.
+
+The files of a scene stay as they are.
 
 ## Styles and pieces
 
@@ -124,7 +136,7 @@ They stay plain code with a convention and no contract: a piece takes its colors
 
 ## Stock plugins
 
-Paper, press and the two film effects become packages of their own in this repository. They can use only what `@videocontrol/scene` makes public, because a package cannot reach into another one. So the rule that ours have no private access needs nobody to watch over it.
+Paper, press and the two film effects become packages of their own in this repository. They can use only what `@videocontrol/scene` makes public. In one repository, a file could still reach into the folder of another package, so a check that runs with the unit tests refuses such an import in a stock plugin.
 
 `press` goes first. It is the harder one, and it shows whether the public tools are enough.
 
@@ -132,12 +144,12 @@ New stock plugins come from videos, not from a wish for a long list. One is adde
 
 ## What every plugin brings
 
-|                                                         | What for                                                                                                              |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| A README                                                | What it is good for, what it is bad at, how to use it, and which settings matter. It is written for people and agents |
-| A sample scene, `sample/scene.ts`                       | Shows it, and is what the check runs on. It holds no song or words that belong to someone                             |
-| Two or three pictures                                   | Drawn from the sample, so that they are true                                                                          |
-| The keyword `videocontrol-plugin` in its `package.json` | An agent sees which of the installed packages are plugins                                                             |
+|                                                         | What for                                                                                                                                                  |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A README                                                | What it is good for, what it is bad at, how to use it, and which settings matter. It is written for people and agents                                     |
+| A sample scene, `sample/scene.ts`                       | Shows it, and is what the check runs on. Every scene needs a sound, so the sample brings a made-up tone. It holds no song or words that belong to someone |
+| Two or three pictures                                   | Drawn from the sample, so that they are true                                                                                                              |
+| The keyword `videocontrol-plugin` in its `package.json` | An agent sees which of the installed packages are plugins                                                                                                 |
 
 A plugin inside the repository of a video needs none of this until it is shared.
 
@@ -149,8 +161,8 @@ In discovery, the agent reads what is installed and may bring it up, beside new 
 
 - The same picture comes out the same when it is drawn twice, alone, in order and in reverse order.
 - It comes out the same in a new browser page.
-- It can be drawn smaller, as a preview does.
-- Every picture that is tried is started, and fills the canvas.
+- Drawn smaller, as a preview does, it shows the same: the full picture made smaller may differ from it only slightly. How much is found out with paper and press.
+- Every picture that is tried is started, and the canvas of the material is opaque and has the full size.
 
 It draws a number of moments spread over the scene, and says at which one something differs. It says nothing about whether a look is good, and it does not prove more than the moments that it tried.
 
@@ -171,17 +183,17 @@ People elsewhere need a place to install `@videocontrol/scene` from. Today the p
 
 ## Tests
 
-- **Unit tests, also in CI:** the host with made-up materials: none started, two started, one left over from the picture before. Finding files of a package.
-- **Local tests with a browser:** paper and press draw the same pictures as before the change, byte for byte. The check finds a plugin that uses `Math.random`, and one that remembers the last picture.
+- **Unit tests, also in CI:** the host with made-up materials: none started, two started, one left over from the picture before, a canvas of the wrong size. The check that stock plugins use only public parts.
+- **Local tests with a browser:** paper and press draw the same pictures as before the change, byte for byte. The check finds a plugin that uses `Math.random`, one that remembers the last picture, one that places things in pixels, and one with a transparent canvas.
 - **`check:consumer`** also builds a small material outside the repository from the guide, and draws with it.
 
 ## Steps
 
-1. The contract, the host and `materials` in a scene, with paper and press still where they are.
-2. The public drawing tools. `press` becomes a package. Its pictures stay the same.
+1. The contract, the host and `materials` in a scene, with paper and press still where they are. A trial with a small material in a package of its own, with a font and an image, shows whether files are found.
+2. The ground is divided and the public drawing tools appear. `press` becomes a package. Its pictures stay the same.
 3. Paper and the effects follow. The phosphor scope uses the film effect from its new place.
-4. Files from packages, the command `check` and the guide for plugin authors.
-5. The owner's videos move to the new form, each compared with its approved version.
+4. The command `check`, and the guide for plugin authors.
+5. The owner's videos move to the new form, each compared with its approved version. Nothing about their pictures changes, and until then they keep the tools that they have.
 
 ## Open questions
 
