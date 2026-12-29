@@ -56,7 +56,7 @@ Save these in your folder. The first one says what to install:
 }
 ```
 
-[`@videocontrol/project`](../project/README.md) keeps what you decide about the video, and its versions. The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
+[`@videocontrol/project`](../project/README.md) keeps what you decide about the video, and its versions. If you work with an agent, have it run `pnpm exec videocontrol-project guide` first, or copy the folder `skill` of that package to `.claude/skills/videocontrol-project`. The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
 
 The second file holds the words and when they are sung:
 

@@ -276,6 +276,7 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 
 ## How we will use this document
 
+- **The first tool is there:** [`videocontrol-project`](../../modules/project/README.md) keeps what was agreed about a video and knows its stage. Its [guide](../../modules/project/guide.md) tells an agent how to keep to it.
 - **A tool starts from a practice.** The design of each tool says which practices it supports, and which of the problems above it prevents.
 - **Tools make the good way the easy way.** A practice that depends on somebody remembering it will be forgotten.
 - **A practice may stay without a tool.** Some are only habits, and that is fine.

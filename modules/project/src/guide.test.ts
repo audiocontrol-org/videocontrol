@@ -47,8 +47,10 @@ describe('the guide', () => {
   })
 
   it('asks for the design tools', () => {
-    expect(guide).toContain('`/design`')
-    expect(guide).toContain('`frontend-design`')
+    for (const text of [guide, skill]) {
+      expect(text).toContain('`/design`')
+      expect(text).toContain('`frontend-design`')
+    }
   })
 
   it('never says policy, and stays short', () => {
