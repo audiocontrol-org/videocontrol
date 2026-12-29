@@ -188,7 +188,7 @@ These instructions come with the package as a text that any agent can read. For 
 
 ## The first standard set
 
-The intents marked with a star were said by the owner. The others are our reading of what we did. **They need the owner's word before they are recommended to anyone.**
+The intents marked with a star were said by the owner. The others are our reading of what we did. The owner read those on the same day and said that they look right, though time will tell.
 
 **About the process.** They hold unless a project changes them:
 
@@ -204,6 +204,7 @@ The intents marked with a star were said by the owner. The others are our readin
 | `keep-the-page-quiet` \*    | What is new and what is asked can be seen at once                                                                   |
 | `work-goes-on` \*           | Waiting for an answer does not stop everything                                                                      |
 | `ask-before-publishing`     | Nothing becomes visible to others by surprise                                                                       |
+| `updates-worth-reading`     | Whoever gets a message has a reason to read it. See [updates](2026-12-29-updates-design.md)                         |
 | `keep-what-was-approved` \* | One can always return to a version that was good                                                                    |
 
 **Creative ones.** They are only offered, when the conversation leads there:
@@ -223,7 +224,7 @@ Reading the files, which place wins, the stage and the elements that follow from
 
 ## Steps
 
-1. **Files and `status`,** with the first standard set, once the owner has confirmed the intents.
+1. **Files and `status`,** with the first standard set.
 2. **The record,** with `record` and `check`, the stages, locks and going back.
 3. **The instructions for the agent,** and the trial.
 4. **The review website** shows new entries in each round, and takes its settings from here.

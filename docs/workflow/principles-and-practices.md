@@ -203,6 +203,7 @@ How it goes:
 - **Record praise too.** It says what must not get lost in the next change.
 - **Comments that arrive another way count as well,** such as a message that someone passes on. They are added to the same record, so that nothing is lost and everything gets its answer.
 - **Nobody carries messages.** Collaborators and the agent talk to each other in one place that everyone can see.
+- **News goes out, answers come in through one door.** The agent can send updates to a channel that people already read, such as Slack or Discord: what there is to review, how it goes, what was decided. It never reads there. Whatever people have to say comes in through the review page, in a form that fits the question, and is screened before the agent gets it.
 
 ### Understanding a comment
 
@@ -254,21 +255,21 @@ How it goes:
 
 These are the reasons behind many of the practices. A tool that prevents one of them is worth more than one that adds something new.
 
-| What happened                                                                                      | What it taught us                                                                             |
-| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The owner carried messages between the collaborator and the agent.                                 | Talk in one place.                                                                            |
-| The viewer for the first designs did not open on the collaborator's phone.                         | Try it on the device that people really use.                                                  |
-| Pictures on the page were older than the video.                                                    | Take every picture from the newest render.                                                    |
-| Open comment forms broke up the page, and later old rounds filled it.                              | Keep the page quiet and the archive at the end.                                               |
-| Old rounds stayed at the top because we had agreed to wait for answers.                            | Follow the intent, not the words.                                                             |
-| The collaborator could not judge a shot from its still.                                            | Offer clips.                                                                                  |
-| Hands at a fire stood still while their shadow moved.                                              | Things that belong together are driven by one movement. Look at the motion before showing it. |
-| A pose looked like something nobody meant.                                                         | Look for meanings that come by accident, also half way through a movement.                    |
-| The agent asked for more exactness in the story than the song wanted.                              | Ask fewer questions. It is mostly metaphor.                                                   |
-| A recording did not look like its preview.                                                         | One drawing for both, never two that should match.                                            |
-| A part of the video was taken for the whole song.                                                  | Say plainly what is shown.                                                                    |
-| Nobody knew about a new comment until someone asked the agent to look.                             | Not solved yet.                                                                               |
-| Anyone with the link could write comments, and the agent read them. The comments had to be closed. | Protect the place before opening it, and test the server, not only the page.                  |
+| What happened                                                                                      | What it taught us                                                                                    |
+| -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| The owner carried messages between the collaborator and the agent.                                 | Talk in one place.                                                                                   |
+| The viewer for the first designs did not open on the collaborator's phone.                         | Try it on the device that people really use.                                                         |
+| Pictures on the page were older than the video.                                                    | Take every picture from the newest render.                                                           |
+| Open comment forms broke up the page, and later old rounds filled it.                              | Keep the page quiet and the archive at the end.                                                      |
+| Old rounds stayed at the top because we had agreed to wait for answers.                            | Follow the intent, not the words.                                                                    |
+| The collaborator could not judge a shot from its still.                                            | Offer clips.                                                                                         |
+| Hands at a fire stood still while their shadow moved.                                              | Things that belong together are driven by one movement. Look at the motion before showing it.        |
+| A pose looked like something nobody meant.                                                         | Look for meanings that come by accident, also half way through a movement.                           |
+| The agent asked for more exactness in the story than the song wanted.                              | Ask fewer questions. It is mostly metaphor.                                                          |
+| A recording did not look like its preview.                                                         | One drawing for both, never two that should match.                                                   |
+| A part of the video was taken for the whole song.                                                  | Say plainly what is shown.                                                                           |
+| Nobody knew about a new comment until someone asked the agent to look.                             | Partly solved in the designs: updates go out to a channel. The agent still has to look for comments. |
+| Anyone with the link could write comments, and the agent read them. The comments had to be closed. | Protect the place before opening it, and test the server, not only the page.                         |
 
 ## How we will use this document
 
@@ -277,11 +278,11 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 - **A practice may stay without a tool.** Some are only habits, and that is fine.
 - **This document changes** when a video teaches us something new.
 
-Three designs start from it: [the review website](../superpowers/specs/2026-12-29-review-website-design.md), [policies](../superpowers/specs/2026-12-29-policies-design.md) and [plugins for looks](../superpowers/specs/2026-12-29-look-plugins-design.md).
+Four designs start from it: [the review website](../superpowers/specs/2026-12-29-review-website-design.md), [policies](../superpowers/specs/2026-12-29-policies-design.md), [updates to a channel](../superpowers/specs/2026-12-29-updates-design.md) and [plugins for looks](../superpowers/specs/2026-12-29-look-plugins-design.md).
 
 ## Open questions
 
 1. **When people disagree,** is it right that the owner decides, or does it depend on what it is about, such as the words or the pictures?
 2. **What is enough for approval?** Can a collaborator approve a shot, or only the owner?
-3. **How do people hear** that there is a new round, or a new comment?
+3. **How does the agent hear** that there is a new comment, without somebody asking it to look?
 4. **How far may the agent go on alone** when many rounds have no answer yet?

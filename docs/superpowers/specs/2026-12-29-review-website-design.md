@@ -29,7 +29,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 
 - Several videos in one review.
 - Marks drawn on a picture, live chat, or two people editing at once.
-- Messages to people about new rounds or comments. The command shows what is new. See the open questions.
+- Messages to people about new rounds. They have [a design of their own](2026-12-29-updates-design.md).
 - Rendering only the parts of a video that changed. It would save much waiting, and it is a tool of its own.
 - Policies. They have [a design of their own](2026-12-29-policies-design.md).
 
@@ -129,17 +129,43 @@ Friends get one link that works many times, because sharing it is what it is for
 
 **It shows a version that the owner chose,** and not the newest one. `videocontrol-review share` moves it on. So nobody shows friends something half finished by publishing a new round.
 
-## Comments and the agent
+## From a comment to the agent
 
-Only invited people can write, and that is the main protection. It is not the only one, because an invited person can paste something from elsewhere, and an account can be stolen.
+The owner decided on 2026-12-29 that whatever people have to say comes in here and nowhere else, in a structured form, and that it is screened for prompt injection before an agent gets it. Channels such as Slack only [carry updates out](2026-12-29-updates-design.md).
+
+**No single step is enough.** OWASP says that screening [is not a security boundary](https://cheatsheetseries.owasp.org/cheatsheets/LLM_Prompt_Injection_Prevention_Cheat_Sheet.html), because it does not stop what it fails to notice. So there are four, and each assumes that the one before it can fail.
+
+### 1. A structured form
+
+- **A decision is a button and not a text:** yes, no, or one of the options of a proposal. The gate accepts only answers that the round really offers. Such an answer cannot carry an instruction.
+- **A comment says what it is about** (a shot, an answer, an element, a part, the whole video) and what kind it is: "I like this", "this does not work for me", "an idea" or "a question". The text is optional.
+- **Text only,** at most 4,000 characters. There are no files, invisible and control characters are removed, and nothing opens links that are in it.
+
+### 2. The gate
+
+Only invited people who are logged in can write, only while comments are open, and only so many in an hour. `videocontrol-review close` stops all of it at once.
+
+### 3. Screening
+
+`videocontrol-review comments` fetches what is new and screens every text before it is written to a file that the agent reads.
+
+- **A separate, small model reads it.** It gets one comment at a time, has no tools, and knows nothing about the project. It can only answer in a fixed form: `pass` or `hold`, with one of a few reasons. Its own words are never passed on, so that a comment cannot speak through it. Anthropic [recommends](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) a small model with such a fixed answer for this.
+- **It looks for** text that speaks to an agent or a computer and not about the video, asks for files, commands, secrets, links or messages, claims to be somebody else or to have special rights, or hides something.
+- **`hold` means that a person looks.** The agent learns only that a comment is waiting, from whom and about which shot. The owner reads it with `videocontrol-review held` and lets it through or not. The person who wrote it sees that it is being looked at, so that no comment vanishes.
+- **If screening does not work, everything is held.** There is no way to go on without it by accident.
+- **Comments that are passed on by hand are screened, too.** They often come from somewhere else.
+
+Which model does this can be changed, like the other drivers. The texts go to the company that runs it, and the guide says so.
+
+Handing the agent a summary in place of the comment would be safer still. We do not do that, because the exact words matter: "weird" is useful, and a summary would lose it.
+
+### 4. An agent that can do little harm
 
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
-- **Text only.** A comment has at most 4,000 characters. There are no files, control characters are removed, and nothing opens links that are in it.
-- **Limits:** a person can send a limited number of comments in an hour.
-- **`videocontrol-review close`** stops all comments at the gate at once. People can still look.
-- **The guide says what an agent should be allowed to do** while it works with comments: change the files of the video, and ask before anything else.
+- **While it works with comments, the agent may change the files of the video, and asks before anything else:** publishing, sending, installing, deleting, or reading outside the project. The guide shows how to set this up in the agent's own permissions, because a rule that it only reads is not a barrier.
+- **What it changed can be seen and undone,** because everything is in Git.
 
-No tool can promise that an agent is never fooled by a text. The guide says that too.
+Even so, no tool can promise that an agent is never fooled by a text. The guide says that, too.
 
 ## Commands
 
@@ -149,7 +175,8 @@ No tool can promise that an agent is never fooled by a text. The guide says that
 | `open`                       | Builds the review and shows it on this computer                                                                 |
 | `publish`                    | Builds it, puts it online, and tests it there as a stranger. If a test fails, it closes the review and says why |
 | `invite`, `people`, `remove` | Lets someone in, lists who is in, and shuts someone out at once                                                 |
-| `comments`                   | Fetches the comments and shows those without an answer                                                          |
+| `comments`                   | Fetches the comments, screens them, and shows those without an answer                                           |
+| `held`                       | Shows the owner the comments that were held back, to let them through or not                                    |
 | `pass-on`                    | Adds a comment that arrived another way                                                                         |
 | `close`, `reopen`            | Stops and allows comments                                                                                       |
 | `share`, `unshare`           | Makes the link for friends or moves it to this version, and ends it                                             |
@@ -249,6 +276,7 @@ If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the drive
 - Someone who was removed gets nothing from then on, although they are still logged in.
 - When comments are closed, nobody can write, also not by sending directly.
 - A comment comes back exactly as it was written, with the right name.
+- An answer that the round does not offer is refused.
 - A video can be started in the middle.
 - What is online is the same as what was built.
 
@@ -265,9 +293,10 @@ The first version has only these: the driver, how many rounds stay at the top, t
 3. **For real:** one of the owner's videos moves to it, with its old rounds and comments. The old scripts go away.
 4. **The guide,** tried by somebody who was not part of this.
 
+Screening is part of the first step, and is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
+
 Each step can be used by itself. Tests of the builder, gate and commands are unit tests. Everything with a browser, a server or a service runs locally and never in CI.
 
 ## Open questions
 
-1. **How do people hear about news?** Without it, the owner still has to tell collaborators about a new round. A driver could offer it later, for example by email.
-2. **Should the owner approve a version on the page,** or is telling the agent enough? It is also an open question of the [policies](2026-12-29-policies-design.md).
+1. **Should the owner approve a version on the page,** or is telling the agent enough? It is also an open question of the [policies](2026-12-29-policies-design.md).
