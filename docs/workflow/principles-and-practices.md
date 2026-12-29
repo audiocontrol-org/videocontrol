@@ -223,10 +223,10 @@ How it goes:
 
 ### Keeping decisions
 
-- **Turn what people say into rules,** in the project of the video, with who said it and when. For example: "people are small and plain". A rule holds for the shots that are still to come, too.
-- **Check new work against the rules** before showing it.
-- **Look for what a picture could say by accident.** A pose, a symbol or a choice of who is shown can mean something nobody intended. Once it is noticed, it becomes a rule and holds for the moving picture as well, not only for the still.
-- **Follow the reason behind a rule,** not only its words. If a rule gives a bad result, change the rule and write that down.
+- **Turn what people say into policies of the project,** with the intent behind it, who said it and when. For example: "people are small and plain, so that nobody looks at a face instead of the story". A policy holds for the shots that are still to come, too.
+- **Check new work against the policies** before showing it.
+- **Look for what a picture could say by accident.** A pose, a symbol or a choice of who is shown can mean something nobody intended. Once it is noticed, it becomes a policy and holds for the moving picture as well, not only for the still.
+- **Follow the intent of a policy,** not only its words. If it gives a bad result, say so, and ask for an exception or a change.
 
 ### Approving and keeping versions
 
@@ -260,7 +260,7 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 | The viewer for the first designs did not open on the collaborator's phone.                         | Try it on the device that people really use.                                                  |
 | Pictures on the page were older than the video.                                                    | Take every picture from the newest render.                                                    |
 | Open comment forms broke up the page, and later old rounds filled it.                              | Keep the page quiet and the archive at the end.                                               |
-| Old rounds stayed at the top because a rule said to wait for answers.                              | Follow the reason for a rule, not its words.                                                  |
+| Old rounds stayed at the top because we had agreed to wait for answers.                            | Follow the intent, not the words.                                                             |
 | The collaborator could not judge a shot from its still.                                            | Offer clips.                                                                                  |
 | Hands at a fire stood still while their shadow moved.                                              | Things that belong together are driven by one movement. Look at the motion before showing it. |
 | A pose looked like something nobody meant.                                                         | Look for meanings that come by accident, also half way through a movement.                    |
