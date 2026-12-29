@@ -30,11 +30,11 @@ It is done well if a new session of the agent, which remembers nothing, knows wh
 
 ## Ways to build it
 
-|                                     | How                                                                                                                              | Good                                                   | Bad                                                                                                         |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| **A. Notes for the agent**          | Everything stands in one text that the agent reads                                                                               | Nothing to build. This is what we did                  | Nobody sees what is in force, what was an exception, or what is locked. It grows until parts are overlooked |
-| **B. Plain files and a small tool** | One readable file for each policy and one record of decisions. A tool shows what holds now and refuses the few things it can see | People and agents read the same files. Little to build | The tool sees only what goes through it                                                                     |
-| **C. Settings and code**            | Policies are programs or fields that a tool carries out                                                                          | Strict                                                 | An intent does not fit into a field, and few people could write one                                         |
+|                                     | How                                                                                                                                   | Good                                                   | Bad                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| **A. Notes for the agent**          | Everything stands in one text that the agent reads                                                                                    | Nothing to build. This is what we did                  | Nobody sees what is in force, what was an exception, or what is locked. It grows until parts are overlooked |
+| **B. Plain files and a small tool** | One readable file for each policy and one record of decisions. A tool shows what holds now and refuses the few things that it can see | People and agents read the same files. Little to build | The tool sees only what goes through it                                                                     |
+| **C. Settings and code**            | Policies are programs or fields that a tool carries out                                                                               | Strict                                                 | An intent does not fit into a field, and few people could write one                                         |
 
 **Recommended: B.** It keeps the words in front and still gives a tool something to hold on to.
 
@@ -44,17 +44,22 @@ It is done well if a new session of the agent, which remembers nothing, knows wh
 my-videos/
   agreements/                 for all videos of this project
     choruses-build.md
+    decisions.json            what was decided about these
   videos/
     some-song/
       agreements/             for this video only
-      decisions.json          the record of this video
+        decisions.json        the record of this video
 ```
 
 The folder is called `agreements`, because people open it. In code and in our own documents they are policies.
 
-**Three places, the nearer one wins:** the standard set that comes with videocontrol, the project, and the video. A policy with the same name in a nearer place takes the place of the farther one, and the record says why.
+**Two places, and the video wins over the project.** A policy of the video with the same name takes the place of the one of the project, and the record says why.
 
-**The standard set is copied into the project** when it is started, with a note of the version. So an update of ours never changes anyone's project by itself. The tool shows what is different in a newer set, and people take over what they want.
+**The standard set is not a third place.** It is something to take from:
+
+- `init` copies the policies about the process into the project, with a note of the version. What is in the folder holds, and what is not there does not. So a policy is left out by removing it, with an entry in the record.
+- Creative ones are not copied. The agent knows them and offers one when the conversation leads there. It holds once it is in the folder.
+- An update of ours never changes anyone's project by itself. `compare` shows what is different in a newer set, and people take over what they want.
 
 ## What a policy looks like
 
@@ -63,19 +68,23 @@ The folder is called `agreements`, because people open it. In code and in our ow
 name: choruses-build
 title: The intensity builds over three acts
 kind: creative
-stages: [discovery, direction, proposals, making]
+stages: [discovery, direction, making]
 from: standard 1
+questions:
+  - id: where
+    before: lock
+    ask: Where do the acts, the climax and the settling fall?
+  - id: carrier
+    before: lock
+    ask: What in the picture carries the intensity, and how strong is it in each part?
+  - id: held-back
+    before: lock
+    ask: What is held back early, so that there is room to grow?
 ---
 
 ## Intent
 
 The song rises to one climax and then settles. The picture carries that, too.
-
-## Questions for each video
-
-- Where do the acts, the climax and the settling fall?
-- What in the picture carries the intensity, and how strong is it in each part?
-- What is held back early, so that there is room to grow?
 
 ## In practice
 
@@ -85,54 +94,90 @@ All choruses, the climax and the ending are looked at side by side.
 - **`Intent` is the one part that every policy needs.** The others are there when they help.
 - **The agent never makes up an intent.** If nobody said why, it asks. If the person has no reason to give, the file says so. That is fine too.
 - **`stages`** says when it matters, so that the agent reads what it needs now and not everything at once.
-- **`settings`** can be added for the few policies that a tool follows, such as how many rounds stay at the top.
-- **The answers to the questions** belong to one video. They are decisions, and stand in its record.
+- **`questions`** are answered anew for each video, before the point that they name. The answers stand in the record of the video.
+- **`guard`** can name one of the few checks that the tool has, and `settings` its values, such as how many rounds stay at the top. A check belongs to its policy: a project that leaves out the policy does not have the check either, and an exception lets the one case through.
+
+## The stages
+
+| Stage     | Begins with | Ends with                                                     |
+| --------- | ----------- | ------------------------------------------------------------- |
+| Kickoff   | `init`      | An entry `stage`, when the brief is agreed                    |
+| Discovery | `stage`     | An entry `stage`, when there are directions to show           |
+| Direction | `stage`     | `lock`                                                        |
+| Making    | `lock`      | `approve`, which names a version                              |
+| Rest      | `approve`   | An entry `stage` or `go-back`, when someone takes it up again |
+
+**Proposals and making are one stage of the video,** because elements overlap: one is being drawn while the next is only an idea. Each element has a state of its own instead: proposed, decided, and proposed again if somebody wants it different.
 
 ## The record of decisions
 
-Each video has one record. Entries are added and never changed. If something was wrong, a new entry says so.
+Entries are added and never changed. If something was wrong, a new entry says so.
 
-| Entry       | What it says besides who, when and why                                  |
-| ----------- | ----------------------------------------------------------------------- |
-| `decision`  | What was decided, about what, and what was turned down                  |
-| `answer`    | The answer to a question of a policy                                    |
-| `lock`      | What is settled from now on, and with which pictures                    |
-| `exception` | Which policy does not hold, and for which case                          |
-| `change`    | Which policy is different from now on, before and after                 |
-| `go-back`   | To which stage, what is open again, and which decisions are in question |
-| `confirm`   | Which earlier decision still holds after going back                     |
+| Entry       | What it says besides who, when and why                                                 |
+| ----------- | -------------------------------------------------------------------------------------- |
+| `stage`     | Which stage begins                                                                     |
+| `answer`    | The answer to a question of a policy                                                   |
+| `lock`      | What is settled from now on, and which pictures and clips were looked at               |
+| `proposal`  | An element, what is recommended, and the one decision that is needed                   |
+| `decision`  | What was decided, about which element, and what was turned down                        |
+| `exception` | Which policy does not hold, and for which case                                         |
+| `change`    | Which policy is new, different or left out from now on, with its text before and after |
+| `go-back`   | To which stage, and which decisions are open again                                     |
+| `confirm`   | Which of those still holds                                                             |
+| `approve`   | Which version is good                                                                  |
 
-**The stage of a video follows from the record.** It is not kept anywhere else, so the two cannot disagree.
+**The stage and the state of each element follow from the record.** They are not kept anywhere else, so nothing can disagree.
 
-Each entry names the person who decided and how it reached the agent: in conversation, or in a comment on the review. **The tool cannot know whether the person really said it.** It can only make sure that somebody wrote it down where the others see it. So the agent quotes the person's own words, and new entries are listed in the next round, where everyone can object.
+**The record of the project** has only `change` and `exception`, for policies that hold for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video.
+
+**`record` changes a policy file and writes the entry in one step.** People may also edit the files by hand. `check` compares them with the last text in the record, and asks for the missing entry.
+
+Each entry names the person who decided and how it reached the agent: in conversation, or in a comment on the review. **The tool cannot know whether the person really said it.** It can only make sure that somebody wrote it down where the others see it. So the agent quotes the person's own words.
 
 The record can hold private things, just like comments. The guide says so.
+
+### What is locked, and how it opens
+
+An exception or a change is about a **policy**. It is never a way around something that was **decided**:
+
+- **The locked direction** opens only with `go-back`. The other two ways are a smaller wish that fits the direction, or keeping the idea for another video.
+- **A decided element** opens with a new `proposal`. The rest of the video stays as it is.
+- **After `go-back`,** the decisions that it names bind nobody. Each has to be confirmed or replaced before the next lock.
 
 ## What a tool does
 
 A new package, `modules/project`, with the command `videocontrol-project`. The review website uses it as well.
 
-| Command   | What it does                                                                                                   |
-| --------- | -------------------------------------------------------------------------------------------------------------- |
-| `init`    | Starts a project or a video, with the standard set                                                             |
-| `status`  | Shows the stage, what is locked, what holds at this stage, the exceptions, and the questions without an answer |
-| `record`  | Adds an entry, after checking that it is complete and fits the stage                                           |
-| `check`   | Finds broken files, exceptions to policies that do not exist, and questions that should have an answer by now  |
-| `compare` | Shows what a newer standard set would change                                                                   |
+| Command   | What it does                                                                                                                              |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`    | Starts a project or a video                                                                                                               |
+| `status`  | Shows the stage, what is locked, the state of the elements, what holds at this stage, the exceptions, and the questions without an answer |
+| `record`  | Adds an entry, after checking that it is complete and fits the stage                                                                      |
+| `check`   | Finds broken files, exceptions to policies that do not exist, and policies that were changed without an entry                             |
+| `compare` | Shows what a newer standard set would change                                                                                              |
 
-**What it can refuse:**
+**What it refuses,** as long as the policy behind it holds:
 
-- A lock while a question that belongs to this stage has no answer, or without a finished part to look at.
-- An element that is proposed before the direction is locked.
-- A decision that contradicts a locked one. The agent has to name the decision that it is about, and the tool then asks for an exception, a change or going back.
-- Publishing a round that leaves out new entries of the record.
+| Policy                  | Refused                                                                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lock-after-first-part` | A `lock` without a clip, with a question unanswered, or with a decision still open after going back                                                       |
+| `propose-elements`      | A `decision` about an element that was never proposed                                                                                                     |
+| `change-fits-stage`     | A `proposal` before the lock, and a second `lock` without `go-back`                                                                                       |
+| `write-before-doing`    | On the review website: a round, while the record has entries newer than the last round that this one does not list. Without a review, `status` lists them |
 
-**What it cannot see:** whether a drawing follows a policy, whether a comment is a fundamental change, or whether the build works. That is for the agent to notice and for people to judge. Every policy that a tool cannot enforce is marked so in `status`, and nobody should believe that it is watched over.
+**What it cannot see,** and what the agent and the people have to watch:
+
+- whether a wish contradicts what is locked. It shows what is locked at the moment when an entry is added, and that is a reminder and not a barrier
+- whether the clip in a lock is a finished and important part
+- what is said in a conversation, or drawn, without being recorded
+- whether a drawing follows a policy, and whether the build works
+
+`status` says for every policy whether a check stands behind it, so that nobody believes something is watched over that is not.
 
 ## How the agent uses it
 
 1. **At the start of every session** it runs `status`.
-2. **Before it acts on a wish,** it asks itself which kind of change it is, and whether it contradicts something that is settled. If so, it says so and asks. It never decides by itself that something is an exception.
+2. **Before it acts on a wish,** it asks itself which kind of change it is, and whether it contradicts something that is settled. If so, it says so and asks. This is the most important step, because no tool does it. The agent never decides by itself that something is an exception.
 3. **When people say something that sounds lasting,** it says it back in their words and asks whether it is meant for this video or for all of them. A yes becomes a policy.
 4. **Before a lock** it sums up what is being settled, and asks for a clear yes.
 5. **When the same exception comes up again,** it proposes to change the policy.
@@ -174,7 +219,7 @@ There are few creative ones on purpose. More come from people's videos.
 
 ## Tests
 
-Reading the files, which place wins, the stage that follows from a record, and what is refused are plain functions with unit tests. A trial shows the rest: an agent without any memory gets a small made-up project and a wish that contradicts something locked. It should stop and ask. Agents do not always behave alike, so it is tried several times, locally, and we report what happened.
+Reading the files, which place wins, the stage and the elements that follow from a record, and what is refused with and without the policy behind it are plain functions with unit tests. A trial shows the rest: an agent without any memory gets a small made-up project and a wish that contradicts something locked. It should stop and ask. Agents do not always behave alike, so it is tried several times, locally, and we report what happened.
 
 ## Steps
 
