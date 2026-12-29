@@ -166,7 +166,9 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **The director decides.** There is always one, and it is a person. `init` asks who, and the record keeps the name. This is no policy, so a project cannot leave it out. Everything that binds comes from the director: a lock, a decision, an exception, a change, going back, confirming and approving. The tool refuses such an entry with another name. What others say is a `response`. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
 
-**Each entry says how it came here:** `reported`, if the agent heard it in conversation, or `confirmed`, if the director pressed a button on the review page while logged in. **What is reported, the tool cannot verify.** So the agent quotes the person's own words, and new entries are listed in the next round, where they are seen. `status` shows a lock or an approval that is only reported as such.
+**Each entry says how it came here:** `chat` or `review`. Only the director is in the chat with the agent, so what is decided there comes from the director. The agent writes it down in the director's own words. `review` means that the director pressed a button on the review page while logged in, and carries the mark of the gate. When the director tells in the chat what somebody else said, it is a `response` of that person.
+
+**The tool cannot check that the agent wrote down what was said.** New entries are listed in the next round, where they are seen, and `status` says of a lock or an approval where it comes from.
 
 ### Who can see it
 

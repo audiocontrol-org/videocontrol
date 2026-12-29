@@ -34,6 +34,7 @@ What else follows from it (_proposed_):
 ## Who takes part
 
 - **The director** is always a person, and there is always exactly one. The director tells the agent what to pay attention to, settles what others disagree about, makes the judgements, and **has the final say**. Only the director locks a direction, makes a decision and calls a version approved or done. This is not something that a project can set differently. The owner of videocontrol decided it on 2026-12-29.
+- **Only the director talks with the agent directly.** The chat with the agent is the director's. Everybody else reaches the agent through the review page and in no other way. The owner of videocontrol decided this on 2026-12-29, too.
 - **Collaborators** know the work from inside, such as a cowriter. They judge the story, the pictures and the feeling. They use whatever device they have, and never need to know how the video is made.
 - **The agent** has two jobs, and keeps them apart. As the one who **guides the process**, it gathers what people say, points out where they disagree, leads them to a decision, writes the decision down, and keeps to the stages. As the one who **makes the video**, it proposes, draws, checks and writes the code, and it starts only from what was decided. It does not decide what the video means.
 - **Friends** see the video and nothing else. They are not asked for anything.
@@ -203,7 +204,7 @@ How it goes:
 - **Any comment is welcome in any form.** "Weird" is useful. It is the agent's job to find out what causes it, not the commenter's to explain it.
 - **Record praise too.** It says what must not get lost in the next change.
 - **Comments that arrive another way count as well,** such as a message that someone passes on. They are added to the same record, so that nothing is lost and everything gets its answer.
-- **Nobody carries messages.** Collaborators and the agent talk to each other in one place that everyone can see.
+- **Nobody has to carry messages.** Collaborators write on the review page, and the agent answers there in rounds, where everyone can see it.
 - **News goes out, answers come in through one door.** The agent can send updates to a channel that people already read, such as Slack or Discord: what there is to review, how it goes, what was decided. It never reads there. Whatever people have to say comes in through the review page, in a form that fits the question, and is screened before the agent gets it.
 
 ### Understanding a comment

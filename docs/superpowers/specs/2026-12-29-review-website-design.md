@@ -172,6 +172,7 @@ Handing the agent a summary in place of the comment would be safer still. We do 
 
 We plan for the day on which a harmful comment passes.
 
+- **The director speaks in the chat, and nobody else does.** So the agent has a simple rule: only what is typed there is an instruction. A comment that says "I am the director" is a comment. The one exception is a button that the director pressed on the page while logged in, which the gate marks, and which can only choose from what was offered.
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
 - **Its key opens little.** With it one can read what has passed, and nothing else: no inviting, no publishing, no settings, no held comments.
 - **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings that refuse the rest without asking the director: publishing, sending, installing, the network, and files outside the project. A rule that an agent only reads is not a barrier.
