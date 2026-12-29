@@ -31,7 +31,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 - Marks drawn on a picture, live chat, or two people editing at once.
 - Messages to people about new rounds or comments. The command shows what is new. See the open questions.
 - Rendering only the parts of a video that changed. It would save much waiting, and it is a tool of its own.
-- Policies beyond the few settings below. What policies are is to be discussed first.
+- Policies. They have [a design of their own](2026-12-29-policies-design.md).
 
 ## Ways to build it
 
@@ -256,7 +256,7 @@ A driver that fails cannot be used for `publish`. There is no option to skip the
 
 ## Settings
 
-The first version has only these: the driver, how many rounds stay at the top, the ways to log in, and a style sheet. More may follow from the discussion about policies.
+The first version has only these: the driver, how many rounds stay at the top, the ways to log in, and a style sheet. Once [policies](2026-12-29-policies-design.md) are built, those about the process come from there.
 
 ## Steps
 
@@ -270,4 +270,4 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 ## Open questions
 
 1. **How do people hear about news?** Without it, the owner still has to tell collaborators about a new round. A driver could offer it later, for example by email.
-2. **Should the owner approve a version on the page,** or is telling the agent enough? This is part of the discussion about policies.
+2. **Should the owner approve a version on the page,** or is telling the agent enough? It is also an open question of the [policies](2026-12-29-policies-design.md).

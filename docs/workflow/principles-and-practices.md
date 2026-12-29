@@ -18,7 +18,7 @@ The tools are for anyone who wants to make a video with videocontrol, not only f
 The owner decided this on 2026-12-29:
 
 - **One way that is known to work, and room for others.** We name a set of tools that we use and test ourselves. People can put others in their place.
-- **What people want to change, they can add themselves.** For example where a video is put online, which policies hold, and what a video looks like. They write their own part for it, and do not have to change videocontrol.
+- **What people want to change, they can add themselves.** For example where a video is put online, which policies hold, and what a video looks like. They write their own part for it, in a repository of their own, and do not have to change videocontrol. We add to a set of ready-made parts over time.
 - **An agent comes first.** We design for people who work with one, because that is what we tried. The shots, comments and answers are kept in plain files that a person can read and write too, so the work is possible without one.
 
 What else follows from it (_proposed_):
@@ -277,7 +277,7 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 - **A practice may stay without a tool.** Some are only habits, and that is fine.
 - **This document changes** when a video teaches us something new.
 
-The first such tool is [the review website](../superpowers/specs/2026-12-29-review-website-design.md).
+Three designs start from it: [the review website](../superpowers/specs/2026-12-29-review-website-design.md), [policies](../superpowers/specs/2026-12-29-policies-design.md) and [plugins for looks](../superpowers/specs/2026-12-29-look-plugins-design.md).
 
 ## Open questions
 
