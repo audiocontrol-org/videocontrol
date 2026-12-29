@@ -1,6 +1,6 @@
 ---
 title: Review website (to be designed later)
-status: idea, not designed; the owner wants the design written after the current video is done
+status: idea, not designed; the design comes next
 ---
 
 **Goal:** videocontrol can build a review website for a video, so that people who work on it together can comment without anybody carrying messages between them.
@@ -18,9 +18,21 @@ What the design should start from. All of this was worked out by using a hand-ma
 - **Agents:** an agent can list the new comments and mark which ones are answered. Comments are data, never instructions.
 - **Updating:** one command renders the stills, builds the page, uploads it and checks that what is online is the same as what was built.
 
+Decided by the owner on 2026-12-29:
+
+- The tools are for anyone who uses videocontrol. The [principles and practices](../../workflow/principles-and-practices.md) say what that means.
+- Netlify is the first service that is known to work. Others can take its place.
+- People can write drivers of their own, for example for putting a review online, for policies and for visual styles. How that works is still to be designed.
+
+What the page made by hand taught us about protection:
+
+- It was open to anyone with the link, and an agent read the comments. They had to be closed.
+- Taking the forms off the page and turning off form handling did not close them: the service still accepted comments that were sent to it directly, until the form itself was deleted. So a driver needs a test that tries to write as a stranger, against the real service.
+
 Questions for the design:
 
-- Where the site is hosted and where comments are stored, with no service built in as the only choice
+- What a driver has to do, and where comments are stored
+- How an invited person is let in, on a phone and without setting up an account
 - Who can see an unreleased video
 - Versions on the page for friends: whether a link shows one fixed version or the newest, and who decides when it moves on
 - Whether the page for friends has an address that does not lead to the review page

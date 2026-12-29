@@ -13,13 +13,20 @@ It names no tools and decides none. When a tool and this document disagree, one 
 
 ## Who this is for
 
-The tools are for anyone who wants to make a video with videocontrol, not only for us. The owner decided this on 2026-12-29. The practices come from our own videos, so they are a starting point for others and not a law.
+The tools are for anyone who wants to make a video with videocontrol, not only for us. The practices come from our own videos, so they are a starting point for others and not a law.
 
-What follows from it (_proposed_):
+The owner decided this on 2026-12-29:
+
+- **One way that is known to work, and room for others.** We name a set of tools that we use and test ourselves. People can put others in their place.
+- **What people want to change, they can add themselves.** For example where a video is put online, which policies hold, and what a video looks like. They write their own part for it, and do not have to change videocontrol.
+- **An agent comes first.** We design for people who work with one, because that is what we tried. The shots, comments and answers are kept in plain files that a person can read and write too, so the work is possible without one.
+
+What else follows from it (_proposed_):
 
 - **It works for one person alone,** and grows when others join. Nobody has to set up a review to make a video by themselves.
-- **People bring their own services.** No tool needs our accounts, our hosting or our address. Where something has to be online, there is a choice, and one way that is easy to start with.
+- **People bring their own accounts.** No tool needs ours, or our hosting or our address.
 - **It is safe before anybody thinks about it.** What a person puts online is closed to strangers until they open it. They should not need to know the dangers to be protected from them.
+- **Room for others does not make it less safe.** A part that someone adds has to show that it keeps strangers out, in the same way as ours, before it is used for a review.
 - **Our habits are defaults.** How many rounds stay at the top, or who may approve, can be different for other people.
 - **Our taste stays out.** Rules about a look or a story belong to a video, and never to the tools.
 - **The guide is enough.** Someone who never met us can set it up and use it with what is written down.
@@ -204,5 +211,3 @@ Notes on one such tool are in [the review website, to be designed later](../supe
 3. **How do people hear** that there is a new round, or a new comment?
 4. **How does an invited person prove who they are** without an account, on a phone?
 5. **How far may the agent go on alone** when many rounds have no answer yet?
-6. **Which way to put a review online comes first,** as the one that is easy to start with?
-7. **Does everyone work with an agent?** This document assumes so. Someone who writes the scenes by hand could still want the review.
