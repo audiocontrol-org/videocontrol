@@ -122,6 +122,7 @@ How it goes:
 
 ### Finding the look
 
+- **Always use the design tools where they apply.** With Claude Code these are the `/design` command, which puts the directions on a canvas where people can compare them, and the `frontend-design` plugin, which guards against looks that could belong to anything. They apply whenever a look is being decided: directions, storyboards, lettering, title pictures, and pages such as the review. They are the tools that we know to work, and people who use another agent can put others in their place.
 - **Offer several directions that truly differ,** not one idea in several colors. People may like half of one and half of another, and the look of the second video was made from parts of three.
 - **Show them moving, early.** A few seconds of motion settle what a still leaves open.
 - **Let people say no to things too.** "Too childish" narrowed the search as much as "I like this one".
