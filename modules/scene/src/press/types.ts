@@ -18,7 +18,7 @@ export interface Pane {
   light: number
 }
 
-/** A part of a picture, which its panes share out between them. */
+/** A part of a picture, which its panes share out between them. It has at least one. */
 export interface Area {
   shapes: readonly Shape[]
   panes: readonly Pane[]

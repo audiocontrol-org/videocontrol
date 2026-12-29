@@ -31,11 +31,21 @@ export function createMaterials(make: {
     begun = material
   }
 
+  /** Else it would draw on a picture that is not shown. */
+  function drawing<T extends { readonly canvas: OffscreenCanvas }>(
+    material: T
+  ): T {
+    if (begun !== material) {
+      throw new Error('Start the picture with begin() of what you draw with')
+    }
+    return material
+  }
+
   return {
     paper: {
-      glowingDisc: (...args) => paper().glowingDisc(...args),
-      sheet: (...args) => paper().sheet(...args),
-      letters: (...args) => paper().letters(...args),
+      glowingDisc: (...args) => drawing(paper()).glowingDisc(...args),
+      sheet: (...args) => drawing(paper()).sheet(...args),
+      letters: (...args) => drawing(paper()).letters(...args),
       begin(...args) {
         begin(paper())
         paper().begin(...args)
@@ -45,11 +55,11 @@ export function createMaterials(make: {
       },
     },
     press: {
-      picture: (...args) => press().picture(...args),
       engrave: (...args) => press().engrave(...args),
-      print: (...args) => press().print(...args),
-      ink: (...args) => press().ink(...args),
-      veil: (...args) => press().veil(...args),
+      picture: (...args) => drawing(press()).picture(...args),
+      print: (...args) => drawing(press()).print(...args),
+      ink: (...args) => drawing(press()).ink(...args),
+      veil: (...args) => drawing(press()).veil(...args),
       begin(...args) {
         begin(press())
         press().begin(...args)

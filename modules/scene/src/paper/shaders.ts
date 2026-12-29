@@ -1,9 +1,9 @@
 /** The fragment shaders of paper. Their numbers make the approved look. */
 import { FRAGMENT_HEAD } from '../gl/program'
+import { GRAIN } from './grain'
 
 /** What the background and the sheets share: the paper's grain, and the lamp's light. */
-const LIT_PAPER = `uniform sampler2D grain; uniform vec2 grainAt,grainSize,size,lamp; uniform float s,reach,power;
-float grainHere(){ return texture(grain,(uv*size+grainAt)/grainSize).r; }
+const LIT_PAPER = `${GRAIN} uniform vec2 lamp; uniform float s,reach,power;
 float nearLamp(){ vec2 d=(uv*size/s-lamp)*vec2(1.,1.12); return exp(-pow(length(d)/reach,1.3)); }`
 
 /** The background: paper of one color, lit around the lamp. */

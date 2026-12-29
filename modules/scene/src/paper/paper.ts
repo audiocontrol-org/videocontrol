@@ -1,13 +1,9 @@
 /** Lit paper sheets, laid one on another and drawn with WebGL 2. */
-import { atLeastZero, wholeAboveZero, wholeNumber } from '../check'
+import { atLeastZero } from '../check'
 import { parseColor } from '../color'
 import { checkLetters } from '../fonts/checkLetters'
 import { borrowing } from '../gl/borrow'
-import { createContext } from '../gl/context'
-import { createLayered } from '../gl/layered'
-import { createNoiseTexture } from '../gl/noise'
 import type { Target } from '../gl/targets'
-import { createWorkshop } from '../gl/workshop'
 import {
   checkedLamp,
   checkedLook,
@@ -15,8 +11,8 @@ import {
   checkShape,
   type CheckedLook,
 } from './checks'
-import { SPACE_WIDTH } from '../space'
-import { GRAIN_SIZE, grainPlace, paperGrain, BACKGROUND_SHEET } from './grain'
+import { BACKGROUND_SHEET, grainPlace } from './grain'
+import { createGround, type MaterialSize } from './ground'
 import { paintDisc, paintLetters, paintShape } from './paint'
 import { ADD_LIGHT, LIT_HOLES, SHEET, BACKGROUND, WITHOUT } from './shaders'
 import type { Lamp, Letter, LetterLook, Shape, SheetLook } from './types'
@@ -45,37 +41,12 @@ export interface Paper {
   readonly canvas: OffscreenCanvas
 }
 
-export function createPaper({
-  width,
-  height,
-  seed,
-}: {
-  width: number
-  height: number
-  seed: number
-}): Paper {
-  wholeAboveZero(width, 'width')
-  wholeAboveZero(height, 'height')
-  wholeNumber(seed, 'seed')
-  const { canvas, gl } = createContext(width, height, 'Paper')
-
-  const scale = width / SPACE_WIDTH
-  const workshop = createWorkshop(gl, { width, height, scale })
-  const layered = createLayered(workshop)
-  const grain = createNoiseTexture(gl, GRAIN_SIZE, paperGrain(seed, scale))
-  /** What every shader that shows grain needs. */
-  const grained = {
-    grain,
-    grainSize: [GRAIN_SIZE, GRAIN_SIZE],
-    size: [width, height],
-    s: scale,
-  } as const
-
-  let started: { lamp: Lamp; touch: number; sheets: number } | undefined
-  function present() {
-    if (!started) throw new Error('Call begin() before drawing on the paper')
-    return started
-  }
+export function createPaper(size: MaterialSize): Paper {
+  const ground = createGround<{ lamp: Lamp; touch: number; sheets: number }>(
+    size,
+    'Paper'
+  )
+  const { scale, workshop, layered, grained, present } = ground
 
   const borrow = <Result>(draw: (keep: (target: Target) => Target) => Result) =>
     borrowing(workshop.release, draw)
@@ -94,7 +65,7 @@ export function createPaper({
         soft: blur(1.1),
         wide: glow > 0 ? blur(17) : mask,
         colour,
-        grainAt: grainPlace(seed, ++picture.sheets, picture.touch),
+        grainAt: grainPlace(size.seed, ++picture.sheets, picture.touch),
         lift,
         glow,
       })
@@ -103,16 +74,17 @@ export function createPaper({
 
   return {
     begin(background, lamp, touch) {
-      wholeNumber(touch, 'touch')
       const light = checkedLamp(lamp)
-      layered.apply(BACKGROUND, {
-        ...grained,
-        ...lampValues(light),
-        colour: parseColor(background),
-        tint: light.tint,
-        grainAt: grainPlace(seed, BACKGROUND_SHEET, touch),
-      })
-      started = { lamp: light, touch, sheets: BACKGROUND_SHEET }
+      ground.begin(
+        BACKGROUND,
+        touch,
+        {
+          ...lampValues(light),
+          colour: parseColor(background),
+          tint: light.tint,
+        },
+        { lamp: light, touch, sheets: BACKGROUND_SHEET }
+      )
     },
 
     glowingDisc(radius, color) {
@@ -177,9 +149,7 @@ export function createPaper({
     },
 
     get canvas() {
-      present()
-      workshop.show(layered.picture)
-      return canvas
+      return ground.canvas
     },
   }
 }

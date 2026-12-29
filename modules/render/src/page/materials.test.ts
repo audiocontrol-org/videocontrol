@@ -76,4 +76,23 @@ describe('createMaterials', () => {
     }
     expect(() => picture(both)).toThrow('not both')
   })
+
+  it('refuses to draw with a material that this picture did not begin', () => {
+    const { inner, paper, press, picture } = setup()
+    expect(() => picture(() => paper.begin('#000000', LAMP, 0))).toThrow()
+    const mixed = () => {
+      press.begin(NEWS)
+      paper.glowingDisc(5, '#ffffff')
+    }
+    expect(() => picture(mixed)).toThrow('Start the picture with begin()')
+    expect(inner.paper.glowingDisc).not.toHaveBeenCalled()
+    expect(() => picture(() => press.veil('#000000', 1, 0, 1))).toThrow('begin')
+    expect(inner.press.veil).not.toHaveBeenCalled()
+  })
+
+  it('engraves before any picture is begun', () => {
+    const { inner, press } = setup()
+    press.engrave(() => undefined)
+    expect(inner.press.engrave).toHaveBeenCalledTimes(1)
+  })
 })

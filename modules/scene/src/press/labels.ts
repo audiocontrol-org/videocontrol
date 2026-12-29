@@ -29,7 +29,8 @@ export interface Labels {
 
 export function createLabels(
   gl: WebGL2RenderingContext,
-  space: readonly [number, number]
+  space: readonly [number, number],
+  scale: number
 ): Labels {
   const program = createPrograms(gl, VERTEX)(NEAREST_PANE)
   const corners = made(gl.createVertexArray(), 'a vertex array')
@@ -57,7 +58,7 @@ export function createLabels(
         panes.map(({ color, light }) => [...parseColor(color), light])
       )
 
-      const mesh = triangles(areas)
+      const mesh = triangles(areas, scale)
       gl.useProgram(program)
       gl.bindVertexArray(corners)
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer)

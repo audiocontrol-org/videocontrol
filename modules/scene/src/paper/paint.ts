@@ -1,5 +1,6 @@
 /** The 2D drawings that shape the sheets. */
 import { canvasFont } from '../fonts/canvasFont'
+import { limbEnds, onCircle } from './limb'
 import type { Letter, LetterLook, Shape } from './types'
 
 export function paintShape(
@@ -10,15 +11,13 @@ export function paintShape(
   if ('poly' in shape) {
     shape.poly.forEach(([x, y], i) => (i ? pen.lineTo(x, y) : pen.moveTo(x, y)))
   } else {
-    // A circle at each end, joined by straight sides
-    for (const [ax, ay, bx, by, startWidth, endWidth] of shape.limbs) {
-      const side = Math.atan2(by - ay, bx - ax) + Math.PI / 2
-      const start = startWidth / 2
-      const end = endWidth / 2
-      pen.moveTo(ax + start * Math.cos(side), ay + start * Math.sin(side))
-      pen.arc(ax, ay, start, side, side + Math.PI)
-      pen.lineTo(bx - end * Math.cos(side), by - end * Math.sin(side))
-      pen.arc(bx, by, end, side + Math.PI, side + 2 * Math.PI)
+    for (const limb of shape.limbs) {
+      const ends = limbEnds(limb)
+      pen.moveTo(...onCircle(ends[0], ends[0].from))
+      // Each arc starts with a straight line from where the pen is
+      for (const { x, y, radius, from } of ends) {
+        pen.arc(x, y, radius, from, from + Math.PI)
+      }
       pen.closePath()
     }
   }

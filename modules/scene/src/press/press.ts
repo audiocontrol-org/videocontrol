@@ -1,22 +1,16 @@
 /** A printed page, parts of which can turn to leaded glass. */
-import { fraction, wholeNumber } from '../check'
+import { atLeastZero, fraction } from '../check'
 import { parseColor } from '../color'
 import { borrowing } from '../gl/borrow'
-import { createContext } from '../gl/context'
-import { createLayered } from '../gl/layered'
 import { createNoiseTexture, smoothNoise } from '../gl/noise'
 import type { Paint } from '../gl/surface'
 import type { Target } from '../gl/targets'
-import { createWorkshop } from '../gl/workshop'
-import {
-  BACKGROUND_SHEET,
-  GRAIN_SIZE,
-  grainPlace,
-  paperGrain,
-} from '../paper/grain'
+import { createGround, type MaterialSize } from '../paper/ground'
 import { seededRandom } from '../random'
 import { SPACE_WIDTH } from '../space'
+import { checkAreas, checkPictureLook, checkSpan } from './checks'
 import { createLabels } from './labels'
+import { reachesFor } from './reaches'
 import {
   BRIGHTEST,
   EDGES,
@@ -32,14 +26,12 @@ import type { Area, PictureLook, SheetOfNews } from './types'
 
 /** Panes are found on twice as many pixels, so that their edges are smooth. */
 const FINER = 2
-/** How far each pass looks for the edge of a pane, in the finer pixels. */
-const REACHES = [32, 16, 8, 4, 2, 1]
 const NOISE_SIZE = 256
 const BLACK_INK = '#1E1F22'
 
 /** Something that is drawn once and can be printed on every picture. */
 export interface Engraving {
-  readonly target: Target
+  readonly material: 'press'
 }
 
 /** A picture is one begin(), and then what is laid on it, from back to front. */
@@ -48,56 +40,42 @@ export interface Press {
   begin(sheet: SheetOfNews): void
   /** Prints areas in dots of ink, or shows them as glass, as their panes say. */
   picture(areas: readonly Area[], look: PictureLook): void
-  /** Keeps a drawing for print(). Only where it is opaque there is ink. */
+  /**
+   * Keeps a drawing for print(). Only where it is opaque there is ink. Do this
+   * once, in create(): each engraving takes memory for good.
+   */
   engrave(paint: Paint): Engraving
   print(engraving: Engraving, amount: number): void
   /** Prints a drawing that is made for this picture only. */
   ink(paint: Paint, amount: number, color?: string): void
-  /** A color over the page, whole at the height from and gone at to. */
+  /** A color over the page: whole down to one height, and gone at a lower one. */
   veil(color: string, amount: number, from: number, to: number): void
   /** The picture so far. Read it again after drawing more. */
   readonly canvas: OffscreenCanvas
 }
 
-export function createPress({
-  width,
-  height,
-  seed,
-}: {
-  width: number
-  height: number
-  seed: number
-}): Press {
-  const { canvas, gl } = createContext(width, height, 'The press')
-  const scale = width / SPACE_WIDTH
-  const space = [SPACE_WIDTH, height / scale] as const
-  const workshop = createWorkshop(gl, { width, height, scale })
-  const layered = createLayered(workshop)
-  const labels = createLabels(gl, space)
+export function createPress(size: MaterialSize): Press {
+  const ground = createGround<undefined>(size, 'The press')
+  const { gl, scale, workshop, layered, grained, present } = ground
+  const space = [SPACE_WIDTH, size.height / scale] as const
+  const labels = createLabels(gl, space, scale)
+  const reaches = reachesFor(scale * FINER)
+  const engraved = new WeakMap<Engraving, Target>()
   const noise = (n: number, sigma: number) =>
     createNoiseTexture(
       gl,
       NOISE_SIZE,
-      smoothNoise(seededRandom(seed, n), NOISE_SIZE, sigma, 1)
+      smoothNoise(seededRandom(size.seed, n), NOISE_SIZE, sigma, 1)
     )
   const uneven = noise(1, 22)
   const streaks = noise(2, 5)
-  const grained = {
-    grain: createNoiseTexture(gl, GRAIN_SIZE, paperGrain(seed, scale)),
-    grainSize: [GRAIN_SIZE, GRAIN_SIZE],
-    size: [width, height],
-  } as const
-
-  let started = false
-  function checkStarted() {
-    if (!started) throw new Error('Call begin() before printing on the page')
-  }
 
   function inked(mask: Target, amount: number, color = BLACK_INK) {
-    checkStarted()
+    present()
     fraction(amount, 'amount of ink')
     layered.apply(INK, {
       ...grained,
+      grainAt: [0, 0],
       m: mask,
       colour: parseColor(color),
       amount,
@@ -108,7 +86,7 @@ export function createPress({
   function edgesOf(drawn: Target): Target {
     let edges = workshop.take(FINER)
     workshop.run(EDGES, edges, { labels: drawn })
-    for (const reach of REACHES) {
+    for (const reach of reaches) {
       const next = workshop.take(FINER)
       workshop.run(SPREAD, next, { a: edges, reach })
       workshop.release(edges)
@@ -119,22 +97,17 @@ export function createPress({
 
   return {
     begin({ color, light, touch }) {
-      wholeNumber(touch, 'touch')
-      layered.apply(NEWSPRINT, {
-        ...grained,
-        uneven,
-        colour: parseColor(color),
-        light,
-        s: scale,
-        grainAt: grainPlace(seed, BACKGROUND_SHEET, touch),
-      })
-      started = true
+      atLeastZero(light, 'light on the page')
+      const values = { uneven, colour: parseColor(color), light }
+      ground.begin(NEWSPRINT, touch, values, undefined)
     },
 
-    picture(areas, { daylight, box, ink, spill, lift }) {
-      checkStarted()
-      fraction(ink, 'amount of ink')
+    picture(areas, look) {
+      present()
+      checkPictureLook(look)
+      checkAreas(areas)
       if (areas.length === 0) return
+      const { daylight, box, ink, spill, lift } = look
       borrowing(workshop.release, (keep) => {
         const drawn = keep(workshop.take(FINER))
         const panes = labels.draw(areas, drawn)
@@ -160,7 +133,12 @@ export function createPress({
         const bright = keep(workshop.take())
         workshop.run(BRIGHTEST, bright, { a: glass })
         const blur = (source: Target, sigma: number) =>
-          keep(workshop.blurred(source, (sigma * scale * source.width) / width))
+          keep(
+            workshop.blurred(
+              source,
+              (sigma * scale * source.width) / size.width
+            )
+          )
         layered.apply(PICTURE, {
           tones: blur(tones, 0.8),
           glass,
@@ -178,8 +156,19 @@ export function createPress({
       })
     },
 
-    engrave: (paint) => ({ target: workshop.painted(paint) }),
-    print: ({ target }, amount) => inked(target, amount),
+    engrave(paint) {
+      if (ground.used) {
+        throw new Error('Engrave before the first picture, and use ink() later')
+      }
+      const engraving: Engraving = { material: 'press' }
+      engraved.set(engraving, workshop.painted(paint))
+      return engraving
+    },
+    print(engraving, amount) {
+      const target = engraved.get(engraving)
+      if (!target) throw new Error('This engraving belongs to another press')
+      inked(target, amount)
+    },
     ink(paint, amount, color) {
       borrowing(workshop.release, (keep) =>
         inked(keep(workshop.painted(paint)), amount, color)
@@ -187,8 +176,9 @@ export function createPress({
     },
 
     veil(color, amount, from, to) {
-      checkStarted()
+      present()
       fraction(amount, 'amount of a veil')
+      checkSpan(from, to, 'heights of a veil')
       const down = (y: number) => y / space[1]
       layered.apply(VEIL, {
         colour: parseColor(color),
@@ -199,9 +189,7 @@ export function createPress({
     },
 
     get canvas() {
-      checkStarted()
-      workshop.show(layered.picture)
-      return canvas
+      return ground.canvas
     },
   }
 }
