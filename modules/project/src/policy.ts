@@ -24,10 +24,18 @@ export const GUARDS = [
 ] as const
 export type GuardName = (typeof GUARDS)[number]
 
+/** The name of a policy, which is also that of its file. */
+export const policyName = z
+  .string()
+  .regex(
+    /^[a-z0-9]+(-[a-z0-9]+)*$/,
+    'must have only small letters, digits and single hyphens, such as "choruses-build"'
+  )
+
 const questionShape = z.strictObject({ id: z.string(), ask: z.string() })
 
 const headerShape = z.strictObject({
-  name: z.string(),
+  name: policyName,
   title: z.string(),
   kind: z.enum(['process', 'creative']),
   stages: z.array(z.enum(STAGES)).min(1),
@@ -63,7 +71,7 @@ export interface Policy {
   practice: string | undefined
 }
 
-const NO_REASON = 'Nobody gave a reason.'
+export const NO_REASON = 'Nobody gave a reason.'
 
 function readHeader(text: string, file: string): unknown {
   try {
@@ -140,11 +148,15 @@ export function readPolicy(text: string, file: string): Policy {
 export const oneSpace = (text: string): string =>
   text.replace(/\s+/g, ' ').trim()
 
-/** The text without the marks that a formatter may change. */
+/** The words of a text, without all that a formatter may change around them. */
 const words = (text: string | undefined): string | undefined =>
   text === undefined
     ? undefined
-    : oneSpace(text.replace(/^\s*[-*+] /gm, '- ').replace(/[*_]/g, ''))
+    : oneSpace(
+        text
+          .replace(/^\s*\d+[.)] /gm, ' ')
+          .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ')
+      )
 
 /** Has the keys of all objects in one order, and one space between words. */
 function inOrder(_: string, value: unknown): unknown {

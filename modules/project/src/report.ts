@@ -1,8 +1,8 @@
 /** What the status says, in the words of those who make a video. */
 import type { Entry } from '@/entries'
-import { isChecked, unanswered } from '@/guards'
+import { isChecked, standing, unanswered } from '@/guards'
 import type { State } from '@/order'
-import type { Policy } from '@/policy'
+import { NO_REASON, type Policy } from '@/policy'
 
 export interface StatusView {
   /** The name of the folder. */
@@ -117,7 +117,7 @@ function policyLines(
       const { name, title, intent, practice } = policy
       return [
         `${name}: ${title}`,
-        `  Why: ${intent ?? 'Nobody gave a reason.'}`,
+        `  Why: ${intent ?? NO_REASON}`,
         ...(practice ?? '').split('\n').flatMap((line) => line && `  ${line}`),
         isChecked(policy)
           ? '  (the tool checks this)'
@@ -135,7 +135,6 @@ export function statusText({
   policies,
   gone,
 }: StatusView): string {
-  const exceptions = state?.exceptions.filter(({ used }) => !used) ?? []
   return [
     name,
     ...(state ? stateLines(state, entries) : ['A project of several videos']),
@@ -146,7 +145,7 @@ export function statusText({
     ...policyLines(policies, state),
     ...part(
       'Exceptions that still stand',
-      exceptions.map(({ entry }) => withNumber(entry))
+      state ? standing(state, policies).map(withNumber) : []
     ),
     ...part(
       'Questions without an answer',

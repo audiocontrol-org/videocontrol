@@ -5,7 +5,6 @@ import {
   checkOrder,
   checkPlace,
   elementOf,
-  lets,
   questionKey,
   type ExceptionState,
   type State,
@@ -22,24 +21,15 @@ const START: State = {
   approved: undefined,
 }
 
-/** Uses up one exception to each policy, if it was made for this entry. */
+/** Uses up the exceptions that let the entry through. */
 function useUp(
   exceptions: readonly ExceptionState[],
   entry: Entry
 ): readonly ExceptionState[] {
-  const done = new Set<string>()
-  return exceptions.map((exception) => {
-    const { agreement } = exception.entry
-    if (
-      exception.used ||
-      done.has(agreement) ||
-      !lets(exception.entry, entry)
-    ) {
-      return exception
-    }
-    done.add(agreement)
-    return { ...exception, used: true }
-  })
+  const uses = 'uses' in entry ? (entry.uses ?? []) : []
+  return exceptions.map((exception) =>
+    uses.includes(exception.entry.id) ? { ...exception, used: true } : exception
+  )
 }
 
 const without = (

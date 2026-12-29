@@ -1,6 +1,7 @@
 /** The three commands: preview, frame and render. */
 import { once } from 'node:events'
 import {
+  attempt,
   fingerprintOf,
   renderedPath,
   writeJson,
@@ -159,14 +160,6 @@ export async function run(
   args: string[],
   surroundings: Surroundings
 ): Promise<number> {
-  try {
-    await runCommand(readCommand(args), surroundings)
-    return 0
-  } catch (error) {
-    // Whatever was interrupted fails, and the user knows why
-    if (!surroundings.stop.aborted) {
-      surroundings.err.write(`Error: ${errorMessage(error)}\n`)
-    }
-    return 1
-  }
+  const { err, stop } = surroundings
+  return attempt(() => runCommand(readCommand(args), surroundings), err, stop)
 }

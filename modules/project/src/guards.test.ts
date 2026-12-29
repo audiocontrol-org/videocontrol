@@ -10,8 +10,9 @@ import {
   toDirection,
   toDiscovery,
   type Body,
+  type BodyOf,
 } from '@/entries.fakes'
-import { refusals, unanswered } from '@/guards'
+import { judge, unanswered } from '@/guards'
 import { checkOrder } from '@/order'
 import { fingerprint, type Policy } from '@/policy'
 import { policyOf } from '@/policy.fakes'
@@ -31,13 +32,18 @@ const reasons = (
   bodies: readonly Body[],
   next: Body,
   policies: readonly Policy[] = ALL
-) => refusals(stateAfter(bodies), policies, said(next))
+) => judge(stateAfter(bodies), policies, said(next)).refusals
 
 const FOUND = [toDiscovery, toDirection]
-const BLIND_LOCK: Body = { type: 'lock', settled: ['Paper'], version: null }
+const BLIND_LOCK: BodyOf<'lock'> = {
+  type: 'lock',
+  settled: ['Paper'],
+  version: null,
+}
 
 /** What each guard refuses, and a second one like it after the first. */
-const CASES: [string, readonly Body[], Body, Body][] = [
+type Guarded = BodyOf<'lock' | 'decision' | 'proposal'>
+const CASES: [string, readonly Body[], Guarded, Guarded][] = [
   ['lock-after-first-part', FOUND, BLIND_LOCK, BLIND_LOCK],
   ['propose-elements', LOCKED, decide('mast', null), decide('oars', null)],
   ['change-fits-stage', FOUND, propose('mast'), propose('oars')],
@@ -46,15 +52,14 @@ const CASES: [string, readonly Body[], Body, Body][] = [
 describe.each(CASES)('%s', (name, before, next, another) => {
   const policy = ALL.find((one) => one.name === name)
   if (!policy) throw new Error(`There is no ${name}`)
-  const letThrough = (agreed: string): Body => {
-    const { type } = next
-    if (type !== 'lock' && type !== 'decision' && type !== 'proposal')
-      throw new Error(`No exception is for a ${type}`)
-    return {
-      ...{ type: 'exception', agreement: name, case: 'This once' },
-      ...{ agreed, lets: { type } },
-    }
-  }
+  const letThrough = (
+    agreed: string,
+    element?: string,
+    agreement = name
+  ): Body => ({
+    ...{ type: 'exception', agreement, case: 'This once' },
+    ...{ agreed, lets: { type: next.type, element } },
+  })
 
   it('refuses, in words that say what to do', () => {
     const [refused, ...more] = reasons(before, next)
@@ -70,12 +75,29 @@ describe.each(CASES)('%s', (name, before, next, another) => {
 
   it('lets one through with an exception, and not a second', () => {
     const allowed = [...before, letThrough(fingerprint(policy))]
-    expect(reasons(allowed, next)).toEqual([])
+    const uses = [allowed.length]
+    expect(judge(stateAfter(allowed), ALL, said(next))).toEqual({
+      refusals: [],
+      uses,
+    })
     const going: Body[] =
       next.type === 'lock'
         ? [{ type: 'go-back', to: 'direction', opens: [] }]
         : []
-    expect(reasons([...allowed, next, ...going], another)).toHaveLength(1)
+    expect(
+      reasons([...allowed, { ...next, uses }, ...going], another)
+    ).toHaveLength(1)
+  })
+
+  it('uses no exception where none is needed, or one for something else', () => {
+    const others = ALL.filter((one) => one !== policy)
+    const allowed = stateAfter([...before, letThrough(fingerprint(policy))])
+    expect(judge(allowed, others, said(next)).uses).toEqual([])
+    const elsewhere = letThrough(fingerprint(policy), 'the shore')
+    expect(reasons([...before, elsewhere], next)).toHaveLength(1)
+    const other = policyOf({ name: 'yes-is-said' })
+    const about = letThrough(fingerprint(other), undefined, other.name)
+    expect(reasons([...before, about], next, [policy, other])).toHaveLength(1)
   })
 
   it('makes an unused exception void when the policy has changed', () => {

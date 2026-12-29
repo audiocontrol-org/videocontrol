@@ -1,13 +1,14 @@
 /** What a video is made from, as it is when rendering begins. */
-import { execFile } from 'node:child_process'
 import { access } from 'node:fs/promises'
 import { dirname, join, relative } from 'node:path'
-import { promisify } from 'node:util'
-import { fingerprintOf, ifThere, type Rendered } from '@videocontrol/command'
+import {
+  fingerprintOf,
+  git,
+  ifThere,
+  type Rendered,
+} from '@videocontrol/command'
 import type { SceneFiles } from '@videocontrol/scene'
 import { listedPaths, sceneFilePath } from '@/files'
-
-const exec = promisify(execFile)
 
 const LOCKFILES = [
   'pnpm-lock.yaml',
@@ -25,16 +26,6 @@ async function findLockfile(folder: string): Promise<string | undefined> {
   }
   const parent = dirname(folder)
   return parent === folder ? undefined : findLockfile(parent)
-}
-
-async function git(folder: string, args: string[]): Promise<string> {
-  const { stdout } = await exec('git', args, {
-    cwd: folder,
-    // Else a name such as "[a].png" would stand for others
-    env: { ...process.env, GIT_LITERAL_PATHSPECS: '1' },
-    maxBuffer: 16 * 1024 * 1024,
-  })
-  return stdout.trim()
 }
 
 /** The commit that is checked out, or null if there is none or no Git. */

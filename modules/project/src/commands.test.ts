@@ -9,11 +9,11 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { fingerprintOf, renderedPath } from '@videocontrol/command'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { run } from '@/commands'
+import { runIn } from '@/commands.fakes'
 import { readRecord } from '@/entries'
 import { toDirection, toDiscovery } from '@/entries.fakes'
+import { renderTo } from '@/versions.fakes'
 
 const REST = `---
 name: oars-rest
@@ -41,18 +41,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(folder, { recursive: true }))
 
-/** Runs a command as from the folder of the test. */
-async function command(...args: string[]) {
-  const texts = { out: '', err: '' }
-  const status = await run(args, {
-    here: folder,
-    out: { write: (line: string) => (texts.out += line) },
-    err: { write: (line: string) => (texts.err += line) },
-    now: () => new Date('2027-01-02T10:00:00Z'),
-    trackedIn: async () => tracked,
-  })
-  return { status, ...texts, all: texts.out + texts.err }
-}
+const command = (...args: string[]) => runIn(folder, args, tracked)
 
 async function succeed(...args: string[]): Promise<string> {
   const { status, all } = await command(...args)
@@ -83,13 +72,8 @@ const change = (after: string | null, where = 'video', name = 'oars-rest') => ({
 })
 
 async function render(content: string): Promise<string> {
-  write('video.mp4', content)
   const video = at('video.mp4')
-  const rendered = {
-    ...{ video: await fingerprintOf(video), sources: null, files: {} },
-    pictures: { first: 0, count: 24, frameRate: 24 },
-  }
-  writeFileSync(renderedPath(video), JSON.stringify(rendered))
+  await renderTo(video, content)
   return video
 }
 
@@ -122,6 +106,21 @@ describe('init', () => {
     expect(text(RECORD)).toBe(before)
   })
 
+  it('takes over whether strangers can see it, and refuses to differ', async () => {
+    await succeed('init', '--many', '--open', 'yes')
+    expect(await fail('init', at('boat'), '--open', 'no')).toContain('yes')
+    expect(await fail('init', at('boat'), '--many')).toContain('belongs to')
+    await succeed('init', at('boat'))
+    expect(text('boat/.gitignore')).toContain('/agreements/')
+  })
+
+  it('does not take a video that lies above for a project', async () => {
+    await succeed('init', '--open', 'no')
+    expect(await fail('init', at('boat'))).toMatch(/strangers/)
+    await succeed('init', at('boat'), '--open', 'no')
+    expect(readdirSync(at('boat/agreements'))).toHaveLength(13)
+  })
+
   it('replaces nothing that somebody has written', async () => {
     mkdirSync(at('agreements'))
     write('agreements/yes-is-said.md', 'mine')
@@ -137,11 +136,16 @@ describe('init', () => {
   })
 
   it('leaves private folders out of Git if they can, and says that they need a backup', async () => {
-    write('.gitignore', 'node_modules')
+    write('.gitignore', 'node_modules\n*.mp4')
     expect(await succeed('init', '--open', 'yes')).toMatch(/backup/)
     const lines = text('.gitignore').split('\n')
     for (const line of ['node_modules', '/agreements/', '/review/', '*.mp4'])
-      expect(lines).toContain(line)
+      expect(lines.filter((one) => one === line)).toEqual([line])
+  })
+
+  it('leaves out the file that entries are written in, which has private words', async () => {
+    await succeed('init', '--open', 'yes')
+    expect(text('.gitignore').split('\n')).toContain('/entry.json')
   })
 
   it('keeps them in Git if not, and leaves out only the videos', async () => {
@@ -164,7 +168,7 @@ describe('record', () => {
 
   it('writes nothing when an entry is refused', async () => {
     const before = text(RECORD)
-    await refuse(toDirection)
+    expect(await refuse(toDirection)).toContain('Next is "discovery"')
     await refuse({ ...toDiscovery, mood: 'calm' })
     await refuse(change('no header'))
     expect(text(RECORD)).toBe(before)
@@ -192,6 +196,53 @@ describe('record', () => {
       { before: drifting, after: null },
     ])
     expect(await succeed('check')).toContain('Nothing is wrong')
+  })
+
+  it.each(['creative/oars', 'Yes-Is-Said', '../../escaped', '__proto__'])(
+    'refuses "%s" as a name before it writes anything',
+    async (name) => {
+      const before = text(RECORD)
+      const last = name.split('/').at(-1) ?? name
+      const named = REST.replace('name: oars-rest', `name: ${last}`)
+      expect(await refuse(change(named, 'video', name))).toContain(
+        'small letters'
+      )
+      expect(text(RECORD)).toBe(before)
+      expect(await succeed('check')).toContain('Nothing is wrong')
+    }
+  )
+
+  it('lets one entry through with an exception, and not a second one with an older exception', async () => {
+    const name = 'propose-elements'
+    await record(toDiscovery)
+    await record(toDirection)
+    const version = await keep('The boat')
+    await record({ type: 'lock', settled: ['Paper'], version })
+    const exception = {
+      ...{ type: 'exception', agreement: name, case: 'Once' },
+      lets: { type: 'decision' },
+    }
+    const decide = (element: string) => ({
+      ...{ type: 'decision', element, proposal: null },
+      ...{ decided: 'Red', turnedDown: [] },
+    })
+    await record(exception)
+    const other = text(`agreements/${name}.md`).replace('## Int', '\n## Int')
+    const changed = other.replace('In practice\n\n', 'In practice\n\nAlways. ')
+    await record(change(changed, 'video', name))
+    expect(await succeed('status')).not.toContain('still stand')
+    expect(await refuse(decide('flag'))).toContain(name)
+    await record(exception)
+    expect(await succeed('status')).toContain('still stand')
+    await record(decide('flag'))
+    expect(await refuse(decide('mast'))).toContain(name)
+  })
+
+  it('refuses an answer to a version that does not exist', async () => {
+    await record(toDiscovery)
+    const to = { version: 'aaaaaaaaaaaa' }
+    const response = { type: 'response', by: 'Sam', to, answer: 'Good' }
+    expect(await refuse(response)).toContain('aaaaaaaaaaaa')
   })
 
   it('refuses a change that changes nothing', async () => {
@@ -254,16 +305,13 @@ describe('two sessions', () => {
     const before = text('agreements/yes-is-said.md')
     const after = before.replace('Silence is not a yes', 'Silence is no yes')
     await record(change(after, 'video', 'yes-is-said'))
-    await record(change(REST))
-    // As if the second file of each had not been written
+    // As if the second file had not been written
     write('agreements/yes-is-said.md', before)
-    rmSync(at('agreements/oars-rest.md'))
 
-    expect(await succeed('status')).toContain('oars-rest')
-    expect(await fail('check')).toMatch(/yes-is-said.*not finished/)
+    expect(await succeed('status')).toContain('Silence is no yes')
+    expect(await fail('check')).toMatch(/yes-is-said.*did not reach/)
     expect(await record(toDiscovery)).toContain('yes-is-said')
     expect(text('agreements/yes-is-said.md')).toBe(after)
-    expect(text('agreements/oars-rest.md')).toBe(REST)
     expect(await succeed('check')).toContain('Nothing is wrong')
   })
 })
@@ -300,6 +348,16 @@ describe('files that were changed by hand', () => {
     const problems = await fail('check')
     expect(problems).toMatch(/oars-rest.*new/)
     expect(problems).toMatch(/yes-is-said.*gone/)
+  })
+
+  it('leaves a file alone that somebody has put back, and asks for the entry', async () => {
+    const before = text(FILE)
+    await record(change(null, 'video', 'yes-is-said'))
+    await record(toDiscovery)
+    write(FILE, before)
+    expect(await fail('check')).toMatch(/yes-is-said.*new.*entry/)
+    await record(toDirection)
+    expect(text(FILE)).toBe(before)
   })
 
   it('does not mind a formatter', async () => {
@@ -357,6 +415,36 @@ describe('check', () => {
     rmSync(at(`versions/${version}.mp4`))
     expect(await fail('check')).toContain(version)
     expect(await succeed('status')).toMatch(/gone/)
+  })
+
+  it('finds that the video of an earlier approval is gone', async () => {
+    await succeed('init', '--open', 'no')
+    await record(toDiscovery)
+    await record(toDirection)
+    const first = await keep('The boat')
+    await record({ type: 'lock', settled: ['Paper'], version: first })
+    const second = await keep('The boat, later')
+    await record({ type: 'approve', version: second })
+    await record({ type: 'stage', stage: 'making' })
+    await record({ type: 'approve', version: first })
+    rmSync(at(`versions/${second}.mp4`))
+    expect(await fail('check')).toContain(second)
+    expect(await succeed('status')).toMatch(new RegExp(`gone[^]*${second}`))
+  })
+
+  it('finds exceptions to what nobody agreed on', async () => {
+    await succeed('init', '--open', 'no')
+    const exception = { agreement: 'yes-is-said', case: 'Once' }
+    await record({ type: 'exception', ...exception })
+    write(RECORD, text(RECORD).replace('"agreement": "yes', '"agreement": "no'))
+    expect(await fail('check')).toMatch(/entry 1.*no-is-said/)
+  })
+
+  it('looks at the project above a video, too', async () => {
+    await succeed('init', '--many', '--open', 'no')
+    await succeed('init', at('boat'))
+    write('agreements/oars-rest.md', REST)
+    expect(await fail('check', at('boat'))).toMatch(/oars-rest.*new/)
   })
 
   it('names a record that is broken', async () => {

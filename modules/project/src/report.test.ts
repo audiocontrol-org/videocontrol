@@ -7,6 +7,7 @@ import {
   recordOf,
   type Body,
 } from '@/entries.fakes'
+import { fingerprint } from '@/policy'
 import { policyOf } from '@/policy.fakes'
 import { statusText } from '@/report'
 import { stateOf } from '@/state'
@@ -83,14 +84,15 @@ describe('statusText', () => {
   it('shows an exception until it is used', () => {
     const exception: Body = {
       ...{ type: 'exception', agreement: 'propose-elements' },
-      ...{ case: 'The flag is clear', agreed: 'f' },
+      ...{ case: 'The flag is clear', agreed: fingerprint(checked) },
       lets: { type: 'decision' },
     }
     const heading = 'Exceptions that still stand'
     expect(status([...LOCKED, exception])).toContain(heading)
-    expect(status([...LOCKED, exception, decide('flag', null)])).not.toContain(
-      heading
-    )
+    const flag = { ...decide('flag', null), uses: [4] }
+    expect(status([...LOCKED, exception, flag])).not.toContain(heading)
+    const other = { ...checked, title: 'Two at a time' }
+    expect(status([...LOCKED, exception], [other])).not.toContain(heading)
   })
 
   it('ends with the five newest entries', () => {

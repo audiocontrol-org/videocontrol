@@ -61,18 +61,18 @@ const NEXT: Partial<Record<Stage, Stage>> = {
   rest: 'making',
 }
 
-const WAY_ON: Record<Stage, string> = {
-  kickoff: 'Next is "discovery"',
-  discovery: 'Next is "direction"',
+/** The way on where no entry "stage" leads there. */
+const WAY_ON: Partial<Record<Stage, string>> = {
   direction: 'A lock leads to the making',
   making: 'An approval ends it',
-  rest: 'Next is "making"',
 }
 
 function checkStage(state: State, { stage }: { stage: Stage }): void {
-  if (NEXT[state.stage] === stage) return
+  const next = NEXT[state.stage]
+  if (next === stage) return
+  const wayOn = next ? `Next is "${next}"` : WAY_ON[state.stage]
   throw new Error(
-    `The video is at the stage "${state.stage}", so "${stage}" cannot begin. ${WAY_ON[state.stage]}`
+    `The video is at the stage "${state.stage}", so "${stage}" cannot begin. ${wayOn}`
   )
 }
 
@@ -174,18 +174,6 @@ export function checkOrder(state: State, entry: NewEntry): void {
         `Entry ${entry.to.proposal} is no proposal. Of the entries, ${listed([...state.proposals.keys()])} can be answered`
       )
   }
-}
-
-/** Whether an exception was made for such an entry. */
-export function lets(
-  { lets: named }: Entry<'exception'>,
-  entry: NewEntry
-): boolean {
-  if (named?.type !== entry.type) return false
-  return (
-    named.element === undefined ||
-    ('element' in entry && named.element === entry.element)
-  )
 }
 
 /** Throws if an entry stands in the record of the wrong place. */

@@ -14,13 +14,13 @@ Run `videocontrol-project status`. It shows the stage, what is settled, and what
 
 **This is the most important step, because no tool does it for you.** Ask yourself two things: does the wish contradict something that is settled, and which kind of change is it?
 
-| Kind            | Example                                           | What you do after the lock                                      |
-| --------------- | ------------------------------------------------- | --------------------------------------------------------------- |
-| **Fundamental** | "It should look like an old newspaper instead"    | Do not draw. Say what it would open, and ask                    |
-| **An element**  | "Could the figures have wings instead of leaves?" | Make a new proposal for this element, and wait for the decision |
-| **A point**     | "The angels look like salt shakers"               | Do it, and list it in the next round                            |
+| Kind            | Example                                          | What you do after the lock                                      |
+| --------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| **Fundamental** | "It should look like a pencil drawing instead"   | Do not draw. Say what it would open, and ask                    |
+| **An element**  | "Could the kite have ribbons instead of a tail?" | Make a new proposal for this element, and wait for the decision |
+| **A point**     | "The clouds look like potatoes"                  | Do it, and list it in the next round                            |
 
-What counts is what the wish touches, and not how big it sounds. A small, friendly sentence can overturn the whole direction. "Could it be a street instead?" does, if the place is settled.
+What counts is what the wish touches, and not how big it sounds. A small, friendly sentence can overturn the whole direction. "Could it all happen at night?" does, if the time of day is settled.
 
 The wish can also go against something that was agreed. Then ask which of the two is meant, and **never decide by yourself that something is an exception:**
 
@@ -60,24 +60,24 @@ Nobody is asked for a list of the third. Listen for it, say back what you heard,
 
 ## Before a lock
 
-Sum up what is being settled and what will be hard to change later. Then ask for a clear yes. "I guess" and silence are not a yes. If you cannot tell, ask again in one short sentence.
+Sum up what is being settled and what will be hard to change later. Then ask for a clear yes. "Whatever you think" and silence are not a yes. If you cannot tell, ask again in one short sentence.
 
 `videocontrol-project keep video.mp4` makes the version that a lock or an approval names. Tell the director once that a second copy on another disk is up to them.
 
 ## When people say something that sounds lasting
 
-"I always want", "never", "in all of them": say it back in their words, and ask whether it is meant for this video or for all. After a yes, record a `change`.
+"Never", "every time", "in all of them": say it back in their words, and ask whether it is meant for this video or for all. After a yes, record a `change`.
 
 - **Never make up a reason.** If nobody said why, ask. If they have none, the file says `Nobody gave a reason.`
 - **If the same exception comes up again,** propose to change what was agreed.
 
 ## When people disagree
 
-Lay the wishes side by side, say what you recommend, and wait for the director's word. The same holds when a comment would change more than a detail. The director may also turn your attention at any time: "Leave the angels, look at the bridge" holds at once. If this goes against something settled, say so once, briefly.
+Lay the wishes side by side, say what you recommend, and wait for the director's word. The same holds when a comment would change more than a detail. The director may also turn your attention at any time: "Leave the kite, look at the hill" holds at once. If this goes against something settled, say so once, briefly.
 
 ## Writing it down
 
-Write an entry to a file and give it to `videocontrol-project record entry.json`. **Record a decision before you carry it out.** Use the director's own words, and never improve them.
+Write an entry to a file and give it to `videocontrol-project record entry.json`. Always call the file `entry.json` and put it in the folder of the video: Git leaves it out where strangers could read it. **Record a decision before you carry it out.** Use the director's own words, and never improve them.
 
 Every entry has `type`, `heard` (always `"chat"`), `words` (what was said) and `why` (or `null` if nobody gave a reason). In addition:
 
@@ -103,7 +103,7 @@ The README of the package `@videocontrol/project` has an example of each. If the
 
 People do not know the words of this tool, and they do not need to. Do not say "entry", "guard" or "agreement type", and do not name files unless somebody asks.
 
-- **Not:** "This violates choruses-build."
-- **But:** "We said that the choruses build. Should this one stay quiet on purpose, or do you want to drop the build for the whole video?"
+- **Not:** "This violates words-with-the-voice."
+- **But:** "We said that the words appear as they are sung. Should this line come early on purpose, or do you want to drop that for the whole video?"
 
 Be brief. Ask one question at a time, and only if the answer changes the work.

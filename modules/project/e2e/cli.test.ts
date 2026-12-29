@@ -70,3 +70,12 @@ it('asks Git which private files it follows', async () => {
   expect(status).toBe(1)
   expect(text).toContain(RECORD)
 })
+
+it('does not say that all is well when Git cannot answer', async () => {
+  execFileSync('git', ['init', '-q'], { cwd: folder })
+  await run('init', '--open', 'yes')
+  writeFileSync(at('.git/index'), 'broken')
+  const { status, text } = await run('check')
+  expect(status).toBe(1)
+  expect(text).toMatch(/Git cannot say/)
+})

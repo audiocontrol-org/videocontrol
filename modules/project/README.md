@@ -30,7 +30,7 @@ Several videos can share what was agreed. Run `init --many` in a folder above th
 
 ## What is private
 
-**The record can hold private things,** such as names, words of a song and what somebody thinks. If strangers can see your repository, or if you are not sure, use `--open yes`. Then Git leaves out `agreements`, `review` and `versions.json`, and you have to back them up yourself. Git never follows the videos.
+**The record can hold private things,** such as names, words of a song and what somebody thinks. If strangers can see your repository, or if you are not sure, use `--open yes`. Then Git leaves out `agreements`, `review`, `versions.json` and `entry.json`, and you have to back them up yourself. Git never follows the videos.
 
 ## The files
 
@@ -70,7 +70,7 @@ A locked direction opens only with `go-back`. No agreement and no exception chan
 
 ## The entries
 
-Each entry has the words that were said in the chat, and the reason, or `null` if nobody gave one. The tool adds the number and the time.
+Write an entry in the file `entry.json`, record it, and use the file again for the next one. Each entry has the words that were said in the chat, and the reason, or `null` if nobody gave one. The tool adds the number and the time.
 
 A new stage begins:
 

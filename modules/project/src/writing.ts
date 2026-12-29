@@ -1,11 +1,8 @@
 /** Lets only one session at a time write to a folder. */
 import { rmSync } from 'node:fs'
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { ifThere } from '@videocontrol/command'
-
-const isError = (error: unknown, code: string): boolean =>
-  error instanceof Error && 'code' in error && error.code === code
+import { hasCode, readIfThere } from '@videocontrol/command'
 
 function isRunning(id: number): boolean {
   try {
@@ -13,7 +10,7 @@ function isRunning(id: number): boolean {
     return true
   } catch (error) {
     // Any other error means that it runs, for somebody else
-    return !isError(error, 'ESRCH')
+    return !hasCode(error, 'ESRCH')
   }
 }
 
@@ -23,7 +20,7 @@ async function take(file: string): Promise<boolean> {
     await writeFile(file, String(process.pid), { flag: 'wx' })
     return true
   } catch (error) {
-    if (isError(error, 'EEXIST')) return false
+    if (hasCode(error, 'EEXIST')) return false
     throw error
   }
 }
@@ -36,7 +33,7 @@ export async function whileWriting<Result>(
 ): Promise<Result> {
   const file = join(agreements, '.writing')
   if (!(await take(file))) {
-    const id = Number(await ifThere(readFile(file, 'utf8')))
+    const id = Number(await readIfThere(file))
     if (!Number.isInteger(id) || id <= 0 || isRunning(id)) {
       throw new Error(
         `Another session writes to ${agreements} right now. Try again. If none does, delete ${file}`

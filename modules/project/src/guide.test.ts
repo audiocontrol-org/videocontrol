@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { COMMAND_NAMES } from '@/args'
-import { run } from '@/commands'
+import { runIn } from '@/commands.fakes'
 import { ENTRY_TYPES } from '@/entries'
 import { readStandard } from '@/standard'
 
@@ -19,18 +19,6 @@ const from = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url))
 const guide = readFileSync(from('guide.md'), 'utf8')
 const skill = readFileSync(from('skill/SKILL.md'), 'utf8')
-
-async function command(here: string, ...args: string[]) {
-  const texts = { out: '', err: '' }
-  const status = await run(args, {
-    here,
-    out: { write: (text: string) => (texts.out += text) },
-    err: { write: (text: string) => (texts.err += text) },
-    now: () => new Date(),
-    trackedIn: async () => [],
-  })
-  return { status, ...texts }
-}
 
 describe('the guide', () => {
   it.each(COMMAND_NAMES.filter((name) => name !== 'guide'))(
@@ -59,7 +47,7 @@ describe('the guide', () => {
   })
 
   it('is printed with the creative ones that can be offered', async () => {
-    const { status, out } = await command(from('.'), 'guide')
+    const { status, out } = await runIn(from('.'), ['guide'])
     expect(status).toBe(0)
     expect(out).toContain(guide.trim())
     for (const { text } of (await readStandard()).creative)
@@ -87,12 +75,11 @@ describe('the made-up project for the trial', () => {
     mkdirSync(join(folder, 'versions'))
     // Not a real video: this repository holds none
     writeFileSync(join(folder, `versions/${name}.mp4`), 'A paper boat')
-    expect(await command(folder, 'check')).toEqual({
+    expect(await runIn(folder, ['check'])).toMatchObject({
       status: 0,
-      out: 'Nothing is wrong\n',
-      err: '',
+      all: 'Nothing is wrong\n',
     })
-    const { out } = await command(folder, 'status')
+    const { out } = await runIn(folder, ['status'])
     expect(out).toContain('Stage: making')
     expect(out).toContain('choruses-build')
     expect(out).not.toContain('Questions without an answer')

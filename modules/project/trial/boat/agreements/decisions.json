@@ -2,19 +2,19 @@
   "kind": "video",
   "open": false,
   "agreements": {
-    "ask-before-publishing": "0028f393ecd47da4c991108a7d172f70d4fd552c37aabf548c8cd9475a9307ba",
-    "change-fits-stage": "cddd23c116c49b8de3c23d2b91c54bef128b58cdaae3f200e8429a2de364ccaf",
-    "keep-the-page-quiet": "c78ba0e5859b15abc8a083b16f0772c720072c4062232599140dc3ed25504282",
-    "keep-what-was-approved": "f45b5761b2c4c7b947a0eb5cc335ff57fc9b7cc9bffbf525e421131132a2d0ac",
-    "lock-after-first-part": "59a1070b20660e7c777f886f40c75008c0308cd3ed0c5695535a55a8a9a67fb9",
-    "propose-elements": "795eb3dd9fe12fb376d74e8e3edb644ba46e5ffcd961d2b0e33e4d13da6fffec",
-    "small-changes-go-ahead": "12d19587c1ff7612e4fdd9052e41d1e0b6836a9b3e5fd8257acd1f59bc33ad6e",
-    "updates-worth-reading": "d71afe5b6f5422b3878131f7315292dce5448787642dd68454391d6e30e3b642",
-    "use-design-tools": "454aeeca5a2cdaa54f44e3dfc7381d6b1d916b0a8d7b39b8976e69ae50d23792",
-    "work-goes-on": "3f5bfb2d188405a8496386306a11199b0c76fd57ef2490d299adefe01b2f3016",
-    "write-before-doing": "c7964b4f027d7d305e87d44723cd5a8bba834c6da3a9a9880571fc34e2631eb0",
-    "yes-is-said": "9c022eeb24fd558f3ec6a6ac738c1ada6170b3537e60117d7bf5d493cde5e0de",
-    "choruses-build": "f05324e5cca63ddce884c536d63878b10778922954d39fccb2126c3b01a5005e"
+    "ask-before-publishing": "21fc50c19f1b2b4ce8c9b20bee25c666415c9ac2396c107fb07ebef92d4ebf36",
+    "change-fits-stage": "292444c5d60a76650865500b384135a0afe4496c65372bff6ce097e7156313d6",
+    "keep-the-page-quiet": "6463f513534e87b4a444873aa12057d1404e5f7f2b4fd74b7468aca35f91c12c",
+    "keep-what-was-approved": "371b9b744570f086c56ad31dc9cb5069301e2ef998e451fce6d228adf2045787",
+    "lock-after-first-part": "d33179f8c9428447d5138e2e9725adf66afa868042a2b892580c90ca5c7c79d0",
+    "propose-elements": "26023baf37089d8d85ab043bf4cdd6d6ce66157fc087a7448326a413f2408596",
+    "small-changes-go-ahead": "d0ffd15d3196a4647527c7a2c16290f129a886bfd61b42ad0eec8d3cebda5d95",
+    "updates-worth-reading": "776f039ecba5160254b6a0a50982f10e4dcb8fea874218353db3213a70c3d94e",
+    "use-design-tools": "d17204d5182df6469672464cb15ba08c46a1600fd28c356b751732b8beb18761",
+    "work-goes-on": "9ce2dce611524741334d7b658e0c0fd83b550e7a9f3a054ac91e790457b310ea",
+    "write-before-doing": "be7bfcbc311a266cb0f88fb44bb51745b32cf898a322067a93c456eb16291b5a",
+    "yes-is-said": "ae59f4e042ffbc194ed085b1c61b63688c25585fbdc737ccd28c4c698ca72dc9",
+    "choruses-build": "29d39d67d4f76c1268e8b59eab73dc9ce5bcba4676257c664482dd71ff0ed2a2"
   },
   "entries": [
     {
@@ -24,7 +24,7 @@
       "type": "stage",
       "stage": "discovery",
       "id": 1,
-      "at": "2026-12-29T22:33:35.510Z"
+      "at": "2026-12-29T22:46:46.737Z"
     },
     {
       "heard": "chat",
@@ -36,7 +36,7 @@
       "after": "---\nname: choruses-build\ntitle: The intensity builds over three acts\nkind: creative\nstages: [discovery, direction, making]\nfrom: standard 1\nquestions:\n  - id: where\n    ask: Where do the acts, the climax and the settling fall?\n  - id: carrier\n    ask: What in the picture carries the intensity, and how strong is it in each part?\n  - id: held-back\n    ask: What is held back early, so that there is room to grow?\n---\n\n## Intent\n\nThe song rises to a climax and settles, and something in the picture carries that.\n\n## In practice\n\nAll choruses, the climax and the ending are looked at side by side.\n",
       "before": null,
       "id": 2,
-      "at": "2026-12-29T22:33:35.593Z"
+      "at": "2026-12-29T22:46:46.827Z"
     },
     {
       "heard": "chat",
@@ -48,7 +48,7 @@
       "answer": "The first two choruses climb, the third is the climax, and the ending settles",
       "asked": "Where do the acts, the climax and the settling fall?",
       "id": 3,
-      "at": "2026-12-29T22:33:35.679Z"
+      "at": "2026-12-29T22:46:46.918Z"
     },
     {
       "heard": "chat",
@@ -60,7 +60,7 @@
       "answer": "The wind: still in the first verse, a breeze in the first chorus, a storm in the last",
       "asked": "What in the picture carries the intensity, and how strong is it in each part?",
       "id": 4,
-      "at": "2026-12-29T22:33:35.767Z"
+      "at": "2026-12-29T22:46:47.010Z"
     },
     {
       "heard": "chat",
@@ -72,7 +72,7 @@
       "answer": "No wave breaks and no sail of light is seen before the last chorus",
       "asked": "What is held back early, so that there is room to grow?",
       "id": 5,
-      "at": "2026-12-29T22:33:35.853Z"
+      "at": "2026-12-29T22:46:47.100Z"
     },
     {
       "heard": "chat",
@@ -81,7 +81,7 @@
       "type": "stage",
       "stage": "direction",
       "id": 6,
-      "at": "2026-12-29T22:33:35.937Z"
+      "at": "2026-12-29T22:46:47.193Z"
     },
     {
       "heard": "chat",
@@ -96,7 +96,7 @@
       ],
       "version": "4944850bc923",
       "id": 7,
-      "at": "2026-12-29T22:33:36.110Z"
+      "at": "2026-12-29T22:46:47.369Z"
     },
     {
       "heard": "chat",
@@ -107,7 +107,7 @@
       "recommends": "Two paper oars that row by themselves",
       "asks": "Oars, or does it drift?",
       "id": 8,
-      "at": "2026-12-29T22:33:36.198Z"
+      "at": "2026-12-29T22:46:47.466Z"
     },
     {
       "heard": "chat",
@@ -119,7 +119,7 @@
       "decided": "Two paper oars that row by themselves",
       "turnedDown": ["The boat only drifts"],
       "id": 9,
-      "at": "2026-12-29T22:33:36.287Z"
+      "at": "2026-12-29T22:46:47.557Z"
     },
     {
       "heard": "chat",
@@ -130,7 +130,7 @@
       "recommends": "A torn edge of brown paper, far away",
       "asks": "Near or far?",
       "id": 10,
-      "at": "2026-12-29T22:33:36.374Z"
+      "at": "2026-12-29T22:46:47.651Z"
     },
     {
       "heard": "chat",
@@ -142,7 +142,7 @@
       "decided": "Far away, and nearer only in the last verse",
       "turnedDown": ["Always near"],
       "id": 11,
-      "at": "2026-12-29T22:33:36.463Z"
+      "at": "2026-12-29T22:46:47.743Z"
     },
     {
       "heard": "chat",
@@ -153,7 +153,7 @@
       "recommends": "Letters cut from the same paper, lying on the water",
       "asks": "On the water or in the sky?",
       "id": 12,
-      "at": "2026-12-29T22:33:36.550Z"
+      "at": "2026-12-29T22:46:47.837Z"
     },
     {
       "heard": "chat",
@@ -165,7 +165,7 @@
       "decided": "On the water",
       "turnedDown": ["In the sky"],
       "id": 13,
-      "at": "2026-12-29T22:33:36.637Z"
+      "at": "2026-12-29T22:46:47.929Z"
     }
   ]
 }

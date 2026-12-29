@@ -7,10 +7,14 @@ import { keptVideo, versionsIn } from '@/versions'
 /** What is private in a repository that strangers can see. */
 export const PRIVATE = ['agreements', 'review', 'versions.json']
 
-/** The versions that an approval or the lock is about, without repeats. */
-export const namedVersions = ({ state }: Place): readonly string[] => [
+/** All versions that were ever locked or approved, without repeats. */
+export const namedVersions = ({ record }: Place): readonly string[] => [
   ...new Set(
-    [state.lock?.version, state.approved].flatMap((name) => name ?? [])
+    record.entries.flatMap((entry) =>
+      entry.type === 'lock' || entry.type === 'approve'
+        ? (entry.version ?? [])
+        : []
+    )
   ),
 ]
 
@@ -24,7 +28,7 @@ function filesOf({ unfinished, byHand, folder }: Place): string[] {
   return [
     ...[...unfinished.keys()].map(
       (name) =>
-        `${name}.md in ${folder}: a change was not finished. The next entry that you record finishes it`
+        `${name}.md in ${folder}: its last change did not reach the file. The next entry that is recorded in this folder writes it. If you have put the file back by hand, record a "change" that says so`
     ),
     ...[...byHand].map(
       ([name, what]) =>

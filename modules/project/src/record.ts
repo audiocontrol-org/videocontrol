@@ -7,7 +7,7 @@ import {
   type Opened,
   type Place,
 } from '@/disk'
-import { refusals } from '@/guards'
+import { judge } from '@/guards'
 import { checkOrder, checkPlace } from '@/order'
 import { fingerprint, readPolicy, type Policy } from '@/policy'
 import type { StandardSet } from '@/standard'
@@ -115,10 +115,10 @@ export async function record(
   const filled = fill(entry, target, opened, standard)
   checkPlace(target.record.kind, filled)
   checkOrder(target.state, filled)
-  const refused = refusals(target.state, opened.policies, filled)
-  if (refused.length > 0) {
+  const { refusals, uses } = judge(target.state, opened.policies, filled)
+  if (refusals.length > 0) {
     throw new Error(
-      refused
+      refusals
         .map(
           ({ policy, reason }) =>
             `${reason} We agreed on this in "${policy.name}". If this case is meant to be different, record an exception first`
@@ -130,6 +130,7 @@ export async function record(
     await checkVersion(videoFolder(opened), filled)
   }
   const id = target.record.entries.length + 1
-  await addEntry(target, { ...filled, id, at })
+  const using = uses.length > 0 ? { uses } : {}
+  await addEntry(target, { ...filled, ...using, id, at })
   return id
 }

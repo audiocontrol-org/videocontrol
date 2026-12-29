@@ -63,6 +63,9 @@ importers:
       '@types/node':
         specifier: ^20.11.5
         version: 20.19.32
+      '@videocontrol/video-core':
+        specifier: workspace:*
+        version: link:../video-core
       typescript:
         specifier: ^5.3.3
         version: 5.9.3

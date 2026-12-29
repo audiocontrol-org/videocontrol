@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import { fingerprintOf, renderedPath } from '@videocontrol/command'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { addVersion, keepVideo, keptVideo, readVersions } from '@/versions'
+import { renderTo } from '@/versions.fakes'
 
 const AT = '2027-01-02T10:00:00.000Z'
 
@@ -21,17 +22,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(folder, { recursive: true }))
 
-/** Does what "videocontrol render" does, as far as a version needs it. */
-async function render(content: string): Promise<void> {
-  writeFileSync(video, content)
-  const rendered = {
-    video: await fingerprintOf(video),
-    sources: { commit: 'c'.repeat(40), changed: false },
-    files: { 'song.wav': 'a'.repeat(64) },
-    pictures: { first: 48, count: 24, frameRate: 24 },
-  }
-  writeFileSync(renderedPath(video), JSON.stringify(rendered))
-}
+const render = (content: string) => renderTo(video, content)
 const keep = () => keepVideo(folder, video, AT)
 const list = () => readFileSync(join(folder, 'versions.json'), 'utf8')
 

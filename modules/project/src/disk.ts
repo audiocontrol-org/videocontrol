@@ -1,7 +1,7 @@
 /** Finds, reads and writes the folders "agreements". */
-import { readFile, rm, writeFile } from 'node:fs/promises'
+import { rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { ifThere, writeJson, writeWhole } from '@videocontrol/command'
+import { readIfThere, writeJson, writeWhole } from '@videocontrol/command'
 import { readRecord, type Entry, type RecordFile } from '@/entries'
 import { holding, type Folder } from '@/holding'
 import type { State } from '@/order'
@@ -17,7 +17,7 @@ export interface Place extends Folder {
   state: State
   /** The text of each policy that is there, by name. */
   texts: ReadonlyMap<string, string>
-  /** Changes that broke off after the record was written, by name. */
+  /** The last change, if it did not reach its file, by name. */
   unfinished: ReadonlyMap<string, string | null>
   /** Files that do not say what the record knows, by name. */
   byHand: ReadonlyMap<string, 'new' | 'changed' | 'gone'>
@@ -53,7 +53,7 @@ const lastChange = (
 /** Reads a folder, or gives nothing if nothing was started there. */
 export async function readPlace(folder: string): Promise<Place | undefined> {
   const file = recordPath(folder)
-  const content = await ifThere(readFile(file, 'utf8'))
+  const content = await readIfThere(file)
   if (content === undefined) return undefined
   const record = readRecord(content, file)
   const state = stateOf(record, file)
@@ -72,9 +72,12 @@ export async function readPlace(folder: string): Promise<Place | undefined> {
     const known: string | undefined = record.agreements[name]
     const found = printOf(texts.get(name) ?? null, name)
     if (found === known) continue
-    const change = lastChange(record, name)
+    // Whoever records the next entry finishes it first, so only the last one
+    // can have broken off
+    const change = record.entries.at(-1)
     const brokeOff =
-      change &&
+      change?.type === 'change' &&
+      change.agreement === name &&
       printOf(change.before, name) === found &&
       printOf(change.after, name) === known
     if (!brokeOff) {
@@ -173,7 +176,7 @@ export async function startPlace(
   // First looks at all, so that nothing is written if one is in the way
   for (const { policy, text } of files) {
     const file = policyPath(folder, policy.name)
-    const there = await ifThere(readFile(file, 'utf8'))
+    const there = await readIfThere(file)
     if (there !== undefined && there !== text) {
       throw new Error(`${file} is there already. Move it away first`)
     }

@@ -163,7 +163,7 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **If something breaks off in the middle of a change of a policy:** the record is written first and holds the whole new text, so the file can always be made from it. The next command notices, says so and finishes it.
 
-**An exception can name the one entry that it lets through,** such as the next `lock`. Once that entry is there, the exception is used up. It stays in the record.
+**An exception can name the one entry that it lets through,** such as the next `lock`. The entry that it lets through keeps its number, and with that the exception is used up. It stays in the record. An entry that nothing refuses uses no exception.
 
 **At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
 

@@ -1,9 +1,13 @@
 /** Files that are written as a whole, and known by their contents. */
 import { createHash } from 'node:crypto'
 import { createReadStream, rmSync } from 'node:fs'
-import { rename, writeFile } from 'node:fs/promises'
+import { readFile, rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
+
+/** Whether it is an error of the system with this code, such as "ENOENT". */
+export const hasCode = (error: unknown, code: string): boolean =>
+  error instanceof Error && 'code' in error && error.code === code
 
 /** The result, or nothing if there is no such file. */
 export async function ifThere<Result>(
@@ -12,12 +16,14 @@ export async function ifThere<Result>(
   try {
     return await looking
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return undefined
-    }
+    if (hasCode(error, 'ENOENT')) return undefined
     throw error
   }
 }
+
+/** The text of a file, or nothing if there is no such file. */
+export const readIfThere = (file: string): Promise<string | undefined> =>
+  ifThere(readFile(file, 'utf8'))
 
 /** Where a file is until it is finished, such as "video.unfinished-123.mp4". */
 function unfinishedPath(output: string, id: number): string {

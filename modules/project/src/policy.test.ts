@@ -1,3 +1,4 @@
+import { format } from 'prettier'
 import { describe, expect, it } from 'vitest'
 import { fingerprint, readPolicy } from '@/policy'
 
@@ -105,6 +106,24 @@ describe('fingerprint', () => {
       )
       .replaceAll('\n', '\r\n')
     expect(of(formatted)).toBe(of(TEXT))
+  })
+
+  it.each([
+    ['a table', '| a | b |\n|--|--|\n| long word | c |'],
+    ['numbers', '1) First\n3) Second'],
+    ['a list with stars', '* First\n* Second'],
+    ['code between ~~~', '~~~\nrow()\n~~~'],
+    ['a line of stars', 'First\n\n***\n\nSecond'],
+    ['a star alone', 'Three * four strokes'],
+    ['emphasis', '*All* of __them__ row'],
+  ])('has the same fingerprint after Prettier for %s', async (_, practice) => {
+    const text = TEXT.replace(
+      /## In practice[^]*/,
+      `## In practice\n\n${practice}\n`
+    )
+    const formatted = await format(text, { parser: 'markdown' })
+    expect(formatted).not.toBe(text)
+    expect(of(formatted)).toBe(of(text))
   })
 
   it.each([

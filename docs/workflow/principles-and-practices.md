@@ -103,9 +103,9 @@ The owner decided on 2026-12-29 to follow the way a creative agency works: a kic
 
 | Kind            | Example                                                                                   | Where it belongs                                                                 |
 | --------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Fundamental** | "It should look like an old newspaper instead", "the story should be told by the weather" | Welcome in discovery and while the direction is found. Later it means going back |
-| **An element**  | "Could the figures have wings instead of leaves?"                                         | Proposals. Later it means a new proposal for that element                        |
-| **A point**     | "The angels look like salt shakers"                                                       | Expected all the way through making. It is what rounds are for                   |
+| **Fundamental** | "It should look like a pencil drawing instead", "the story should be told by the weather" | Welcome in discovery and while the direction is found. Later it means going back |
+| **An element**  | "Could the boat have a sail instead of oars?"                                             | Proposals. Later it means a new proposal for that element                        |
+| **A point**     | "The oars look like spoons"                                                               | Expected all the way through making. It is what rounds are for                   |
 
 What counts is what a change touches, and not how big the wish sounds. The test is whether it contradicts something that is settled.
 
@@ -186,7 +186,7 @@ How it goes:
 
 - **A proposal says** what the element is for, what the agent recommends and why, the one decision that is needed, and what is not up for discussion now.
 - **Input from everyone, a decision from the director.** What a collaborator answers is an answer, also when it is the press of a button. It becomes a decision when the director makes it one.
-- **The director can step in at any time.** "Leave the angels for now, look at the bridge" holds at once, whatever the plan or the round says. The agent warns if this goes against something settled, once and briefly, and then does what the director says and writes it down.
+- **The director can step in at any time.** "Leave the oars for now, look at the shore" holds at once, whatever the plan or the round says. The agent warns if this goes against something settled, once and briefly, and then does what the director says and writes it down.
 - **Every decision is written down before it is carried out:** what, by whom, why, and what was turned down.
 - **Small changes within what is settled go ahead** without a decision for each, and are listed in the next round.
 
@@ -266,7 +266,7 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 | Open comment forms broke up the page, and later old rounds filled it.                              | Keep the page quiet and the archive at the end.                                                      |
 | Old rounds stayed at the top because we had agreed to wait for answers.                            | Follow the intent, not the words.                                                                    |
 | The collaborator could not judge a shot from its still.                                            | Offer clips.                                                                                         |
-| Hands at a fire stood still while their shadow moved.                                              | Things that belong together are driven by one movement. Look at the motion before showing it.        |
+| A figure stood still while its shadow moved.                                                       | Things that belong together are driven by one movement. Look at the motion before showing it.        |
 | A pose looked like something nobody meant.                                                         | Look for meanings that come by accident, also half way through a movement.                           |
 | The agent asked for more exactness in the story than the song wanted.                              | Ask fewer questions. It is mostly metaphor.                                                          |
 | A recording did not look like its preview.                                                         | One drawing for both, never two that should match.                                                   |

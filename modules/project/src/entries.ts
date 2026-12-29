@@ -1,6 +1,6 @@
 /** The kinds of entries in a record, and how they are read. */
 import { z } from 'zod'
-import { STAGES } from '@/policy'
+import { policyName, STAGES } from '@/policy'
 import { readJson, readShape } from '@/shape'
 
 const text = z.string().regex(/\S/, 'must not be empty')
@@ -32,28 +32,6 @@ const plain = [
   }),
   z.strictObject({
     ...said,
-    type: z.literal('lock'),
-    settled: z.array(text).min(1),
-    version: text.nullable(),
-  }),
-  z.strictObject({
-    ...said,
-    type: z.literal('proposal'),
-    element: text,
-    recommends: text,
-    asks: text,
-  }),
-  z.strictObject({
-    ...said,
-    type: z.literal('decision'),
-    element: text,
-    /** The number of the proposal, or null if there was none. */
-    proposal: number.nullable(),
-    decided: text,
-    turnedDown: z.array(text),
-  }),
-  z.strictObject({
-    ...said,
     type: z.literal('go-back'),
     to: z.enum(STAGES),
     opens: z.array(number),
@@ -62,11 +40,36 @@ const plain = [
   z.strictObject({ ...said, type: z.literal('approve'), version: text }),
 ] as const
 
+const lock = z.strictObject({
+  ...said,
+  type: z.literal('lock'),
+  settled: z.array(text).min(1),
+  version: text.nullable(),
+})
+
+const proposal = z.strictObject({
+  ...said,
+  type: z.literal('proposal'),
+  element: text,
+  recommends: text,
+  asks: text,
+})
+
+const decision = z.strictObject({
+  ...said,
+  type: z.literal('decision'),
+  element: text,
+  /** The number of the proposal, or null if there was none. */
+  proposal: number.nullable(),
+  decided: text,
+  turnedDown: z.array(text),
+})
+
 const answer = z.strictObject({
   ...said,
   type: z.literal('answer'),
   /** Its name, such as "choruses-build". */
-  agreement: text,
+  agreement: policyName,
   question: text,
   answer: text,
 })
@@ -75,7 +78,7 @@ const exception = z.strictObject({
   ...said,
   type: z.literal('exception'),
   /** Its name, such as "choruses-build". */
-  agreement: text,
+  agreement: policyName,
   case: text,
   /** The one entry that it lets through. */
   lets: z
@@ -90,7 +93,7 @@ const change = z.strictObject({
   ...said,
   type: z.literal('change'),
   /** Its name, such as "choruses-build". */
-  agreement: text,
+  agreement: policyName,
   in: z.enum(['project', 'video']),
   /** The text of its file from now on, or null if it is left out. */
   after: z.string().nullable(),
@@ -99,14 +102,23 @@ const change = z.strictObject({
 /** An entry as a person writes it. */
 const writtenShape = z.discriminatedUnion('type', [
   ...plain,
+  lock,
+  proposal,
+  decision,
   answer,
   exception,
   change,
 ])
 
+/** The numbers of the exceptions that let an entry through. */
+const using = { uses: z.array(number).min(1).optional() }
+
 /** The same with what the tool fills in. */
 const newEntryShape = z.discriminatedUnion('type', [
   ...plain,
+  lock.extend(using),
+  proposal.extend(using),
+  decision.extend(using),
   /** The question as it was asked. */
   answer.extend({ asked: text }),
   /** The fingerprint of the policy as it was. */
@@ -121,7 +133,7 @@ const recordShape = z.strictObject({
   /** Whether strangers can see the repository. */
   open: z.boolean(),
   /** The fingerprint of each policy in this folder. */
-  agreements: z.record(z.string(), z.string()),
+  agreements: z.record(policyName, z.string()),
   entries: z.array(z.unknown()),
 })
 

@@ -1,10 +1,11 @@
 /** Versions of a rendered video, each under a name that stays. */
 import { constants } from 'node:fs'
-import { copyFile, mkdir, readFile, stat } from 'node:fs/promises'
+import { copyFile, mkdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   fingerprintOf,
   ifThere,
+  readIfThere,
   renderedPath,
   writeJson,
   writeWhole,
@@ -61,9 +62,6 @@ const keptPath = (folder: string, name: string): string =>
 
 export const readVersions = (text: string, file: string): readonly Version[] =>
   readShape(versionsShape, readJson(text, file), file)
-
-const readIfThere = (file: string): Promise<string | undefined> =>
-  ifThere(readFile(file, 'utf8'))
 
 /** All versions of the video in a folder. */
 export async function versionsIn(folder: string): Promise<readonly Version[]> {

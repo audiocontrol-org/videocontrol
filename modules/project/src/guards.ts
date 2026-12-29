@@ -1,6 +1,6 @@
 /** What is refused as long as the policy behind it holds. */
-import type { NewEntry } from '@/entries'
-import { lets, questionKey, type State } from '@/order'
+import type { Entry, NewEntry } from '@/entries'
+import { questionKey, type State } from '@/order'
 import {
   fingerprint,
   oneSpace,
@@ -66,26 +66,49 @@ const GUARDED: Partial<Record<GuardName, Guard>> = {
 export const isChecked = ({ guard }: Policy): boolean =>
   guard !== undefined && GUARDED[guard] !== undefined
 
-/** Whether an exception that still stands was made for this entry. */
-const isExcepted = (state: State, policy: Policy, entry: NewEntry): boolean =>
-  state.exceptions.some(
-    (exception) =>
-      !exception.used &&
-      exception.entry.agreement === policy.name &&
-      exception.entry.agreed === fingerprint(policy) &&
-      lets(exception.entry, entry)
+/** The exceptions that still stand: not used, and what they are about is as it was. */
+export const standing = (
+  { exceptions }: State,
+  policies: readonly Policy[]
+): readonly Entry<'exception'>[] =>
+  exceptions.flatMap(({ entry, used }) =>
+    !used &&
+    policies.some(
+      (policy) =>
+        policy.name === entry.agreement && fingerprint(policy) === entry.agreed
+    )
+      ? entry
+      : []
   )
 
-/** Each guard that refuses the entry, with its reason. */
-export const refusals = (
+/** Whether an exception was made for such an entry. */
+const lets = ({ lets: named }: Entry<'exception'>, entry: NewEntry): boolean =>
+  named?.type === entry.type &&
+  (named.element === undefined ||
+    ('element' in entry && named.element === entry.element))
+
+export interface Judgement {
+  /** Each guard that refuses the entry, with its reason. */
+  refusals: readonly Refusal[]
+  /** The numbers of the exceptions that let it through elsewhere. */
+  uses: number[]
+}
+
+export function judge(
   state: State,
   policies: readonly Policy[],
   entry: NewEntry
-): readonly Refusal[] =>
-  policies.flatMap((policy) => {
+): Judgement {
+  const usable = standing(state, policies).filter((one) => lets(one, entry))
+  const refusals: Refusal[] = []
+  const uses: number[] = []
+  for (const policy of policies) {
     const reason =
       policy.guard && GUARDED[policy.guard]?.(state, policies, entry)
-    return reason && !isExcepted(state, policy, entry)
-      ? [{ policy, reason }]
-      : []
-  })
+    if (!reason) continue
+    const exception = usable.find(({ agreement }) => agreement === policy.name)
+    if (exception) uses.push(exception.id)
+    else refusals.push({ policy, reason })
+  }
+  return { refusals, uses }
+}

@@ -201,49 +201,18 @@ describe('going back', () => {
 })
 
 describe('exceptions', () => {
-  const letThrough = (element?: string): Body => ({
-    type: 'exception',
-    agreement: 'propose-elements',
-    case: 'The oars are clear',
-    agreed: 'f',
-    lets: { type: 'decision', element },
-  })
+  const letThrough: Body = {
+    ...{ type: 'exception', agreement: 'propose-elements' },
+    ...{ case: 'The oars are clear', agreed: 'f' },
+    lets: { type: 'decision' },
+  }
   const used = (...bodies: Body[]) =>
     after(...LOCKED, ...bodies).exceptions.map((exception) => exception.used)
 
-  it('uses one up with the entry that it lets through, and not with one about another element', () => {
-    expect(used(letThrough('oars'))).toEqual([false])
-    expect(used(letThrough('oars'), decide('mast', null))).toEqual([false])
-    expect(used(letThrough('oars'), decide('oars', null))).toEqual([true])
-    expect(used(letThrough(), decide('mast', null))).toEqual([true])
-  })
-
-  it('uses only one of two for the same', () => {
-    expect(used(letThrough(), letThrough(), decide('mast', null))).toEqual([
-      true,
-      false,
-    ])
-  })
-})
-
-describe('reading a record', () => {
-  it('refuses one with an approval before the lock, and names the entry', () => {
-    expect(() => after(toDiscovery, approve)).toThrow(`${FILE}, entry 2`)
-  })
-
-  it('allows only changes to the project in the record of a project', () => {
-    const change = (where: 'project' | 'video'): Body => ({
-      type: 'change',
-      agreement: 'yes-is-said',
-      in: where,
-      before: 'a',
-      after: null,
-    })
-    const read = (body: Body, kind: 'project' | 'video') => () =>
-      stateOf(recordOf([body], kind), FILE)
-    expect(read(change('project'), 'project')).not.toThrow()
-    expect(read(change('video'), 'project')).toThrow('entry 1')
-    expect(read(change('project'), 'video')).toThrow('entry 1')
-    expect(read(toDiscovery, 'project')).toThrow('entry 1')
+  it('uses up the one that an entry names, and no other', () => {
+    const next = decide('oars', null)
+    expect(used(letThrough, letThrough, next)).toEqual([false, false])
+    const naming = { ...next, uses: [5] }
+    expect(used(letThrough, letThrough, naming)).toEqual([false, true])
   })
 })

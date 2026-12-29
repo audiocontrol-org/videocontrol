@@ -9,6 +9,7 @@ type Without<Whole, Keys extends PropertyKey> = Whole extends unknown
 
 /** An entry without what all of them have. */
 export type Body = Without<NewEntry, keyof typeof SAID>
+export type BodyOf<Type extends Body['type']> = Extract<Body, { type: Type }>
 
 export const said = (body: Body): NewEntry => ({ ...SAID, ...body })
 
@@ -38,14 +39,17 @@ export const lock: Body = {
 /** Three entries that lead to the making. */
 export const LOCKED: readonly Body[] = [toDiscovery, toDirection, lock]
 
-export const propose = (element: string): Body => ({
+export const propose = (element: string): BodyOf<'proposal'> => ({
   type: 'proposal',
   element,
   recommends: 'Folded once',
   asks: 'Folded once or twice?',
 })
 
-export const decide = (element: string, proposal: number | null): Body => ({
+export const decide = (
+  element: string,
+  proposal: number | null
+): BodyOf<'decision'> => ({
   type: 'decision',
   element,
   proposal,

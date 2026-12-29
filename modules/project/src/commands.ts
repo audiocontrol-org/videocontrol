@@ -2,8 +2,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ifThere, writeWhole } from '@videocontrol/command'
-import { errorMessage } from '@videocontrol/video-core'
+import { attempt, readIfThere, writeWhole } from '@videocontrol/command'
 import { HELP, readCommand, type Command } from '@/args'
 import { namedVersions, PRIVATE, problemsOf, type TrackedIn } from '@/check'
 import {
@@ -36,11 +35,13 @@ export interface Surroundings {
 type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
 const VIDEOS = ['*.mp4', '*.mp4.json', '/versions/', '/agreements/.writing']
+/** Where people write an entry before they record it. */
+const ENTRY = '/entry.json'
 
 /** Has Git leave files out, and keeps what is in the list already. */
 async function ignore(folder: string, lines: readonly string[]): Promise<void> {
   const file = join(folder, '.gitignore')
-  const before = (await ifThere(readFile(file, 'utf8'))) ?? ''
+  const before = (await readIfThere(file)) ?? ''
   const there = before.split(/\r?\n/)
   const missing = lines.filter((line) => !there.includes(line))
   if (missing.length === 0) return
@@ -90,7 +91,7 @@ async function init(
       const hidden = PRIVATE.map((name) =>
         name.includes('.') ? `/${name}` : `/${name}/`
       )
-      await ignore(folder, [...VIDEOS, ...(isOpen ? hidden : [])])
+      await ignore(folder, [...VIDEOS, ...(isOpen ? [ENTRY, ...hidden] : [])])
     }
   )
   out.write(
@@ -133,7 +134,9 @@ async function add(
     // Read again, now that nobody else can write
     const opened = await opening()
     for (const name of await finishChanges(targetOf(opened, entry))) {
-      say(`Finished the change of ${name}, which had broken off\n`)
+      say(
+        `The last change of ${name} had not reached its file. The file says now what was recorded\n`
+      )
     }
     const standard = await readStandard()
     const id = await record(opened, entry, standard, now().toISOString())
@@ -245,11 +248,6 @@ export async function run(
   args: string[],
   surroundings: Surroundings
 ): Promise<number> {
-  try {
-    await runCommand(readCommand(args), surroundings)
-    return 0
-  } catch (error) {
-    surroundings.err.write(`Error: ${errorMessage(error)}\n`)
-    return 1
-  }
+  const work = () => runCommand(readCommand(args), surroundings)
+  return attempt(work, surroundings.err)
 }
