@@ -13,6 +13,7 @@ scope: repository restoration, deterministic 2D animation, music-video authoring
 > - M1 is specified in [2026-12-26-m1-standalone-baseline-design.md](2026-12-26-m1-standalone-baseline-design.md), which wins wherever the two differ. M2-M4 here are direction, not detailed specification.
 > - This repository houses tooling only. Each real video lives in its own repository and installs videocontrol. Examples here are tiny and synthetic.
 > - Demo-video tooling is out of scope for M1-M4. It stays on Audiocontrol's `feature/demo-video-gen` branch, which must be kept if that code is ever wanted.
+> - A review website for a video is wanted later and not designed yet. The starting points are in [later-review-website.md](later-review-website.md).
 
 ## 1. Executive summary
 
