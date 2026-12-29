@@ -125,19 +125,24 @@ This asks something of the agent too:
 - **It makes sure people know when something is about to be locked.** It sums up what they are settling and what will be hard to change later, and asks for a clear yes. Silence is not a yes.
 - **It listens for a deeper problem.** When many small changes circle around the same thing, the direction itself may be wrong. Then the agent says so and proposes to go back.
 
-## Rules and exceptions
+## Policies
 
-Every rule in this document will meet a case that it does not fit. The owner decided on 2026-12-29 how to deal with that:
+The owner decided on 2026-12-29 that the workflow is driven by policies. **A policy captures an intent:** what we want to be true of the work, and why. What to do in practice follows from the intent, and not the other way round.
 
-- **Every project sets its own rules.** We recommend a standard set, and a project can take it, change it, leave parts out, or add its own.
-- **A rule says what it is for.** Someone who knows the intent can tell whether a case is really an exception, and an agent can act sensibly where the words of the rule do not fit.
-- **An exception is made openly.** It says which rule, for what, why, and who decided. The rule stays as it is for everything else.
+- **Every project sets its own policies.** We recommend a standard set, and a project can take it, change it, leave parts out, or add its own.
+- **Nobody departs from a policy silently.** Whoever wants something else says openly which of these it is:
+
+|                                | What it means                                            | What is written down                                                   |
+| ------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| **Exception**                  | The policy stands, and does not hold for this one case   | Which policy, which case, why, and who decided                         |
+| **Change**                     | From now on the policy is different in this project      | The old and the new intent or practice, why, and who decided           |
+| **Update of the standard set** | We recommend something different to everyone from now on | The same, and projects that use the set choose whether to take it over |
 
 What else follows from it (_proposed_):
 
-- **An agent never makes an exception by itself.** It says when a rule does not seem to fit, and asks.
-- **The same exception again and again means that the rule is wrong** for this project. Then the agent proposes to change the rule.
-- **Keeping strangers out is not such a rule.** A project cannot set it aside.
+- **An agent never makes an exception or a change by itself.** When a wish goes against a policy, or when following a policy would defeat its intent, it says so and asks which of the two is meant.
+- **The same exception again and again is a sign** that the policy should change. Then the agent proposes that.
+- **Keeping strangers out is not a policy.** It is part of the tools, and a project cannot set it aside.
 
 ## Practices
 
@@ -159,7 +164,7 @@ How it goes:
 - **It goes on after the first conversation.** Some of it shows only in reactions to pictures. When a comment sounds like more than a wish about one shot, the agent asks.
 - **What was found is written down** in plain words, so that it is kept to in this video and is there for the next.
 
-**A word for ourselves:** in the design and the code we call these _creative policies_, and settings such as who approves or when a round goes out _working policies_. People who make videos never see the word "policy", neither on a page, nor in a command, nor from the agent.
+**A word for ourselves:** in the design and the code we call these _creative policies_, and those about the process, such as who approves or when a round goes out, _working policies_. People who make videos never see the word "policy", neither on a page, nor in a command, nor from the agent. An exception is just as explicit for them, only in plain words: "We said that the choruses build. Should this one stay quiet on purpose, or do you want to drop the build for the whole video?"
 
 ### Finding the look
 
