@@ -1,7 +1,7 @@
 /** Files that are written as a whole, and known by their contents. */
 import { createHash } from 'node:crypto'
 import { createReadStream, rmSync } from 'node:fs'
-import { rename } from 'node:fs/promises'
+import { rename, writeFile } from 'node:fs/promises'
 import { basename, dirname, extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
@@ -56,3 +56,9 @@ export async function fingerprintOf(file: string): Promise<string> {
   await pipeline(createReadStream(file), hash)
   return hash.digest('hex')
 }
+
+/** Writes a value as a JSON file, as a whole. */
+export const writeJson = (file: string, value: unknown): Promise<void> =>
+  writeWhole(file, (unfinished) =>
+    writeFile(unfinished, `${JSON.stringify(value, undefined, 2)}\n`)
+  )

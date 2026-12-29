@@ -51,7 +51,7 @@ describe.each(CASES)('%s', (name, before, next, another) => {
     if (type !== 'lock' && type !== 'decision' && type !== 'proposal')
       throw new Error(`No exception is for a ${type}`)
     return {
-      ...{ type: 'exception', policy: name, case: 'This once' },
+      ...{ type: 'exception', agreement: name, case: 'This once' },
       ...{ agreed, lets: { type } },
     }
   }

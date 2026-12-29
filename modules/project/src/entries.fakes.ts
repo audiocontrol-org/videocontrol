@@ -24,7 +24,7 @@ export const recordOf = (
 ): RecordFile => ({
   kind,
   open: false,
-  policies: {},
+  agreements: {},
   entries: bodies.map(saved),
 })
 
@@ -55,7 +55,7 @@ export const decide = (element: string, proposal: number | null): Body => ({
 
 export const answer = (question: string, asked = 'Why?'): Body => ({
   type: 'answer',
-  policy: 'choruses-build',
+  agreement: 'choruses-build',
   question,
   answer: 'The wind.',
   asked,

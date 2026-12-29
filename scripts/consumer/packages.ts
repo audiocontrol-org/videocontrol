@@ -1,14 +1,22 @@
 /** What has to be in the packages, and where they have to be installed. */
+import { readdirSync } from 'node:fs'
 import { access, readdir, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { isObject } from '@/modules/scene/src/check'
-import { isInRepository, run } from '@/scripts/consumer/run'
+import { isInRepository, REPOSITORY, run } from '@/scripts/consumer/run'
 
 interface Expected {
   /** Files that nothing in package.json names. */
   files: readonly string[]
   commands: readonly string[]
 }
+
+/** The files of the standard set, as they are here. */
+const STANDARD = ['process', 'creative'].flatMap((kind) =>
+  readdirSync(join(REPOSITORY, 'modules/project/standard', kind)).map(
+    (name) => `standard/${kind}/${name}`
+  )
+)
 
 const PACKAGES: Readonly<Record<string, Expected>> = {
   '@videocontrol/video-core': { files: [], commands: [] },
@@ -24,11 +32,16 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
     ],
     commands: ['videocontrol'],
   },
+  '@videocontrol/project': {
+    files: ['README.md', ...STANDARD],
+    commands: ['videocontrol-project'],
+  },
 }
 
 /** All that a package may hold. For a file by others, add its license too. */
 const ALLOWED = [
   /^(LICENSE|README\.md|package\.json)$/,
+  /^standard\/(process|creative)\/[a-z-]+\.md$/,
   /^dist\/(?!test\/).*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
 ]
 

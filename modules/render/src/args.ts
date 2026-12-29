@@ -1,10 +1,5 @@
 /** Reads the words of a command line. */
-import {
-  chooseCommand,
-  helpFor,
-  readWords,
-  type Words,
-} from '@videocontrol/command'
+import { helpFor, readCommandLine, type Words } from '@videocontrol/command'
 
 const PROGRAM = 'videocontrol'
 
@@ -76,9 +71,5 @@ Example:
 `
 
 /** Reads what comes after "videocontrol". Throws what a person can correct. */
-export function readCommand(args: string[]): Command {
-  const name = chooseCommand(PROGRAM, COMMANDS, args)
-  if (name === undefined) return { name: 'help' }
-  const command = COMMANDS[name]
-  return command.read(readWords(PROGRAM, name, command, args.slice(1)))
-}
+export const readCommand = (args: string[]): Command =>
+  readCommandLine<Command>(PROGRAM, COMMANDS, args) ?? { name: 'help' }

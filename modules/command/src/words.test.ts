@@ -1,24 +1,32 @@
 import { describe, expect, it } from 'vitest'
-import { chooseCommand, helpFor, readWords, type Entry } from './words'
+import { helpFor, readCommandLine, type Words } from './words'
 
+const read = (words: Words) => words
 const COMMANDS = {
   sail: {
     about: ['Sails across the lake.'],
     names: { what: 'lake', example: 'lake.json' },
     options: { fast: {}, to: { example: 'north', needed: true } },
+    read,
   },
   load: {
     about: ['Takes something on board.', 'Only one thing at a time.'],
     names: { what: 'load', example: 'oars.json', needed: true },
     options: {},
+    read,
   },
-  rest: { about: ['Waits.'], options: {} },
-} satisfies Record<string, Entry>
+  rest: { about: ['Waits.'], options: {}, read },
+}
 
-const words = (name: keyof typeof COMMANDS, line: string) =>
-  readWords('boat', name, COMMANDS[name], line === '' ? [] : line.split(' '))
+const run = (args: string[]) => readCommandLine('boat', COMMANDS, args)
 
-describe('readWords', () => {
+function words(name: keyof typeof COMMANDS, line: string): Words {
+  const found = run([name, ...(line === '' ? [] : line.split(' '))])
+  if (!found) throw new Error(`"${line}" asks for help`)
+  return found
+}
+
+describe('the words of a command', () => {
   it('reads what is named and the options', () => {
     const read = words('sail', 'pond.json --fast --to south')
     expect(read.named).toBe('pond.json')
@@ -58,17 +66,13 @@ describe('readWords', () => {
   })
 })
 
-describe('chooseCommand', () => {
+describe('the name of a command', () => {
   it.each([[[]], [['--help']], [['sail', '-h']]])('gives help for %j', (args) =>
-    expect(chooseCommand('boat', COMMANDS, args)).toBeUndefined()
+    expect(run(args)).toBeUndefined()
   )
 
-  it('finds the command', () => {
-    expect(chooseCommand('boat', COMMANDS, ['rest'])).toBe('rest')
-  })
-
   it.each(['swim', 'toString'])('refuses "%s"', (name) => {
-    expect(() => chooseCommand('boat', COMMANDS, [name])).toThrow(
+    expect(() => run([name])).toThrow(
       `There is no command "${name}", only sail, load, rest. See "boat --help".`
     )
   })

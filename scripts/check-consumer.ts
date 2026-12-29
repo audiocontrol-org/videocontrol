@@ -10,6 +10,7 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { isObject } from '@/modules/scene/src/check'
+import { checkAgreements } from '@/scripts/consumer/agreements'
 import { readGuide, saveFiles, type Guide } from '@/scripts/consumer/guide'
 import { checkPlaces, checkTarballs, exists } from '@/scripts/consumer/packages'
 import { REPOSITORY, run, runInVain, runLines } from '@/scripts/consumer/run'
@@ -155,6 +156,7 @@ async function checkProject(guide: Guide, project: string): Promise<void> {
     ...checkClick(part, CLICK_AT - 1),
     ...checkRedFade(part, 24),
   ])
+  await checkAgreements(project, 'part.mp4')
   // Its default scene is in the root, and imports from outside of the project
   await run(project, 'pnpm', [
     ...['exec', 'videocontrol', 'frame', '--at', '0', '--out', 'root.png'],

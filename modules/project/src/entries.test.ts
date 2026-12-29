@@ -59,12 +59,24 @@ describe('readNewEntry', () => {
     ['at', { ...stage, at: '2027-01-02T10:00:00.000Z' }],
     [
       'asked',
-      { type: 'answer', policy: 'a', question: 'b', answer: 'c', asked: 'd' },
+      {
+        type: 'answer',
+        agreement: 'a',
+        question: 'b',
+        answer: 'c',
+        asked: 'd',
+      },
     ],
-    ['agreed', { type: 'exception', policy: 'a', case: 'b', agreed: 'c' }],
+    ['agreed', { type: 'exception', agreement: 'a', case: 'b', agreed: 'c' }],
     [
       'before',
-      { type: 'change', policy: 'a', in: 'video', before: null, after: null },
+      {
+        type: 'change',
+        agreement: 'a',
+        in: 'video',
+        before: null,
+        after: null,
+      },
     ],
   ])('refuses %s, which the tool adds', (field, parts) => {
     expect(() => read(parts)).toThrow(field)

@@ -1,9 +1,9 @@
 /** The three commands: preview, frame and render. */
 import { once } from 'node:events'
-import { writeFile } from 'node:fs/promises'
 import {
   fingerprintOf,
   renderedPath,
+  writeJson,
   writeWhole,
   type Rendered,
 } from '@videocontrol/command'
@@ -94,9 +94,7 @@ export const frame = (
 /** Says beside a video what it was made from. */
 const writeRendered = (output: string, rendered: Rendered): Promise<void> =>
   // Not to be stopped any more: the video is there, and this belongs to it
-  writeWhole(renderedPath(output), (unfinished) =>
-    writeFile(unfinished, `${JSON.stringify(rendered, undefined, 2)}\n`)
-  )
+  writeJson(renderedPath(output), rendered)
 
 export async function render(
   { sceneFile, from, to, out }: Options<'render'>,

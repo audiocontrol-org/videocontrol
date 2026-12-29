@@ -65,7 +65,8 @@ const plain = [
 const answer = z.strictObject({
   ...said,
   type: z.literal('answer'),
-  policy: text,
+  /** Its name, such as "choruses-build". */
+  agreement: text,
   question: text,
   answer: text,
 })
@@ -73,7 +74,8 @@ const answer = z.strictObject({
 const exception = z.strictObject({
   ...said,
   type: z.literal('exception'),
-  policy: text,
+  /** Its name, such as "choruses-build". */
+  agreement: text,
   case: text,
   /** The one entry that it lets through. */
   lets: z
@@ -87,7 +89,8 @@ const exception = z.strictObject({
 const change = z.strictObject({
   ...said,
   type: z.literal('change'),
-  policy: text,
+  /** Its name, such as "choruses-build". */
+  agreement: text,
   in: z.enum(['project', 'video']),
   /** The text of its file from now on, or null if it is left out. */
   after: z.string().nullable(),
@@ -118,7 +121,7 @@ const recordShape = z.strictObject({
   /** Whether strangers can see the repository. */
   open: z.boolean(),
   /** The fingerprint of each policy in this folder. */
-  policies: z.record(z.string(), z.string()),
+  agreements: z.record(z.string(), z.string()),
   entries: z.array(z.unknown()),
 })
 

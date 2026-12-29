@@ -13,8 +13,8 @@ export function leftOut({ record }: Pick<Folder, 'record'>): Set<string> {
   const names = new Set<string>()
   for (const entry of record.entries) {
     if (entry.type !== 'change') continue
-    if (entry.after === null) names.add(entry.policy)
-    else names.delete(entry.policy)
+    if (entry.after === null) names.add(entry.agreement)
+    else names.delete(entry.agreement)
   }
   return names
 }

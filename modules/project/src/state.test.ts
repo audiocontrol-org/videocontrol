@@ -80,14 +80,14 @@ describe('stages', () => {
   it('allows a change and an exception at any stage', () => {
     const change: Body = {
       type: 'change',
-      policy: 'yes-is-said',
+      agreement: 'yes-is-said',
       in: 'video',
       before: null,
       after: null,
     }
     const exception: Body = {
       type: 'exception',
-      policy: 'yes-is-said',
+      agreement: 'yes-is-said',
       case: 'The title',
       agreed: 'f',
     }
@@ -203,7 +203,7 @@ describe('going back', () => {
 describe('exceptions', () => {
   const letThrough = (element?: string): Body => ({
     type: 'exception',
-    policy: 'propose-elements',
+    agreement: 'propose-elements',
     case: 'The oars are clear',
     agreed: 'f',
     lets: { type: 'decision', element },
@@ -234,7 +234,7 @@ describe('reading a record', () => {
   it('allows only changes to the project in the record of a project', () => {
     const change = (where: 'project' | 'video'): Body => ({
       type: 'change',
-      policy: 'yes-is-said',
+      agreement: 'yes-is-said',
       in: where,
       before: 'a',
       after: null,

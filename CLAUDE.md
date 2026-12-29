@@ -15,6 +15,8 @@ Video Control is a collection of tools for generating music videos that respond 
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
 - **`modules/scene`** is what an authored scene draws with: paper, a printed page with glass, words in time, effects, time and seeded randomness. It knows nothing about files or commands
 - **`modules/render`** is the command `videocontrol` with `preview`, `frame` and `render`. Its [README](modules/render/README.md) is the guide for authors. `pnpm check:consumer` runs the guide's files and commands, so keep the words after its code fences
+- **`modules/project`** is the command `videocontrol-project`: what was agreed about a video, its stage and its versions. Its output never says "policy", which is our word in code and documents
+- **`modules/command`** is what both commands share: reading command lines, and writing files as a whole. It has no build, is bundled into both, and uses relative imports
 
 ## Technical Standards
 

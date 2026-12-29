@@ -29,7 +29,7 @@ pnpm install
 pnpm pack:modules "/path/to/my-video/packages"
 ```
 
-Your folder now has three files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder. The names of the files stay the same.
+Your folder now has four files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder. The names of the files stay the same.
 
 ### 2. Save three files
 
@@ -43,6 +43,7 @@ Save these in your folder. The first one says what to install:
   "packageManager": "pnpm@8.15.1",
   "dependencies": {
     "@fontsource/jost": "5.3.1",
+    "@videocontrol/project": "file:packages/videocontrol-project.tgz",
     "@videocontrol/render": "file:packages/videocontrol-render.tgz",
     "@videocontrol/scene": "file:packages/videocontrol-scene.tgz"
   },
@@ -55,7 +56,7 @@ Save these in your folder. The first one says what to install:
 }
 ```
 
-The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
+[`@videocontrol/project`](../project/README.md) keeps what you decide about the video, and its versions. The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
 
 The second file holds the words and when they are sung:
 
@@ -227,7 +228,7 @@ videocontrol render --from 62 --to 91 --out chorus.mp4
 
 `render` and `frame` write to a file with `unfinished` in its name and rename it at the end. If you press Ctrl+C or something goes wrong, an earlier file stays as it was. An error in a picture starts with its number and its time, which you can give to `frame --at`. Progress and errors go to standard error, and the path of the finished file goes to standard output. The status is 0 after success and 1 after an error. A `frame` or `render` that you stop has the status 130 after Ctrl+C and 143 after SIGTERM. Stopping a preview is its normal end, so its status is 0.
 
-Beside `video.mp4`, `render` writes the small file `video.mp4.json`. It says what the video was made from: the commit of the sources, the fingerprints of the sound, the other files and the lockfile, and which pictures it has. If something was not committed, `render` says so before it draws. `videocontrol-project keep` needs this file to make a version of the video that stays.
+Beside `video.mp4`, `render` writes the small file `video.mp4.json`. It says what the video was made from: the commit of the sources, the fingerprints of the sound, the other files and the lockfile, and which pictures it has. If something was not committed, `render` says so before it draws. [`videocontrol-project keep`](../project/README.md) needs this file to make a version of the video that stays.
 
 If a step takes longer than 120 seconds, such as a single picture, the command stops and says which step it was.
 

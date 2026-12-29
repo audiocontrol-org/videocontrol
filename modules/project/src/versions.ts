@@ -1,11 +1,12 @@
 /** Versions of a rendered video, each under a name that stays. */
 import { constants } from 'node:fs'
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   fingerprintOf,
   ifThere,
   renderedPath,
+  writeJson,
   writeWhole,
   type Rendered,
 } from '@videocontrol/command'
@@ -143,14 +144,16 @@ export async function keepVideo(
   await copy(video, keptPath(folder, name), rendered.video)
   const isNew = versions !== before
   if (isNew) {
-    await writeWhole(listFile(folder), (unfinished) =>
-      writeFile(unfinished, `${JSON.stringify(versions, undefined, 2)}\n`)
-    )
+    await writeJson(listFile(folder), versions)
   }
   const version = versions.find((one) => one.name === name)
   if (!version) throw new Error(`The version ${name} was not added`)
   return { version, isNew }
 }
+
+/** Whether there is a copy of a version, whatever is in it. */
+export const isKept = async (folder: string, name: string): Promise<boolean> =>
+  (await ifThere(stat(keptPath(folder, name)))) !== undefined
 
 /** The path of the copy of a version. Throws if it is not as it was. */
 export async function keptVideo(folder: string, name: string): Promise<string> {

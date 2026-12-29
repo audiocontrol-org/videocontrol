@@ -40,7 +40,8 @@ type Guard = (
   entry: NewEntry
 ) => string | undefined
 
-const GUARDED: Record<GuardName, Guard> = {
+/** The review website has the one that is missing: it is about rounds. */
+const GUARDED: Partial<Record<GuardName, Guard>> = {
   'lock-after-first-part': (state, policies, entry) => {
     if (entry.type !== 'lock') return undefined
     if (entry.version === null) {
@@ -59,16 +60,18 @@ const GUARDED: Record<GuardName, Guard> = {
     entry.type === 'proposal' && !lock
       ? 'The direction is not locked yet. Settle it first, or go on in discovery.'
       : undefined,
-  // Holds for rounds of the review website, and not for an entry
-  'write-before-doing': () => undefined,
 }
+
+/** Whether this tool checks what the policy says, at least in part. */
+export const isChecked = ({ guard }: Policy): boolean =>
+  guard !== undefined && GUARDED[guard] !== undefined
 
 /** Whether an exception that still stands was made for this entry. */
 const isExcepted = (state: State, policy: Policy, entry: NewEntry): boolean =>
   state.exceptions.some(
     (exception) =>
       !exception.used &&
-      exception.entry.policy === policy.name &&
+      exception.entry.agreement === policy.name &&
       exception.entry.agreed === fingerprint(policy) &&
       lets(exception.entry, entry)
   )
@@ -80,7 +83,8 @@ export const refusals = (
   entry: NewEntry
 ): readonly Refusal[] =>
   policies.flatMap((policy) => {
-    const reason = policy.guard && GUARDED[policy.guard](state, policies, entry)
+    const reason =
+      policy.guard && GUARDED[policy.guard]?.(state, policies, entry)
     return reason && !isExcepted(state, policy, entry)
       ? [{ policy, reason }]
       : []

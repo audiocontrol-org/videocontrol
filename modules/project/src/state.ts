@@ -29,11 +29,15 @@ function useUp(
 ): readonly ExceptionState[] {
   const done = new Set<string>()
   return exceptions.map((exception) => {
-    const { policy } = exception.entry
-    if (exception.used || done.has(policy) || !lets(exception.entry, entry)) {
+    const { agreement } = exception.entry
+    if (
+      exception.used ||
+      done.has(agreement) ||
+      !lets(exception.entry, entry)
+    ) {
       return exception
     }
-    done.add(policy)
+    done.add(agreement)
     return { ...exception, used: true }
   })
 }
@@ -61,7 +65,7 @@ function changes(state: State, entry: Entry): Partial<State> {
         open: [...state.open, ...entry.opens],
       }
     case 'answer': {
-      const key = questionKey(entry.policy, entry.question)
+      const key = questionKey(entry.agreement, entry.question)
       return {
         answers: new Map(state.answers).set(key, entry),
         open: without(state.open, state.answers.get(key)?.id),

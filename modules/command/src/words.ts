@@ -59,7 +59,7 @@ export function helpFor(
 }
 
 /** Finds the command that is asked for, or nothing if it is help. */
-export function chooseCommand<Name extends string>(
+function chooseCommand<Name extends string>(
   program: string,
   commands: Readonly<Record<Name, Entry>>,
   args: readonly string[]
@@ -96,7 +96,7 @@ function checkNamed(
 }
 
 /** Reads what comes after a command. Throws what a person can correct. */
-export function readWords(
+function readWords(
   program: string,
   name: string,
   { names, options }: Entry,
@@ -157,4 +157,24 @@ export function readWords(
       throw new Error(`"${name}" needs --${option}, such as ${example}`)
     },
   }
+}
+
+/** A command, and what it makes of its words. */
+export interface CommandEntry<Result> extends Entry {
+  read(words: Words): Result
+}
+
+/**
+ * Reads all that comes after the name of a program. Returns nothing if it asks
+ * for help, and throws what a person can correct.
+ */
+export function readCommandLine<Result>(
+  program: string,
+  commands: Readonly<Record<string, CommandEntry<Result>>>,
+  args: string[]
+): Result | undefined {
+  const name = chooseCommand(program, commands, args)
+  if (name === undefined) return undefined
+  const command = commands[name]
+  return command.read(readWords(program, name, command, args.slice(1)))
 }

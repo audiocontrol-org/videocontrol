@@ -15,7 +15,7 @@ const video = (policies = [rests], ...bodies: Body[]) => ({
 })
 const leaveOut = (policy: string): Body => ({
   type: 'change',
-  policy,
+  agreement: policy,
   in: 'video',
   before: null,
   after: null,
@@ -41,7 +41,7 @@ describe('holding', () => {
 
   it('takes it back when the video has it again', () => {
     const again: Body = {
-      ...{ type: 'change', policy: 'oars-rest', in: 'video' },
+      ...{ type: 'change', agreement: 'oars-rest', in: 'video' },
       ...{ before: null, after: 'text' },
     }
     const back = video([rests], leaveOut('oars-rest'), again)

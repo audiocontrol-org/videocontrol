@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import {
+  approve,
+  decide,
+  LOCKED,
+  propose,
+  recordOf,
+  type Body,
+} from '@/entries.fakes'
+import { policyOf } from '@/policy.fakes'
+import { statusText } from '@/report'
+import { stateOf } from '@/state'
+
+const checked = policyOf({
+  name: 'propose-elements',
+  title: 'One at a time',
+  guard: 'propose-elements',
+})
+const later = policyOf({ name: 'sails', stages: ['rest'], intent: undefined })
+const status = (bodies: readonly Body[], policies = [checked]) => {
+  const { entries } = recordOf(bodies)
+  return statusText({
+    name: 'boat',
+    state: stateOf(recordOf(bodies), 'decisions.json'),
+    entries,
+    policies,
+    gone: [],
+  })
+}
+
+describe('statusText', () => {
+  it('leaves empty parts out', () => {
+    const text = status([], [])
+    expect(text).toContain('kickoff')
+    expect(text.split('\n').filter((line) => line.endsWith(':'))).toEqual([])
+  })
+
+  it('says what is locked, since when, and where it comes from', () => {
+    expect(status(LOCKED)).toMatch(
+      /Locked.*2027-01-02.*entry 3.*in the chat[^]*Cut paper/
+    )
+  })
+
+  it('tells what is proposed from what is decided', () => {
+    const text = status([
+      ...[...LOCKED, propose('mast'), decide('mast', 4), propose('mast')],
+      propose('oars'),
+    ])
+    const waiting = text.slice(text.indexOf('Waiting'), text.indexOf('Decided'))
+    expect(waiting).toContain('mast')
+    expect(waiting).toContain('oars')
+    expect(text.slice(text.indexOf('Decided'))).toMatch(/mast.*Folded once/)
+  })
+
+  it('says what is open again, and of nothing open that it is decided', () => {
+    const text = status([
+      ...[...LOCKED, decide('mast', null)],
+      { type: 'go-back', to: 'direction', opens: [4] },
+    ])
+    expect(text).toMatch(/Open again[^]*entry 4.*mast/)
+    expect(text).not.toContain('Decided')
+  })
+
+  it('says which of the agreements are checked, and only of this stage', () => {
+    const unchecked = policyOf({ name: 'oars-rest' })
+    const text = status(LOCKED, [checked, unchecked, later])
+    expect(text).toMatch(/propose-elements.*[^]*the tool checks this/)
+    expect(text).toMatch(/oars-rest.*[^]*nobody checks this but you/)
+    expect(text).not.toContain('sails')
+  })
+
+  it('claims no check for what only the review website would see', () => {
+    const name = 'write-before-doing' as const
+    const text = status(LOCKED, [policyOf({ name, guard: name })])
+    expect(text).toContain('nobody checks this but you')
+  })
+
+  it('says when nobody gave a reason', () => {
+    const text = status([...LOCKED, approve], [later])
+    expect(text).toContain('Nobody gave a reason')
+  })
+
+  it('shows an exception until it is used', () => {
+    const exception: Body = {
+      ...{ type: 'exception', agreement: 'propose-elements' },
+      ...{ case: 'The flag is clear', agreed: 'f' },
+      lets: { type: 'decision' },
+    }
+    const heading = 'Exceptions that still stand'
+    expect(status([...LOCKED, exception])).toContain(heading)
+    expect(status([...LOCKED, exception, decide('flag', null)])).not.toContain(
+      heading
+    )
+  })
+
+  it('ends with the five newest entries', () => {
+    const newest = status([
+      ...[...LOCKED, propose('mast'), propose('oars'), propose('flag')],
+    ])
+    const last = newest.slice(newest.indexOf('Newest'))
+    expect(last.match(/^- entry/gm)).toHaveLength(5)
+    expect(last).toContain('flag')
+    expect(last).not.toContain('entry 1,')
+  })
+})
