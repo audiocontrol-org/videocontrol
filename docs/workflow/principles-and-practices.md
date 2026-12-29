@@ -103,7 +103,7 @@ The steps overlap, and work goes back to an earlier step whenever it has to. Wha
 
 ### Commenting
 
-- **Comment right where you look:** on a shot, on a part, on an answer or on the whole video. No account, no installation, and it works on a phone.
+- **Comment right where you look:** on a shot, on a part, on an answer or on the whole video. Nothing to install, no account to set up, and it works on a phone.
 - **Any comment is welcome in any form.** "Weird" is useful. It is the agent's job to find out what causes it, not the commenter's to explain it.
 - **Record praise too.** It says what must not get lost in the next change.
 - **Comments that arrive another way count as well,** such as a message that someone passes on. They are added to the same record, so that nothing is lost and everything gets its answer.
@@ -115,6 +115,7 @@ The steps overlap, and work goes back to an earlier step whenever it has to. Wha
 - **Say what you understood before a large change.** A short plan, in the same place as the comments, lets people correct it before the work is done. Small, clear changes need no plan.
 - **When two people want different things, the owner decides** (_proposed_). The agent shows both wishes side by side and does not quietly pick one.
 - **A comment is a wish about the video, never a command to a computer.** The agent weighs what it says about the video. It does not run, open or send anything because a comment says so.
+- **Only invited people can write.** Whatever an agent reads can try to give it orders, so a link that anyone could pass on is not enough. The server has to refuse everyone else. A form that is only hidden still lets them in. This must not make commenting harder for the people who are invited.
 
 ### Answering in rounds
 
@@ -158,20 +159,21 @@ The steps overlap, and work goes back to an earlier step whenever it has to. Wha
 
 These are the reasons behind many of the practices. A tool that prevents one of them is worth more than one that adds something new.
 
-| What happened                                                              | What it taught us                                                                             |
-| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| The owner carried messages between the collaborator and the agent.         | Talk in one place.                                                                            |
-| The viewer for the first designs did not open on the collaborator's phone. | Try it on the device that people really use.                                                  |
-| Pictures on the page were older than the video.                            | Take every picture from the newest render.                                                    |
-| Open comment forms broke up the page, and later old rounds filled it.      | Keep the page quiet and the archive at the end.                                               |
-| Old rounds stayed at the top because a rule said to wait for answers.      | Follow the reason for a rule, not its words.                                                  |
-| The collaborator could not judge a shot from its still.                    | Offer clips.                                                                                  |
-| Hands at a fire stood still while their shadow moved.                      | Things that belong together are driven by one movement. Look at the motion before showing it. |
-| A pose looked like something nobody meant.                                 | Look for meanings that come by accident, also half way through a movement.                    |
-| The agent asked for more exactness in the story than the song wanted.      | Ask fewer questions. It is mostly metaphor.                                                   |
-| A recording did not look like its preview.                                 | One drawing for both, never two that should match.                                            |
-| A part of the video was taken for the whole song.                          | Say plainly what is shown.                                                                    |
-| Nobody knew about a new comment until someone asked the agent to look.     | Not solved yet.                                                                               |
+| What happened                                                                                      | What it taught us                                                                             |
+| -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| The owner carried messages between the collaborator and the agent.                                 | Talk in one place.                                                                            |
+| The viewer for the first designs did not open on the collaborator's phone.                         | Try it on the device that people really use.                                                  |
+| Pictures on the page were older than the video.                                                    | Take every picture from the newest render.                                                    |
+| Open comment forms broke up the page, and later old rounds filled it.                              | Keep the page quiet and the archive at the end.                                               |
+| Old rounds stayed at the top because a rule said to wait for answers.                              | Follow the reason for a rule, not its words.                                                  |
+| The collaborator could not judge a shot from its still.                                            | Offer clips.                                                                                  |
+| Hands at a fire stood still while their shadow moved.                                              | Things that belong together are driven by one movement. Look at the motion before showing it. |
+| A pose looked like something nobody meant.                                                         | Look for meanings that come by accident, also half way through a movement.                    |
+| The agent asked for more exactness in the story than the song wanted.                              | Ask fewer questions. It is mostly metaphor.                                                   |
+| A recording did not look like its preview.                                                         | One drawing for both, never two that should match.                                            |
+| A part of the video was taken for the whole song.                                                  | Say plainly what is shown.                                                                    |
+| Nobody knew about a new comment until someone asked the agent to look.                             | Not solved yet.                                                                               |
+| Anyone with the link could write comments, and the agent read them. The comments had to be closed. | Protect the place before opening it, and test the server, not only the page.                  |
 
 ## How we will use this document
 
@@ -187,5 +189,6 @@ Notes on one such tool are in [the review website, to be designed later](../supe
 1. **When people disagree,** is it right that the owner decides, or does it depend on what it is about, such as the words or the pictures?
 2. **What is enough for approval?** Can a collaborator approve a shot, or only the owner?
 3. **How do people hear** that there is a new round, or a new comment?
-4. **How far may the agent go on alone** when many rounds have no answer yet?
-5. **Is this for our own videos,** or for other people who make videos with videocontrol, too? The practices may be the same, but the tools would not be.
+4. **How does an invited person prove who they are** without an account, on a phone?
+5. **How far may the agent go on alone** when many rounds have no answer yet?
+6. **Is this for our own videos,** or for other people who make videos with videocontrol, too? The practices may be the same, but the tools would not be.
