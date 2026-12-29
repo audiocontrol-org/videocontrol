@@ -223,7 +223,7 @@ How it goes:
 
 ### Keeping decisions
 
-- **Turn what people say into policies of the project,** with the intent behind it, who said it and when. For example: "people are small and plain, so that nobody looks at a face instead of the story". A policy holds for the shots that are still to come, too.
+- **Turn what people say into policies of the project,** with the intent behind it, who said it and when. For example: "nobody raises a single straight arm, because it can look like a salute". If nobody said why, the agent asks and does not make up a reason. A policy holds for the shots that are still to come, too.
 - **Check new work against the policies** before showing it.
 - **Look for what a picture could say by accident.** A pose, a symbol or a choice of who is shown can mean something nobody intended. Once it is noticed, it becomes a policy and holds for the moving picture as well, not only for the still.
 - **Follow the intent of a policy,** not only its words. If it gives a bad result, say so, and ask for an exception or a change.
