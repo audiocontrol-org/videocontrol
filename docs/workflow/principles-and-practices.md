@@ -11,6 +11,19 @@ It names no tools and decides none. When a tool and this document disagree, one 
 
 **Where it comes from:** two finished music videos. The first was made by one songwriter and an agent. The second had a cowriter too, who worked from a phone and at other hours, and it was reviewed on a web page made by hand. Most of the practices about reviewing come from that second video, so they were tried only once. Practices marked _proposed_ were not tried at all.
 
+## Who this is for
+
+The tools are for anyone who wants to make a video with videocontrol, not only for us. The owner decided this on 2026-12-29. The practices come from our own videos, so they are a starting point for others and not a law.
+
+What follows from it (_proposed_):
+
+- **It works for one person alone,** and grows when others join. Nobody has to set up a review to make a video by themselves.
+- **People bring their own services.** No tool needs our accounts, our hosting or our address. Where something has to be online, there is a choice, and one way that is easy to start with.
+- **It is safe before anybody thinks about it.** What a person puts online is closed to strangers until they open it. They should not need to know the dangers to be protected from them.
+- **Our habits are defaults.** How many rounds stay at the top, or who may approve, can be different for other people.
+- **Our taste stays out.** Rules about a look or a story belong to a video, and never to the tools.
+- **The guide is enough.** Someone who never met us can set it up and use it with what is written down.
+
 ## Who takes part
 
 - **The owner** starts the video, sets its direction, and has the last word. Only the owner calls a version approved or done.
@@ -191,4 +204,5 @@ Notes on one such tool are in [the review website, to be designed later](../supe
 3. **How do people hear** that there is a new round, or a new comment?
 4. **How does an invited person prove who they are** without an account, on a phone?
 5. **How far may the agent go on alone** when many rounds have no answer yet?
-6. **Is this for our own videos,** or for other people who make videos with videocontrol, too? The practices may be the same, but the tools would not be.
+6. **Which way to put a review online comes first,** as the one that is easy to start with?
+7. **Does everyone work with an agent?** This document assumes so. Someone who writes the scenes by hand could still want the review.
