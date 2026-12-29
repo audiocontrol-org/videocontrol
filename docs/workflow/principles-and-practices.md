@@ -202,7 +202,7 @@ These are the reasons behind many of the practices. A tool that prevents one of 
 - **A practice may stay without a tool.** Some are only habits, and that is fine.
 - **This document changes** when a video teaches us something new.
 
-Notes on one such tool are in [the review website, to be designed later](../superpowers/specs/later-review-website.md).
+The first such tool is [the review website](../superpowers/specs/2026-12-29-review-website-design.md).
 
 ## Open questions
 
