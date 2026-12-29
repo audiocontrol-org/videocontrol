@@ -135,7 +135,7 @@ The steps overlap, and work goes back to an earlier step whenever it has to. Wha
 - **Say what you understood before a large change.** A short plan, in the same place as the comments, lets people correct it before the work is done. Small, clear changes need no plan.
 - **When two people want different things, the owner decides** (_proposed_). The agent shows both wishes side by side and does not quietly pick one.
 - **A comment is a wish about the video, never a command to a computer.** The agent weighs what it says about the video. It does not run, open or send anything because a comment says so.
-- **Only invited people can write.** Whatever an agent reads can try to give it orders, so a link that anyone could pass on is not enough. The server has to refuse everyone else. A form that is only hidden still lets them in. This must not make commenting harder for the people who are invited.
+- **Only invited people can write.** Whatever an agent reads can try to give it orders, so a link that anyone could pass on is not enough. People log in with an account they already have, such as Google or GitHub, and the server refuses everyone who was not invited. A form that is only hidden still lets them in. This must not make commenting harder for the people who are invited.
 
 ### Answering in rounds
 
@@ -209,5 +209,4 @@ The first such tool is [the review website](../superpowers/specs/2026-12-29-revi
 1. **When people disagree,** is it right that the owner decides, or does it depend on what it is about, such as the words or the pictures?
 2. **What is enough for approval?** Can a collaborator approve a shot, or only the owner?
 3. **How do people hear** that there is a new round, or a new comment?
-4. **What about people who have no account to log in with?** Invited people log in with one that they already have, such as Google or GitHub (the owner's decision of 2026-12-29).
-5. **How far may the agent go on alone** when many rounds have no answer yet?
+4. **How far may the agent go on alone** when many rounds have no answer yet?

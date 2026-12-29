@@ -121,7 +121,7 @@ So having an account is never enough. The address of the review is not a secret,
 - **At the first login the entry is tied to the id of that account,** because an email address can change hands. Google [advises the same](https://developers.google.com/identity/openid-connect/openid-connect).
 - **Someone who logs in with another address than the invited one** sees which address they used and is asked to tell the owner. This will be the most common trouble.
 - **The list is kept in the store** and not in the project, because the project may be public. Comments that are fetched carry the name and never the email address.
-- **videocontrol never handles passwords.**
+- **videocontrol never handles passwords.** The owner decided to assume that everyone has a suitable account, so there is no other way in.
 
 ### The page for friends
 
@@ -270,5 +270,4 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 ## Open questions
 
 1. **How do people hear about news?** Without it, the owner still has to tell collaborators about a new round. A driver could offer it later, for example by email.
-2. **What about people who have none of these accounts, or do not want to use them?** Netlify Identity also has login with an email address and a password. It could be offered as a further way, at the price of one more password.
-3. **Should the owner approve a version on the page,** or is telling the agent enough? This is part of the discussion about policies.
+2. **Should the owner approve a version on the page,** or is telling the agent enough? This is part of the discussion about policies.
