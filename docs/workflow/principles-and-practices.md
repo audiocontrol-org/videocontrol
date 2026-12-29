@@ -35,7 +35,7 @@ What else follows from it (_proposed_):
 
 - **The owner** starts the video, sets its direction, and has the last word. Only the owner calls a version approved or done.
 - **Collaborators** know the work from inside, such as a cowriter. They judge the story, the pictures and the feeling. They use whatever device they have, and never need to know how the video is made.
-- **The agent** proposes, draws, checks and explains. It writes the code. It does not decide what the video means.
+- **The agent** has two jobs, and keeps them apart. As the one who **guides the process**, it gathers what people say, points out where they disagree, leads them to a decision, writes the decision down, and keeps to the stages. As the one who **makes the video**, it proposes, draws, checks and writes the code, and it starts only from what was decided. It does not decide what the video means.
 - **Friends** see the video and nothing else. They are not asked for anything.
 
 One person can be more than one of these.
@@ -84,19 +84,44 @@ A video is a feeling, not a set of facts to get right. At some point more change
 
 ## The course of a video
 
-The steps overlap, and work goes back to an earlier step whenever it has to. What matters is what is settled at the end of each one.
+The owner decided on 2026-12-29 to follow the way a creative agency works: a kickoff, discovery, directions to react to, a direction that is locked, and then proposals for single elements. The names and the order below are a proposal for that.
 
-| Step                     | What happens                                                                                                         | Settled at the end                                             |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| **Gather**               | The song, a clean vocal if there is one, the words, a story if there is one                                          | When each word is sung, and which sources may be used for what |
-| **Talk about the video** | What the song is about, what the people want from this video and from all of theirs, and how the story could be told | What matters to them, in their own words                       |
-| **Find the look**        | Several clearly different directions, as moving pictures. People pick and combine                                    | One look, and the reasons for it                               |
-| **Plan the story**       | A list of shots over the song, with one idea each                                                                    | What each part shows, and how the video builds                 |
-| **Draw one part**        | One important part, all the way, with the music                                                                      | That the look works in motion                                  |
-| **Draw the rest**        | Part after part, reviewed in rounds                                                                                  | A video of the whole song                                      |
-| **Refine**               | Rounds of comments and changes                                                                                       | A version that the owner approves                              |
-| **Keep and share**       | The approved version is saved. Other formats and pages are made from it                                              | What was approved, and how to make it again                    |
-| **Rest**                 | No more changes, until someone wants to go on                                                                        | What is still open, written down                               |
+| Stage              | What happens                                                                                                                                                | Settled at the end                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for | A short brief in the people's own words                                                                    |
+| **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Everything is open                                             | Several directions that truly differ                                                                       |
+| **Direction**      | The directions as moving pictures. People pick, combine and refine                                                                                          | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
+| **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                    | A decision for each, written down before it is carried out                                                 |
+| **Making**         | Part after part, reviewed in rounds                                                                                                                         | A video of the whole song                                                                                  |
+| **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                     | What was approved, and how to make it again                                                                |
+| **Rest**           | No more changes, until someone wants to go on                                                                                                               | What is still open, written down                                                                           |
+
+### Each stage has its own kind of change
+
+| Kind            | Example                                                                                   | Where it belongs                                                                 |
+| --------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Fundamental** | "It should look like an old newspaper instead", "the story should be told by the weather" | Welcome in discovery and while the direction is found. Later it means going back |
+| **An element**  | "Could the figures have wings instead of leaves?"                                         | Proposals. Later it means a new proposal for that element                        |
+| **A point**     | "The angels look like salt shakers"                                                       | Expected all the way through making. It is what rounds are for                   |
+
+What counts is what a change touches, and not how big the wish sounds. The test is whether it contradicts something that is settled.
+
+### Going back
+
+A fundamental change after the lock is never just carried out, however politely it is asked for and whoever asks. Going back is allowed, but it is a step that people take on purpose:
+
+1. **The agent says so.** It names what was settled, when and why, and which stage the wish belongs to.
+2. **It says what would be open again,** and which finished parts depend on it.
+3. **The owner decides:** go back, find a smaller change that serves the same wish, or keep the idea for another video.
+4. **Going back means working through the stages again** from there, with directions or proposals and a new decision. Nobody jumps straight to new drawings.
+5. **What still holds is confirmed, not assumed.** Nothing is lost: the version so far is kept, and so is the old decision with the reason why it was opened.
+
+The point is not to make changes hard. It is that people take each stage seriously because it settles something, and that nobody undoes a decision without noticing.
+
+This asks something of the agent too:
+
+- **It makes sure people know when something is about to be locked.** It sums up what they are settling and what will be hard to change later, and asks for a clear yes. Silence is not a yes.
+- **It listens for a deeper problem.** When many small changes circle around the same thing, the direction itself may be wrong. Then the agent says so and proposes to go back.
 
 ## Practices
 
@@ -134,6 +159,13 @@ How it goes:
 - **Plan how it builds.** Parts that repeat in the song must not simply repeat in the picture. Decide early what grows from one to the next.
 - **Draw the most important part first.** It proves or breaks the look before the rest depends on it.
 - **Keep the plan and the video in step.** When a shot changes, its text and its picture change with it.
+
+### Proposing and deciding
+
+- **A proposal says** what the element is for, what the agent recommends and why, the one decision that is needed, and what is not up for discussion now.
+- **Input from everyone, a decision from one.** The agent shows where people differ and does not pick a winner.
+- **Every decision is written down before it is carried out:** what, by whom, why, and what was turned down.
+- **Small changes within what is settled go ahead** without a decision for each, and are listed in the next round.
 
 ### Showing work
 
