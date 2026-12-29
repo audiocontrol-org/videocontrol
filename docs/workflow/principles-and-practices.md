@@ -90,11 +90,13 @@ The owner decided on 2026-12-29 to follow the way a creative agency works: a kic
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for | A short brief in the people's own words                                                                    |
 | **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Everything is open                                             | Several directions that truly differ                                                                       |
-| **Direction**      | The directions as moving pictures. People pick, combine and refine                                                                                          | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
+| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important part is drawn all the way, with the music                            | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
 | **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                    | A decision for each, written down before it is carried out                                                 |
 | **Making**         | Part after part, reviewed in rounds                                                                                                                         | A video of the whole song                                                                                  |
 | **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                     | What was approved, and how to make it again                                                                |
 | **Rest**           | No more changes, until someone wants to go on                                                                                                               | What is still open, written down                                                                           |
+
+**The lock comes after that first part,** and not when a look is picked from short samples, because a look can win people over in five seconds and still not carry a whole chorus. The owner decided to start with this and see how it works.
 
 ### Each stage has its own kind of change
 
@@ -122,6 +124,20 @@ This asks something of the agent too:
 
 - **It makes sure people know when something is about to be locked.** It sums up what they are settling and what will be hard to change later, and asks for a clear yes. Silence is not a yes.
 - **It listens for a deeper problem.** When many small changes circle around the same thing, the direction itself may be wrong. Then the agent says so and proposes to go back.
+
+## Rules and exceptions
+
+Every rule in this document will meet a case that it does not fit. The owner decided on 2026-12-29 how to deal with that:
+
+- **Every project sets its own rules.** We recommend a standard set, and a project can take it, change it, leave parts out, or add its own.
+- **A rule says what it is for.** Someone who knows the intent can tell whether a case is really an exception, and an agent can act sensibly where the words of the rule do not fit.
+- **An exception is made openly.** It says which rule, for what, why, and who decided. The rule stays as it is for everything else.
+
+What else follows from it (_proposed_):
+
+- **An agent never makes an exception by itself.** It says when a rule does not seem to fit, and asks.
+- **The same exception again and again means that the rule is wrong** for this project. Then the agent proposes to change the rule.
+- **Keeping strangers out is not such a rule.** A project cannot set it aside.
 
 ## Practices
 
