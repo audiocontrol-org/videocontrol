@@ -26,6 +26,7 @@ It is done well if a new session of the agent, which remembers nothing, knows wh
 
 - Policies that are code. If a project needs one, we will know by then what it has to do.
 - A tool that judges whether a policy was met artistically.
+- Who has the final say. That is always the director.
 - Safety. Keeping strangers out of a review belongs to the [review website](2026-12-29-review-website-design.md) and cannot be set aside here.
 
 ## Ways to build it
@@ -163,9 +164,9 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
 
-**One person decides.** `init` asks who that is, and the record keeps the name. Everything that binds comes from this person: a lock, a decision, an exception, a change, going back, confirming and approving. The tool refuses such an entry with another name. What others say is a `response`. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the one who decides makes it one. Silence makes no entry.
+**The director decides.** There is always one, and it is a person. `init` asks who, and the record keeps the name. This is no policy, so a project cannot leave it out. Everything that binds comes from the director: a lock, a decision, an exception, a change, going back, confirming and approving. The tool refuses such an entry with another name. What others say is a `response`. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
 
-**Each entry says how it came here:** `reported`, if the agent heard it in conversation, or `confirmed`, if the owner pressed a button on the review page while logged in. **What is reported, the tool cannot verify.** So the agent quotes the person's own words, and new entries are listed in the next round, where they are seen. `status` shows a lock or an approval that is only reported as such.
+**Each entry says how it came here:** `reported`, if the agent heard it in conversation, or `confirmed`, if the director pressed a button on the review page while logged in. **What is reported, the tool cannot verify.** So the agent quotes the person's own words, and new entries are listed in the next round, where they are seen. `status` shows a lock or an approval that is only reported as such.
 
 ### Who can see it
 
@@ -223,6 +224,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 3. **When people say something that sounds lasting,** it says it back in their words and asks whether it is meant for this video or for all of them. A yes becomes a policy.
 4. **Before a lock** it sums up what is being settled, and asks for a clear yes.
 5. **When the same exception comes up again,** it proposes to change the policy.
+6. **It takes its direction from the director:** what to pay attention to, what to leave, and how a conflict is settled. When comments contradict each other, or one of them would change more than a detail, it lays them out, says what it recommends, and waits for the director's word.
 
 These instructions come with the package, and `guide` prints them for any agent. For Claude Code there is also a skill, which only says when to run `guide`, so that there is one text.
 
@@ -238,7 +240,6 @@ The intents marked with a star were said by the owner. The others are our readin
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `change-fits-stage` \*      | Exploring is free while we explore. Later, nobody undoes the foundations without noticing                                                        |
 | `lock-after-first-part` \*  | We do not go over the foundations again and again, and we do not settle on a look that has not carried a whole part                              |
-| `one-approves`              | Everyone is heard, and it is always clear whether something is decided                                                                           |
 | `yes-is-said`               | Nobody is bound by something that they only did not answer                                                                                       |
 | `write-before-doing` \*     | What was decided can be looked up, and the work starts from a decision                                                                           |
 | `propose-elements` \*       | People are led through one decision at a time, and see an element before it is all over the video                                                |

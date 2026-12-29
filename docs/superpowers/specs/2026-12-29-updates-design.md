@@ -11,7 +11,7 @@ status: draft, for the owner to approve
 
 ## What it is for
 
-People hear that something is waiting for them, without the owner carrying the message and without looking at a page every day. It is done well if a collaborator opens the review because of a message, and never wonders whether an answer in the channel was seen.
+People hear that something is waiting for them, without the director carrying the message and without looking at a page every day. It is done well if a collaborator opens the review because of a message, and never wonders whether an answer in the channel was seen.
 
 ## Not in this design
 
@@ -57,7 +57,7 @@ What the documentation says: a Slack webhook belongs to [a single channel, its a
 
 - The agent writes the messages, from what stands in the record and in the rounds.
 - `videocontrol-project tell` sends one. With `--show` it only shows what would be sent.
-- **The owner says once, for each project and each channel, which kinds may be sent without asking.** Until then the agent shows each one first. A message cannot always be taken back. Another channel is another audience, so there the question is asked again.
+- **The director says once, for each project and each channel, which kinds may be sent without asking.** Until then the agent shows each one first. A message cannot always be taken back. Another channel is another audience, so there the question is asked again.
 - **Each update has a name that follows from what it is about,** such as a round or an entry of the record. The project notes it before sending and again after. What has gone out is not sent again.
 - **Sometimes nobody can know whether a message arrived,** for example when the connection breaks at the wrong moment. Then the command says so and does not try again by itself. A person looks at the channel and decides. We do not promise that nothing ever arrives twice.
 - If the platform says "too many", the command waits as long as it is told to, once.
@@ -84,7 +84,7 @@ interface Update {
 
 There is no function that receives. `slack` and `discord` come with the package, and people can write others. An `Update` is plain text. Each driver has to escape it for its platform, and one set of tests with nasty texts runs on all of them.
 
-The secret address is kept outside the project, in the environment of the owner's computer. `check` refuses to go on if it finds one in a file of the project.
+The secret address is kept outside the project, in the environment of the director's computer. `check` refuses to go on if it finds one in a file of the project.
 
 ## Tests
 
