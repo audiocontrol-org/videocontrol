@@ -75,13 +75,10 @@ stages: [discovery, direction, making]
 from: standard 1
 questions:
   - id: where
-    before: lock
     ask: Where do the acts, the climax and the settling fall?
   - id: carrier
-    before: lock
     ask: What in the picture carries the intensity, and how strong is it in each part?
   - id: held-back
-    before: lock
     ask: What is held back early, so that there is room to grow?
 ---
 
@@ -97,24 +94,26 @@ All choruses, the climax and the ending are looked at side by side.
 - **`Intent` is the one part that every policy needs.** The others are there when they help.
 - **The agent never makes up an intent.** If nobody said why, it asks. If the person has no reason to give, the file says so. That is fine too.
 - **`stages`** says when it matters, so that the agent reads what it needs now and not everything at once.
-- **`questions`** are answered anew for each video, before the point that they name. The answers stand in the record of the video.
+- **`questions`** are answered anew for each video, before the direction is locked. The answers stand in the record of the video.
 - **`guard`** can name one of the few checks that the tool has, and `settings` its values, such as how many rounds stay at the top. A check belongs to its policy: a project that leaves out the policy does not have the check either, and an exception lets the one case through.
 
 ## Versions
 
 Comments, locks, approvals and the page for friends all speak of a version. So there is one way to name one, and `modules/project` has it.
 
-`videocontrol-project keep video.mp4` makes a version of a rendered video. It writes an entry into `versions.json` and never changes it afterwards:
+`videocontrol-project keep video.mp4` makes a version of a rendered video. **It puts a copy of the video into the folder `versions`, under the name of the version,** and an entry into `versions.json`. Neither is ever changed afterwards. So the next render may write over `video.mp4`, and what was approved is still there. Git does not follow the copies, because they are large.
 
-| Part                                                                                  | Why                                                                       |
-| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| The SHA-256 of the video file. Its first characters are the name of the version       | Says exactly what people saw and heard, picture and sound                 |
-| The commit of the sources, and whether anything was not committed                     | Where it can be made again                                                |
-| The SHA-256 of the lockfile, of the sound and of the other files that the scene lists | Notices when something was exchanged that is not in Git, such as the song |
-| Which part of the song it shows, and the list of shots with their times               | A comment about a shot finds its place, also after the shots have moved   |
+| Part                                                                                                         | Why                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| The SHA-256 of the video file. Its first characters are the name of the version                              | Says exactly what people saw and heard, picture and sound                                                |
+| The commit of the sources, and whether anything was not committed, both from the moment when rendering began | Where it can be made again                                                                               |
+| The SHA-256 of the lockfile, of the sound and of the other files that the scene lists                        | Notices when something was exchanged that is not in Git, such as the song                                |
+| The first picture, how many there are, and how many in a second. The list of shots with their times          | Which part of the song it shows. A comment about a shot finds its place, also after the shots have moved |
 
 - **The video file is what counts.** An approval holds for this file and no other. Another file is another version, even if it looks the same, and is approved anew.
-- **An approved file is kept,** not only what is needed to make it again. The guide says to keep a copy outside the project as well. We do not promise that another computer draws every byte alike.
+- **`render` writes down what a video was made from,** in a small file beside it that also holds the fingerprint of the video. `keep` refuses a video that does not fit its small file, for example because one of the two was exchanged.
+- **Before a lock or an approval,** the tool looks whether the copy is there and still has its fingerprint.
+- **A second copy somewhere else is up to the director,** and the guide says so. We do not promise that another computer draws every byte alike.
 - **Work that must not change a picture** is compared with the approved version, picture by picture.
 - **A shot keeps its name** when its time changes. That is enough to follow it from one version to the next.
 
@@ -140,17 +139,18 @@ Entries are added and never changed. If something was wrong, a new entry says so
 | `answer`    | The answer to a question of a policy                                                   |
 | `lock`      | What is settled from now on, and in which version it was looked at                     |
 | `proposal`  | An element, what is recommended, and the one decision that is needed                   |
-| `decision`  | What was decided, about which element, and what was turned down                        |
+| `decision`  | What was decided, about which element, on which proposal, and what was turned down     |
 | `exception` | Which policy does not hold, and for which case                                         |
 | `change`    | Which policy is new, different or left out from now on, with its text before and after |
 | `go-back`   | To which stage, and which decisions are open again                                     |
 | `confirm`   | Which of those still holds                                                             |
 | `approve`   | Which version is good                                                                  |
-| `response`  | What a collaborator answered to a proposal or a version. It binds nobody               |
+| `response`  | What a collaborator answered to one proposal or one version. It binds nobody           |
+| `director`  | Who directs from now on. Only the director before can say so                           |
 
 **The stage and the state of each element follow from the record.** They are not kept anywhere else, so nothing can disagree.
 
-**The record of the project** has only `change` and `exception`, for policies that hold for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video.
+**The record of the project** has only `change` and `director`, for what holds for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video. An exception always belongs to one video, so no other video can use it up. A video that leaves out a policy of the project says so with a `change` in its own record.
 
 **An entry is written as a small file and given to `record`,** which adds its number and the time. For a change of a policy, `record` also writes the file of the policy, so that both happen in one step.
 
@@ -158,7 +158,11 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **Answers and exceptions belong to what they were about.** They keep the fingerprint of the policy as it was. If the policy changes later, an exception that was not used is void, and an answer is asked for again if its question changed. What was locked or decided stays so, because it does not depend on the policy any more.
 
-**Two sessions at once:** `record` reads the record again right before it writes, and refuses if there is something new. After a merge in Git, numbers that are there twice are an error that `check` shows.
+**The whole record is played through each time that it is read.** Every entry has to be possible at its place: no approval before a lock, nothing confirmed that was not open, nothing binding from anyone but the director of that time. A record that was edited by hand into something impossible is an error that names the entry. Policies are not applied to the past, because they may have been different then.
+
+**Two sessions at once:** while `record` or `keep` works, a small lock file keeps others out. After a merge in Git, numbers that are there twice are an error.
+
+**If something breaks off in the middle of a change of a policy:** the record is written first and holds the whole new text, so the file can always be made from it. The next command notices, says so and finishes it.
 
 **An exception can name the one entry that it lets through,** such as the next `lock`. Once that entry is there, the exception is used up. It stays in the record.
 
@@ -183,6 +187,7 @@ Rendered videos are left out in both cases. `check` finds private files that Git
 
 An exception or a change is about a **policy**. It is never a way around something that was **decided**:
 
+- **No policy is behind this.** Leaving out all policies does not open anything that was locked.
 - **The locked direction** opens only with `go-back`. The other two ways are a smaller wish that fits the direction, or keeping the idea for another video.
 - **A decided element** opens with a new `proposal`. The earlier decision holds until there is a new one, and the rest of the video stays as it is.
 - **After `go-back`,** the decisions that it names bind nobody. Each has to be confirmed or replaced before the next lock.
@@ -201,13 +206,15 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 | `compare` | Shows what a newer standard set would change                                                                                              |
 | `guide`   | Prints the instructions for the agent                                                                                                     |
 
-**What it refuses,** as long as the policy behind it holds:
+**What it always refuses:** an entry that is not possible at this stage, a second `lock` without `go-back`, a `lock` while a decision is still open after going back, a decision on a proposal that is not the newest one, and anything binding that is not from the director.
+
+**What it refuses as long as the policy behind it holds:**
 
 | Policy                  | Refused                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lock-after-first-part` | A `lock` without a version, with a question unanswered, or with a decision still open after going back                                                    |
+| `lock-after-first-part` | A `lock` without a version, or with a question unanswered                                                                                                 |
 | `propose-elements`      | A `decision` about an element that was never proposed                                                                                                     |
-| `change-fits-stage`     | A `proposal` before the lock, and a second `lock` without `go-back`                                                                                       |
+| `change-fits-stage`     | A `proposal` before the lock                                                                                                                              |
 | `write-before-doing`    | On the review website: a round, while the record has entries newer than the last round that this one does not list. Without a review, `status` lists them |
 
 **What it cannot see,** and what the agent and the people have to watch:
