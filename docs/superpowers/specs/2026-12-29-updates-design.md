@@ -51,7 +51,7 @@ What the documentation says: a Slack webhook belongs to [a single channel, its a
 - **No text from comments.** What an outsider wrote does not travel on under our name, and names of people are left out unless a project wants them.
 - **Nothing that calls everybody,** such as `@everyone`. The driver makes every text harmless before it is sent.
 
-People in the channel may not all be invited to the review. So a project chooses between `full`, as in the examples above, and `short`, which says only that there is something new and where.
+**Messages are full:** they say enough to be understood without opening anything, as in the examples above, and link to the review for the details. The owner decided this on 2026-12-29. People in the channel may not all be invited to the review, so `init` says that everyone there can read what was decided. A project that does not want that can choose `short`, which says only that there is something new and where.
 
 ## Who sends
 
@@ -95,7 +95,3 @@ It comes after [policies](2026-12-29-policies-design.md), whose record it reads,
 
 1. Updates, the command, and `slack`.
 2. `discord`, which shows whether the interface fits a second platform.
-
-## Open question
-
-**Should `full` or `short` be the default?** `full` is more useful, and `short` is safer when nobody has thought about who is in the channel. The proposal is that `init` asks, and that there is no default.
