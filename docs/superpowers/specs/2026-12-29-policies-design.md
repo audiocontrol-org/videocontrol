@@ -55,6 +55,8 @@ The folder is called `agreements`, because people open it. In code and in our ow
 
 **Two places, and the video wins over the project.** A policy of the video with the same name takes the place of the one of the project, and the record says why.
 
+**A repository with a single video** has only one folder `agreements`, that of the video. It holds everything.
+
 **The standard set is not a third place.** It is something to take from:
 
 - `init` copies the policies about the process into the project, with a note of the version. What is in the folder holds, and what is not there does not. So a policy is left out by removing it, with an entry in the record.
@@ -130,7 +132,13 @@ Entries are added and never changed. If something was wrong, a new entry says so
 
 **The record of the project** has only `change` and `exception`, for policies that hold for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video.
 
-**`record` changes a policy file and writes the entry in one step.** People may also edit the files by hand. `check` compares them with the last text in the record, and asks for the missing entry.
+**An entry is written as a small file and given to `record`,** which adds its number and the time. For a change of a policy, `record` also writes the file of the policy, so that both happen in one step.
+
+People may edit the files of policies by hand, too. The record keeps a fingerprint of each policy, made from what it says and not from its spacing. `check` compares them, and asks for the missing entry.
+
+**An exception can name the one entry that it lets through,** such as the next `lock`. Once that entry is there, the exception is used up. It stays in the record.
+
+**At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
 
 Each entry names the person who decided and how it reached the agent: in conversation, or in a comment on the review. **The tool cannot know whether the person really said it.** It can only make sure that somebody wrote it down where the others see it. So the agent quotes the person's own words.
 
@@ -155,6 +163,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 | `record`  | Adds an entry, after checking that it is complete and fits the stage                                                                      |
 | `check`   | Finds broken files, exceptions to policies that do not exist, and policies that were changed without an entry                             |
 | `compare` | Shows what a newer standard set would change                                                                                              |
+| `guide`   | Prints the instructions for the agent                                                                                                     |
 
 **What it refuses,** as long as the policy behind it holds:
 
@@ -182,7 +191,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 4. **Before a lock** it sums up what is being settled, and asks for a clear yes.
 5. **When the same exception comes up again,** it proposes to change the policy.
 
-These instructions come with the package as a text that any agent can read. For Claude Code it is a skill as well.
+These instructions come with the package, and `guide` prints them for any agent. For Claude Code there is also a skill, which only says when to run `guide`, so that there is one text.
 
 **It speaks plainly.** Not "this violates the policy choruses-build", but "We said that the choruses build. Should this one stay quiet on purpose, or do you want to drop the build for the whole video?"
 
@@ -192,20 +201,21 @@ The intents marked with a star were said by the owner. The others are our readin
 
 **About the process.** They hold unless a project changes them:
 
-| Name                        | Intent                                                                                                              |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `change-fits-stage` \*      | Exploring is free while we explore. Later, nobody undoes the foundations without noticing                           |
-| `lock-after-first-part` \*  | We do not go over the foundations again and again, and we do not settle on a look that has not carried a whole part |
-| `one-approves`              | Everyone is heard, and it is always clear whether something is decided                                              |
-| `yes-is-said`               | Nobody is bound by something that they only did not answer                                                          |
-| `write-before-doing` \*     | What was decided can be looked up, and the work starts from a decision                                              |
-| `propose-elements` \*       | People are led through one decision at a time, and see an element before it is all over the video                   |
-| `small-changes-go-ahead` \* | People are not asked about every detail                                                                             |
-| `keep-the-page-quiet` \*    | What is new and what is asked can be seen at once                                                                   |
-| `work-goes-on` \*           | Waiting for an answer does not stop everything                                                                      |
-| `ask-before-publishing`     | Nothing becomes visible to others by surprise                                                                       |
-| `updates-worth-reading`     | Whoever gets a message has a reason to read it. See [updates](2026-12-29-updates-design.md)                         |
-| `keep-what-was-approved` \* | One can always return to a version that was good                                                                    |
+| Name                        | Intent                                                                                                                                           |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `change-fits-stage` \*      | Exploring is free while we explore. Later, nobody undoes the foundations without noticing                                                        |
+| `lock-after-first-part` \*  | We do not go over the foundations again and again, and we do not settle on a look that has not carried a whole part                              |
+| `one-approves`              | Everyone is heard, and it is always clear whether something is decided                                                                           |
+| `yes-is-said`               | Nobody is bound by something that they only did not answer                                                                                       |
+| `write-before-doing` \*     | What was decided can be looked up, and the work starts from a decision                                                                           |
+| `propose-elements` \*       | People are led through one decision at a time, and see an element before it is all over the video                                                |
+| `use-design-tools` \*       | The design work is done properly. With Claude Code that means the `/design` command and the `frontend-design` plugin, wherever a look is decided |
+| `small-changes-go-ahead` \* | People are not asked about every detail                                                                                                          |
+| `keep-the-page-quiet` \*    | What is new and what is asked can be seen at once                                                                                                |
+| `work-goes-on` \*           | Waiting for an answer does not stop everything                                                                                                   |
+| `ask-before-publishing`     | Nothing becomes visible to others by surprise                                                                                                    |
+| `updates-worth-reading`     | Whoever gets a message has a reason to read it. See [updates](2026-12-29-updates-design.md)                                                      |
+| `keep-what-was-approved` \* | One can always return to a version that was good                                                                                                 |
 
 **Creative ones.** They are only offered, when the conversation leads there:
 

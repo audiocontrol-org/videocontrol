@@ -89,6 +89,7 @@ The page made by hand is the model. From top to bottom: the plan for what comes 
 - **All forms are closed until someone opens them.** What was typed is kept in the browser until it is sent.
 - **It needs no service of its own:** fonts and scripts come with the page, and nothing is loaded from elsewhere.
 - **Its look is plain by default.** A video can bring its own style sheet. The pages have no text that belongs to one video.
+- **The pages are designed before they are built,** with `/design` and the `frontend-design` plugin: the review, the page for friends, the login, and all of them on a phone. The owner chooses from real pictures of them.
 
 ## Who may do what
 
@@ -288,12 +289,13 @@ The first version has only these: the driver, how many rounds stay at the top, t
 
 ## Steps
 
-1. **On this computer:** files, builder, gate, the `local` driver, the commands and the tests for drivers. The example `crossing` gets a small made-up review.
-2. **Netlify:** the trial, then the driver, tested against a real site and from a real phone.
-3. **For real:** one of the owner's videos moves to it, with its old rounds and comments. The old scripts go away.
-4. **The guide,** tried by somebody who was not part of this.
+1. **The design of the pages,** as said above.
+2. **On this computer:** files, builder, gate, the `local` driver, the commands and the tests for drivers. The example `crossing` gets a small made-up review.
+3. **Netlify:** the trial, then the driver, tested against a real site and from a real phone.
+4. **For real:** one of the owner's videos moves to it, with its old rounds and comments. The old scripts go away.
+5. **The guide,** tried by somebody who was not part of this.
 
-Screening is part of the first step, and is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
+Screening is part of the second step, and is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
 
 Each step can be used by itself. Tests of the builder, gate and commands are unit tests. Everything with a browser, a server or a service runs locally and never in CI.
 
