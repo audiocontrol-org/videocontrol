@@ -18,6 +18,15 @@ export type {
   Shape,
   SheetLook,
 } from './paper/types'
+export { createPress, type Engraving, type Press } from './press/press'
+export type {
+  Area,
+  Box,
+  Daylight,
+  Pane,
+  PictureLook,
+  SheetOfNews,
+} from './press/types'
 export { seededRandom, type Random } from './random'
 export {
   checkPicture,

@@ -129,9 +129,13 @@ describe('a scene that fails while it is drawn', () => {
     ['draws nothing', 'if (time > 0) return', 'it needs begin()', SECOND],
     [
       'uses another font',
-      `if (time > 0) stage.paper.letters({ poly: [] },
-        { color: '#000000', light: [1, 1, 1], font: 'Arial', size: 9 },
-        [{ text: 'a', x: 0, y: 0, degrees: 0, light: 1 }])`,
+      `if (time > 0) {
+        stage.paper.begin('#000000',
+          { x: 0, y: 0, reach: 1, power: 0, tint: [0, 0, 0] }, 0)
+        stage.paper.letters({ poly: [] },
+          { color: '#000000', light: [1, 1, 1], font: 'Arial', size: 9 },
+          [{ text: 'a', x: 0, y: 0, degrees: 0, light: 1 }])
+      }`,
       'The font "Arial" is not loaded',
       SECOND,
     ],

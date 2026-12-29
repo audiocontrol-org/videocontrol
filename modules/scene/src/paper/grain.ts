@@ -8,6 +8,10 @@ export const GRAIN_SIZE = 512
 /** The background is the sheet furthest back. The others count up from it. */
 export const BACKGROUND_SHEET = 0
 
+/** For shaders: how much lighter or darker the grain makes this place. */
+export const GRAIN = `uniform sampler2D grain; uniform vec2 grainAt,grainSize,size;
+float grainHere(){ return texture(grain,(uv*size+grainAt)/grainSize).r; }`
+
 /**
  * The paper's surface around 0: fibres, fine speckle and soft unevenness.
  * Scale is the number of output pixels for one unit of the picture's space.

@@ -3,12 +3,13 @@ import {
   checkPicture,
   createLayer,
   createPaper,
+  createPress,
   resizeLayer,
   stepTime,
   type Scene,
 } from '@videocontrol/scene'
 import { loadFiles } from '@/page/load'
-import { createScenePaper } from '@/page/scenePaper'
+import { createMaterials } from '@/page/materials'
 
 export interface Host {
   readonly scene: Scene
@@ -40,14 +41,19 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
   const height = scaled(scene.height, scale, 'height')
   const { sound, ...loaded } = await loadFiles(scene)
 
-  const sheets = createScenePaper(createPaper({ width, height, seed }))
+  const size = { width, height, seed }
+  const materials = createMaterials({
+    paper: () => createPaper(size),
+    press: () => createPress(size),
+  })
   const drawScene = scene.create({
     ...loaded,
     width: scene.width,
     height: scene.height,
     frameRate,
     seed,
-    paper: sheets.paper,
+    paper: materials.paper,
+    press: materials.press,
   })
   const effects = scene.effects.map((effect) => effect.create(seed))
   const area = { x: 0, y: 0, width, height }
@@ -65,7 +71,7 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
     draw(frame) {
       checkPicture(scene, frame)
       const moment = { frame, time: stepTime(frame, frameRate) }
-      const picture = sheets.picture(() => drawScene(moment.time))
+      const picture = materials.picture(() => drawScene(moment.time))
 
       let [from, to] =
         effects.length % 2 === 0 ? [finished, other] : [other, finished]

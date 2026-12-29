@@ -136,6 +136,63 @@ describe('paper', () => {
   })
 })
 
+describe('press', () => {
+  it('repeats a page, whatever was drawn before', async () => {
+    const { first, same, others } = await page.evaluate(() =>
+      window.drawing.pressRepeats()
+    )
+    expect(same).toEqual(same.map(() => first))
+    expect(others).not.toContain(first)
+  })
+
+  it('shows panes as colored glass or in gray print', async () => {
+    const { glass, print } = await page.evaluate(() => window.drawing.panes())
+    const [red, blue, beside] = glass
+    expect(red[0]).toBeGreaterThan(red[2] + 100)
+    expect(blue[2]).toBeGreaterThan(blue[0] + 100)
+    for (const color of [beside, ...print]) {
+      expect(Math.max(...color) - Math.min(...color)).toBeLessThan(12)
+    }
+    expect(Math.min(...beside)).toBeGreaterThan(150)
+  })
+
+  it('tells the most panes that it takes apart', async () => {
+    const colors = await page.evaluate(() => window.drawing.manyPanes())
+    expect(colors).toHaveLength(2048)
+    expect(colors).toEqual(colors.map((_, i) => (i % 2 ? 'blue' : 'red')))
+  })
+
+  it('has no step in the dark edge of its glass at 4K', async () => {
+    const levels = await page.evaluate(() => window.drawing.fromTheEdge())
+    const steps = levels.slice(1).map((level, i) => level - levels[i])
+    // The dark edge fades: no step is larger than the one before, but for noise
+    steps.slice(1).forEach((step, i) => {
+      expect(step).toBeLessThanOrEqual(steps[i] + 2)
+    })
+  })
+
+  it('refuses mistakes, and then draws as before', async () => {
+    const { messages, before, after } = await page.evaluate(() =>
+      window.drawing.pressAfterErrors()
+    )
+    const about = [
+      'call begin() before drawing',
+      'width',
+      'light on the page',
+      'touch',
+      'at least one pane',
+      'spill',
+      '"red"',
+      'heights of a veil',
+      'amount of ink',
+      'before the first picture',
+      'another press',
+    ]
+    expect(messages).toEqual(about.map((name) => expect.stringContaining(name)))
+    expect(after).toBe(before)
+  })
+})
+
 describe('warmPrint', () => {
   it('repeats a picture, also after one of another size', async () => {
     const { first, same, others, small, smallAnew } = await page.evaluate(() =>

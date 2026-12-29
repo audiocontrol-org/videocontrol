@@ -20,6 +20,32 @@ export type Pass = (
   values: Uniforms
 ) => void
 
+/** Gives the program that is in use its values. */
+export function setUniforms(
+  gl: WebGL2RenderingContext,
+  program: WebGLProgram,
+  values: Uniforms
+): void {
+  let unit = 0
+  for (const [name, value] of Object.entries(values)) {
+    const at = gl.getUniformLocation(program, name)
+    if (typeof value === 'number') {
+      gl.uniform1f(at, value)
+    } else if (value instanceof WebGLTexture || 'texture' in value) {
+      gl.activeTexture(gl.TEXTURE0 + unit)
+      gl.bindTexture(
+        gl.TEXTURE_2D,
+        value instanceof WebGLTexture ? value : value.texture
+      )
+      gl.uniform1i(at, unit++)
+    } else if (value.length === 2) {
+      gl.uniform2f(at, value[0], value[1])
+    } else {
+      gl.uniform3f(at, value[0], value[1], value[2])
+    }
+  }
+}
+
 export function createPass(gl: WebGL2RenderingContext): Pass {
   const programFor = createPrograms(gl)
   // One triangle that covers everything, in its own vertex array so that it
@@ -45,25 +71,7 @@ export function createPass(gl: WebGL2RenderingContext): Pass {
     gl.bindFramebuffer(gl.FRAMEBUFFER, to?.framebuffer ?? null)
     gl.viewport(0, 0, width, height)
 
-    let unit = 0
-    const all: Uniforms = { px: [1 / width, 1 / height], ...values }
-    for (const [name, value] of Object.entries(all)) {
-      const at = gl.getUniformLocation(program, name)
-      if (typeof value === 'number') {
-        gl.uniform1f(at, value)
-      } else if (value instanceof WebGLTexture || 'texture' in value) {
-        gl.activeTexture(gl.TEXTURE0 + unit)
-        gl.bindTexture(
-          gl.TEXTURE_2D,
-          value instanceof WebGLTexture ? value : value.texture
-        )
-        gl.uniform1i(at, unit++)
-      } else if (value.length === 2) {
-        gl.uniform2f(at, value[0], value[1])
-      } else {
-        gl.uniform3f(at, value[0], value[1], value[2])
-      }
-    }
+    setUniforms(gl, program, { px: [1 / width, 1 / height], ...values })
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
 }

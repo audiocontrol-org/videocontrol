@@ -13,8 +13,8 @@ const SHOW = `${FRAGMENT_HEAD} uniform sampler2D a; void main(){ o=vec4(clamp(te
 
 export interface Workshop {
   readonly run: Pass
-  /** A target of the picture's size. */
-  take(): Target
+  /** A target of the picture's size, or of a whole multiple of it. */
+  take(times?: number): Target
   release(...targets: Target[]): void
   /** A blurred copy, to be released. Sigma is in pixels of the picture. */
   blurred(source: Target, sigma: number): Target
@@ -33,7 +33,7 @@ export function createWorkshop(
   const run = createPass(gl)
   return {
     run,
-    take: () => targets.take(width, height),
+    take: (times = 1) => targets.take(width * times, height * times),
     release: targets.release,
     blurred: (source, sigma) => blurred(run, targets, source, sigma),
     painted: createSurface(gl, targets, width, height, scale),

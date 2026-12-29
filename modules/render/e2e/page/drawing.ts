@@ -1,17 +1,24 @@
-/** Draws with paper and warmPrint in a page, for drawing.test.ts. */
+/** Draws with paper, the press and warmPrint in a page, for drawing.test.ts. */
 import {
   choose,
-  createLayer,
   createMeasure,
   createPaper,
-  resizeLayer,
   warmPrint,
   type Paper,
   type Rect,
 } from '@videocontrol/scene'
-import { errorMessage } from '@videocontrol/video-core'
 import { fileUrl } from '../../src/fileUrl'
-import { createReader } from '../../src/page/reader'
+import {
+  hash,
+  LARGE,
+  pictureOf,
+  pixelsOf,
+  range,
+  SEED,
+  SMALL,
+  thrownBy,
+} from './pictures'
+import { pressTests } from './press'
 
 const LAMP = {
   x: 700,
@@ -44,24 +51,6 @@ async function loadFont(path: string): Promise<void> {
 
 const LETTER = { text: 'A', x: 600, y: 500, degrees: 4, light: 1 }
 
-const SEED = 7
-const LARGE = { width: 640, height: 360 }
-const SMALL = { width: 320, height: 180 }
-
-async function hash(pixels: ImageData): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', pixels.data)
-  return Array.from(new Uint8Array(digest), (byte) =>
-    byte.toString(16).padStart(2, '0')
-  ).join('')
-}
-
-/** A picture with a canvas for effects, which take no offscreen one. */
-function pictureOf(size: { width: number; height: number }) {
-  const layer = createLayer()
-  resizeLayer(layer, size.width, size.height)
-  return { ...layer, read: createReader(size.width, size.height) }
-}
-
 function drawPaper(paper: Paper, touch: number): void {
   paper.begin('#27455a', LAMP, touch)
   paper.glowingDisc(60, '#ece4cf')
@@ -69,22 +58,7 @@ function drawPaper(paper: Paper, touch: number): void {
   paper.letters(HILL, LETTERS, [LETTER])
 }
 
-function hashPaper(paper: Paper): Promise<string> {
-  const { ctx, canvas, read } = pictureOf(paper.canvas)
-  ctx.drawImage(paper.canvas, 0, 0)
-  return hash(read(canvas))
-}
-
-const NOTHING = 'nothing was thrown'
-
-const thrownBy = (draw: () => void): string => {
-  try {
-    draw()
-  } catch (error) {
-    return errorMessage(error)
-  }
-  return NOTHING
-}
+const hashOf = (paper: Paper) => hash(pixelsOf(paper))
 
 /** Two halves in different colors, so that a moved picture is noticed. */
 function twoHalves(size: { width: number; height: number }) {
@@ -111,23 +85,8 @@ function printer(strength: number) {
   }
 }
 
-/** The lowest and highest level of a channel over some pixels. */
-function range(
-  { data, width }: ImageData,
-  channel: number,
-  isIn: (x: number, y: number) => boolean
-): [low: number, high: number] {
-  let [low, high] = [255, 0]
-  for (let i = 0; i < data.length / 4; i++) {
-    if (!isIn(i % width, Math.floor(i / width))) continue
-    const level = data[4 * i + channel]
-    low = Math.min(low, level)
-    high = Math.max(high, level)
-  }
-  return [low, high]
-}
-
 const tests = {
+  ...pressTests,
   loadFont,
 
   /** The width of a word, and the same from a canvas with that font. */
@@ -180,7 +139,7 @@ const tests = {
     const paper = createPaper({ ...LARGE, seed: SEED })
     const drawn = (on: Paper, touch: number) => {
       drawPaper(on, touch)
-      return hashPaper(on)
+      return hashOf(on)
     }
     const first = await drawn(paper, 3)
     const other = await drawn(paper, 4)
@@ -200,7 +159,7 @@ const tests = {
   async paperAfterErrors() {
     const paper = createPaper({ ...LARGE, seed: SEED })
     drawPaper(paper, 3)
-    const before = await hashPaper(paper)
+    const before = await hashOf(paper)
     const messages = [
       () => void createPaper({ ...LARGE, width: 0, seed: SEED }),
       () => void createPaper({ ...LARGE, seed: 0.5 }),
@@ -222,7 +181,7 @@ const tests = {
     })
     messages.push(thrownBy(() => paper.sheet({ poly: failing }, SHEET)))
     drawPaper(paper, 3)
-    return { messages, before, after: await hashPaper(paper) }
+    return { messages, before, after: await hashOf(paper) }
   },
 
   async printRepeats() {

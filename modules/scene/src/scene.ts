@@ -2,6 +2,7 @@
 import { aboveZero, wholeAboveZero, wholeNumber } from './check'
 import type { ChosenEffect } from './effects'
 import type { Paper } from './paper/paper'
+import type { Press } from './press/press'
 import type { Word } from './words/wordList'
 
 /** The paths are relative to the folder of the scene's file. */
@@ -25,7 +26,9 @@ export interface Stage {
   /** Pictures per second, as letterLight needs it. */
   frameRate: number
   seed: number
+  /** Draw each picture with the paper or with the press. */
   paper: Paper
+  press: Press
   words: readonly Word[]
   images: Record<string, ImageBitmap>
   /** From 0 to 1, over the 0.1 s around a time. */

@@ -258,6 +258,88 @@ Positions are always in a space that is 1280 wide, whatever the size of the vide
 
 To change something over time, use `between(time, from, to)`. It goes from 0 to 1 with a soft start and end. `stepped(time, 12)` makes things move only 12 times a second.
 
+## A printed page and glass
+
+`press` is the other material. It prints a page of a newspaper, and parts of the picture on it can turn to leaded glass with daylight behind it. Draw each picture with the paper or with the press, not with both.
+
+This scene prints a round window on a page, and turns it to glass from 1 s to 3 s:
+
+```ts printed.ts
+import {
+  between,
+  defineScene,
+  disc,
+  mixColors,
+  type Area,
+  type Pane,
+  type Stage,
+} from '@videocontrol/scene'
+
+const FRAME_RATE = 24
+const MIDDLE = { x: 640, y: 330 }
+
+function create({ press }: Stage) {
+  // Engrave here, once, what stays the same on every page
+  const rules = press.engrave((pen) => {
+    pen.fillRect(40, 40, 1200, 4)
+    pen.fillRect(40, 640, 1200, 2)
+  })
+
+  return (time: number) => {
+    const glass = between(time, 1, 3)
+    // Eight panes in a ring, each with its own color
+    const panes = Array.from({ length: 8 }, (_, i): Pane => {
+      const angle = (i / 8) * 2 * Math.PI
+      return {
+        x: MIDDLE.x + 120 * Math.cos(angle),
+        y: MIDDLE.y + 120 * Math.sin(angle),
+        color: mixColors('#a8322c', '#e0a030', (i % 4) / 3),
+        tone: 0.2 + 0.08 * i,
+        glass,
+        light: 1,
+      }
+    })
+    const pane: Area = {
+      shapes: [{ limbs: [disc(MIDDLE.x, MIDDLE.y, 220)] }],
+      panes,
+      outlined: true,
+    }
+
+    press.begin({ color: '#cfcbc2', light: 1, touch: 0 })
+    press.print(rules, 0.9)
+    press.picture([pane], {
+      daylight: { ...MIDDLE, reach: 500, base: 0.6, clouds: 20 * time },
+      ink: 1,
+      spill: 0.4 * glass,
+      lift: glass,
+    })
+  }
+}
+
+export default defineScene({
+  width: 1920,
+  height: 1080,
+  frameRate: FRAME_RATE,
+  seconds: 4,
+  seed: 1,
+  files: { sound: 'song.wav', fonts: {}, images: {} },
+  effects: [],
+  create,
+})
+```
+
+```bash try
+pnpm exec videocontrol frame printed.ts --at 2.5 --out printed.png
+```
+
+- `press.begin` starts each picture with a bare page. As with paper, a new `touch` moves its grain a little.
+- `press.picture` draws areas, the later ones over the earlier ones. An area has the same shapes as paper, and at least one pane. Each place belongs to the pane whose `x` and `y` are nearest, so you say where the middles of the panes are, and their edges follow.
+- In a pane, `glass` goes from 0 for print to 1 for glass. `tone` is how dark it is in print, `color` its color as glass, and `light` how much light comes through. One `press.picture` shows up to 2048 panes.
+- `outlined` puts a line of ink around the panes of an area in print. `fine` makes the lead thinner, for small things.
+- `daylight` is the light behind the glass. `spill` is how much color it throws on the page, and `lift` how far the glass lies above it.
+- `press.engrave` keeps a drawing, such as columns of small print, and `press.print` puts it on a page. Engrave in `create`, because each engraving takes memory for good. `press.ink` prints a drawing that is made for one picture.
+- `press.veil` lays a color over the page that fades out downwards, such as the dark of night.
+
 ## Words in time
 
 The word list is a JSON file that you can write or correct by hand. Each word has:
