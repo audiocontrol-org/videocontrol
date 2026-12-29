@@ -137,7 +137,8 @@ export function readPolicy(text: string, file: string): Policy {
   }
 }
 
-const oneSpace = (text: string): string => text.replace(/\s+/g, ' ').trim()
+export const oneSpace = (text: string): string =>
+  text.replace(/\s+/g, ' ').trim()
 
 /** The text without the marks that a formatter may change. */
 const words = (text: string | undefined): string | undefined =>
