@@ -53,12 +53,12 @@ scene, review/*.json   ->   builder: stills, clips, pages    ->
 review/comments.json   <-   commands: invite, comments, ...  <-
 ```
 
-- **Builder:** makes a folder with pages, stills, clips and videos. It knows nothing about people or services.
+- **Builder:** takes a [version](2026-12-29-policies-design.md#versions) and makes a folder with pages, stills, clips and videos. It knows nothing about people or services.
 - **Gate:** answers every request. It takes a web `Request` and returns a `Response`, so it runs wherever JavaScript does. Every driver uses this one.
 - **Driver:** puts the folder and the gate somewhere, and gives the gate a store and a login service.
 - **Commands:** what a person or an agent uses.
 
-They live in a new package, `modules/review`, with its own command `videocontrol-review`. It uses `modules/render` to draw stills. `modules/render` does not know that it exists.
+They live in a new package, `modules/review`, with its own command `videocontrol-review`. It uses `modules/project` for versions and decisions. Neither that nor `modules/render` knows that it exists.
 
 ## What is kept in the project
 
@@ -71,7 +71,7 @@ In a folder `review` beside the scene:
 | `rounds.json`   | The rounds with their answers                                                                                                           | The agent             |
 | `comments.json` | All comments that were fetched or passed on                                                                                             | The command only      |
 
-A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a part or the whole video), and which version of the video the person saw. Comments that arrive another way are added with a command and are marked as passed on.
+A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a part or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
 
 An answer names the comments that it answers. So the command can tell which ones have no answer yet, and it refuses to publish a round that names a comment that does not exist.
 
@@ -83,7 +83,7 @@ Comments can hold private things. The guide says so, because some people keep th
 
 The page made by hand is the model. From top to bottom: the plan for what comes next if there is one, the newest rounds, the whole video, clips of the parts, the storyboard and the archive.
 
-- **Every still is drawn from the scene when the page is built.** The builder also compares each one with the same moment in the rendered video. If they differ clearly, the video is older than the scene. Then it stops and says at which shot.
+- **Every still and every clip is taken from the video file of the version that is shown.** So they cannot differ from it. The builder also looks whether the sources have changed since that version was made, and says so.
 - **Only part of the song may be there.** The page says which part.
 - **Two rounds stay at the top.** Older ones move to the archive by themselves. The number is a setting.
 - **All forms are closed until someone opens them.** What was typed is kept in the browser until it is sent.
@@ -99,7 +99,7 @@ The page made by hand is the model. From top to bottom: the plan for what comes 
 | Friend       | no             | no                           | yes                      |
 | Collaborator | yes            | yes, while comments are open | yes                      |
 
-The owner works with the commands on their computer, and is a collaborator on the page. Whoever can run the commands has the keys of the service, so there is no web page for managing people.
+The owner works with the commands on their computer. Inviting, publishing and settings are only there. On the page the owner has a few buttons more than collaborators, as said below.
 
 ### How someone gets in
 
@@ -124,11 +124,19 @@ So having an account is never enough. The address of the review is not a secret,
 - **The list is kept in the store** and not in the project, because the project may be public. Comments that are fetched carry the name and never the email address.
 - **videocontrol never handles passwords.** The owner decided to assume that everyone has a suitable account, so there is no other way in.
 
+- **An account is known by the login service and its id together,** never by the id or the email address alone. Tying an invitation to an account happens once: when two accounts try at the same moment, one of them is refused.
+- **Every request that changes something** has to come from the page itself. The gate checks this, and takes the name of the writer from the login and never from what was sent.
+- **If the store or the login service does not answer, nobody gets in.**
+
+### The owner on the page
+
+One invited person is marked as the owner. The owner sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the owner presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
+
 ### The page for friends
 
-Friends get one link that works many times, because sharing it is what it is for. It shows only the video, and it does not lead to the review. The owner can end it at any time and make another.
+Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. The page says so to the owner when the link is made. The owner can end it at any time and make another.
 
-**It shows a version that the owner chose,** and not the newest one. `videocontrol-review share` moves it on. So nobody shows friends something half finished by publishing a new round.
+**It shows a version that the owner chose,** and not the newest one. `videocontrol-review share` makes a link for another one. So nobody shows friends something half finished by publishing a new round.
 
 ## From a comment to the agent
 
@@ -148,40 +156,44 @@ Only invited people who are logged in can write, only while comments are open, a
 
 ### 3. Screening
 
-`videocontrol-review comments` fetches what is new and screens every text before it is written to a file that the agent reads.
+**The gate screens every text when it arrives, before anything on the owner's computer can read it.** The agent has a key of its own, and gets with it only what has passed. It has no command that shows the rest.
 
 - **A separate, small model reads it.** It gets one comment at a time, has no tools, and knows nothing about the project. It can only answer in a fixed form: `pass` or `hold`, with one of a few reasons. Its own words are never passed on, so that a comment cannot speak through it. Anthropic [recommends](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) a small model with such a fixed answer for this.
 - **It looks for** text that speaks to an agent or a computer and not about the video, asks for files, commands, secrets, links or messages, claims to be somebody else or to have special rights, or hides something.
-- **`hold` means that a person looks.** The agent learns only that a comment is waiting, from whom and about which shot. The owner reads it with `videocontrol-review held` and lets it through or not. The person who wrote it sees that it is being looked at, so that no comment vanishes.
-- **If screening does not work, everything is held.** There is no way to go on without it by accident.
-- **Comments that are passed on by hand are screened, too.** They often come from somewhere else.
+- **`hold` means that the owner looks,** on the review page, and lets it through or not. The agent learns only that a comment is waiting and about which shot. The person who wrote it sees that it is being looked at, so that no comment vanishes.
+- **If screening does not work, or gives any other answer than these two, the comment is held.**
+- **Names are screened like texts,** and so are comments that are passed on by hand.
 
-Which model does this can be changed, like the other drivers. The texts go to the company that runs it, and the guide says so.
+Which model does this can be changed, like the other drivers. The texts go to the company that runs it. The page tells people before they write, and the guide tells the owner.
 
 Handing the agent a summary in place of the comment would be safer still. We do not do that, because the exact words matter: "weird" is useful, and a summary would lose it.
 
 ### 4. An agent that can do little harm
 
-- **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
-- **While it works with comments, the agent may change the files of the video, and asks before anything else:** publishing, sending, installing, deleting, or reading outside the project. The guide shows how to set this up in the agent's own permissions, because a rule that it only reads is not a barrier.
-- **What it changed can be seen and undone,** because everything is in Git.
+We plan for the day on which a harmful comment passes.
 
-Even so, no tool can promise that an agent is never fooled by a text. The guide says that, too.
+- **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
+- **Its key opens little.** With it one can read what has passed, and nothing else: no inviting, no publishing, no settings, no held comments.
+- **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings that refuse the rest without asking the owner: publishing, sending, installing, the network, and files outside the project. A rule that an agent only reads is not a barrier.
+- **It cannot make a decision look like the owner's.** A lock and an approval that the owner gave on the page carry a mark from the gate. Without it, the record says that they were only reported.
+- **What it changed can be seen and undone,** because everything is in Git. That does not hold for a secret that got out, and is why the points above come first.
+
+**What we cannot promise:** an agent that runs as the owner, on the owner's computer and with all permissions, can reach whatever the owner can reach. We cannot take that away for every agent there is. The guide says it plainly, and recommends the settings above or a computer account of its own.
 
 ## Commands
 
-| Command                      | What it does                                                                                                    |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `init`                       | Makes the folder `review` with its files, and asks for the driver                                               |
-| `open`                       | Builds the review and shows it on this computer                                                                 |
-| `publish`                    | Builds it, puts it online, and tests it there as a stranger. If a test fails, it closes the review and says why |
-| `invite`, `people`, `remove` | Lets someone in, lists who is in, and shuts someone out at once                                                 |
-| `comments`                   | Fetches the comments, screens them, and shows those without an answer                                           |
-| `held`                       | Shows the owner the comments that were held back, to let them through or not                                    |
-| `pass-on`                    | Adds a comment that arrived another way                                                                         |
-| `close`, `reopen`            | Stops and allows comments                                                                                       |
-| `share`, `unshare`           | Makes the link for friends or moves it to this version, and ends it                                             |
-| `test-driver`                | Runs all tests for drivers against the service                                                                  |
+| Command                      | What it does                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `init`                       | Makes the folder `review` with its files, and asks for the driver                                |
+| `open`                       | Builds the review and shows it on this computer                                                  |
+| `publish`                    | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
+| `withdraw`                   | Takes everything offline at once: pages, videos and the page for friends                         |
+| `invite`, `people`, `remove` | Lets someone in, lists who is in, and shuts someone out at once                                  |
+| `comments`                   | Fetches the comments that have passed, shows those without an answer, and says how many are held |
+| `pass-on`                    | Adds a comment that arrived another way                                                          |
+| `close`, `reopen`            | Stops and allows comments                                                                        |
+| `share`, `unshare`           | Makes a link for friends to one version, and ends it                                             |
+| `test-driver`                | Runs all tests for drivers against the service                                                   |
 
 `publish` puts a video where others can see it. So an agent runs it only when its owner said that it may.
 
@@ -201,21 +213,25 @@ interface ReviewPlace {
   readonly store: ReviewStore
   /** Whether the login service is ready, and if not, what to do. */
   checkLogin(): Promise<readonly string[]>
-  /** Puts the folder and the gate online, and returns the address. */
-  publish(site: BuiltSite): Promise<{ address: string }>
+  /** Puts the gate online, without anything that is private. */
+  install(gate: BuiltGate): Promise<{ address: string }>
+  /** Keeps the files of a version where only the gate can read them. */
+  upload(version: BuiltSite): Promise<void>
   /** Addresses at which earlier versions can still be reached. */
   earlier(): Promise<readonly string[]>
 }
 
 /** Runs beside the gate, which decides what the person may do. */
 interface Login {
-  /** Undefined if nobody is logged in, or if the proof is not valid. */
+  /** Undefined if nobody is logged in, or if the proof is forged, too old or meant for another site. */
   whoIs(request: Request): Promise<Account | undefined>
   /** The choices for the page, such as Google and GitHub. */
   readonly ways: readonly LoginWay[]
 }
 
 interface Account {
+  /** Who vouches for the id, such as Google. */
+  readonly issuer: string
   /** Never changes, unlike an email address. */
   readonly id: string
   readonly email: string
@@ -227,6 +243,8 @@ interface ReviewStore {
   /** Fails if the entry is not the one that was read. No mark: only if new. */
   set(key: string, value: string, mark?: string): Promise<boolean>
   list(prefix: string): Promise<readonly string[]>
+  /** A picture or a video, or a part of it: a player asks for parts. */
+  read(file: string, part?: Part): Promise<ReadableStream | undefined>
   delete(key: string): Promise<void>
 }
 ```
@@ -235,10 +253,26 @@ The store must not show old entries, and `set` must not overwrite what somebody 
 
 `Login` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what `whoIs` has checked.
 
+### Nothing is open before it is tested
+
+The first draft put everything online and tested it then. That is too late: if the gate is missing, an unreleased video is already public. So the private files are never put where the service itself hands them out.
+
+1. **Install.** The gate goes online with nothing but a login page. It has no version to show, so it refuses everything else.
+2. **Test the place** with a made-up picture and a made-up video: all the tests for a stranger below.
+3. **Upload** the version to the store. Only the gate can read it, and it still shows the earlier version.
+4. **Open.** One entry in the store names the version that is shown. Changing it is the last step, and the owner has allowed it.
+5. **Test again** as a stranger, with the real address.
+
+**If the gate is missing or broken, there is nothing to find,** neither at the address of today nor at an earlier one, because what was deployed holds nothing private. If a step fails, the earlier version stays as it is. If the last test fails, everything is withdrawn.
+
+A driver for a service that cannot keep private files apart from public ones has to show in its tests that a stranger never gets one, also while the gate is broken on purpose. Otherwise it cannot be used.
+
+The gate tells browsers and the network in between not to keep private answers.
+
 ### The two that come with it
 
 - **`local`:** runs on this computer, reachable only from it, with the store in a folder that Git ignores. It uses the same gate. Nobody logs in: whoever sits at this computer is the owner. Tests give the gate a made-up login instead, so that they need no internet.
-- **`netlify`:** the folder is deployed to a site of the user's own, with the gate as an edge function in front of every path. The store is Netlify Blobs, and the login is Netlify Identity. It uses no forms of Netlify.
+- **`netlify`:** the gate is an edge function in front of every path, on a site of the user's own. The store is Netlify Blobs, which also holds the pages, pictures and videos, and the login is Netlify Identity. It uses no forms of Netlify.
 
 Two drivers from the start show whether the interface is right. One alone would only show what Netlify is like.
 
@@ -252,14 +286,14 @@ It can also restrict who registers, but the documentation does not say whether a
 
 It does not answer these, so a small trial comes before the driver is built:
 
-1. Does a video still start quickly and jump to any time when the gate passes it on? Safari on a phone needs this.
+1. Does a video start quickly and jump to any time when the gate reads it from the store? Safari on a phone needs this. The trial uses a made-up video of 100 MB, and a real phone.
 2. Is the gate deployed by the command line tool alone, without Git and without a build on the server?
 3. Does the gate also stand before the addresses of earlier deploys?
 4. What does it cost in the free plan when a few people watch a video of 100 MB several times?
 5. Does the edge function get a verified address and an id that never changes, for Google and for GitHub?
 6. Can the command switch the login service on, or does the owner have to do it once on Netlify's website?
 
-If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the driver deletes earlier deploys. If 2 fails, or 4 is too much, we look for another service before building this driver. If 5 fails, the gate talks to Google and GitHub itself, and each owner has to register the review there once. If 6 fails, the guide shows the one step.
+If 1 fails, the video is stored in pieces that the gate puts together. If that is still not good enough, the files lie beside the gate under names that nobody can guess, and are uploaded only after the made-up ones have passed all tests. That is weaker, and the owner would decide about it. 3 matters less now, because an earlier deploy holds nothing private. If 2 fails, or 4 is too much, we look for another service before building this driver. If 5 fails, the gate talks to Google and GitHub itself, and each owner has to register the review there once. If 6 fails, the guide shows the one step.
 
 **Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `Login` for it.
 
@@ -267,7 +301,8 @@ If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the drive
 
 `test-driver` runs these against the real service, with entries of its own that it removes again. `publish` runs those marked with a star each time, because a mistake there opens the review.
 
-- \* A stranger gets no page, still, clip or video, and also not by a file's full address.
+- \* A stranger gets no page, still, clip or video: not by a file's full address, not by asking for a part of it, and not after an invited person has just watched it.
+- While the gate, the store or the login is broken on purpose, nobody gets anything. This runs at a place for tests and never at a review that people use.
 - \* A stranger cannot write a comment, and afterwards none is stored.
 - \* The same holds at every address of an earlier version.
 - \* Someone with the link for friends gets the video, and nothing of the review.
@@ -276,6 +311,10 @@ If 1 fails, the gate hands out the video itself in pieces. If 3 fails, the drive
 - An address that is not verified gets nothing.
 - Someone who was removed gets nothing from then on, although they are still logged in.
 - When comments are closed, nobody can write, also not by sending directly.
+- After `withdraw`, nobody gets anything, and neither do friends.
+- Two accounts cannot both take one invitation. The same id from another login service is another account.
+- A change that is sent from another website is refused, even if the person is logged in.
+- The key of the agent opens nothing but comments that have passed.
 - A comment comes back exactly as it was written, with the right name.
 - An answer that the round does not offer is refused.
 - A video can be started in the middle.
@@ -301,4 +340,5 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 
 ## Open questions
 
-1. **Should the owner approve a version on the page,** or is telling the agent enough? It is also an open question of the [policies](2026-12-29-policies-design.md).
+1. **How well does screening work?** It is known only after it was tried with many comments, and it can become worse without anybody noticing. So the trial can be repeated at any time.
+2. **Is a key for a model too much to ask** of somebody who wants a review for two people? Without one, every comment is held for the owner. That is safe, and may be enough for few comments.

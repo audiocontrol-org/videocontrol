@@ -112,6 +112,15 @@ export default defineScene({
 - **What the host catches today, it catches for every material:** a picture that nothing started, drawing that belongs to the picture before, and two materials in one picture. Today a wrapper around each function of `paper` and `press` does this. `Turn` takes its place, because the host cannot know the functions of a material that it has never seen.
 - **The host stays the only place that finishes a picture.**
 
+**How a turn goes,** for each picture anew:
+
+1. The host opens the picture. No material has the turn, whatever happened before, also after an error.
+2. The first `take()` gives the turn to that material. The same one may take it again, and starts its picture over. Another one is refused.
+3. `check()` passes only for the material that has the turn, and only until the scene returns. Drawing is not asynchronous, so whatever comes later is refused.
+4. The host closes the picture. It refuses one that nobody started, and one whose canvas has the wrong size.
+
+A material that does not call `Turn` where it should can still draw wrongly. The public ground calls it, and the check below finds the usual mistakes. Neither proves that there are none.
+
 ### The shared drawing tools
 
 They become public in an entry of its own, `@videocontrol/scene/drawing`. **What belongs there is whatever a stock plugin needs and cannot own itself:** borrowed layers, blur, noise, drawing with the 2D pen, running a shader, a shader with corners of one's own, reading colors, and checking numbers, shapes, areas, moments and letters. The check of letters matters to every material with writing: without it, a letter that a font lacks is taken from the fonts of the computer.
@@ -126,7 +135,11 @@ Making something public is a promise. Before that, each part gets a look at its 
 
 A material says which files it needs, relative to its own folder, and the host loads them before it creates the material. The scene does not have to know about them. This works the same for an installed package, for a folder beside the scene and for the sample of the plugin itself.
 
-How the tool finds that folder once a package has been built is tried first, in step 1, because the contract depends on it.
+**This is tried before anything else,** because the contract depends on it: a small material with a font and an image is packed, installed in a project outside this repository, and drawn with by preview, frame and render. Within the repository it would prove nothing, since there every file can be found.
+
+- A missing file is an error that names it. No font of the computer takes its place.
+- The names of fonts and images belong to their material, so that two materials can use the same name.
+- What a plugin brings is covered by the lockfile, and so is part of a [version](2026-12-29-policies-design.md#versions).
 
 The files of a scene stay as they are.
 
@@ -189,7 +202,7 @@ People elsewhere need a place to install `@videocontrol/scene` from. Today the p
 
 ## Steps
 
-1. The contract, the host and `materials` in a scene, with paper and press still where they are. A trial with a small material in a package of its own, with a font and an image, shows whether files are found.
+1. The contract, the host and `materials` in a scene, with paper and press still where they are. It begins with the trial of files in a packed material.
 2. The ground is divided and the public drawing tools appear. `press` becomes a package. Its pictures stay the same.
 3. Paper and the effects follow. The phosphor scope uses the film effect from its new place.
 4. The command `check`, and the guide for plugin authors.

@@ -184,13 +184,13 @@ How it goes:
 ### Proposing and deciding
 
 - **A proposal says** what the element is for, what the agent recommends and why, the one decision that is needed, and what is not up for discussion now.
-- **Input from everyone, a decision from one.** The agent shows where people differ and does not pick a winner.
+- **Input from everyone, a decision from one.** What a collaborator answers is an answer, also when it is the press of a button. It becomes a decision when the one who decides makes it one. The agent shows where people differ and does not pick a winner.
 - **Every decision is written down before it is carried out:** what, by whom, why, and what was turned down.
 - **Small changes within what is settled go ahead** without a decision for each, and are listed in the next round.
 
 ### Showing work
 
-- **One picture for each shot, taken from the newest render.** It is easier to respond to a picture than to a memory of one.
+- **One picture for each shot, taken from the video that is shown.** It is easier to respond to a picture than to a memory of one.
 - **Show a clip when a still says too little.** If the question is about movement, timing or how something flows, a still cannot answer it.
 - **Show the shot in its place.** Something that puzzles by itself can be right in the flow of the song. The whole video, as far as it exists, is always there to watch, with its sound.
 - **Say plainly what is shown:** the whole song or a part of it, a finished drawing or a try.
@@ -221,6 +221,7 @@ How it goes:
 - **Ask what a person can judge by looking,** in the words of the story and not of the code.
 - **Only what matters now is at the top:** two rounds at most. Older ones move to an archive, where they can still be read and answered, also when a question in them was never answered. If it still matters, it is asked again in a new round.
 - **Check what was put online.** It has to be what was meant to be there, and it has to work, before anyone is told about it.
+- **Test the lock before there is something behind it.** A place is tried with made-up pictures first. Nothing private goes there until it has kept strangers out.
 
 ### Keeping decisions
 

@@ -99,6 +99,24 @@ All choruses, the climax and the ending are looked at side by side.
 - **`questions`** are answered anew for each video, before the point that they name. The answers stand in the record of the video.
 - **`guard`** can name one of the few checks that the tool has, and `settings` its values, such as how many rounds stay at the top. A check belongs to its policy: a project that leaves out the policy does not have the check either, and an exception lets the one case through.
 
+## Versions
+
+Comments, locks, approvals and the page for friends all speak of a version. So there is one way to name one, and `modules/project` has it.
+
+`videocontrol-project keep video.mp4` makes a version of a rendered video. It writes an entry into `versions.json` and never changes it afterwards:
+
+| Part                                                                                  | Why                                                                       |
+| ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| The SHA-256 of the video file. Its first characters are the name of the version       | Says exactly what people saw and heard, picture and sound                 |
+| The commit of the sources, and whether anything was not committed                     | Where it can be made again                                                |
+| The SHA-256 of the lockfile, of the sound and of the other files that the scene lists | Notices when something was exchanged that is not in Git, such as the song |
+| Which part of the song it shows, and the list of shots with their times               | A comment about a shot finds its place, also after the shots have moved   |
+
+- **The video file is what counts.** An approval holds for this file and no other. Another file is another version, even if it looks the same, and is approved anew.
+- **An approved file is kept,** not only what is needed to make it again. The guide says to keep a copy outside the project as well. We do not promise that another computer draws every byte alike.
+- **Work that must not change a picture** is compared with the approved version, picture by picture.
+- **A shot keeps its name** when its time changes. That is enough to follow it from one version to the next.
+
 ## The stages
 
 | Stage     | Begins with | Ends with                                                     |
@@ -119,7 +137,7 @@ Entries are added and never changed. If something was wrong, a new entry says so
 | ----------- | -------------------------------------------------------------------------------------- |
 | `stage`     | Which stage begins                                                                     |
 | `answer`    | The answer to a question of a policy                                                   |
-| `lock`      | What is settled from now on, and which pictures and clips were looked at               |
+| `lock`      | What is settled from now on, and in which version it was looked at                     |
 | `proposal`  | An element, what is recommended, and the one decision that is needed                   |
 | `decision`  | What was decided, about which element, and what was turned down                        |
 | `exception` | Which policy does not hold, and for which case                                         |
@@ -127,6 +145,7 @@ Entries are added and never changed. If something was wrong, a new entry says so
 | `go-back`   | To which stage, and which decisions are open again                                     |
 | `confirm`   | Which of those still holds                                                             |
 | `approve`   | Which version is good                                                                  |
+| `response`  | What a collaborator answered to a proposal or a version. It binds nobody               |
 
 **The stage and the state of each element follow from the record.** They are not kept anywhere else, so nothing can disagree.
 
@@ -136,20 +155,33 @@ Entries are added and never changed. If something was wrong, a new entry says so
 
 People may edit the files of policies by hand, too. The record keeps a fingerprint of each policy, made from what it says and not from its spacing. `check` compares them, and asks for the missing entry.
 
+**Answers and exceptions belong to what they were about.** They keep the fingerprint of the policy as it was. If the policy changes later, an exception that was not used is void, and an answer is asked for again if its question changed. What was locked or decided stays so, because it does not depend on the policy any more.
+
+**Two sessions at once:** `record` reads the record again right before it writes, and refuses if there is something new. After a merge in Git, numbers that are there twice are an error that `check` shows.
+
 **An exception can name the one entry that it lets through,** such as the next `lock`. Once that entry is there, the exception is used up. It stays in the record.
 
 **At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
 
-Each entry names the person who decided and how it reached the agent: in conversation, or in a comment on the review. **The tool cannot know whether the person really said it.** It can only make sure that somebody wrote it down where the others see it. So the agent quotes the person's own words.
+**One person decides.** `init` asks who that is, and the record keeps the name. Everything that binds comes from this person: a lock, a decision, an exception, a change, going back, confirming and approving. The tool refuses such an entry with another name. What others say is a `response`. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the one who decides makes it one. Silence makes no entry.
 
-The record can hold private things, just like comments. The guide says so.
+**Each entry says how it came here:** `reported`, if the agent heard it in conversation, or `confirmed`, if the owner pressed a button on the review page while logged in. **What is reported, the tool cannot verify.** So the agent quotes the person's own words, and new entries are listed in the next round, where they are seen. `status` shows a lock or an approval that is only reported as such.
+
+### Who can see it
+
+Records, comments and shots can hold names, lyrics and private words. `init` asks whether strangers can see the repository:
+
+- **If not,** all of it is kept in Git. It is the memory of the project, and what is not in Git gets lost.
+- **If they can,** or if nobody is sure, `agreements` and `review` are left out of Git, and `init` says that they need a backup somewhere else.
+
+Rendered videos are left out in both cases. `check` finds private files that Git already follows in a repository that strangers can see.
 
 ### What is locked, and how it opens
 
 An exception or a change is about a **policy**. It is never a way around something that was **decided**:
 
 - **The locked direction** opens only with `go-back`. The other two ways are a smaller wish that fits the direction, or keeping the idea for another video.
-- **A decided element** opens with a new `proposal`. The rest of the video stays as it is.
+- **A decided element** opens with a new `proposal`. The earlier decision holds until there is a new one, and the rest of the video stays as it is.
 - **After `go-back`,** the decisions that it names bind nobody. Each has to be confirmed or replaced before the next lock.
 
 ## What a tool does
@@ -162,6 +194,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 | `status`  | Shows the stage, what is locked, the state of the elements, what holds at this stage, the exceptions, and the questions without an answer |
 | `record`  | Adds an entry, after checking that it is complete and fits the stage                                                                      |
 | `check`   | Finds broken files, exceptions to policies that do not exist, and policies that were changed without an entry                             |
+| `keep`    | Makes a version of a rendered video                                                                                                       |
 | `compare` | Shows what a newer standard set would change                                                                                              |
 | `guide`   | Prints the instructions for the agent                                                                                                     |
 
@@ -169,7 +202,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 
 | Policy                  | Refused                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lock-after-first-part` | A `lock` without a clip, with a question unanswered, or with a decision still open after going back                                                       |
+| `lock-after-first-part` | A `lock` without a version, with a question unanswered, or with a decision still open after going back                                                    |
 | `propose-elements`      | A `decision` about an element that was never proposed                                                                                                     |
 | `change-fits-stage`     | A `proposal` before the lock, and a second `lock` without `go-back`                                                                                       |
 | `write-before-doing`    | On the review website: a round, while the record has entries newer than the last round that this one does not list. Without a review, `status` lists them |
@@ -177,7 +210,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 **What it cannot see,** and what the agent and the people have to watch:
 
 - whether a wish contradicts what is locked. It shows what is locked at the moment when an entry is added, and that is a reminder and not a barrier
-- whether the clip in a lock is a finished and important part
+- whether the version in a lock shows a finished and important part
 - what is said in a conversation, or drawn, without being recorded
 - whether a drawing follows a policy, and whether the build works
 
@@ -242,5 +275,4 @@ Reading the files, which place wins, the stage and the elements that follow from
 
 ## Open questions
 
-1. **Can the owner approve on the review page?** The page knows who is logged in, so a yes there would be certain and not only reported by the agent. It should come after the page itself works.
-2. **What about people who make one video alone?** They may want only a few of these. `init` could ask how many people take part, and leave out what makes no sense for one.
+1. **What about people who make one video alone?** They may want only a few of these. `init` could ask how many people take part, and leave out what makes no sense for one.
