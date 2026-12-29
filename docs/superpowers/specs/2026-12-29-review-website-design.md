@@ -176,7 +176,7 @@ We plan for the day on which a harmful comment passes.
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
 - **Its key opens little.** With it one can read what has passed, and nothing else: no inviting, no publishing, no settings, no held comments.
 - **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings that refuse the rest without asking the director: publishing, sending, installing, the network, and files outside the project. A rule that an agent only reads is not a barrier.
-- **It cannot make a decision look like the director's.** A lock and an approval that the director gave on the page carry a mark from the gate. Without it, the record says that they were only reported.
+- **It cannot make a decision look like the director's.** A lock and an approval that the director gave on the page carry a mark from the gate. Without it, the record says that they come from the chat.
 - **What it changed can be seen and undone,** because everything is in Git. That does not hold for a secret that got out, and is why the points above come first.
 
 **What we cannot promise:** an agent that runs as the director, on the director's computer and with all permissions, can reach whatever the director can reach. We cannot take that away for every agent there is. The guide says it plainly, and recommends the settings above or a computer account of its own.
