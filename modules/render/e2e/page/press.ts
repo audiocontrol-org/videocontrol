@@ -80,11 +80,12 @@ function colorsAt(
 function colorsOf(
   areas: readonly Area[],
   places: readonly (readonly [x: number, y: number])[],
-  size = LARGE
+  size = LARGE,
+  look = LOOK
 ) {
   const press = makePress(size)
   press.begin(NEWS)
-  press.picture(areas, LOOK)
+  press.picture(areas, look)
   return colorsAt(press, places)
 }
 
@@ -144,7 +145,9 @@ export const pressTests = {
     const areas = [{ ...TWO_PANES, panes: [gray] }]
     const places = Array.from({ length: 24 }, (_, i) => [106 + i, 360] as const)
     const size = { width: 3840, height: 2160 }
-    return colorsOf(areas, places, size).map(([, green]) => green)
+    // In bright light the glass would be fully lit, and hide a step
+    const dim = { ...LOOK, daylight: { ...LOOK.daylight, base: 0.7, reach: 1 } }
+    return colorsOf(areas, places, size, dim).map(([, green]) => green)
   },
 
   /** What the press says to mistakes, and a page before and after them. */
