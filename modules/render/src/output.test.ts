@@ -12,8 +12,9 @@ import {
 } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { writeWhole } from '@videocontrol/command'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { checkOutput, refuseOwnFiles, writeWhole } from '@/output'
+import { checkOutput, refuseOwnFiles } from '@/output'
 
 let folder: string
 const at = (name: string) => join(folder, name)
@@ -32,9 +33,7 @@ describe('an output that is a link', () => {
       symlinkSync('disk/b.mp4', at('a.mp4'))
       const output = await checkOutput(at('a.mp4'), '.mp4')
       expect(output).toBe(at('disk/b.mp4'))
-      await writeWhole(output, new AbortController().signal, async (path) =>
-        writeFileSync(path, 'new')
-      )
+      await writeWhole(output, async (path) => writeFileSync(path, 'new'))
       expect(readlinkSync(at('a.mp4'))).toBe('disk/b.mp4')
       expect(readFileSync(at('disk/b.mp4'), 'utf8')).toBe('new')
       expect(readdirSync(at('disk'))).toEqual(['b.mp4'])

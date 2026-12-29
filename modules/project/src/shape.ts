@@ -1,5 +1,14 @@
 /** Checks the shape of what was read from a file. */
+import { errorMessage } from '@videocontrol/video-core'
 import type { z } from 'zod'
+
+export function readJson(content: string, where: string): unknown {
+  try {
+    return JSON.parse(content)
+  } catch (error) {
+    throw new Error(`${where} is not valid JSON: ${errorMessage(error)}`)
+  }
+}
 
 /** Returns the value in its shape, or says what is wrong and in which file. */
 export function readShape<Shape extends z.ZodType>(

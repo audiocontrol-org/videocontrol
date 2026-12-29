@@ -9,6 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { fingerprintOf } from '@videocontrol/command'
 import {
   afterAll,
   afterEach,
@@ -88,10 +89,13 @@ describe('videocontrol render', () => {
       'ein é.mp4',
     ]
     const { status, out, err, left } = await run(args).ended
-    expect(err).toMatch(/^Drawing 24 pictures with .+\n24 of 24 pictures\n$/)
+    // Git ignores the folder of these scenes
+    expect(err).toMatch(
+      /^Not all .+ is committed.+\nDrawing 24 pictures with .+\n24 of 24 pictures\n$/
+    )
     expect(out).toBe(`${at('ein é.mp4')}\n`)
     expect({ status, left }).toEqual({ status: 0, left: [] })
-    expect(added()).toHaveLength(1)
+    expect(added()).toHaveLength(2)
 
     expect(countFrames(out.trim())).toBe(24)
     const clicks = clickTimes(out.trim())
@@ -104,7 +108,44 @@ describe('videocontrol render', () => {
     const args = ['render', 'scene.ts', '--to', '0.5', '--out', 'a.mp4']
     expect((await run(args).ended).status).toBe(0)
     expect(countFrames(at('a.mp4'))).toBe(12)
-    expect(added()).toEqual(['a.mp4'])
+    expect(added()).toEqual(['a.mp4', 'a.mp4.json'])
+  })
+})
+
+describe('what a video was made from', () => {
+  const noted = () => JSON.parse(readFileSync(at('a.mp4.json'), 'utf8'))
+
+  it('is written beside it, with the pictures that were really drawn', async () => {
+    // Both times are between two pictures
+    const args = ['render', '--from', '1.01', '--to', '1.1', '--out', 'a.mp4']
+    expect((await run(args).ended).status).toBe(0)
+    const { video, sources, files, pictures } = noted()
+    expect(video).toBe(await fingerprintOf(at('a.mp4')))
+    expect(pictures).toEqual({
+      first: 24,
+      count: countFrames(at('a.mp4')),
+      frameRate: 24,
+    })
+    expect(sources).toEqual({
+      commit: expect.stringMatching(/^[0-9a-f]{40}$/),
+      changed: true,
+    })
+    const names = Object.keys(files)
+    for (const name of ['sound.wav', 'jost', 'pnpm-lock.yaml']) {
+      const file =
+        names.find((path) => path.toLowerCase().includes(name)) ?? 'missing'
+      expect(files[file]).toBe(await fingerprintOf(at(file)))
+    }
+  })
+
+  it('stays with the earlier video when another render is stopped', async () => {
+    await run(['render', '--to', '0.5', '--out', 'a.mp4']).ended
+    const second = run(['render', 'slow.ts', '--out', 'a.mp4'])
+    await vi.waitUntil(() => added().length > 2, WAIT)
+    second.interrupt('SIGINT')
+    expect((await second.ended).status).toBe(130)
+    expect(added()).toEqual(['a.mp4', 'a.mp4.json'])
+    expect(noted().video).toBe(await fingerprintOf(at('a.mp4')))
   })
 })
 
@@ -115,7 +156,7 @@ describe('two renders to one output', () => {
     for (const { status, left } of results) {
       expect({ status, left }).toEqual({ status: 0, left: [] })
     }
-    expect(added()).toEqual(['a.mp4'])
+    expect(added()).toEqual(['a.mp4', 'a.mp4.json'])
     expect(countFrames(at('a.mp4'))).toBe(12)
   })
 })

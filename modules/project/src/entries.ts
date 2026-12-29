@@ -1,8 +1,7 @@
 /** The kinds of entries in a record, and how they are read. */
-import { errorMessage } from '@videocontrol/video-core'
 import { z } from 'zod'
 import { STAGES } from '@/policy'
-import { readShape } from '@/shape'
+import { readJson, readShape } from '@/shape'
 
 const text = z.string().regex(/\S/, 'must not be empty')
 const number = z.int().positive()
@@ -141,14 +140,6 @@ export interface RecordFile extends Omit<
 export const ENTRY_TYPES: readonly EntryType[] = newEntryShape.options.map(
   ({ shape }) => shape.type.value
 )
-
-function readJson(content: string, where: string): unknown {
-  try {
-    return JSON.parse(content)
-  } catch (error) {
-    throw new Error(`${where} is not valid JSON: ${errorMessage(error)}`)
-  }
-}
 
 /** How an entry is named in what people read. */
 export const entryIn = (file: string, id: number): string =>
