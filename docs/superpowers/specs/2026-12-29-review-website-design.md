@@ -130,7 +130,7 @@ So having an account is never enough. The address of the review is not a secret,
 
 ### The director on the page
 
-One invited person is marked as the director. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
+The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
 
 ### The page for friends
 

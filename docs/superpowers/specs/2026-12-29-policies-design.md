@@ -133,7 +133,7 @@ Comments, locks, approvals and the page for friends all speak of a version. So t
 
 Entries are added and never changed. If something was wrong, a new entry says so.
 
-| Entry       | What it says besides who, when and why                                                 |
+| Entry       | What it says besides when and why                                                      |
 | ----------- | -------------------------------------------------------------------------------------- |
 | `stage`     | Which stage begins                                                                     |
 | `answer`    | The answer to a question of a policy                                                   |
@@ -146,11 +146,10 @@ Entries are added and never changed. If something was wrong, a new entry says so
 | `confirm`   | Which of those still holds                                                             |
 | `approve`   | Which version is good                                                                  |
 | `response`  | What a collaborator answered to one proposal or one version. It binds nobody           |
-| `director`  | Who directs from now on. Only the director before can say so                           |
 
 **The stage and the state of each element follow from the record.** They are not kept anywhere else, so nothing can disagree.
 
-**The record of the project** has only `change` and `director`, for what holds for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video. An exception always belongs to one video, so no other video can use it up. A video that leaves out a policy of the project says so with a `change` in its own record.
+**The record of the project** has only `change`, for what holds for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video. An exception always belongs to one video, so no other video can use it up. A video that leaves out a policy of the project says so with a `change` in its own record.
 
 **An entry is written as a small file and given to `record`,** which adds its number and the time. For a change of a policy, `record` also writes the file of the policy, so that both happen in one step.
 
@@ -158,7 +157,7 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **Answers and exceptions belong to what they were about.** They keep the fingerprint of the policy as it was. If the policy changes later, an exception that was not used is void, and an answer is asked for again if its question changed. What was locked or decided stays so, because it does not depend on the policy any more.
 
-**The whole record is played through each time that it is read.** Every entry has to be possible at its place: no approval before a lock, nothing confirmed that was not open, nothing binding from anyone but the director of that time. A record that was edited by hand into something impossible is an error that names the entry. Policies are not applied to the past, because they may have been different then.
+**The whole record is played through each time that it is read.** Every entry has to be possible at its place: no approval before a lock, nothing confirmed that was not open. A record that was edited by hand into something impossible is an error that names the entry. Policies are not applied to the past, because they may have been different then.
 
 **Two sessions at once:** while `record` or `keep` works, a small lock file keeps others out. After a merge in Git, numbers that are there twice are an error.
 
@@ -168,9 +167,9 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
 
-**The director decides.** There is always one, and it is a person. `init` asks who, and the record keeps the name. This is no policy, so a project cannot leave it out. Everything that binds comes from the director: a lock, a decision, an exception, a change, going back, confirming and approving. The tool refuses such an entry with another name. What others say is a `response`. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
+**The director decides,** and the director is whoever has access to the chat with the agent. So the tool does not ask for a name and does not check one. Everything that binds comes from there: a lock, a decision, an exception, a change, going back, confirming and approving. This is no policy, so a project cannot leave it out. What others say is a `response`, the only entry that names a person. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
 
-**Each entry says how it came here:** `chat` or `review`. Only the director is in the chat with the agent, so what is decided there comes from the director. The agent writes it down in the director's own words. `review` means that the director pressed a button on the review page while logged in, and carries the mark of the gate. When the director tells in the chat what somebody else said, it is a `response` of that person.
+**Each entry says how it came here:** `chat` or `review`. The agent writes it down in the director's own words. `review` means that the director pressed a button on the review page while logged in, and carries the mark of the gate. When the director tells in the chat what somebody else said, it is a `response` of that person.
 
 **The tool cannot check that the agent wrote down what was said.** New entries are listed in the next round, where they are seen, and `status` says of a lock or an approval where it comes from.
 
@@ -206,7 +205,7 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 | `compare` | Shows what a newer standard set would change                                                                                              |
 | `guide`   | Prints the instructions for the agent                                                                                                     |
 
-**What it always refuses:** an entry that is not possible at this stage, a second `lock` without `go-back`, a `lock` while a decision is still open after going back, a decision on a proposal that is not the newest one, and anything binding that is not from the director.
+**What it always refuses:** an entry that is not possible at this stage, a second `lock` without `go-back`, a `lock` while a decision is still open after going back, and a decision on a proposal that is not the newest one.
 
 **What it refuses as long as the policy behind it holds:**
 
