@@ -58,6 +58,18 @@ importers:
         specifier: ^1.2.2
         version: 1.6.1(@types/node@20.19.32)(jsdom@24.1.3)
 
+  modules/command:
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.5
+        version: 20.19.32
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+      vitest:
+        specifier: ^1.2.2
+        version: 1.6.1(@types/node@20.19.32)(jsdom@24.1.3)
+
   modules/phosphor-scope:
     dependencies:
       '@videocontrol/scene':
@@ -128,6 +140,9 @@ importers:
       '@types/node':
         specifier: ^20.11.5
         version: 20.19.32
+      '@videocontrol/command':
+        specifier: workspace:*
+        version: link:../command
       tsup:
         specifier: ^8.5.1
         version: 8.5.1(tsx@4.21.0)(typescript@5.9.3)
