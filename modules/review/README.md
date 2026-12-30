@@ -160,7 +160,7 @@ What is locked, what is open again and what was found come from the record of `v
 
 ## What people wrote
 
-People respond to an item of a round, a shot, a scene or the whole video. They say what kind of response it is, and can add their own words. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
+People respond to an item of a round, a shot, a scene or the whole video. They choose a kind of response, write their own words, or do both. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
 
 ```bash
 pnpm exec videocontrol-review comments

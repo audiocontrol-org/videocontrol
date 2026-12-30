@@ -55,8 +55,10 @@ it('refuses what is no comment', () => {
     sent({ text: 'a'.repeat(LONGEST_TEXT + 1) }),
     sent({ kind: 'choice' }),
     sent({ option: 'Torn' }),
+    sent({ kind: 'text', text: ' \u200b\n' }),
     'like',
   ])
     expect(() => readSent(wrong)).toThrow('The comment')
   expect(readSent(sent({ text: 'a'.repeat(LONGEST_TEXT) })).kind).toBe('like')
+  expect(readSent(sent({ kind: 'text', text: 'Why?' })).text).toBe('Why?')
 })

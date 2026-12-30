@@ -109,14 +109,38 @@ group('an answer', () => {
     await Promise.all([theirs.close(), page.close()])
   })
 
+  it('needs no more than words', async () => {
+    const page = await look(sam)
+    const shot = page.locator('#storyboard .shot').nth(1)
+    const send = shot.getByRole('button', { name: 'Send' })
+    const hint = shot.getByText('Choose one of these, or write something')
+    await press(shot, /^Respond/)
+    await shot.getByRole('textbox').fill('  ')
+    expect(await send.isDisabled()).toBe(true)
+    expect(await hint.count()).toBe(1)
+    // What was pressed by mistake can be taken back
+    await press(shot, 'I like this')
+    expect(await send.isEnabled()).toBe(true)
+    await press(shot, 'I like this')
+    expect(await send.isDisabled()).toBe(true)
+    await shot.getByRole('textbox').fill('What about a whale?')
+    expect(await hint.count()).toBe(0)
+    await send.click()
+    await shot.getByText('“What about a whale?”').waitFor()
+    expect(await shot.locator('.comments .text').innerText()).toBe(
+      'You “What about a whale?”'
+    )
+    expect((await readComments(video.folder)).at(-1)).toMatchObject({
+      ...{ kind: 'text', text: 'What about a whale?' },
+    })
+    await page.close()
+  })
+
   it('is kept in the browser until it is sent', async () => {
     const page = await look(sam)
     const shot = page.locator('#storyboard .shot').first()
     await press(shot, /^Respond/)
     await shot.getByRole('textbox').fill('Half a thought')
-    expect(await shot.getByRole('button', { name: 'Send' }).isDisabled()).toBe(
-      true
-    )
     await page.reload()
     await shot.getByText('Not sent yet').waitFor()
     await press(shot, /^Respond/)

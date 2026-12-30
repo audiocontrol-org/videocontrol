@@ -212,7 +212,7 @@ The owner decided on 2026-12-29 that whatever people have to say comes in here a
 ### 1. A structured form
 
 - **A decision is a button and not a text:** yes, no, or one of the options of a proposal. The gate accepts only answers that the round really offers. Such an answer cannot carry an instruction.
-- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and what kind it is: "I like this", "this does not work for me", "an idea" or "a question". The text is optional.
+- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and has a kind, a text or both. The kinds are "I like this", "this does not work for me", "an idea", "a question" and "nothing to add". Nobody has to choose one to write something.
 - **Text only,** at most 4,000 characters. There are no files, invisible and control characters are removed, and nothing opens links that are in it.
 
 ### 2. The gate

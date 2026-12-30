@@ -22,7 +22,7 @@ const aboutShape = z.discriminatedUnion('type', [
 /** What the page sends. All else comes from the gate. */
 const sentShape = z.strictObject({
   about: aboutShape,
-  kind: z.enum([...REMARKS, ...CHOICES]),
+  kind: z.enum([...REMARKS, 'text', ...CHOICES]),
   /** The name of the option, if the kind is "choice". */
   option: z.string().nullable(),
   text: z.string().max(LONGEST_TEXT),
@@ -58,7 +58,11 @@ export function readSent(value: unknown): Sent {
       'The comment needs an option if it is a choice, and only then'
     )
   }
-  return { ...sent, text: visibleText(sent.text) }
+  const text = visibleText(sent.text)
+  if (sent.kind === 'text' && text === '') {
+    throw new Error('The comment says nothing')
+  }
+  return { ...sent, text }
 }
 
 const fileIn = (folder: string): string =>

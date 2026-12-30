@@ -124,7 +124,8 @@ export type About =
   | { type: 'video' }
 
 export type Remark = (typeof REMARKS)[number]
-export type Kind = Remark | (typeof CHOICES)[number]
+/** Words that nobody has said the kind of are "text". */
+export type Kind = Remark | 'text' | (typeof CHOICES)[number]
 
 export interface Answer {
   about: About

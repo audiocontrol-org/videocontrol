@@ -19,11 +19,8 @@ const Said = ({
 }): JSX.Element => (
   <div className="text">
     <b>{writerOf(comment, me)}</b> {saidText(comment)}
-    {comment.text !== '' && (
-      <>
-        <br />“{comment.text}”
-      </>
-    )}
+    {comment.text !== '' && comment.kind !== 'text' && <br />}
+    {comment.text !== '' && `“${comment.text}”`}
   </div>
 )
 
@@ -39,7 +36,9 @@ function Form({
   close(): void
 }): JSX.Element {
   const { sending, problem, send } = useSending()
-  const { kind, text } = draft
+  const { text } = draft
+  // Words are enough, and so is one of the buttons
+  const kind = draft.kind ?? (text.trim() === '' ? undefined : 'text')
   async function submit(): Promise<void> {
     if (kind && (await send({ about, kind, option: null, text }))) {
       clear()
@@ -63,7 +62,7 @@ function Form({
             type="button"
             className="solid"
             aria-pressed={one === kind}
-            onClick={() => change({ kind: one })}
+            onClick={() => change({ kind: one === kind ? undefined : one })}
           >
             {KINDS[one]}
           </button>
@@ -90,8 +89,8 @@ function Form({
         <button type="button" className="solid" onClick={close}>
           Close
         </button>
-        {!kind && text !== '' && (
-          <span className="small">Choose what kind of response it is.</span>
+        {!kind && (
+          <span className="small">Choose one of these, or write something</span>
         )}
       </div>
     </form>

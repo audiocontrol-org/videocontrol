@@ -142,6 +142,8 @@ export const KINDS: Record<Kind, string> = {
   idea: 'An idea',
   question: 'A question',
   nothing: 'Nothing to add',
+  // The words speak for themselves
+  text: '',
   choice: 'Chosen',
   neither: 'None of them',
 }
