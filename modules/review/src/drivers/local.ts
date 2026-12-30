@@ -1,12 +1,14 @@
 /** Shows a review on this computer, to whoever sits at it. */
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
+import { networkInterfaces } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   forOwnPage,
   ifThere,
   listenLocally,
+  tailnetAddress,
   type Page,
 } from '@videocontrol/command'
 import { streamOf } from '@/bytes'
@@ -23,10 +25,13 @@ import { takeStills } from '@/stills'
 /** The pages as they were built, beside the built command. */
 const PAGES = fileURLToPath(new URL('./page/', import.meta.url))
 
-/** Only this computer can reach the server, and its user is the director. */
-const atThisComputer: Login = {
-  whoIs: async () => ({ name: 'You', isDirector: true }),
-}
+/**
+ * Whoever reaches the server may look. Only at this computer it is surely the
+ * director: others can be in a tailnet too.
+ */
+const loginAt = (tailnet: boolean): Login => ({
+  whoIs: async () => ({ name: 'You', isDirector: !tailnet }),
+})
 
 async function* chunksOf(
   path: string,
@@ -78,12 +83,19 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   }
 }
 
-/** Starts the review of the video in a folder. */
-export async function openLocally(folder: string): Promise<Page> {
+/** Starts the review of the video in a folder, here or in the tailnet. */
+export async function openLocally(
+  folder: string,
+  { tailnet = false } = {}
+): Promise<Page> {
+  const at = tailnet ? tailnetAddress(networkInterfaces()) : undefined
   const place = localPlace(folder)
   // What is wrong with the files is said here, and not only on the page
   await place.review()
-  const gate = createGate({ login: atThisComputer, place })
-  const { origin, close } = await listenLocally(forOwnPage(listenerOf(gate)))
+  const gate = createGate({ login: loginAt(tailnet), place })
+  const { origin, close } = await listenLocally(
+    forOwnPage(listenerOf(gate)),
+    at
+  )
   return { url: `${origin}/`, close }
 }

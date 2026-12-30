@@ -41,11 +41,13 @@ async function init(
 }
 
 async function open(
-  { folder, inBrowser }: Options<'open'>,
+  { folder, tailnet, inBrowser }: Options<'open'>,
   surroundings: Surroundings
 ): Promise<void> {
   surroundings.err.write('Reading the video and its stills.\n')
-  const page = await openLocally(resolve(surroundings.here, folder))
+  const page = await openLocally(resolve(surroundings.here, folder), {
+    tailnet,
+  })
   await showPage(page, 'review', inBrowser, surroundings)
 }
 

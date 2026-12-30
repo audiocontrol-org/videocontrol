@@ -2,7 +2,7 @@
 
 The command `videocontrol-review` shows a video in your browser, with all that was agreed about it: how far the work is, the video with its scenes, the storyboard, what is open again and why, and what the video is built on.
 
-It is for looking so far. Nobody can answer on the page yet. Only your own computer can reach it, and the page loads nothing from elsewhere.
+It is for looking so far. Nobody can answer on the page yet. Only your own computer can reach it, unless you say otherwise, and the page loads nothing from elsewhere.
 
 [The design](../../docs/superpowers/specs/2026-12-29-review-website-design.md) says what else is planned.
 
@@ -17,6 +17,14 @@ pnpm exec videocontrol-review open
 
 1. `init` makes the folder `review`. It replaces no file that is there, and tells Git to leave out the stills.
 2. `open` shows the review in your browser, until you press Ctrl+C. With `--no-open`, it only prints the address.
+
+To look from your phone or another computer, connect both with [Tailscale](https://tailscale.com) and add `--tailnet`:
+
+```bash
+pnpm exec videocontrol-review open --tailnet
+```
+
+**There is no login yet, so everybody whom your tailnet lets reach this computer can see the review.** Nobody else can, and nobody can change anything. Open the address as it is printed: the name of your computer in the tailnet does not work.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
 

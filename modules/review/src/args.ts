@@ -23,13 +23,15 @@ const COMMANDS = {
   open: {
     about: [
       'Shows the review in your browser. Only this computer can reach it.',
+      '--tailnet lets all devices in your tailnet (Tailscale) look, too.',
       '--no-open only prints the address.',
     ],
     names: FOLDER,
-    options: { 'no-open': {} },
+    options: { tailnet: {}, 'no-open': {} },
     read: (words: Words) => ({
       name: 'open' as const,
       folder: words.named ?? '.',
+      tailnet: words.has('tailnet'),
       inBrowser: !words.has('no-open'),
     }),
   },
