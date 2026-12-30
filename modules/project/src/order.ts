@@ -1,7 +1,7 @@
 /** What a state is, and which entry is possible in it whatever was agreed. */
 import type { Entry, NewEntry, RecordFile } from '@/entries'
 import { stopsAfter } from '@/locks'
-import { elementId, type PlannedStop } from '@/map'
+import { elementId, stopId, type PlannedStop } from '@/map'
 import { oneSpace, type Stage } from '@/policy'
 
 export interface ElementState {
@@ -92,12 +92,6 @@ function checkLock(
       `The video is at the stage "${stage}". A design is locked at the stage "direction" at the earliest`
     )
   }
-  const isNew = designs.some((id) => !Object.hasOwn(fits, id))
-  if (isNew && !unchanged && holds.length === 0) {
-    throw new Error(
-      'The lock of a design says in "holds" what is true of the video from now on'
-    )
-  }
   const undecided = stops.find(
     (stop) =>
       stop.element &&
@@ -108,6 +102,12 @@ function checkLock(
   if (undecided) {
     throw new Error(
       `"${undecided.name}" is an element. Lock it with a "decision", which says what was decided`
+    )
+  }
+  const isNew = designs.some((id) => !Object.hasOwn(fits, id))
+  if (isNew && !unchanged && holds.length === 0) {
+    throw new Error(
+      'The lock of a design says in "holds" what is true of the video from now on'
     )
   }
 }
@@ -141,7 +141,7 @@ function checkDecision(
   }
   const { decision, answered } = now
   const locked = state.stops.some(
-    (stop) => stop.locked && elementId(element) === `${stop.area}/${stop.name}`
+    (stop) => stop.locked && elementId(element) === stopId(stop)
   )
   if (unchanged && !decision) {
     throw new Error(

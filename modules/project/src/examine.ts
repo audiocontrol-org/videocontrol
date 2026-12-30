@@ -19,10 +19,15 @@ export function lookAt(stop: PlannedStop, work: Work): Look | undefined {
 }
 
 /** What an opening reaches: all that is locked, and what was made for the rest. */
-export const reachOf = (stops: Stops, id: string, work: Work): Stops =>
-  buildingOn(stops, [id]).filter(
+export function reachOf(stops: Stops, id: string, work: Work): Stops {
+  // As if it had been locked: an element that is only proposed holds up nothing
+  const asLocked = stops.map((stop) =>
+    stopId(stop) === id ? { ...stop, terms: stop.terms ?? 0 } : stop
+  )
+  return buildingOn(asLocked, [id]).filter(
     (stop) => stop.locked || work.made[stopId(stop)] !== undefined
   )
+}
 
 /** The number of the change that a finding is about. Throws if there is nothing to examine yet. */
 export function causeToExamine(stops: Stops, id: string, work: Work): number {
@@ -64,7 +69,11 @@ export function fitsOf(
     }
     if (look === 'change') {
       throw new Error(
-        `"${id}" was found to need a change, and was not made anew since. Do that first, and say so with "work" and --made`
+        `"${id}" was found to need a change${
+          stop.element
+            ? '. Make a new "proposal" for it, and record the "decision", which locks it'
+            : ', and was not made anew since. Do that first, and say so with "work" and --made'
+        }`
       )
     }
     if (!staysAsItWas(stop, work)) continue

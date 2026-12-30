@@ -177,6 +177,34 @@ it('shows what would open, and opens nothing', async () => {
   expect(await command(0, 'open', 'story/Verse')).toContain('is not locked')
 })
 
+it('tells how an element is changed after it was examined', async () => {
+  for (const stage of ['discovery', 'direction'] as const)
+    await record({ type: 'stage', stage })
+  const look = { area: 'directions', name: 'Paper' } as const
+  await record(mapEntry({ adds: [look] }))
+  rmSync(at('agreements/lock-after-first-part.md'))
+  const paper = { ...lockOf('directions/Paper'), version: null }
+  await record(paper)
+  await record(propose('mast'))
+  await record(decide('mast', 7))
+  await record(openOf('directions/Paper'))
+  await record(paper)
+  await command(0, 'examine', 'directions/mast', '--changes', 'Too thin')
+  expect(await record(locks('directions/mast'), 1)).toMatch(
+    /new "proposal".*"decision"/
+  )
+})
+
+it('shows what a design would open that is not locked yet', async () => {
+  await record(mapEntry({ adds: [{ area: 'directions', name: 'Paper' }] }))
+  const text = await command(0, 'open', 'directions/Paper')
+  const list = /is not locked[^]*Once it is locked[^]*- renders\/Intro/
+  expect(text).toMatch(list)
+  rmSync(at('agreements/change-fits-stage.md'))
+  await record(propose('mast'))
+  expect(await command(0, 'open', 'directions/mast')).toMatch(list)
+})
+
 it('asks for one finding and its reason', async () => {
   expect(await command(1, 'examine', STORY)).toContain('--changes')
   const both = ['--fits', 'yes', '--changes', 'no']

@@ -69,8 +69,29 @@ describe('statusText', () => {
       { ...openOf('directions/Cut paper', 'directions/mast') },
     ])
     expect(text).toMatch(/Opened[^]*directions\/mast \(entry 6\): Yes, like/)
-    expect(text).not.toContain('Decided')
+    expect(text).not.toContain('Decided:')
     expect(text).not.toContain('Locked since')
+  })
+
+  it('keeps showing what held, for examining against it, and what has changed', () => {
+    const text = status([
+      ...[...LOCKED, decide('mast', null)],
+      openOf('directions/Cut paper'),
+    ])
+    expect(text).toMatch(
+      /Held until it was opened \(entry 4.*\):\n- Cut paper\n/
+    )
+    expect(text).toMatch(/Decided before, and open now:\n- mast \(entry 5\)/)
+    expect(text).toMatch(
+      /Has to be examined because of:\n- entry 6, opened directions/
+    )
+    const calm = status([...LOCKED, decide('mast', null)])
+    expect(calm).not.toMatch(/Held until|Decided before|examined/)
+    const again = status([
+      ...[...LOCKED, decide('mast', null)],
+      ...[openOf('directions/Cut paper'), lock],
+    ])
+    expect(again).toMatch(/because of:\n- entry 7, locked [^\n]*\n\n/)
   })
 
   it('says which of the agreements are checked, and only of this stage', () => {

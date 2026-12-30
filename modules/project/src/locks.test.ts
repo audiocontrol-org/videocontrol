@@ -211,7 +211,7 @@ describe('taking an opening back', () => {
     const opened = [...ALL, openOf('story/Storm'), openOf(PAPER)]
     expect(open(...opened, back(PAPER)).sort()).toEqual([...STORM].sort())
     const two = [...ALL, openOf(PAPER, 'story/Intro')]
-    expect(open(...two, back(PAPER))).toHaveLength(6)
+    expect(open(...two, back(PAPER))).toEqual(INTRO)
     expect(open(...two, back(PAPER, 'story/Intro'))).toEqual([])
   })
 
@@ -222,11 +222,49 @@ describe('taking an opening back', () => {
     expect(after(...bodies, openOf(PAPER), back(PAPER)).stops).toEqual(before)
   })
 
+  it('locks a design again that stands before the one it builds on', () => {
+    const first = mapEntry({
+      adds: [
+        {
+          ...{ area: 'directions', name: 'Dark sky', scenes: ['Storm'] },
+          before: 'Cut paper',
+        },
+      ],
+    })
+    const bodies = [...ALL, first, lockOf(DARK), lockOf(...STORM)]
+    expect(open(...bodies)).toEqual([])
+    expect(open(...bodies, openOf(PAPER), back(PAPER))).toEqual([])
+  })
+
+  it('takes back one of two that were opened together, with all above it', () => {
+    const both = [...ALL, openOf('story/Intro', 'story/Storm')]
+    const one = [...both, back('story/Intro')]
+    expect(open(...one)).toEqual(expect.not.arrayContaining(INTRO))
+    expect(open(...one)).toHaveLength(3)
+    expect(after(...one).stops.at(-1)?.causes).toEqual([5])
+    const nested = [...ALL, openOf('storyboard/Storm', 'renders/Storm')]
+    const { stops } = after(
+      ...nested,
+      back('renders/Storm', 'storyboard/Storm')
+    )
+    expect(stops).toEqual(after(...ALL).stops)
+    expect(adding(nested, back('renders/Storm'))).toThrow(/cannot be as it was/)
+  })
+
+  it('does not mind a design that is only planned', () => {
+    const bodies = [...ALL, dark, openOf('story/Storm'), back('story/Storm')]
+    expect(open(...bodies)).toEqual([DARK])
+  })
+
   it('refuses what was not opened itself, and what has changed below', () => {
     const opened = [...ALL, openOf(PAPER)]
-    expect(adding(opened, back('story/Intro'))).toThrow(/not opened itself/)
+    expect(adding(opened, back('story/Intro'))).toThrow(
+      /not opened itself.*Examine it/
+    )
     const deeper = [...ALL, openOf('story/Intro'), openOf(PAPER)]
-    expect(adding(deeper, back('story/Intro'))).toThrow(/cannot be as it was/)
+    expect(adding(deeper, back('story/Intro'))).toThrow(
+      /cannot be as it was.*Examine it/
+    )
   })
 })
 
@@ -289,6 +327,8 @@ describe('elements', () => {
 
   it('are locked by a decision and not by a lock, unless they still fit', () => {
     expect(adding(PROPOSED, lockOf(MAST))).toThrow(/"decision"/)
+    const bare = { ...lockOf(MAST), holds: [] }
+    expect(adding(PROPOSED, bare)).toThrow(/"decision"/)
     const opened = [...DECIDED, openOf(PAPER), lockOf(PAPER)]
     const fits: Body = { ...lockOf(MAST), holds: [], fits: { [MAST]: 'Paper' } }
     expect(adding(opened, fits)).not.toThrow()

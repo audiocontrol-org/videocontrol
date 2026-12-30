@@ -1,7 +1,7 @@
 /** What the status says, in the words of those who make a video. */
 import type { Entry } from '@/entries'
 import { isChecked, standing, unanswered } from '@/guards'
-import { stopId } from '@/map'
+import { findStop, stopId } from '@/map'
 import type { State } from '@/order'
 import { NO_REASON, type Policy } from '@/policy'
 import type { Area, Stop, StopState } from '@/work'
@@ -114,6 +114,9 @@ const mapLines = (map: readonly Area[]): string[] =>
     map.flatMap((area) => (area.stops.length === 0 ? [] : areaLine(area)))
   )
 
+const termsOf = (stops: State['stops']): ReadonlySet<number> =>
+  new Set(stops.flatMap(({ terms }) => terms ?? []))
+
 function stateLines(
   state: State,
   entries: readonly Entry[],
@@ -121,9 +124,13 @@ function stateLines(
 ): string[] {
   const { stage, approved, elements, proposals, stops } = state
   /** The entries whose words hold, because what they are about is locked. */
-  const holding = new Set(
-    stops.flatMap(({ locked, terms }) => (locked ? (terms ?? []) : []))
-  )
+  const holding = termsOf(stops.filter(({ locked }) => locked))
+  /** Those that held until it was opened, and that the work is examined against. */
+  const held = termsOf(stops.filter(({ locked }) => !locked))
+  const due = map
+    .flatMap((area) => area.stops)
+    .filter(({ state }) => ['examine', 'fits', 'change'].includes(state))
+  const causes = new Set(due.map(({ id }) => findStop(stops, id).causes.at(-1)))
   const approval = entries.filter(({ type }) => type === 'approve').at(-1)
   const all = [...elements]
   const waiting = all.flatMap(([element, { proposal, answered }]) => {
@@ -134,21 +141,28 @@ function stateLines(
       ...responses.map(({ by, answer }) => `  ${by} answered: ${answer}`),
     ]
   })
-  const decided = all.flatMap(([element, { decision }]) =>
-    decision && holding.has(decision.id)
-      ? `${element} (entry ${decision.id}): ${decision.decided}`
-      : []
-  )
+  const decidedIn = (terms: ReadonlySet<number>) =>
+    all.flatMap(([element, { decision }]) =>
+      decision && terms.has(decision.id)
+        ? `${element} (entry ${decision.id}): ${decision.decided}`
+        : []
+    )
   return [
     `Stage: ${stage}`,
-    ...entries.flatMap((entry) =>
-      entry.type === 'lock' && entry.holds.length > 0 && holding.has(entry.id)
-        ? part(
-            `Locked since ${day(entry)} (entry ${entry.id}, ${FROM[entry.heard]}${entry.version === null ? '' : `, version ${entry.version}`})`,
-            entry.holds
-          )
-        : []
-    ),
+    ...entries.flatMap((entry) => {
+      if (
+        entry.type !== 'lock' ||
+        !(holding.has(entry.id) || held.has(entry.id))
+      )
+        return []
+      const heading = holding.has(entry.id)
+        ? `Locked since ${day(entry)} (`
+        : 'Held until it was opened ('
+      return part(
+        `${heading}entry ${entry.id}, ${FROM[entry.heard]}${entry.version === null ? '' : `, version ${entry.version}`})`,
+        entry.holds
+      )
+    }),
     ...(approval && approved !== undefined
       ? [
           '',
@@ -165,8 +179,13 @@ function stateLines(
           : []
       })
     ),
+    ...part(
+      'Has to be examined because of',
+      entries.filter(({ id }) => causes.has(id)).map(withNumber)
+    ),
     ...part('Waiting for a decision', waiting),
-    ...part('Decided', decided),
+    ...part('Decided', decidedIn(holding)),
+    ...part('Decided before, and open now', decidedIn(held)),
   ]
 }
 

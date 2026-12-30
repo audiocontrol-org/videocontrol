@@ -1,7 +1,6 @@
 /** Which deliverable builds on which, and what opens and locks with it. */
 import type { NewEntry } from '@/entries'
 import {
-  AREAS,
   changeMap,
   elementId,
   findStop,
@@ -83,7 +82,7 @@ function checkBelow(stops: Stops, id: string): void {
   const open = openBelow(stops, id)
   if (!open) return
   throw new Error(
-    `"${id}" builds on "${stopId(open)}", which is not locked. Lock that first, or both together`
+    `"${id}" builds on "${stopId(open)}", which is not locked. Lock that first`
   )
 }
 
@@ -149,6 +148,16 @@ export function lockStops(
   }, before)
 }
 
+/** Locks again all that was locked before and that nothing holds open any more. */
+const lockFree = (stops: Stops): Stops =>
+  stops.map((stop) =>
+    stop.terms !== undefined &&
+    stop.openedBy === undefined &&
+    stop.causes.length === 0
+      ? { ...stop, locked: true }
+      : stop
+  )
+
 /** Takes an opening back, before anything was changed. */
 export function lockUnchanged(before: Stops, ids: readonly string[]): Stops {
   const taken = new Set<number>()
@@ -157,35 +166,30 @@ export function lockUnchanged(before: Stops, ids: readonly string[]): Stops {
     const { openedBy } = findStop(stops, id)
     if (openedBy === undefined) {
       throw new Error(
-        `"${id}" was not opened itself, so there is nothing to take back`
+        `"${id}" was not opened itself, but with something below it. Examine it, and lock it with a "lock" if it still fits`
       )
     }
     taken.add(openedBy)
     stops = change(stops, id, { openedBy: undefined })
   }
   for (const entry of taken) {
-    if (stops.some(({ openedBy }) => openedBy === entry)) continue
-    stops = stops.map((stop) => ({
-      ...stop,
-      causes: stop.causes.filter((cause) => cause !== entry),
-    }))
+    // What the same entry still holds open keeps what is above it open
+    const held = new Set(
+      stops
+        .filter(({ openedBy }) => openedBy === entry)
+        .flatMap((stop) => buildingOn(stops, [stopId(stop)]).map(stopId))
+    )
+    stops = stops.map((stop) =>
+      held.has(stopId(stop))
+        ? stop
+        : { ...stop, causes: stop.causes.filter((cause) => cause !== entry) }
+    )
   }
-  const after = AREAS.reduce((all, area) => {
-    let now = all
-    for (const stop of all.filter((one) => one.area === area)) {
-      const { terms, openedBy, causes, locked } = stop
-      const free = terms !== undefined && openedBy === undefined
-      if (locked || !free || causes.length > 0) continue
-      if (!openBelow(now, stopId(stop))) {
-        now = change(now, stopId(stop), { locked: true })
-      }
-    }
-    return now
-  }, stops)
+  const after = lockFree(stops)
   const left = ids.find((id) => !findStop(after, id).locked)
   if (left === undefined) return after
   throw new Error(
-    `"${left}" cannot be as it was: something that it builds on is open or has changed since`
+    `"${left}" cannot be as it was: something that it builds on is open or has changed since. Examine it, and lock it without "unchanged" if it still fits`
   )
 }
 

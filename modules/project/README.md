@@ -167,7 +167,7 @@ Somebody else answers. This is the only entry that names a person, and it binds 
 }
 ```
 
-It is decided. `proposal` is the number of the newest proposal for this element, or `null` if there was none. It locks the element, and opens the scenes that it is for, so that they are examined. If it stays as it was decided before, `"unchanged": true` says so, and nothing opens:
+It is decided. `proposal` is the number of the newest proposal for this element, or `null` if there was none. It locks the element, and opens the scenes that it is for, so that they are examined. If it stays as it was decided before, `"unchanged": true` says so, and nothing opens. An element that was opened because the look has changed is examined, and locked with a `lock` if it still fits:
 
 ```json
 {

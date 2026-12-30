@@ -233,19 +233,23 @@ async function showReach(
   const opened = await open(resolve(here, folder))
   const place = videoFolder(opened)
   const { stops } = opened.own.state
-  if (!findStop(stops, stop).locked) {
-    out.write(`"${stop}" is not locked, so it can be changed\n`)
-    return
-  }
+  const { locked } = findStop(stops, stop)
   const reach = reachOf(stops, stop, await readWork(place))
   const lines = reach.map(
     (one) => `- ${stopId(one)}${one.locked ? '' : ' (made, not locked yet)'}\n`
   )
+  const list = lines.join('')
+  if (!locked) {
+    out.write(
+      `"${stop}" is not locked, so it can be changed.${list && ` Once it is locked, these open and have to be examined:\n${list.trimEnd()}`}\n`
+    )
+    return
+  }
   out.write(
     `${
-      reach.length === 0
-        ? `Nothing else opens with "${stop}".\n`
-        : `With "${stop}" these open and have to be examined:\n${lines.join('')}`
+      list
+        ? `With "${stop}" these open and have to be examined:\n${list}`
+        : `Nothing else opens with "${stop}".\n`
     }Nothing is open yet. If the director wants to, record an entry "open"\n`
   )
 }

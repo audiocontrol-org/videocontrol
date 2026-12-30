@@ -39,9 +39,9 @@ If following what was agreed would give a bad result, say so and ask the same.
 2. **Tell the director what would open,** and which finished parts are among it. Offer the choices: open it, find a smaller change that fits, or keep the idea for another video.
 3. **After a yes, record an `open`.** Then work on the lowest stop first, with something to look at, and have it locked anew. Do not jump to new drawings.
 4. **Examine everything above it, one stop after the other,** from the bottom up. Look at the document, the still, or the video with its sound, and compare it with what is new. Never guess, and never pass several at once. Write down what you find: `videocontrol-project examine "story/Kite song" --fits "The reason"`, or `--changes "The reason"`.
-5. **Show one list** of what still fits and what has to change. What fits can be locked together, with one yes. What has to change is made anew first, and said so with `work` and `--made`.
+5. **Show one list** of what still fits and what has to change. What fits can be locked together, with one yes. What has to change is made anew first, and said so with `work` and `--made`. What builds on that comes after it, so there can be a second list.
 
-- **A decision about an element does the same.** It opens the scenes that the element is for, and they have to be examined.
+- **A decision about an element does the same.** It opens the scenes that the element is for, and they have to be examined. So say in the proposal for which scenes it is, unless it is for all, and tell the director what `open` lists for it before the decision. If an element was opened because the look has changed, examine it: lock it if it still fits, or make a new proposal.
 - **A scene does not open its neighbors.** Look at the joins and at how the video builds, and say so if a neighbor does not fit any more.
 - **If the director thinks better of it before anything was changed,** record a `lock` of what was opened with `"unchanged": true`. Everything is as it was, and nothing has to be examined.
 - **If many small wishes circle around the same thing,** the look itself may be wrong. Say so, and propose to open it.
@@ -80,7 +80,7 @@ The map shows what has to be made for the video, and how far it is. It is a line
 **Whatever decides a look is made with `/design` and the `frontend-design` plugin:** directions, storyboards, lettering, title pictures and pages. If one of them is missing, say so before you go on without it.
 
 - Offer several directions that truly differ, and show them moving.
-- Have one important part drawn all the way, with the music, before the first design is locked.
+- Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story, the still and the video of that part, in one entry. Otherwise they have to be examined again.
 
 ## Before a lock
 
