@@ -9,6 +9,7 @@ import {
 } from '@/disk'
 import { checkUntouched, fitsOf } from '@/examine'
 import { judge } from '@/guards'
+import { elementId } from '@/map'
 import { checkOrder, checkPlace } from '@/order'
 import { fingerprint, readPolicy, type Policy } from '@/policy'
 import type { StandardSet } from '@/standard'
@@ -87,12 +88,14 @@ async function examined(
   { folder, state }: Place,
   entry: NewEntry
 ): Promise<NewEntry> {
-  if (entry.type !== 'lock') return entry
+  if (entry.type !== 'lock' && entry.type !== 'decision') return entry
   const work = await readWork(folder)
   if (entry.unchanged) {
-    checkUntouched(state.stops, entry.locks, work)
+    const ids = entry.type === 'lock' ? entry.locks : [elementId(entry.element)]
+    checkUntouched(state.stops, ids, work)
     return entry
   }
+  if (entry.type === 'decision') return entry
   const fits = fitsOf(state.stops, entry.locks, work)
   return Object.keys(fits).length === 0 ? entry : { ...entry, fits }
 }

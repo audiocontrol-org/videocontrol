@@ -14,11 +14,11 @@ Run `videocontrol-project status`. It shows the stage, what is locked, and what 
 
 **This is the most important step, because no tool does it for you.** Ask yourself two things: does the wish contradict something that is locked, and which kind of change is it?
 
-| Kind            | Example                                          | What you do once it is locked                                   |
-| --------------- | ------------------------------------------------ | --------------------------------------------------------------- |
-| **Fundamental** | "It should look like a pencil drawing instead"   | Do not draw. Say what it would open, and ask                    |
-| **An element**  | "Could the kite have ribbons instead of a tail?" | Make a new proposal for this element, and wait for the decision |
-| **A point**     | "The clouds look like potatoes"                  | Do it, and list it in the next round                            |
+| Kind            | Example                                          | What you do once it is locked                                                               |
+| --------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| **Fundamental** | "It should look like a pencil drawing instead"   | Do not draw. Say what it would open, and ask                                                |
+| **An element**  | "Could the kite have ribbons instead of a tail?" | Make a new proposal for this element, and wait for the decision                             |
+| **A point**     | "The clouds look like potatoes"                  | Do it, and list it in the next round. Where a picture is locked, ask first to open that one |
 
 What counts is what the wish touches, and not how big it sounds. A small, friendly sentence can overturn the whole look. "Could it all happen at night?" does, if the time of day is locked.
 

@@ -202,7 +202,7 @@ How it goes:
 - **Input from everyone, a decision from the director.** What a collaborator answers is an answer, also when it is the press of a button. It becomes a decision when the director makes it one.
 - **The director can step in at any time.** "Leave the oars for now, look at the shore" holds at once, whatever the plan or the round says. The agent warns if this goes against something settled, once and briefly, and then does what the director says and writes it down.
 - **Every decision is written down before it is carried out:** what, by whom, why, and what was turned down.
-- **Small changes within what is settled go ahead** without a decision for each, and are listed in the next round.
+- **Small changes within what is locked go ahead** without a decision for each, and are listed in the next round.
 
 ### Showing work
 

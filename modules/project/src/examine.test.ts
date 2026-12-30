@@ -4,7 +4,14 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
 import { readRecord } from '@/entries'
-import { lockOf, mapEntry, openOf, type Body } from '@/entries.fakes'
+import {
+  decide,
+  lockOf,
+  mapEntry,
+  openOf,
+  propose,
+  type Body,
+} from '@/entries.fakes'
 
 const SONG = 'kickoff/Song'
 const [STORY, STILL, RENDER] = [
@@ -33,6 +40,10 @@ const record = (body: Body, status = 0) => {
   writeFileSync(at('entry.json'), JSON.stringify({ ...body, ...said }))
   return command(status, 'record', 'entry.json')
 }
+const lastEntry = () => {
+  const file = 'agreements/decisions.json'
+  return readRecord(readFileSync(at(file), 'utf8'), file).entries.at(-1)
+}
 const fits = (id: string, status = 0) =>
   command(status, 'examine', id, '--fits', `${id} is not about it`)
 
@@ -59,9 +70,7 @@ it('locks all that still fits with one yes, and keeps the reasons', async () => 
   await record(locks(SONG))
   for (const id of [STORY, STILL, RENDER]) await fits(id)
   await record({ ...locks(STORY, STILL, RENDER), holds: [] })
-  const file = 'agreements/decisions.json'
-  const last = readRecord(readFileSync(at(file), 'utf8'), file).entries.at(-1)
-  expect(last).toMatchObject({
+  expect(lastEntry()).toMatchObject({
     fits: { [RENDER]: `${RENDER} is not about it` },
   })
   expect(await command(0, 'status')).toContain('- Renders: 1 of 2 locked')
@@ -111,7 +120,40 @@ it('counts what is opened itself as changed, even if it was found to fit', async
   await record(locks(SONG))
   for (const id of [STORY, STILL]) await fits(id)
   await record(locks(STORY, STILL))
+  expect(lastEntry()).toMatchObject({
+    fits: { [STORY]: `${STORY} is not about it` },
+  })
+  expect(lastEntry()).not.toHaveProperty(['fits', STILL])
   expect(await record(locks(RENDER), 1)).toMatch(/Examine it/)
+})
+
+it('has no finding outlive something new below it in the same entry', async () => {
+  await record(openOf(SONG))
+  await record(locks(SONG))
+  for (const id of [STORY, STILL]) await fits(id)
+  await command(0, 'work', STORY, '--made', 'intro.mp4')
+  expect(await record(locks(STORY, STILL), 1)).toMatch(
+    /"storyboard\/Intro" was examined before "story\/Intro" was changed/
+  )
+  await record(locks(STORY))
+  await fits(STILL)
+  await record(locks(STILL))
+})
+
+it('takes a decision back only while nothing was made anew', async () => {
+  const mast = 'directions/mast'
+  await record({ type: 'stage', stage: 'discovery' })
+  await record({ type: 'stage', stage: 'direction' })
+  const look = { area: 'directions', name: 'Paper' } as const
+  await record(mapEntry({ adds: [look] }))
+  rmSync(at('agreements/lock-after-first-part.md'))
+  await record({ ...lockOf('directions/Paper'), version: null })
+  await record(propose('mast'))
+  await record(decide('mast', 7))
+  await record(openOf(mast))
+  await command(0, 'work', STORY, '--made', 'intro.mp4')
+  const stays = { ...decide('mast', 7), unchanged: true } as const
+  expect(await record(stays, 1)).toMatch(/"story\/Intro" was made anew/)
 })
 
 it('takes an opening back only while nothing was made anew', async () => {

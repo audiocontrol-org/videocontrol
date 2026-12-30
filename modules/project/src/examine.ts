@@ -42,6 +42,11 @@ export function causeToExamine(stops: Stops, id: string, work: Work): number {
   )
 }
 
+/** Whether a stop is locked again as it was, because it was found to fit. */
+const staysAsItWas = (stop: PlannedStop, work: Work): boolean =>
+  // Who opens something itself wants it different, so it counts as changed
+  stop.openedBy === undefined && lookAt(stop, work) === 'fits'
+
 /** Why each stop that is to be locked still fits. Throws if one cannot be locked yet. */
 export function fitsOf(
   stops: Stops,
@@ -62,10 +67,16 @@ export function fitsOf(
         `"${id}" was found to need a change, and was not made anew since. Do that first, and say so with "work" and --made`
       )
     }
-    // Who opens something itself wants it different, so it counts as changed
-    if (look === 'fits' && stop.openedBy === undefined) {
-      fits[id] = work.findings[id].why
+    if (!staysAsItWas(stop, work)) continue
+    const changed = foundationsOf(stops, stop).find(
+      (one) => !one.locked && !staysAsItWas(one, work)
+    )
+    if (changed) {
+      throw new Error(
+        `"${id}" was examined before "${stopId(changed)}" was changed. Lock that first, and examine "${id}" again`
+      )
     }
+    fits[id] = work.findings[id].why
   }
   return fits
 }

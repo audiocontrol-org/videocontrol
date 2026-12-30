@@ -22,7 +22,11 @@ export function foundationsOf(stops: Stops, stop: PlannedStop): Stops {
   const brief = () => first(all('concept'), all('kickoff'))
   const forScene = () => [
     ...brief(),
-    ...all('directions').filter(({ scenes }) => scenes?.includes(name) ?? true),
+    ...all('directions').filter(
+      ({ scenes, element, terms }) =>
+        // An element that is only proposed holds up nothing
+        (!element || terms !== undefined) && (scenes?.includes(name) ?? true)
+    ),
   ]
   switch (stop.area) {
     case 'kickoff':

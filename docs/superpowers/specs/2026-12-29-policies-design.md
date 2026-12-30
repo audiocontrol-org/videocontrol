@@ -214,7 +214,7 @@ An exception or a change is about a **policy**. It is never a way around somethi
 
 **Locking again.** What still fits can be locked together, in one entry and with one yes. The entry takes the findings with it, so that the record says why each was good enough. What has to change is made anew first.
 
-**A design that is new, or an element that is decided, does the same.** It changes what the scenes stand on. They are open until they were examined, also if nobody opened anything by hand. An element opens nothing while it is only proposed, and what was decided before holds until then. A decision that leaves an element as it was opens nothing. Elements do not build on each other.
+**A design that is new, or an element that is decided, does the same.** It changes what the scenes stand on. They are open until they were examined, also if nobody opened anything by hand. An element opens nothing and holds up nothing while it is only proposed, and what was decided before holds until then. A decision that leaves an element as it was opens nothing. Elements do not build on each other.
 
 **Taking it back.** If the director thinks better of it before anything was changed, one `lock` closes everything as it was, and nothing has to be examined. The entry says that nothing was changed.
 

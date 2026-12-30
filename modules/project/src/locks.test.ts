@@ -91,6 +91,18 @@ describe('opening', () => {
     expect(opened).toContain('directions/mast')
   })
 
+  it('reaches through designs in whatever order they stand on the map', () => {
+    const design = (name: string, before: string, ...scenes: string[]) =>
+      mapEntry({ adds: [{ area: 'directions', name, before, scenes }] })
+    const [wind, calm] = ['directions/Wind', 'directions/Calm']
+    const bodies = [
+      ...[...ALL, dark, lockOf(DARK)],
+      ...[design('Wind', 'Dark sky', 'Storm', 'Intro'), lockOf(wind)],
+      ...[design('Calm', 'Wind', 'Intro'), lockOf(calm)],
+    ]
+    expect(open(...bodies, openOf(DARK))).toContain(calm)
+  })
+
   it('does not hang one element on another, or on a design for one scene', () => {
     const bodies = [
       ...[...WITH_DARK, propose('mast'), decide('mast', 8)],
@@ -203,6 +215,13 @@ describe('taking an opening back', () => {
     expect(open(...two, back(PAPER, 'story/Intro'))).toEqual([])
   })
 
+  it('keeps what a new design has opened, and locks nothing for the first time', () => {
+    const verse = mapEntry({ adds: [{ area: 'story', name: 'Verse' }] })
+    const bodies = [...ALL, dark, lockOf(DARK), verse]
+    const before = after(...bodies).stops
+    expect(after(...bodies, openOf(PAPER), back(PAPER)).stops).toEqual(before)
+  })
+
   it('refuses what was not opened itself, and what has changed below', () => {
     const opened = [...ALL, openOf(PAPER)]
     expect(adding(opened, back('story/Intro'))).toThrow(/not opened itself/)
@@ -223,6 +242,13 @@ describe('elements', () => {
     )
   })
 
+  it('hold up no scene while they are only proposed', () => {
+    const bodies = [...PROPOSED, openOf('story/Intro')]
+    expect(adding(bodies, lockOf('story/Intro'))).not.toThrow()
+    const opened = [...DECIDED, openOf(MAST)]
+    expect(adding(opened, lockOf('story/Intro'))).toThrow(MAST)
+  })
+
   it('open the scenes with a decision, the first time and every time', () => {
     expect(open(...DECIDED)).toHaveLength(6)
     const [first] = after(...DECIDED, propose('mast'), decide('mast', 7))
@@ -241,6 +267,12 @@ describe('elements', () => {
     expect(adding(PROPOSED, { ...decide('mast', 5), unchanged: true })).toThrow(
       /Nothing was decided/
     )
+  })
+
+  it('can be decided anew without a proposal once they are open', () => {
+    const next = decide('mast', 5)
+    expect(adding(DECIDED, next)).toThrow(/new proposal/)
+    expect(adding([...DECIDED, openOf(MAST)], next)).not.toThrow()
   })
 
   it('are for some scenes only, if the proposal says so', () => {
