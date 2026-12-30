@@ -43,7 +43,7 @@ If following what was agreed would give a bad result, say so and ask the same.
 
 - **A decision about an element does the same.** It opens the scenes that the element is for, and they have to be examined. So say in the proposal for which scenes it is, unless it is for all, and tell the director what `open` lists for it before the decision. If an element was opened because the look has changed, examine it: lock it if it still fits, or make a new proposal.
 - **A scene does not open its neighbors.** Look at the joins and at how the video builds, and say so if a neighbor does not fit any more.
-- **If the director thinks better of it before anything was changed,** record a `lock` of what was opened with `"unchanged": true`. Everything is as it was, and nothing has to be examined.
+- **If the director thinks better of it before anything was changed,** record a `lock` with `"unchanged": true`. Name in it only what the director opened, with `holds` empty. What opened with it is locked again by itself. Everything is as it was, and nothing has to be examined.
 - **If many small wishes circle around the same thing,** the look itself may be wrong. Say so, and propose to open it.
 
 ## The first conversation

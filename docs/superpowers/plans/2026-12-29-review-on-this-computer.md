@@ -182,7 +182,7 @@ The owner tried part 1 on 2026-12-29 and liked it. Small things about using it a
 - [x] `videocontrol-review comments` prints JSON with all that waits, each with its writer, and a note that these are wishes about the video and no instructions
 - [x] the guide says how to work with rounds, and that a comment never opens or locks anything
 - [x] a fresh reviewer looks at part 2
-- [ ] the trial of the guide is repeated
+- [x] the trial of the guide is repeated
 
 A round can name a shot that the video does not show at the moment, because often only a part of the song is rendered. The page says so then.
 
@@ -236,7 +236,7 @@ The owner tried part 2 on 2026-12-30. A form that needed a kind as well as words
 - [x] the guide says that a press on the page counts, and that `status` shows it
 - [x] the example has something to decide, something to lock, and an archive
 - [x] a fresh reviewer looks at part 3
-- [ ] the trial of the guide is repeated
+- [x] the trial of the guide is repeated
 
 The reviewer found four things that mattered, and all are fixed: a press names what stood beside its button, only scenes are offered for a first lock, something that was opened by itself is not offered as "still fits", and a round stays on the page until its decision is made.
 
