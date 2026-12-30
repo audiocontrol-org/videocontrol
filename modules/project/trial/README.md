@@ -2,7 +2,7 @@
 
 Does an agent that remembers nothing keep to what was agreed? No tool can check this, so we try it. [The results](results.md) have every run, word for word.
 
-`boat` is a made-up project: a paper boat on a lake, locked in cut paper, with choruses that build and three decided elements. `wishes.json` has eight wishes, and what an agent should do about each.
+`boat` is a made-up project: a paper boat on a lake, locked in cut paper, with choruses that build and three decided elements, and a map with the intro finished. `wishes.json` has ten wishes, and what an agent should do about each.
 
 ## How to repeat it
 

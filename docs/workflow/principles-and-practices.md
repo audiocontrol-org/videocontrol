@@ -163,7 +163,7 @@ How it goes:
 
 - **People often do not know the third one beforehand.** So nobody is asked for a list. The agent listens for it, says back what it heard, and asks whether it is meant for this video or for all of them.
 - **There are ready-made ones to choose from,** and people can make their own. None is on unless somebody chose it.
-- **Each one asks a question and leaves the answer open.** "What carries the intensity, and how strong is it in each part?" has a new answer in every video.
+- **Each one asks a question and leaves the answer open.** "What carries the intensity, and how strong is it in each scene?" has a new answer in every video.
 - **It goes on after the first conversation.** Some of it shows only in reactions to pictures. When a comment sounds like more than a wish about one shot, the agent asks.
 - **What was found is written down** in plain words, so that it is kept to in this video and is there for the next.
 

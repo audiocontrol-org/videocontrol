@@ -77,7 +77,7 @@ questions:
   - id: where
     ask: Where do the acts, the climax and the settling fall?
   - id: carrier
-    ask: What in the picture carries the intensity, and how strong is it in each part?
+    ask: What in the picture carries the intensity, and how strong is it in each scene?
   - id: held-back
     ask: What is held back early, so that there is room to grow?
 ---

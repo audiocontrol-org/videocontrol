@@ -82,6 +82,7 @@ describe('the made-up project for the trial', () => {
     const { out } = await runIn(folder, ['status'])
     expect(out).toContain('Stage: making')
     expect(out).toContain('choruses-build')
+    expect(out).toContain('We are here: Chorus 1')
     expect(out).not.toContain('Questions without an answer')
   })
 })

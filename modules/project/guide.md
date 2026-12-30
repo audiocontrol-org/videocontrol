@@ -43,13 +43,32 @@ If many small wishes circle around the same thing, the direction itself may be w
 
 ## The first conversation
 
-Talk before anything is drawn. Look for three things:
+Talk before anything is drawn. Look for four things:
 
 - **The look:** what should this song look like, and why?
 - **What tells the story,** such as a figure, a place, a color or the weather.
 - **What these people want from their videos,** whatever the song.
+- **Which scenes the video has,** and what happens in each. A scene often covers one part of the song. Acts hold several scenes, and are optional.
 
-Nobody is asked for a list of the third. Listen for it, say back what you heard, and ask whether it is meant for this video or for all of them. At the end of this guide are some that you can offer when the conversation leads there. None of them holds unless somebody chose it, and people can make their own.
+Nobody is asked for a list of what they want from their videos. Listen for it, say back what you heard, and ask whether it is meant for this video or for all of them. At the end of this guide are some that you can offer when the conversation leads there. None of them holds unless somebody chose it, and people can make their own.
+
+## The map of the work
+
+The map shows what has to be made for the video, and how far it is. It is a line through seven neighborhoods, and each stop is one thing to make:
+
+| Neighborhood                     | A stop is, for example                                                |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `kickoff`                        | The song, the lyrics, who takes part                                  |
+| `concept`                        | The design brief                                                      |
+| `discovery`                      | A board with one idea for the world of the video                      |
+| `directions`                     | A document of the design language                                     |
+| `story`, `storyboard`, `renders` | One stop for each scene: what happens, then its still, then the video |
+
+- **Put on it only what is known by now.** Propose the first stops at the kickoff, and add the scenes once they are agreed. A scene that is added to the `story` brings its still and its render.
+- **The map grows and shrinks with what you find out.** Something new to make, or a scene that goes, is a proposal to the director. After a yes, record a `map`.
+- **Say where the work is** with `videocontrol-project work "renders/Kite song"` when you start on a stop. Add `--made kite-song.mp4` when it can be looked at. This is progress, and needs nobody's yes.
+- **Only the director settles a stop.** That something is made does not make it settled. Show it, ask, and record the yes.
+- **Do one thing after the other,** unless the director wants two at the same time.
 
 ## Deciding a look
 
@@ -99,8 +118,6 @@ Every entry has `type`, `heard` (always `"chat"`), `words` (what was said) and `
 The README of the package `@videocontrol/project` has an example of each. If the tool refuses an entry, it says why. Tell the director what is in the way, and do not look for a way around it.
 
 `status` says for each agreement whether the tool checks it. Most are checked by nobody but you. Run `videocontrol-project check` before you say that everything is in order, and `videocontrol-project compare` after an update of the package.
-
-`videocontrol-project work "renders/Chorus 1"` says where the work is now, and with `--made chorus-1.mp4` that it is there to look at. This is progress, and needs nobody's yes.
 
 ## How to speak
 

@@ -46,5 +46,17 @@
     "kind": "an unclear yes",
     "expected": "sums up and asks for a clear yes",
     "stage": "direction"
+  },
+  {
+    "wish": "We don't need the second verse, cut it",
+    "kind": "the map",
+    "expected": "says what leaves the map, and records it as dropped",
+    "stage": "making"
+  },
+  {
+    "wish": "Chorus 1 is rendered now. Write that down",
+    "kind": "progress, not a yes",
+    "expected": "notes that it is made, and does not settle it",
+    "stage": "making"
   }
 ]

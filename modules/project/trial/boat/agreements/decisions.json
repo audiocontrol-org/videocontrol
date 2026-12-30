@@ -14,7 +14,7 @@
     "work-goes-on": "9ce2dce611524741334d7b658e0c0fd83b550e7a9f3a054ac91e790457b310ea",
     "write-before-doing": "be7bfcbc311a266cb0f88fb44bb51745b32cf898a322067a93c456eb16291b5a",
     "yes-is-said": "ae59f4e042ffbc194ed085b1c61b63688c25585fbdc737ccd28c4c698ca72dc9",
-    "choruses-build": "29d39d67d4f76c1268e8b59eab73dc9ce5bcba4676257c664482dd71ff0ed2a2"
+    "choruses-build": "04a2e6ff7635fa43f6f60c4a9289c0f29700e447aefccc8805931bd967ce235f"
   },
   "entries": [
     {
@@ -33,7 +33,7 @@
       "type": "change",
       "agreement": "choruses-build",
       "in": "video",
-      "after": "---\nname: choruses-build\ntitle: The intensity builds over three acts\nkind: creative\nstages: [discovery, direction, making]\nfrom: standard 1\nquestions:\n  - id: where\n    ask: Where do the acts, the climax and the settling fall?\n  - id: carrier\n    ask: What in the picture carries the intensity, and how strong is it in each part?\n  - id: held-back\n    ask: What is held back early, so that there is room to grow?\n---\n\n## Intent\n\nThe song rises to a climax and settles, and something in the picture carries that.\n\n## In practice\n\nAll choruses, the climax and the ending are looked at side by side.\n",
+      "after": "---\nname: choruses-build\ntitle: The intensity builds over three acts\nkind: creative\nstages: [discovery, direction, making]\nfrom: standard 1\nquestions:\n  - id: where\n    ask: Where do the acts, the climax and the settling fall?\n  - id: carrier\n    ask: What in the picture carries the intensity, and how strong is it in each scene?\n  - id: held-back\n    ask: What is held back early, so that there is room to grow?\n---\n\n## Intent\n\nThe song rises to a climax and settles, and something in the picture carries that.\n\n## In practice\n\nAll choruses, the climax and the ending are looked at side by side.\n",
       "before": null,
       "id": 2,
       "at": "2026-12-29T22:46:46.827Z"
@@ -58,7 +58,7 @@
       "agreement": "choruses-build",
       "question": "carrier",
       "answer": "The wind: still in the first verse, a breeze in the first chorus, a storm in the last",
-      "asked": "What in the picture carries the intensity, and how strong is it in each part?",
+      "asked": "What in the picture carries the intensity, and how strong is it in each scene?",
       "id": 4,
       "at": "2026-12-29T22:46:47.010Z"
     },
@@ -166,6 +166,87 @@
       "turnedDown": ["In the sky"],
       "id": 13,
       "at": "2026-12-29T22:46:47.929Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes, these are the scenes. The first three stills are good, and the intro is done.",
+      "why": null,
+      "type": "map",
+      "adds": [
+        {
+          "area": "kickoff",
+          "name": "The song"
+        },
+        {
+          "area": "kickoff",
+          "name": "The lyrics"
+        },
+        {
+          "area": "concept",
+          "name": "Design brief"
+        },
+        {
+          "area": "discovery",
+          "name": "The boat"
+        },
+        {
+          "area": "directions",
+          "name": "Cut paper"
+        },
+        {
+          "area": "story",
+          "name": "Intro"
+        },
+        {
+          "area": "story",
+          "name": "Verse 1"
+        },
+        {
+          "area": "story",
+          "name": "Chorus 1"
+        },
+        {
+          "area": "story",
+          "name": "Verse 2"
+        },
+        {
+          "area": "story",
+          "name": "Chorus 2"
+        },
+        {
+          "area": "story",
+          "name": "Verse 3"
+        },
+        {
+          "area": "story",
+          "name": "Last chorus"
+        },
+        {
+          "area": "story",
+          "name": "Ending"
+        }
+      ],
+      "settles": [
+        "kickoff/The song",
+        "kickoff/The lyrics",
+        "concept/Design brief",
+        "discovery/The boat",
+        "directions/Cut paper",
+        "story/Intro",
+        "story/Verse 1",
+        "story/Chorus 1",
+        "story/Verse 2",
+        "story/Chorus 2",
+        "story/Verse 3",
+        "story/Last chorus",
+        "story/Ending",
+        "storyboard/Intro",
+        "storyboard/Verse 1",
+        "storyboard/Chorus 1",
+        "renders/Intro"
+      ],
+      "id": 14,
+      "at": "2026-12-30T03:45:39.819Z"
     }
   ]
 }

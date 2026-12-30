@@ -24,6 +24,8 @@ pnpm exec videocontrol-project check
 4. `keep` makes a version of a video that `videocontrol render` has written.
 5. `check` looks for broken files, for changes that nobody recorded and for private files in an open repository. It ends with the status 1 if it finds any.
 
+`work "renders/Intro"` says at which stop of the map the work is, and with `--made intro.mp4` that it is there to look at. `status` shows the map. That is only progress: a stop is settled by an entry `map`, with the words of the person who decides.
+
 `compare` shows what is different in a newer version of what we recommend. It changes nothing.
 
 Several videos can share what was agreed. Run `init --many` in a folder above them, and `init` in the folder of each video.
@@ -38,6 +40,7 @@ Several videos can share what was agreed. Run `init --many` in a folder above th
 | --------------------------- | ------------------------------------------------------- |
 | `agreements/*.md`           | One agreement each, with the reason behind it           |
 | `agreements/decisions.json` | The record. Entries are added and never changed         |
+| `agreements/work.json`      | Where the work is, and what is made. `work` writes it   |
 | `versions/*.mp4`            | A copy of every version, under its name                 |
 | `versions.json`             | What each version was made from, and which shots it has |
 
