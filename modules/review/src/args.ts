@@ -48,6 +48,79 @@ const COMMANDS = {
       folder: words.named ?? '.',
     }),
   },
+  publish: {
+    about: [
+      'Puts the review online, where "online" in review/review.json says. Only',
+      'those who are invited can see it, after they have logged in. It tries to',
+      'get in without an invitation first, and shows nothing if that works.',
+    ],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'publish' as const,
+      folder: words.named ?? '.',
+    }),
+  },
+  withdraw: {
+    about: ['Takes everything offline at once, and deletes it there.'],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'withdraw' as const,
+      folder: words.named ?? '.',
+    }),
+  },
+  invite: {
+    about: [
+      'Lets somebody see what is online. They log in with the account that has',
+      'this address. Nothing is sent to them. --me is for whoever directs.',
+    ],
+    names: FOLDER,
+    options: {
+      email: { example: 'sam@example.com', needed: true },
+      name: { example: '"Sam"', needed: true },
+      me: {},
+    },
+    read: (words: Words) => ({
+      name: 'invite' as const,
+      folder: words.named ?? '.',
+      email: words.need('email'),
+      person: words.need('name'),
+      isDirector: words.has('me'),
+    }),
+  },
+  people: {
+    about: ['Lists who is invited, and who has logged in.'],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'people' as const,
+      folder: words.named ?? '.',
+    }),
+  },
+  remove: {
+    about: ['Shuts somebody out at once.'],
+    names: FOLDER,
+    options: { email: { example: 'sam@example.com', needed: true } },
+    read: (words: Words) => ({
+      name: 'remove' as const,
+      folder: words.named ?? '.',
+      email: words.need('email'),
+    }),
+  },
+  'test-driver': {
+    about: [
+      'Tries everything that a stranger could try, at a site that nobody uses.',
+      'It leaves nothing there but a closed door.',
+    ],
+    names: FOLDER,
+    options: { site: { example: 'my-site-for-tests', needed: true } },
+    read: (words: Words) => ({
+      name: 'test-driver' as const,
+      folder: words.named ?? '.',
+      site: words.need('site'),
+    }),
+  },
 }
 
 export type Command = CommandOf<typeof COMMANDS>

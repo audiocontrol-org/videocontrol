@@ -65,6 +65,26 @@ const builds: Options[] = [
       compilerOptions: { allowImportingTsExtensions: false },
     },
   },
+  {
+    // What runs where a review is online. That has no files, only this one
+    entry: { gate: 'src/drivers/netlify/edge.ts' },
+    outDir: 'dist/gate',
+    format: ['esm'],
+    platform: 'browser',
+    target: 'es2022',
+    minify: true,
+    noExternal: [/./],
+    esbuildPlugins: [
+      {
+        name: 'process',
+        // Netlify knows it only by its full name
+        setup: ({ onResolve }) =>
+          onResolve({ filter: /^process$/ }, () => ({
+            ...{ path: 'node:process', external: true },
+          })),
+      },
+    ],
+  },
   forBrowser('page', 'src/pages/page.tsx', PAGE),
   forBrowser('door', 'src/door/door.tsx', DOOR),
 ]

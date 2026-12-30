@@ -14,12 +14,21 @@ import { HELP, readCommand, type Command } from '@/args'
 import { readComments } from '@/commentsFile'
 import { openLocally } from '@/drivers/local'
 import { reviewIn } from '@/files'
+import {
+  invitePerson,
+  listPeople,
+  publishReview,
+  removePerson,
+  testDriver,
+  withdrawReview,
+  type Online,
+} from '@/onlineCommands'
 import { describe } from '@/review'
 import { STILLS } from '@/stills'
 import { answeredIn, waiting } from '@/talk'
 
 /** What a command needs from the process that runs it. */
-export interface Surroundings extends Showing {
+export interface Surroundings extends Showing, Online {
   /** The folder that paths start from. */
   here: string
 }
@@ -82,6 +91,18 @@ async function runCommand(
       return open(command, surroundings)
     case 'comments':
       return comments(command, surroundings)
+    case 'publish':
+      return publishReview(command, surroundings)
+    case 'withdraw':
+      return withdrawReview(command, surroundings)
+    case 'invite':
+      return invitePerson(command, surroundings)
+    case 'people':
+      return listPeople(command, surroundings)
+    case 'remove':
+      return removePerson(command, surroundings)
+    case 'test-driver':
+      return testDriver(command, surroundings)
   }
 }
 

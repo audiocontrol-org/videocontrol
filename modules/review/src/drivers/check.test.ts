@@ -153,8 +153,9 @@ describe('finds a place that', () => {
     // A whole video is only read where that costs nobody anything
     const end = otherAt(PIECE + 3)
     expect(await failed({ files: end })).toEqual([])
-    expect(await failed({ files: end, isForTests: true })).toEqual([check])
     expect(await failed({ title: 'Another' })).toEqual([check])
+    // This withdraws it, so it comes last
+    expect(await failed({ files: end, isForTests: true })).toEqual([check])
   })
 
   it('cannot begin in the middle', async () => {

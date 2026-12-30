@@ -23,7 +23,7 @@ import {
   readActs,
   readDocument,
   readFoundations,
-  readTitle,
+  readSettings,
   type PlannedScene,
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
@@ -164,7 +164,7 @@ async function lockableIn(
 }
 
 export async function describe(folder: string): Promise<Described> {
-  const title = await readTitle(folder)
+  const { title } = await readSettings(folder)
   const [project, acts, shots, foundations, comments] = await Promise.all([
     openProject(folder),
     readActs(folder),

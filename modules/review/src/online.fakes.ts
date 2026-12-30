@@ -1,5 +1,5 @@
 /** A review as it is online, in memory, for tests. */
-import type { StoredFile } from '@/answers'
+import { fileFrom, type StoredFile } from '@/answers'
 import { change } from '@/editions'
 import { fakeLogin } from '@/login.fakes'
 import { createOnlineGate, type OnlineSite } from '@/online'
@@ -8,14 +8,8 @@ import { fakeStore } from '@/store.fakes'
 export const ORIGIN = 'https://review.test'
 export const GATE = 'gate-1'
 
-export const fileOf = (text: string): StoredFile => {
-  const bytes = new TextEncoder().encode(text)
-  return {
-    size: bytes.length,
-    read: (part = { first: 0, last: bytes.length - 1 }) =>
-      new Blob([bytes.slice(part.first, part.last + 1)]).stream(),
-  }
-}
+export const fileOf = (text: string): StoredFile =>
+  fileFrom(new TextEncoder().encode(text))
 
 type Pages = Pick<OnlineSite, 'page' | 'door'>
 

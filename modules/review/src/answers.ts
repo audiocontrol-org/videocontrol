@@ -15,6 +15,13 @@ export interface StoredFile {
   read(part?: Part): ReadableStream<Uint8Array>
 }
 
+/** A file that is in memory as a whole. */
+export const fileFrom = (bytes: Uint8Array): StoredFile => ({
+  size: bytes.length,
+  read: ({ first, last } = { first: 0, last: bytes.length - 1 }) =>
+    new Blob([new Uint8Array(bytes.subarray(first, last + 1))]).stream(),
+})
+
 /** Everything is private, and a page of the review loads nothing from elsewhere. */
 export const HEADERS = {
   'Cache-Control': 'no-store',

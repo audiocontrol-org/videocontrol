@@ -47,6 +47,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
       'dist/door/door.css',
       'dist/door/door.js',
       'dist/door/index.html',
+      'dist/gate/gate.js',
       'dist/page/index.html',
       'dist/page/map.css',
       'dist/page/page.css',

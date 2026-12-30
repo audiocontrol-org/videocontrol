@@ -11,7 +11,11 @@ const time = z.number().nonnegative()
 
 export const FOUNDATIONS = 'foundations.json'
 
-const settingsShape = z.strictObject({ title: text })
+const settingsShape = z.strictObject({
+  title: text,
+  /** Where it is published. The driver reads the rest by itself. */
+  online: z.looseObject({ driver: text }).optional(),
+})
 
 const sceneShape = z.strictObject({
   name: text,
@@ -65,9 +69,11 @@ export async function readFrom<Shape extends z.ZodType>(
     : readShape(shape, readJson(content, file), file)
 }
 
-export async function readTitle(folder: string): Promise<string> {
+export async function readSettings(
+  folder: string
+): Promise<z.output<typeof settingsShape>> {
   const settings = await readFrom(folder, 'review.json', settingsShape)
-  if (settings) return settings.title
+  if (settings) return settings
   throw new Error(
     `There is no review in ${folder}. "videocontrol-review init" starts one there`
   )

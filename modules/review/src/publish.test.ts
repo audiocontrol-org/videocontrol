@@ -40,14 +40,14 @@ const editions = async () =>
 
 describe('publish', () => {
   it('installs, tries the place and shows the review', async () => {
-    await put()
+    const done = await put()
     expect(place.installed).toEqual(['gate-1'])
     expect(await now()).toMatchObject({ gate: 'gate-1', takesComments: false })
     // The made-up one is gone again, and so is the made-up visitor
     expect([...(await editions())]).toEqual([await shown()])
     expect(await peopleIn(place.kept)).toEqual([])
-    expect(said.at(-1)).toContain(place.address)
-    expect(said.at(-1)).toContain('2.0 MB')
+    expect(done).toContain(place.address)
+    expect(done).toContain('2.0 MB')
   })
 
   it('says so if it is not known what people see', async () => {

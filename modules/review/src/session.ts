@@ -37,6 +37,17 @@ function sentWith(request: Request): { id: string; key: string } | undefined {
   return id === undefined || key === undefined ? undefined : { id, key }
 }
 
+/** The same request for somebody whom the session does not concern. */
+export function withoutSession(request: Request): Request {
+  const headers = new Headers(request.headers)
+  const others = (headers.get('cookie') ?? '')
+    .split(/; */)
+    .filter((one) => one !== '' && !one.startsWith(`${NAME}=`))
+  if (others.length > 0) headers.set('cookie', others.join('; '))
+  else headers.delete('cookie')
+  return new Request(request, { headers, redirect: 'manual' })
+}
+
 /** Returns the cookie for the browser. */
 export async function begin(
   store: ReviewStore,

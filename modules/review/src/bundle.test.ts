@@ -30,6 +30,11 @@ it('runs the gate without Node', async () => {
   }
 })
 
+it('needs nothing at Netlify but what is there', async () => {
+  // The build gives it its full name
+  expect(await wantedBy('./drivers/netlify/edge.ts')).toEqual(['process'])
+})
+
 it('tells a stranger nothing of what the review is made of', async () => {
   const { metafile } = await bundle('./door/door.tsx')
   const own = Object.keys(metafile.inputs)

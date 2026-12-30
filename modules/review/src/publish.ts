@@ -184,12 +184,12 @@ async function seenAt({ store }: OnlinePlace): Promise<string> {
 }
 
 /** Adds what people see now to whatever goes wrong. */
-async function tellingWhatIsSeen(
+async function tellingWhatIsSeen<Result>(
   place: OnlinePlace,
-  run: () => Promise<void>
-): Promise<void> {
+  run: () => Promise<Result>
+): Promise<Result> {
   try {
-    await run()
+    return await run()
   } catch (error) {
     const problem = error instanceof Error ? error.message : String(error)
     throw new Error(`${problem}\n${await seenAt(place)}`, { cause: error })
@@ -244,14 +244,17 @@ async function tryNow(publishing: Publishing): Promise<void> {
 
 type Whole = Publishing & { described: Pick<Described, 'review' | 'files'> }
 
-/** Shows a review instead of the one before. Says what people see if it fails. */
-export const publish = (whole: Whole): Promise<void> =>
+/**
+ * Shows a review instead of the one before, and returns what to say about it. If
+ * it fails, the error says what people see.
+ */
+export const publish = (whole: Whole): Promise<string> =>
   tellingWhatIsSeen(whole.place, () => publishNow(whole))
 
 async function publishNow({
   described: { review, files },
   ...publishing
-}: Whole): Promise<void> {
+}: Whole): Promise<string> {
   const { place, say } = publishing
   const { store, gate, address } = place
   const now = await nowAt(place)
@@ -293,9 +296,7 @@ async function publishNow({
     (await readEdition(store, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
   const video = review.video ? `version ${review.video.version}` : 'no video'
-  say(
-    `"${review.title}" is online, with ${video}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
-  )
+  return `"${review.title}" is online, with ${video}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
 }
 
 /** Closes the review first, and deletes it then. Those invited stay so. */

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { run } from '@/commands'
+import { runIn } from '@/commands.fakes'
 import { comment, SAM } from '@/comments.fakes'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
 
@@ -11,17 +11,7 @@ beforeEach(() => {
 })
 afterEach(() => rmSync(video.folder, { recursive: true }))
 
-async function runHere(...args: string[]) {
-  let [out, err] = ['', '']
-  const status = await run(args, {
-    here: video.folder,
-    out: { write: (text: string) => (out += text) },
-    err: { write: (text: string) => (err += text) },
-    stop: new AbortController().signal,
-    openInBrowser: () => Promise.reject(new Error('It must not open')),
-  })
-  return { status, out, err }
-}
+const runHere = (...args: string[]) => runIn(video.folder, args)
 const saved = () =>
   readFileSync(join(video.folder, 'review/review.json'), 'utf8')
 
