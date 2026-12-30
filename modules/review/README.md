@@ -15,7 +15,7 @@ pnpm exec videocontrol-review init --title "Paper Boat"
 pnpm exec videocontrol-review open
 ```
 
-1. `init` makes the folder `review`. It changes no file that is there.
+1. `init` makes the folder `review`. It replaces no file that is there, and tells Git to leave out the stills.
 2. `open` shows the review in your browser, until you press Ctrl+C. With `--no-open`, it only prints the address.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
@@ -50,7 +50,7 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`shots.json` has the shots. `still` is the time of the picture that stands for a shot, and `alt` says what is in it, for people who cannot see it. `words` are those that are sung, and can be left out. The pictures are taken from the video:
+`shots.json` has the shots. `still` is the time of the picture that stands for a shot, and `alt` says what is in it, for people who cannot see it. `words` are those that are sung, and can be left out. The pictures are taken from the video that is shown, so change the times together with `videocontrol-project keep`:
 
 ```json shots.json
 [
@@ -66,7 +66,7 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`foundations.json` has what the video is built on. A document is a text in Markdown. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
+`foundations.json` has what the video is built on. A document is a text in Markdown. The page shows its headings, lists with bullets and bold words, and everything else as it is typed. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
 
 ```json foundations.json
 {

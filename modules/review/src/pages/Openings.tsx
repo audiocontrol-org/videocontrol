@@ -1,12 +1,12 @@
 import { fileUrl, Row } from '@/pages/parts'
-import { dayText, FOUND } from '@/pages/words'
+import { dayText, foundText } from '@/pages/words'
 import type { Opening } from '@/view'
 
 export const openingId = ({ entry }: Opening): string => `opened-${entry}`
 export const openingTitle = ({ isNew, what }: Opening): string =>
   `${isNew ? 'New' : 'Open again'}: ${what}`
 export const openingCount = ({ done, all }: Opening): string =>
-  `${done} of ${all} done`
+  `${done} of ${all} looked at`
 
 const Holds = ({
   when,
@@ -53,7 +53,7 @@ export const OpeningPart = ({ opening }: { opening: Opening }): JSX.Element => (
         {openingCount(opening)}
       </p>
       {opening.findings.map(({ found, things }) => (
-        <Row key={found} name={<b>{FOUND[found]}</b>}>
+        <Row key={found} name={<b>{foundText(found)}</b>}>
           {things.map(({ name, why, picture }) => (
             <div key={`${name} ${why}`} className="thing">
               {picture !== undefined && <img src={fileUrl(picture)} alt="" />}

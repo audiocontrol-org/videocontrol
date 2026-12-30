@@ -1,5 +1,6 @@
 /** Answers every request. It decides who may see what, wherever it runs. */
 import { errorMessage } from '@videocontrol/video-core'
+import { endingOf, FILE_TYPES, PAGE_TYPES } from '@/types'
 import type { Review } from '@/view'
 
 /** Who sends a request, as far as a login service vouches for it. */
@@ -33,13 +34,6 @@ export interface ReviewPlace {
   page(name: string): Promise<StoredFile | undefined>
 }
 
-const TYPES: Readonly<Record<string, string>> = {
-  ...{ html: 'text/html', js: 'text/javascript', css: 'text/css' },
-  ...{ jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png' },
-  ...{ webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml' },
-  ...{ avif: 'image/avif', woff2: 'font/woff2', mp4: 'video/mp4' },
-}
-
 /** Everything is private, and a page of the review loads nothing from elsewhere. */
 const HEADERS = {
   'Cache-Control': 'no-store',
@@ -55,14 +49,10 @@ const say = (status: number, text: string): Response =>
     headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
   })
 
-function typeOf(name: string): string {
-  const type = TYPES[name.slice(name.lastIndexOf('.') + 1)]
-  if (type === undefined) {
-    throw new Error(
-      `The page cannot show ${name}. It shows pictures such as .png, .jpg and .webp`
-    )
-  }
-  return type.startsWith('text/') ? `${type}; charset=utf-8` : type
+function typeOf(name: string, types: Readonly<Record<string, string>>): string {
+  const ending = endingOf(name)
+  if (Object.hasOwn(types, ending)) return types[ending]
+  throw new Error(`${name} is not a kind of file that belongs here`)
 }
 
 /**
@@ -88,10 +78,10 @@ export function partOf(
   return part.first > part.last ? null : part
 }
 
-function send(name: string, file: StoredFile, request: Request): Response {
+function send(type: string, file: StoredFile, request: Request): Response {
   const headers = new Headers({
     ...HEADERS,
-    'Content-Type': typeOf(name),
+    'Content-Type': type,
     'Accept-Ranges': 'bytes',
   })
   const part = partOf(request.headers.get('range'), file.size)
@@ -108,6 +98,8 @@ function send(name: string, file: StoredFile, request: Request): Response {
   })
 }
 
+const NOTHING = 'There is nothing here'
+
 /** The addresses that show a page. All of them are the same file. */
 const PAGES: readonly string[] = ['/', '/foundations']
 
@@ -117,14 +109,13 @@ async function answer(request: Request, place: ReviewPlace): Promise<Response> {
     return Response.json(await place.review(), { headers: HEADERS })
   }
   const [, kind, name] = /^\/(page|file)\/([^/]+)$/.exec(path) ?? []
+  const isFile = kind === 'file'
   const shown = PAGES.includes(path) ? 'index.html' : name
-  const file =
-    shown === undefined
-      ? undefined
-      : await (kind === 'file' ? place.file(shown) : place.page(shown))
-  return shown !== undefined && file
-    ? send(shown, file, request)
-    : say(404, 'There is nothing here')
+  if (shown === undefined) return say(404, NOTHING)
+  const file = await (isFile ? place.file(shown) : place.page(shown))
+  return file
+    ? send(typeOf(shown, isFile ? FILE_TYPES : PAGE_TYPES), file, request)
+    : say(404, NOTHING)
 }
 
 export function createGate({

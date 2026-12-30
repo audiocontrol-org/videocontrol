@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { clock, latestAt, placeIn, shows, videoText } from '@/pages/times'
+import {
+  clock,
+  latestAt,
+  placeIn,
+  shareAt,
+  startIn,
+  videoText,
+} from '@/pages/times'
 
 const video = { from: 60, to: 90, version: 'aaaaaaaaaaaa' }
 
@@ -14,8 +21,24 @@ describe('times of the song', () => {
     expect(placeIn(video, 68)).toBeCloseTo(8, 1)
     expect(placeIn(video, 68)).toBeGreaterThan(8)
     expect(placeIn(video, 10)).toBeLessThan(0.1)
-    expect([59, 60, 89, 90].map((time) => shows(video, time))).toEqual([
-      ...[false, true, true, false],
+  })
+
+  it('lead to the beginning of a part, as far as the video shows it', () => {
+    const start = (from: number, to: number) => startIn(video, { from, to })
+    expect(start(70, 80)).toBe(70)
+    expect(start(50, 70)).toBe(60)
+    expect(start(80, 100)).toBe(80)
+    expect([start(50, 60), start(90, 100)]).toEqual([undefined, undefined])
+  })
+
+  it('stand in the right scene, also if there are gaps between them', () => {
+    const scenes = [
+      { from: 5, to: 10 },
+      { from: 20, to: 35 },
+    ]
+    const at = (time: number) => shareAt(scenes, time)
+    expect([0, 5, 7.5, 10, 15, 20, 27.5, 35, 50].map(at)).toEqual([
+      ...[0, 0, 0.125, 0.25, 0.25, 0.25, 0.625, 1, 1],
     ])
   })
 

@@ -1,5 +1,6 @@
 /** What the pages say about states, and about each neighborhood of the map. */
 import type { Area, Stop } from '@videocontrol/project'
+import { isOpenAgain, stateText, WORDS } from '@/states'
 import type { Fate, Found, Review, SceneState } from '@/view'
 
 export const STATES: Record<SceneState, { label: string; means: string }> = {
@@ -25,13 +26,10 @@ export const STATE_ORDER: readonly SceneState[] = [
   ...(['locked', 'opened', 'review', 'sketched', 'planned'] as const),
 ]
 
-export const FOUND: Record<Found, string> = {
-  change: 'Has to change',
-  here: 'We are here',
-  open: 'Open',
-  made: 'Made anew',
-  fits: 'Still fits',
-  examine: 'Not looked at yet',
+/** The heading above what was found, such as "Has to change". */
+export function foundText(found: Found): string {
+  const text = found === 'made' ? 'made anew' : WORDS[found]
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 export const FATES: Record<Fate, string> = {
@@ -40,31 +38,19 @@ export const FATES: Record<Fate, string> = {
   open: 'Not decided yet',
 }
 
-const STOPS: Record<Stop['state'], string> = {
-  locked: 'locked',
-  opened: 'open again',
-  examine: 'open again, not looked at yet',
-  fits: 'open again, still fits',
-  change: 'open again, has to change',
-  made: 'not locked yet',
-  open: 'still to come',
-}
-
 /** How a stop is drawn. There are fewer looks than states. */
 export type StopLook = 'locked' | 'opened' | 'made' | 'open' | 'here'
 
-export function lookOf({
-  state,
-  here,
-}: Pick<Stop, 'state' | 'here'>): StopLook {
-  if (here) return 'here'
-  return state === 'examine' || state === 'fits' || state === 'change'
-    ? 'opened'
-    : state
+export function lookOf(stop: Pick<Stop, 'state' | 'here'>): StopLook {
+  if (stop.here) return 'here'
+  if (isOpenAgain(stop)) return 'opened'
+  return stop.state === 'locked' || stop.state === 'made' ? stop.state : 'open'
 }
 
 export const stopText = (stop: Stop): string =>
-  `${stop.name}, ${stop.here ? 'we are here' : STOPS[stop.state]}`
+  isOpenAgain(stop) && !stop.here && stop.state !== 'opened'
+    ? stateText(`${stop.name}, ${WORDS.opened}`, stop)
+    : stateText(stop.name, stop)
 
 export function countText(stops: readonly Stop[]): string {
   const locked = stops.filter(({ state }) => state === 'locked').length

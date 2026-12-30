@@ -1,4 +1,4 @@
-import { clock } from '@/pages/times'
+import { clock, scenesOf, shareAt } from '@/pages/times'
 import { actText, STATES } from '@/pages/words'
 import type { Act, Review, Scene } from '@/view'
 
@@ -7,7 +7,7 @@ const lengthOf = ({ scenes }: Act): number =>
 
 /** All scenes at their length, each in the look of its state. */
 export function SceneBar({
-  review: { acts, length },
+  review,
   chosen,
   time,
   choose,
@@ -17,6 +17,7 @@ export function SceneBar({
   time: number
   choose(scene: Scene): void
 }): JSX.Element {
+  const { acts } = review
   const named = acts.some(({ name }) => name !== null)
   return (
     <div className={`acts ${named ? 'acts-named' : ''}`}>
@@ -51,7 +52,7 @@ export function SceneBar({
       <div
         aria-hidden="true"
         className="playhead"
-        style={{ left: `${(time / length) * 100}%` }}
+        style={{ left: `${shareAt(scenesOf(review), time) * 100}%` }}
       />
     </div>
   )

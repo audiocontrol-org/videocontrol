@@ -60,16 +60,16 @@ group('the state of a scene', () => {
     begin(lockOf(...INTRO), openOf(PAPER))
     work({ made: made('renders/Verse 1') })
     expect(await scenes()).toMatchObject([
-      { state: 'opened', finding: 'The story was not looked at yet' },
+      { state: 'opened', finding: 'The story: not looked at yet' },
       { state: 'opened' },
     ])
     begin(lockOf(...INTRO), openOf('renders/Intro'))
     expect(await scenes()).toMatchObject([
-      { state: 'opened', finding: 'The video is open' },
+      { state: 'opened', finding: 'The video: open again' },
       { state: 'review', finding: undefined },
     ])
     work({ here: 'renders/Intro' })
-    expect((await scenes())[0].finding).toBe('The video is being looked at')
+    expect((await scenes())[0].finding).toBe('The video: we are here')
     begin(lockOf('story/Verse 1'), openOf('story/Verse 1'))
     work({})
     expect(await states()).toEqual(['planned', 'planned'])
@@ -159,7 +159,7 @@ group('what is open again', () => {
       ...{ done: 0, all: 4 },
     })
     expect(opening.findings).toMatchObject([
-      { found: 'open', things: [{ name: 'Cut paper' }] },
+      { found: 'opened', things: [{ name: 'Cut paper' }] },
       {
         found: 'examine',
         things: [
@@ -241,7 +241,10 @@ group('what is open again', () => {
       ...{ holds: ['The boat sinks'], fits: { 'story/Verse 1': 'The same' } },
     })
     const [opening] = (await review()).openings
-    expect(opening).toMatchObject({ what: 'Intro', now: ['The boat sinks'] })
+    expect(opening).toMatchObject({
+      what: 'Intro, story',
+      now: ['The boat sinks'],
+    })
   })
 
   it('does not repeat what was said about an earlier change', async () => {
@@ -258,6 +261,29 @@ group('what is open again', () => {
       ...{ what: 'Cut paper', at: entries.at(-1)?.at },
       ...{ before: ['Torn paper'], now: ['Torn twice'] },
     })
+  })
+
+  it('is not new if it was locked before without words', async () => {
+    const render = { ...lockOf('renders/Intro'), holds: [] }
+    begin(lockOf('story/Intro', 'storyboard/Intro'), render)
+    expect((await review()).openings).toEqual([])
+    begin(
+      ...[lockOf('story/Intro', 'storyboard/Intro'), render],
+      openOf('renders/Intro')
+    )
+    expect((await review()).openings).toMatchObject([
+      { what: 'Intro, video', isNew: false, before: [] },
+    ])
+  })
+
+  it('names a scene once, with all of its parts that are new', async () => {
+    begin(...[lockOf(...INTRO), openOf('story/Intro')], {
+      ...lockOf('story/Intro', 'storyboard/Intro'),
+      holds: ['It sinks'],
+    })
+    expect((await review()).openings).toMatchObject([
+      { what: 'Intro, story and still' },
+    ])
   })
 
   it('is over when all is locked again', async () => {
@@ -313,6 +339,12 @@ group('a review', () => {
     expect(files.get(found.assets[0].picture)).toMatch(/art\/boat\.PNG$/)
     expect(files.has(found.questions[0].designs[0].picture)).toBe(true)
 
+    video.write('art/boat.tiff', 'picture')
+    foundations('art/boat.tiff')
+    await expect(review()).rejects.toThrow(/boat\.tiff.*\.png/)
+    video.write('art/boat.html', 'picture')
+    foundations('art/boat.html')
+    await expect(review()).rejects.toThrow('boat.html')
     foundations('art/gone.png')
     await expect(review()).rejects.toThrow('art/gone.png')
     foundations('../boat.png')

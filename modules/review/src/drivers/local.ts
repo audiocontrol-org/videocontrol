@@ -51,6 +51,7 @@ async function fileAt(path: string): Promise<StoredFile | undefined> {
 /** Reads the review anew each time it is asked for, so it is never out of date. */
 export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   let latest: Promise<Described> | undefined
+  let reading: Promise<Described> | undefined
   async function read(): Promise<Described> {
     const described = await describe(folder)
     const { shown } = described
@@ -61,8 +62,12 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   }
   return {
     async review() {
-      latest = read()
-      return (await latest).review
+      // Two loads at the same moment share one reading, and its stills
+      if (!reading) {
+        reading = read().finally(() => (reading = undefined))
+        latest = reading
+      }
+      return (await reading).review
     },
     async file(id) {
       const { files } = await (latest ??= read())

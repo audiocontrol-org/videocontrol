@@ -92,6 +92,15 @@ describe('the gate', () => {
     }
   })
 
+  it('gives out no page among the files of the review', async () => {
+    const found = { ...place, file: async () => file() }
+    const gate = createGate({ login: director, place: found })
+    for (const name of ['a.html', 'a.js', 'a.css'])
+      expect(
+        (await gate(new Request(`http://review.test/file/${name}`))).status
+      ).toBe(500)
+  })
+
   it('says what is wrong with the files of the review', async () => {
     const response = await ask('/file/notes.xyz')
     expect(response.status).toBe(500)

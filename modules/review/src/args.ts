@@ -10,7 +10,7 @@ const COMMANDS = {
   init: {
     about: [
       'Makes the folder "review" for a video that was started with',
-      'videocontrol-project. Changes no file that is there.',
+      'videocontrol-project. Replaces no file that is there.',
     ],
     names: FOLDER,
     options: { title: { example: '"Paper Boat"', needed: true } },

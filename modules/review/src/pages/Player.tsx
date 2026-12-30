@@ -5,7 +5,7 @@ import {
   placeIn,
   scenesOf,
   shotsOf,
-  shows,
+  startIn,
   timeOf,
   videoText,
 } from '@/pages/times'
@@ -16,8 +16,8 @@ import type { Review, Scene, Shot } from '@/view'
 
 /** What other parts of the page can ask of the player. */
 export interface PlayerHandle {
-  /** Plays from a time of the song. */
-  playFrom(time: number): void
+  /** Plays a shot. */
+  playShot(shot: Shot): void
 }
 
 /** The wide parts keep room for the name of each scene. */
@@ -91,11 +91,15 @@ export function Player({
   const shot = latestAt(shots, time)
   const scene = chosen ?? latestAt(scenes, time)
 
-  function seek(to: number): void {
-    if (!video || !player.current || !shows(video, to)) return
-    player.current.currentTime = placeIn(video, to)
+  /** Goes to the beginning of a scene or shot, and says whether it is there. */
+  function goToPart(part: Scene | Shot): boolean {
+    if (!video || !player.current) return false
+    const start = startIn(video, part)
+    if (start === undefined) return false
+    player.current.currentTime = placeIn(video, start)
     setBegun(true)
-    setTime(to)
+    setTime(start)
+    return true
   }
   function play(): void {
     player.current
@@ -104,10 +108,9 @@ export function Player({
   }
   useEffect(() => {
     handle.current = {
-      playFrom(from) {
+      playShot(one) {
         setChosen(undefined)
-        seek(from)
-        play()
+        if (goToPart(one)) play()
       },
     }
   })
@@ -201,7 +204,7 @@ export function Player({
               time={time}
               choose={(one) => {
                 player.current?.pause()
-                seek(one.from)
+                goToPart(one)
                 setChosen(one)
               }}
             />
@@ -218,7 +221,7 @@ export function Player({
               aria-pressed={one === shot}
               onClick={() => {
                 setChosen(undefined)
-                seek(Math.max(one.from, video?.from ?? 0))
+                goToPart(one)
               }}
             >
               <img src={fileUrl(one.picture)} alt="" />

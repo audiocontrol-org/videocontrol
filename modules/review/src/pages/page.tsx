@@ -56,7 +56,7 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
         found={found}
         watch={(shot) => {
           goTo('video')
-          player.current?.playFrom(shot.from)
+          player.current?.playShot(shot)
         }}
       />
     </>

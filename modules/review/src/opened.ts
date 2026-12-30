@@ -1,25 +1,22 @@
 /** What is open again, why, and what was found on examining it. */
 import type { Entry, ProjectView, Stop } from '@videocontrol/project'
+import { foundFor, isOpenAgain, WORDS } from '@/states'
 import type { Found, Opening, SceneState, Thing } from '@/view'
 
 type Stops = ProjectView['state']['stops']
 
-const FOUND: Record<Stop['state'], Found | undefined> = {
-  ...{ locked: undefined, open: undefined },
-  ...{ opened: 'open', made: 'made' },
-  ...{ examine: 'examine', fits: 'fits', change: 'change' },
-}
 /** In the order in which people want to know it. */
 const ORDER: readonly Found[] = [
-  ...(['change', 'here', 'open', 'made', 'fits', 'examine'] as const),
+  ...(['change', 'here', 'opened', 'made', 'fits', 'examine'] as const),
 ]
-const DONE: readonly Found[] = ['change', 'made', 'fits']
-
 const PARTS: Record<string, string> = {
   story: 'story',
   storyboard: 'still',
   renders: 'video',
 }
+
+/** The states of what was looked at since. */
+const DONE: readonly Stop['state'][] = ['change', 'made', 'fits']
 
 const areaOf = (id: string): string => id.slice(0, id.indexOf('/'))
 const nameOf = (id: string): string => id.slice(id.indexOf('/') + 1)
@@ -35,6 +32,29 @@ export function listed(names: readonly string[]): string {
     : `${[first, ...rest].join(', ')} and ${last}`
 }
 
+/** With small letters, as for the parts of a scene in a sentence. */
+const partOf = (id: string): string | undefined => PARTS[areaOf(id)]
+
+/** Names each scene once, with its parts, such as "Intro, story and still". */
+function titleOf(ids: readonly string[]): string {
+  const parts = new Map<string, string[]>()
+  for (const id of ids) {
+    const part = partOf(id)
+    const known = parts.get(nameOf(id)) ?? []
+    parts.set(nameOf(id), part === undefined ? known : [...known, part])
+  }
+  const names = new Map<string, string[]>()
+  for (const [name, own] of parts) {
+    const text = listed(own)
+    names.set(text, [...(names.get(text) ?? []), name])
+  }
+  return [...names]
+    .map(([text, own]) =>
+      text === '' ? listed(own) : `${listed(own)}, ${text}`
+    )
+    .join('; ')
+}
+
 /** Those that have the same reason are named together. */
 function thingsOf(
   stops: readonly Stop[],
@@ -48,14 +68,14 @@ function thingsOf(
   }
   return [...groups.values()].map((group) => {
     const [first] = group
-    const part = PARTS[areaOf(first.id)]
-    const names = listed(group.map(({ name }) => name))
-    const isAll = group.length === sceneCount && group.length > 1
+    const isAll =
+      partOf(first.id) !== undefined &&
+      group.length === sceneCount &&
+      group.length > 1
     return {
-      name:
-        part === undefined
-          ? names
-          : `${isAll ? `All ${sceneCount} scenes` : names}, ${part}`,
+      name: isAll
+        ? `All ${sceneCount} scenes, ${partOf(first.id)}`
+        : titleOf(group.map(({ id }) => id)),
       why: first.why,
       picture:
         group.length === 1 && areaOf(first.id) === 'storyboard'
@@ -95,6 +115,10 @@ const last = <Item>(
 const concerns = (entry: Entry, ids: readonly string[]): boolean =>
   changedBy(entry).some((id) => ids.includes(id))
 
+/** Whether an entry locks something. */
+const settles = ({ type }: Entry): boolean =>
+  type === 'lock' || type === 'decision'
+
 /** Because of which entry a stop is open. Undefined if it is not open again. */
 function causeOf(stop: Stops[number] | undefined): number | undefined {
   return stop?.locked === false
@@ -117,7 +141,7 @@ export function openingsOf(
       ({ area, name }) => `${area}/${name}` === stop.id
     )
     const cause = causeOf(planned)
-    if (cause === undefined || FOUND[stop.state] === undefined) continue
+    if (cause === undefined || foundFor(stop) === undefined) continue
     // Made for the first time, and not anew
     if (stop.state === 'made' && !wasLocked(stop)) continue
     causes.set(cause, [...(causes.get(cause) ?? []), stop])
@@ -149,21 +173,18 @@ export function openingsOf(
                 concerns(one, changed)
             ) ?? entry)
           : entry
-      const foundOf = (stop: Stop) => (stop.here ? 'here' : FOUND[stop.state])
       return {
         entry: id,
-        what: listed(changed.map(nameOf)),
-        isNew: before === undefined,
+        what: titleOf(changed),
+        isNew: !earlier.some((one) => settles(one) && concerns(one, changed)),
         ...{ words: said.words, at: said.at },
         ...{ before: before ? heldBy(before) : [], now: heldBy(entry) },
-        done: stops.filter(({ state: one }) =>
-          DONE.some((found) => found === FOUND[one])
-        ).length,
+        done: stops.filter((stop) => DONE.includes(stop.state)).length,
         all: stops.length,
         findings: ORDER.map((found) => ({
           found,
           things: thingsOf(
-            stops.filter((stop) => foundOf(stop) === found),
+            stops.filter((stop) => foundFor(stop) === found),
             sceneCount,
             pictureOf
           ),
@@ -171,12 +192,6 @@ export function openingsOf(
       }
     })
 }
-
-const isOpenAgain = ({ state }: Stop): boolean =>
-  state === 'opened' ||
-  state === 'examine' ||
-  state === 'fits' ||
-  state === 'change'
 
 /** The state of a scene, by its stops in the story, storyboard and renders. */
 export function sceneStateOf(stops: readonly Stop[]): SceneState {
@@ -190,19 +205,13 @@ export function sceneStateOf(stops: readonly Stop[]): SceneState {
   return isMade(video) ? 'review' : 'sketched'
 }
 
-const SAYS: Partial<Record<Stop['state'], string>> = {
-  opened: 'is open',
-  change: 'has to change',
-  examine: 'was not looked at yet',
-  fits: 'still fits',
-}
-
 /** What to say about a scene that is open again: the first thing to be done. */
 export function findingOf(stops: readonly Stop[]): string | undefined {
   for (const state of ['opened', 'change', 'examine', 'fits'] as const) {
     const stop = stops.find((one) => one.state === state)
     if (!stop) continue
-    return `The ${PARTS[areaOf(stop.id)]} ${stop.here ? 'is being looked at' : SAYS[state]}`
+    // Not "Still, has to change", which can be read in two ways
+    return `The ${PARTS[areaOf(stop.id)]}: ${WORDS[stop.here ? 'here' : state]}`
   }
   return undefined
 }

@@ -47,11 +47,13 @@ export function Menu({
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const inView = useInView(items)
+  // The other page has a main heading of its own
+  const Title = page === '/' ? 'h1' : 'div'
   return (
     <div className="side">
       <div className="menu-head">
         <div>
-          <div className="menu-title">{review.title}</div>
+          <Title className="menu-title">{review.title}</Title>
           <div className="small">{review.stage}</div>
         </div>
         <button

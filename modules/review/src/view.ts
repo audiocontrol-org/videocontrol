@@ -7,6 +7,7 @@ export type SceneState = 'planned' | 'sketched' | 'review' | 'locked' | 'opened'
 export interface Shot {
   name: string
   from: number
+  to: number
   still: number
   what: string
   alt: string
@@ -33,7 +34,7 @@ export interface Act {
 }
 
 /** How far the examination of something is. */
-export type Found = 'change' | 'here' | 'open' | 'made' | 'fits' | 'examine'
+export type Found = 'change' | 'here' | 'opened' | 'made' | 'fits' | 'examine'
 
 /** Something that is open again, or several with the same finding. */
 export interface Thing {

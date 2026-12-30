@@ -10,7 +10,7 @@ import { createGate } from '@/gate'
 import { listenerOf } from '@/http'
 import { forOwnPage, listenLocally } from '@videocontrol/command'
 import { describe } from '@/review'
-import { fakeVideo, type FakeVideo } from '@/review.fakes'
+import { fakeVideo, scene, shot, type FakeVideo } from '@/review.fakes'
 import { takeStills } from '@/stills'
 
 const from = (path: string) => fileURLToPath(new URL(path, import.meta.url))
@@ -128,6 +128,34 @@ group('the page', () => {
     const focused = await page.evaluate(() => document.activeElement?.id)
     expect(focused).toBe('shot-3')
     await page.close()
+  })
+
+  it('begins with the video if a scene and a shot have begun before', async () => {
+    const early = await coloredVideo()
+    early.write('review/acts.json', [
+      { name: null, scenes: [scene('Intro', 0, 1), scene('Verse 1', 1, 70)] },
+    ])
+    early.write('review/shots.json', [
+      { ...shot('early', 50, START + 1), still: START },
+      shot('blue', START + 1, START + 3),
+    ])
+    const opened = await open(early.folder)
+    const page = await look(opened.url)
+    await button(page, /^Go to 1:01/).click()
+    await vi.waitFor(async () =>
+      expect((await place(page)).time).toBeCloseTo(1.01, 2)
+    )
+    await button(page, /^Verse 1, 0:01/).click()
+    await vi.waitFor(async () =>
+      expect((await place(page)).time).toBeCloseTo(0.01, 2)
+    )
+    await button(page, /^Go to 1:01/).click()
+    await button(page, 'Watch in video from 0:50').click()
+    await vi.waitFor(async () => expect((await place(page)).paused).toBe(false))
+    expect((await place(page)).time).toBeLessThan(0.9)
+    await page.close()
+    await opened.close()
+    rmSync(early.folder, { recursive: true })
   })
 
   it('plays, and works with the keyboard', async () => {

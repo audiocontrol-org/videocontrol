@@ -17,9 +17,24 @@ export const latestAt = <Part extends { from: number }>(
 ): Part | undefined =>
   parts.filter(({ from }) => from <= time).at(-1) ?? parts[0]
 
-/** Whether a video shows a time of the song. */
-export const shows = (video: Span, time: number): boolean =>
-  time >= video.from && time < video.to
+/**
+ * Where a part begins, as far as the video shows it: the beginning of the video
+ * if the part has begun before. Undefined if none of it is shown.
+ */
+export function startIn(video: Span, { from, to }: Span): number | undefined {
+  const start = Math.max(from, video.from)
+  return start < Math.min(to, video.to) ? start : undefined
+}
+
+/** How far a time is along scenes that stand beside each other, from 0 to 1. */
+export function shareAt(scenes: readonly Span[], time: number): number {
+  const lengthUntil = (end: number) =>
+    scenes.reduce(
+      (sum, { from, to }) => sum + Math.max(0, Math.min(end, to) - from),
+      0
+    )
+  return lengthUntil(time) / lengthUntil(Infinity)
+}
 
 /**
  * Where a time of the song is in the file of a video. A little later, so that

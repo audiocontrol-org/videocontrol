@@ -20,6 +20,7 @@ import {
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { stillPath } from '@/stills'
+import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Review, Scene, Shot } from '@/view'
 
 export interface Described {
@@ -126,7 +127,8 @@ export async function describe(folder: string): Promise<Described> {
   const drawn: Shot[] = shots.flatMap((shot, index) =>
     shown?.times.includes(shot.still)
       ? {
-          ...{ name: shot.name, from: shot.from, still: shot.still },
+          ...{ name: shot.name, from: shot.from, to: shot.to },
+          still: shot.still,
           ...{ what: shot.what, alt: shot.alt, words: shot.words },
           picture: add(
             `still-${index + 1}.jpg`,
@@ -137,8 +139,14 @@ export async function describe(folder: string): Promise<Described> {
   )
   const picture = async (path: string): Promise<string> => {
     const place = await placeOf(folder, path)
-    const [, ending = ''] = /\.([a-z0-9]+)$/i.exec(path) ?? []
-    return add(`picture-${files.size}.${ending.toLowerCase()}`, place)
+    const ending = endingOf(path)
+    if (!Object.hasOwn(PICTURE_TYPES, ending)) {
+      const endings = Object.keys(PICTURE_TYPES).map((one) => `.${one}`)
+      throw new Error(
+        `review/foundations.json: the page cannot show ${path}. A picture ends in ${endings.join(', ')}`
+      )
+    }
+    return add(`picture-${files.size}.${ending}`, place)
   }
 
   const stops = project.map

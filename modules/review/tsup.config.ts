@@ -13,6 +13,8 @@ const FONT = dirname(
 const FILES: Readonly<Record<string, string>> = {
   'index.html': 'src/pages/index.html',
   'page.css': 'src/pages/page.css',
+  'map.css': 'src/pages/map.css',
+  'video.css': 'src/pages/video.css',
   'icon.svg': 'src/pages/icon.svg',
   'archivo.woff2': join(FONT, 'files/archivo-latin-standard-normal.woff2'),
   'archivo-LICENSE': join(FONT, 'LICENSE'),
