@@ -54,11 +54,14 @@ Here "piece" is clearly better than "whole", and as quick as without the gate. W
 - With open registration, a first login with Google arrives as `google`, with a verified address (`confirmed_at`), and the gate let it in.
 - A made-up password account says `email`. It cannot make itself look like Google: `app_metadata` sent along when signing up was ignored. **`user_metadata`, with the name, was taken as sent,** so nothing may be decided by it. Before the address is confirmed, Netlify gives out no proof of login.
 - **One person with two logins is one account.** After a login with Google, a login with GitHub under the same address came in as the same account, still labelled `google`. For a list of invited addresses that is right. It also shows again that the label names the first way in, not the present one.
-- So the plan's rule needs registration to be open at Netlify, where our own list of invitations decides who gets in. Still to try: the same person with both logins, and a password account made in advance with the address of somebody else.
+- **A password account made in advance.** Somebody can sign up with a password and the address of another person. When that person then logged in with Google, Netlify confirmed the account and the password stopped working. So nobody takes over an account that way. But the label stayed `email`, and a gate that goes by the label locks the real person out.
+- **Password accounts can be closed off.** The gate stands before Netlify's login addresses, too. It now lets through only `authorize`, `callback` and `user`, and only for reading. Signing up, logging in with a password, recovery and confirmation answered 403 on the live site, also written as `//signup`, `%73ignup` and `SIGNUP`. An earlier deployment without this rule still lets people sign up, so the first gate that ever goes online must have it.
+
+**What follows:** the gate closes the addresses for passwords, and goes by the confirmed address, not by the label. Then registration at Netlify can be open, and our own list decides.
 
 ## Open
 
-- The logins with Google and GitHub, and an account with a password
+- Whether the person who was locked out gets in with the changed gate
 - The video on a phone
 - A real answer from a model
 - Whether a command can switch on the login. The documentation names only the website
