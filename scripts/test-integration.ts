@@ -7,6 +7,11 @@ import { spawnSync } from 'node:child_process'
 
 const PARTS: Record<string, string[]> = {
   'the packed packages (check:consumer)': ['check:consumer'],
+  'agreements and versions (project)': [
+    '--filter',
+    '@videocontrol/project',
+    'test:integration',
+  ],
   'the scope app (phosphor-scope)': [
     '--filter',
     '@videocontrol/phosphor-scope',

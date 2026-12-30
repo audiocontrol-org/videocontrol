@@ -1,13 +1,22 @@
 /** The three commands: preview, frame and render. */
 import { once } from 'node:events'
+import {
+  attempt,
+  fingerprintOf,
+  renderedPath,
+  writeJson,
+  writeWhole,
+  type Rendered,
+} from '@videocontrol/command'
 import { errorMessage } from '@videocontrol/video-core'
 import { HELP, readCommand, type Command } from '@/args'
 import { openFrames, type FrameSource } from '@/browser'
 import { encode, writePicture } from '@/encode'
 import { sceneFilePath } from '@/files'
-import { checkOutput, refuseOwnFiles, writeWhole } from '@/output'
+import { checkOutput, refuseOwnFiles } from '@/output'
 import { openPreview } from '@/preview'
 import { createProgress, type Output } from '@/progress'
+import { provenanceOf, warningFor } from '@/provenance'
 import { pictureAt, pictureRange } from '@/range'
 
 /** What a command needs from the process that runs it. */
@@ -48,19 +57,26 @@ export async function preview(
 }
 
 /** Opens the scene and has one file written from its pictures. */
-async function writeFrom(
+async function writeFrom<Result>(
   sceneFile: string,
   out: string,
   extension: string,
   surroundings: Surroundings,
-  write: (source: FrameSource, unfinished: string) => Promise<void>
+  write: (source: FrameSource, unfinished: string) => Promise<Result>,
+  /** Called when the file is there, with what the writing returned. */
+  finish?: (output: string, result: Result) => Promise<void>
 ): Promise<void> {
   const { stop } = surroundings
   const output = await checkOutput(out, extension)
   const source = await openFrames(sceneFile, { stop })
   try {
     await refuseOwnFiles(output, source.ownFiles())
-    await writeWhole(output, stop, (unfinished) => write(source, unfinished))
+    const result = await writeWhole(
+      output,
+      (unfinished) => write(source, unfinished),
+      stop
+    )
+    await finish?.(output, result)
   } finally {
     await source.close()
   }
@@ -76,14 +92,26 @@ export const frame = (
     return writePicture({ source, picture, output, stop: surroundings.stop })
   })
 
-export const render = (
+/** Says beside a video what it was made from. */
+const writeRendered = (output: string, rendered: Rendered): Promise<void> =>
+  // Not to be stopped any more: the video is there, and this belongs to it
+  writeJson(renderedPath(output), rendered)
+
+export async function render(
   { sceneFile, from, to, out }: Options<'render'>,
   surroundings: Surroundings
-): Promise<void> =>
-  writeFrom(sceneFile, out, '.mp4', surroundings, async (source, output) => {
-    const { err, stop } = surroundings
+): Promise<void> {
+  const { err, stop } = surroundings
+
+  async function write(source: FrameSource, output: string): Promise<Rendered> {
     const { scene, renderer } = source
     const range = pictureRange(scene, from, to)
+    const provenance = await provenanceOf(
+      source.sceneFile,
+      scene.files,
+      source.ownFiles()
+    )
+    err.write(warningFor(provenance.sources) ?? '')
     err.write(`Drawing ${range.count} pictures with ${renderer}\n`)
     const progress = createProgress(err, range.count, () => performance.now())
     try {
@@ -98,7 +126,15 @@ export const render = (
     } finally {
       progress.end()
     }
-  })
+    return {
+      video: await fingerprintOf(output),
+      ...provenance,
+      pictures: { ...range, frameRate: scene.frameRate },
+    }
+  }
+
+  await writeFrom(sceneFile, out, '.mp4', surroundings, write, writeRendered)
+}
 
 async function runCommand(
   command: Command,
@@ -124,14 +160,6 @@ export async function run(
   args: string[],
   surroundings: Surroundings
 ): Promise<number> {
-  try {
-    await runCommand(readCommand(args), surroundings)
-    return 0
-  } catch (error) {
-    // Whatever was interrupted fails, and the user knows why
-    if (!surroundings.stop.aborted) {
-      surroundings.err.write(`Error: ${errorMessage(error)}\n`)
-    }
-    return 1
-  }
+  const { err, stop } = surroundings
+  return attempt(() => runCommand(readCommand(args), surroundings), err, stop)
 }

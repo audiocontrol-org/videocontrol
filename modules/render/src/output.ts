@@ -1,29 +1,14 @@
-/** Writes a file as a whole or not at all. */
-import { rmSync } from 'node:fs'
+/** Finds the place for a file that a command writes. */
 import {
   access,
   constants,
   lstat,
   readlink,
   realpath,
-  rename,
   stat,
 } from 'node:fs/promises'
-import { basename, dirname, extname, join, resolve } from 'node:path'
-
-/** The result, or nothing if there is no such file. */
-async function ifThere<Result>(
-  looking: Promise<Result>
-): Promise<Result | undefined> {
-  try {
-    return await looking
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
-      return undefined
-    }
-    throw error
-  }
-}
+import { dirname, extname, resolve } from 'node:path'
+import { ifThere } from '@videocontrol/command'
 
 /** What is at a path, or at the end of a link there. */
 const look = (path: string) => ifThere(stat(path, { bigint: true }))
@@ -79,35 +64,5 @@ export async function refuseOwnFiles(
     if (file?.ino === there.ino && file.dev === there.dev) {
       throw new Error(`${output} is a file of the scene. Choose another name`)
     }
-  }
-}
-
-/** Where a file is until it is finished, such as "video.unfinished-123.mp4". */
-export function unfinishedPath(output: string, id: number): string {
-  const extension = extname(output)
-  const name = basename(output, extension)
-  return join(dirname(output), `${name}.unfinished-${id}${extension}`)
-}
-
-/**
- * Has a file written beside the output, and gives it the name of the output
- * when it is finished. Until then an earlier file stays as it is, and after an
- * error or a stop nothing is left.
- */
-export async function writeWhole(
-  output: string,
-  stop: AbortSignal,
-  write: (unfinished: string) => Promise<void>
-): Promise<void> {
-  const unfinished = unfinishedPath(output, process.pid)
-  const remove = () => rmSync(unfinished, { force: true })
-  process.once('exit', remove)
-  try {
-    await write(unfinished)
-    stop.throwIfAborted()
-    await rename(unfinished, output)
-  } finally {
-    remove()
-    process.off('exit', remove)
   }
 }

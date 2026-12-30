@@ -71,7 +71,11 @@ const RENDER = {
   ],
 }
 
-for (const entries of [VIDEO_CORE, SCENE, RENDER]) {
+const PROJECT = {
+  '@videocontrol/project': ['keptVideo', 'openProject', 'versionsIn'],
+}
+
+for (const entries of [VIDEO_CORE, SCENE, RENDER, PROJECT]) {
   const root = await import(Object.keys(entries)[0])
   for (const [entry, names] of Object.entries(entries)) {
     const exported = await import(entry)

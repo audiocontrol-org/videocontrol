@@ -15,6 +15,8 @@ Video Control is a collection of tools for generating music videos that respond 
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
 - **`modules/scene`** is what an authored scene draws with: paper, a printed page with glass, words in time, effects, time and seeded randomness. It knows nothing about files or commands
 - **`modules/render`** is the command `videocontrol` with `preview`, `frame` and `render`. Its [README](modules/render/README.md) is the guide for authors. `pnpm check:consumer` runs the guide's files and commands, so keep the words after its code fences
+- **`modules/project`** is the command `videocontrol-project`: what was agreed about a video, its stage and its versions. Its output never says "policy", which is our word in code and documents. Its [guide](modules/project/guide.md) tells an agent how to work on a video. After changing the guide, repeat the [trial](modules/project/trial/README.md)
+- **`modules/command`** is what both commands share: reading command lines, and writing files as a whole. It has no build, is bundled into both, and uses relative imports
 
 ## Technical Standards
 
@@ -36,6 +38,7 @@ Video Control is a collection of tools for generating music videos that respond 
 - **Never write the same logic twice.** Find the existing code and share it, or extract it first. Similar code that must stay in step counts as duplicate, even if it is not identical.
 - **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`. For authored scenes, `createHost` in `modules/render/src/page/host.ts` is the only place that finishes a picture.
 - **No unseeded randomness in a picture.** A picture depends only on the scene, its files, its seed and its time. Use `seededRandom`, never `Math.random`, `Date.now` or `performance.now`.
+- **Always use `/design` and the `frontend-design` plugin in creative work, where they apply:** looks and directions for a video, storyboards, lettering, title pictures, and the design of pages. If one of them is not available, say so before going on without it. How a video is made is described in [principles and practices](docs/workflow/principles-and-practices.md).
 - **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
 - **Judge problems by realistic use:** one person making a video on one computer. Do not chase rare edge cases, such as many instances at once or several computers.
 

@@ -35,6 +35,7 @@ test-results/
 *.mov
 *.webm
 *.mp4
+*.mp4.json
 
 # Generated sound of the examples
 examples/**/*.wav
