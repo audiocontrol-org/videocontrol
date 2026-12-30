@@ -1,0 +1,53 @@
+/** Small parts that several pages show. */
+import { useEffect, useState, type ReactNode } from 'react'
+import { STATES } from '@/pages/words'
+import type { SceneState } from '@/view'
+
+export const fileUrl = (id: string): string => `/file/${encodeURIComponent(id)}`
+
+export const Swatch = ({ state }: { state: SceneState }): JSX.Element => (
+  <span aria-hidden="true" className={`swatch is-${state}`} />
+)
+
+export const StateName = ({ state }: { state: SceneState }): JSX.Element => (
+  <span className="state">
+    <Swatch state={state} />
+    {STATES[state].label}
+  </span>
+)
+
+/** What a row is about, and beside it all there is to say. */
+export const Row = ({
+  name,
+  children,
+}: {
+  name: ReactNode
+  children: ReactNode
+}): JSX.Element => (
+  <div className="row">
+    <div className="row-name stack close">{name}</div>
+    <div className="row-rest stack">{children}</div>
+  </div>
+)
+
+const NARROW = '(max-width: 900px)'
+
+export function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(() => matchMedia(NARROW).matches)
+  useEffect(() => {
+    const query = matchMedia(NARROW)
+    const follow = () => setNarrow(query.matches)
+    query.addEventListener('change', follow)
+    return () => query.removeEventListener('change', follow)
+  }, [])
+  return narrow
+}
+
+/** Brings a part of the page into view, for a keyboard as well. */
+export function goTo(id: string): void {
+  const part = document.getElementById(id)
+  if (!part) return
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  part.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
+  part.focus({ preventScroll: true })
+}

@@ -1,0 +1,271 @@
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
+import {
+  decide,
+  lockOf,
+  openOf,
+  type Body,
+} from '../../project/src/entries.fakes'
+import { describe } from '@/review'
+import {
+  BEGUN,
+  fakeVideo,
+  scene,
+  shot,
+  writeReview,
+  type FakeVideo,
+} from '@/review.fakes'
+import type { Scene } from '@/view'
+
+let video: FakeVideo
+beforeEach(() => {
+  video = fakeVideo()
+})
+afterEach(() => rmSync(video.folder, { recursive: true, force: true }))
+
+const PAPER = 'directions/Cut paper'
+const INTRO = ['story/Intro', 'storyboard/Intro', 'renders/Intro']
+const made = (...stops: string[]) =>
+  Object.fromEntries(stops.map((stop) => [stop, { file: 'a.png', after: 4 }]))
+const work = (parts: object) =>
+  video.write('agreements/work.json', {
+    ...{ here: null, made: {}, findings: {} },
+    ...parts,
+  })
+const review = async () => (await describe(video.folder)).review
+const scenes = async (): Promise<readonly Scene[]> =>
+  (await review()).acts.flatMap((act) => act.scenes)
+const begin = (...bodies: Body[]) => {
+  writeReview(video)
+  video.record(...BEGUN, ...bodies)
+}
+
+group('the state of a scene', () => {
+  const states = async () => (await scenes()).map(({ state }) => state)
+
+  it('comes from what is made and locked', async () => {
+    begin()
+    expect(await states()).toEqual(['planned', 'planned'])
+    work({ made: made('storyboard/Intro', 'renders/Verse 1') })
+    expect(await states()).toEqual(['sketched', 'review'])
+    begin(lockOf(...INTRO))
+    expect(await states()).toEqual(['locked', 'review'])
+  })
+
+  it('is open again as soon as one of its stops is, if it is drawn', async () => {
+    begin(lockOf(...INTRO), openOf(PAPER))
+    work({ made: made('renders/Verse 1') })
+    expect(await scenes()).toMatchObject([
+      { state: 'opened', finding: 'The story was not looked at yet' },
+      { state: 'opened' },
+    ])
+    begin(lockOf(...INTRO), openOf('renders/Intro'))
+    expect(await scenes()).toMatchObject([
+      { state: 'opened', finding: 'The video is open' },
+      { state: 'review', finding: undefined },
+    ])
+    work({ here: 'renders/Intro' })
+    expect((await scenes())[0].finding).toBe('The video is being looked at')
+    begin(lockOf('story/Verse 1'), openOf('story/Verse 1'))
+    work({})
+    expect(await states()).toEqual(['planned', 'planned'])
+  })
+})
+
+group('scenes and shots', () => {
+  it('must be the same as in the story on the map', async () => {
+    begin()
+    const intro = scene('Intro', 0, 10)
+    video.write('review/acts.json', [{ name: null, scenes: [intro] }])
+    await expect(review()).rejects.toThrow(/"Verse 1".*no scene/)
+    video.write('review/acts.json', [
+      { name: null, scenes: [intro, scene('Storm', 10, 20)] },
+    ])
+    await expect(review()).rejects.toThrow(/"Storm".*not in the story/)
+  })
+
+  it('must follow each other', async () => {
+    begin()
+    const two = (from: number, to: number) =>
+      video.write('review/acts.json', [
+        { name: null, scenes: [scene('Intro', 0, 10)] },
+        { name: null, scenes: [scene('Verse 1', from, to)] },
+      ])
+    two(9, 20)
+    await expect(review()).rejects.toThrow(/"Verse 1" begins before "Intro"/)
+    two(20, 20)
+    await expect(review()).rejects.toThrow(/"Verse 1" ends before/)
+  })
+
+  it('has each shot in the scene where it begins, if the video shows it', async () => {
+    begin()
+    expect((await scenes()).flatMap(({ shots }) => shots)).toEqual([])
+    video.write('review/shots.json', [
+      shot('dawn', 0, 12),
+      shot('boat', 12, 20),
+      shot('words', 20, 30),
+    ])
+    await video.keep(0, 20)
+    expect(
+      (await scenes()).map(({ shots }) => shots.map(({ name }) => name))
+    ).toEqual([['dawn'], ['boat']])
+    expect((await review()).video).toMatchObject({ from: 0, to: 20 })
+  })
+
+  it('allows for a video that begins in the middle of the song', async () => {
+    begin()
+    await video.keep(15, 30)
+    const { review: found, files, shown } = await describe(video.folder)
+    expect(found.video).toMatchObject({ from: 15, to: 30 })
+    expect(found.length).toBe(30)
+    expect(shown?.times).toEqual([21])
+    const [words] = found.acts[1].scenes[0].shots
+    expect(words).toMatchObject({ name: 'words', from: 20, still: 21 })
+    expect(files.get(words.picture)).toMatch(/21\.jpg$/)
+  })
+
+  it('refuses a still outside of its shot, and a shot without a scene', async () => {
+    begin()
+    video.write('review/shots.json', [{ ...shot('dawn', 0, 10), still: 10 }])
+    await expect(review()).rejects.toThrow(/still of "dawn"/)
+    video.write('review/shots.json', [shot('late', 30, 40)])
+    await expect(review()).rejects.toThrow(/"late" begins at 30/)
+  })
+})
+
+group('what is open again', () => {
+  const thinner: Body = { ...lockOf(PAPER), holds: ['Torn paper'] }
+
+  it('says who opened what, and what held before', async () => {
+    begin(lockOf(...INTRO), openOf(PAPER))
+    const [opening, ...others] = (await review()).openings
+    expect(others).toEqual([])
+    expect(opening).toMatchObject({
+      ...{ entry: 6, what: 'Cut paper', isNew: false },
+      ...{ words: 'Yes, like that.', before: ['Cut paper'], now: [] },
+      ...{ done: 0, all: 4 },
+    })
+    expect(opening.findings).toMatchObject([
+      { found: 'open', things: [{ name: 'Cut paper' }] },
+      {
+        found: 'examine',
+        things: [
+          { name: 'Intro, story' },
+          { name: 'Intro, still' },
+          { name: 'Intro, video' },
+        ],
+      },
+    ])
+  })
+
+  it('goes on after the lock, with what was found for each', async () => {
+    begin(
+      lockOf('story/Intro', 'story/Verse 1', ...INTRO.slice(1)),
+      ...[openOf(PAPER), thinner]
+    )
+    await video.keep(0, 30)
+    const finding = (fits: boolean, why: string) => ({ about: 7, fits, why })
+    work({
+      here: 'renders/Intro',
+      findings: {
+        'story/Intro': finding(true, 'The same happens'),
+        'story/Verse 1': finding(true, 'The same happens'),
+        'storyboard/Intro': finding(false, 'Its edges are clean'),
+      },
+    })
+    const [opening] = (await review()).openings
+    expect(opening).toMatchObject({
+      ...{ entry: 7, before: ['Cut paper'], now: ['Torn paper'] },
+      ...{ done: 3, all: 4 },
+    })
+    expect(opening.findings).toEqual([
+      {
+        found: 'change',
+        things: [
+          {
+            name: 'Intro, still',
+            why: 'Its edges are clean',
+            picture: 'still-1.jpg',
+          },
+        ],
+      },
+      { found: 'here', things: [expect.objectContaining({})] },
+      {
+        found: 'fits',
+        things: [
+          expect.objectContaining({
+            name: 'All 2 scenes, story',
+            why: 'The same happens',
+          }),
+        ],
+      },
+    ])
+  })
+
+  it('is over when all is locked again', async () => {
+    begin(openOf(PAPER), thinner)
+    expect((await review()).openings).toEqual([])
+    expect((await review()).agreed).toMatchObject([{ holds: ['Torn paper'] }])
+  })
+
+  it('names a decision that came late as new', async () => {
+    begin(lockOf(...INTRO), decide('mast', null))
+    expect((await review()).openings).toMatchObject([
+      { what: 'mast', isNew: true, now: ['mast: Folded once'], all: 3 },
+    ])
+  })
+})
+
+group('a review', () => {
+  it('can be at its beginning', async () => {
+    video.write('review/review.json', { title: 'Paper Boat' })
+    video.record()
+    expect(await review()).toMatchObject({
+      ...{ title: 'Paper Boat', stage: 'Kickoff', acts: [], length: 0 },
+      ...{ video: undefined, openings: [], agreed: [], documents: [] },
+    })
+    expect((await review()).map).toHaveLength(7)
+  })
+
+  it('has to be started', async () => {
+    video.record()
+    await expect(review()).rejects.toThrow('videocontrol-review init')
+  })
+
+  it('shows documents and pictures that lie in the project', async () => {
+    begin()
+    const name = { name: 'The boat', alt: 'A boat', picture: 'art/boat.PNG' }
+    const foundations = (picture: string) =>
+      video.write('review/foundations.json', {
+        documents: [{ name: 'The brief', file: 'brief.md' }],
+        assets: [{ ...name, picture, what: 'Folded once' }],
+        designs: [
+          {
+            ...{ about: 'The look', why: 'It is calm' },
+            options: [{ ...name, fate: 'chosen' }],
+          },
+        ],
+      })
+    foundations('art/boat.PNG')
+    video.write('brief.md', 'A calm song.')
+    video.write('art/boat.PNG', 'picture')
+    const { review: found, files } = await describe(video.folder)
+    expect(found.documents).toMatchObject([{ text: 'A calm song.' }])
+    expect(found.assets[0].picture).toMatch(/\.png$/)
+    expect(files.get(found.assets[0].picture)).toMatch(/art\/boat\.PNG$/)
+    expect(files.has(found.questions[0].designs[0].picture)).toBe(true)
+
+    foundations('art/gone.png')
+    await expect(review()).rejects.toThrow('art/gone.png')
+    foundations('../boat.png')
+    await expect(review()).rejects.toThrow('outside')
+    foundations('/etc/hosts')
+    await expect(review()).rejects.toThrow(/hosts/)
+    mkdirSync(join(video.folder, 'links'))
+    symlinkSync(tmpdir(), join(video.folder, 'links/out'))
+    foundations('links/out')
+    await expect(review()).rejects.toThrow('link that leads out')
+  })
+})

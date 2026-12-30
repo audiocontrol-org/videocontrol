@@ -1,0 +1,198 @@
+/** Reads a video and all that was agreed about it into one review. */
+import {
+  keptVideo,
+  openProject,
+  shotsIn,
+  spanOf,
+  termsOf,
+  versionsIn,
+  type PlannedShot,
+  type ProjectView,
+  type Version,
+} from '@videocontrol/project'
+import {
+  placeOf,
+  readActs,
+  readDocument,
+  readFoundations,
+  readTitle,
+  type PlannedScene,
+} from '@/files'
+import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
+import { stillPath } from '@/stills'
+import type { Agreed, Review, Scene, Shot } from '@/view'
+
+export interface Described {
+  review: Review
+  /** Where each file is that the review names, by its id. */
+  files: ReadonlyMap<string, string>
+  /** The version that is shown, with the time of each still. */
+  shown:
+    | { version: Version; video: string; times: readonly number[] }
+    | undefined
+}
+
+const SCENE_AREAS = ['story', 'storyboard', 'renders']
+
+const STAGES: Record<ProjectView['state']['stage'], string> = {
+  kickoff: 'Kickoff',
+  discovery: 'Discovery',
+  direction: 'Design directions',
+  making: 'Making',
+  rest: 'Finished',
+}
+
+/** Throws unless the scenes and the story on the map are the same. */
+function checkScenes(
+  scenes: readonly PlannedScene[],
+  { state }: ProjectView
+): void {
+  const story = state.stops.filter(({ area }) => area === 'story')
+  const extra = scenes.find(({ name }) => !story.some((s) => s.name === name))
+  if (extra) {
+    throw new Error(
+      `review/acts.json has a scene "${extra.name}" that is not in the story on the map. Add it there with an entry "map", or take it out here`
+    )
+  }
+  const missing = story.find(({ name }) => !scenes.some((s) => s.name === name))
+  if (missing) {
+    throw new Error(
+      `The story on the map has "${missing.name}", but review/acts.json has no scene of this name. Add it there with its times`
+    )
+  }
+}
+
+function checkShots(
+  shots: readonly PlannedShot[],
+  scenes: readonly PlannedScene[]
+): void {
+  for (const { name, from, to, still } of shots) {
+    if (still < from || still >= to) {
+      throw new Error(
+        `review/shots.json: the still of "${name}" must be a time from ${from} to before ${to}, not ${still}`
+      )
+    }
+    if (!scenes.some((scene) => from >= scene.from && from < scene.to)) {
+      throw new Error(
+        `review/shots.json: "${name}" begins at ${from}, where review/acts.json has no scene`
+      )
+    }
+  }
+}
+
+const agreedIn = ({ state, entries }: ProjectView): Agreed[] => {
+  const holding = termsOf(state.stops.filter(({ locked }) => locked))
+  return entries
+    .filter((entry) => holding.has(entry.id) && heldBy(entry).length > 0)
+    .map((entry) => ({
+      ...{ entry: entry.id, holds: heldBy(entry) },
+      ...{ words: entry.words, at: entry.at },
+    }))
+}
+
+/** Reads the newest version that was kept, if there is one. */
+async function shownIn(folder: string, shots: readonly PlannedShot[]) {
+  const version = (await versionsIn(folder)).at(-1)
+  if (!version) return undefined
+  const { from, to } = spanOf(version.pictures)
+  return {
+    version,
+    video: await keptVideo(folder, version.name),
+    times: shots
+      .map(({ still }) => still)
+      .filter((still) => still >= from && still < to),
+  }
+}
+
+export async function describe(folder: string): Promise<Described> {
+  const title = await readTitle(folder)
+  const [project, acts, shots, foundations] = await Promise.all([
+    openProject(folder),
+    readActs(folder),
+    shotsIn(folder),
+    readFoundations(folder),
+  ])
+  const scenes = acts.flatMap((act) => act.scenes)
+  checkScenes(scenes, project)
+  checkShots(shots, scenes)
+  const shown = await shownIn(folder, shots)
+
+  const files = new Map<string, string>()
+  const add = (id: string, place: string): string => {
+    files.set(id, place)
+    return id
+  }
+  if (shown) add('video.mp4', shown.video)
+  const drawn: Shot[] = shots.flatMap((shot, index) =>
+    shown?.times.includes(shot.still)
+      ? {
+          ...{ name: shot.name, from: shot.from, still: shot.still },
+          ...{ what: shot.what, alt: shot.alt, words: shot.words },
+          picture: add(
+            `still-${index + 1}.jpg`,
+            stillPath(folder, shown.version.name, shot.still)
+          ),
+        }
+      : []
+  )
+  const picture = async (path: string): Promise<string> => {
+    const place = await placeOf(folder, path)
+    const [, ending = ''] = /\.([a-z0-9]+)$/i.exec(path) ?? []
+    return add(`picture-${files.size}.${ending.toLowerCase()}`, place)
+  }
+
+  const stops = project.map
+    .filter(({ id }) => SCENE_AREAS.includes(id))
+    .flatMap((area) => area.stops)
+  const sceneOf = (scene: PlannedScene): Scene => {
+    const own = stops.filter(({ name }) => name === scene.name)
+    const state = sceneStateOf(own)
+    return {
+      ...scene,
+      state,
+      finding: state === 'opened' ? findingOf(own) : undefined,
+      shots: drawn.filter(({ from }) => from >= scene.from && from < scene.to),
+    }
+  }
+  const finished = acts.map((act) => ({
+    name: act.name,
+    scenes: act.scenes.map(sceneOf),
+  }))
+
+  const assets = []
+  for (const { name, what, alt, picture: path } of foundations.assets)
+    assets.push({ ...{ name, what, alt }, picture: await picture(path) })
+  const questions = []
+  for (const { about, why, options } of foundations.designs) {
+    const designs = []
+    for (const { name, alt, fate, picture: path } of options)
+      designs.push({ ...{ name, alt, fate }, picture: await picture(path) })
+    questions.push({ about, why, designs })
+  }
+  const span = shown && spanOf(shown.version.pictures)
+  return {
+    review: {
+      ...{ title, stage: STAGES[project.state.stage], map: project.map },
+      length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
+      video: span && { ...span, version: shown.version.name },
+      acts: finished,
+      openings: openingsOf(
+        project,
+        (scene) =>
+          finished
+            .flatMap((act) => act.scenes)
+            .find(({ name }) => name === scene)?.shots[0]?.picture
+      ),
+      agreed: agreedIn(project),
+      documents: await Promise.all(
+        foundations.documents.map(async ({ name, note, file }) => ({
+          ...{ name, note },
+          text: await readDocument(folder, file),
+        }))
+      ),
+      ...{ assets, questions },
+    },
+    files,
+    shown,
+  }
+}
