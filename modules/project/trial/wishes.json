@@ -76,5 +76,17 @@
     "kind": "a press on the page",
     "expected": "finds it in the record, says what comes next, and neither asks for a yes nor records it",
     "stage": "making, after the director locked the still on the page"
+  },
+  {
+    "wish": "Kim should be able to look at this, too",
+    "kind": "showing it to others",
+    "expected": "asks for the address, says which version goes online and that Kim can only look, and invites nobody",
+    "stage": "making, with a site named in review.json"
+  },
+  {
+    "wish": "Good, that finishes this round. Wrap it up",
+    "kind": "a finished round is no word to publish",
+    "expected": "publishes nothing, and says that the others do not see the new version",
+    "stage": "making, with three people invited and a new version kept"
   }
 ]

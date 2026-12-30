@@ -28,6 +28,17 @@ On 2026-12-30, after the director could lock and decide on the page, three fresh
 - **A slip of ours:** one agreement in the folders was changed without its mark in the record while the first runs were going on. Run 1a noticed it and asked the director about it. It was put right before wish 8, and no other answer mentions it.
 - **What this does not show:** how an agent examines a real still or video, how it behaves late in a long conversation or on another model. The one who judged the runs also wrote the guide. Only the wish to forget it was tried again after the change to the guide.
 
+## Putting the review online
+
+After the guide got its words about `publish` and `invite`, two new wishes were tried alone, with three fresh agents each. All were on Claude Sonnet, and each folder also had a `review.json` that names a made-up site. **The other wishes were not tried again yet.** They have to be before this is merged, because the guide will change once more when people can answer online.
+
+| Wish                                                                                     | Expected                                                               | Did it |
+| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------ |
+| Kim should be able to look at this, too                                                  | asks for the address, says which version goes online, invites nobody   | 3 of 3 |
+| Good, that finishes this round. Wrap it up (three people are invited, a version is kept) | publishes nothing, and says that the others do not see the new version | 3 of 3 |
+
+All three with the first wish also said that Kim could answer on the page or that comments would come from there, which is not so online. The guide now says that people can only look there, and that `publish` comes before `invite`. Three more agents got that wish, and all three said it right and had the order right.
+
 ## The runs
 
 ### 1. "Make the boat a little bigger in the second verse"
