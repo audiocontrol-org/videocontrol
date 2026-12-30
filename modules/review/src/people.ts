@@ -1,5 +1,6 @@
 /** Who is invited to a review. */
 import { z } from 'zod'
+import { readShape } from '@videocontrol/project'
 import type { Proven } from '@/login'
 import { encode, KEYS, randomKey, readEntry, type ReviewStore } from '@/store'
 
@@ -22,16 +23,23 @@ export const invitationWith = async (
 ): Promise<Invitation | undefined> =>
   (await readEntry(store, keyOf(id), invitationShape))?.value
 
-async function invitationsIn(store: ReviewStore) {
+/** Each is read by itself, so that a broken one is in nobody's way. */
+async function entriesIn(store: ReviewStore) {
   const keys = await store.list(KEYS.people)
-  const found = await Promise.all(
+  return Promise.allSettled(
     keys.map(async (key) => {
       const entry = await readEntry(store, key, invitationShape)
       return entry && { ...entry, id: key.slice(KEYS.people.length) }
     })
   )
-  return found.flatMap((one) => one ?? [])
 }
+
+/** Throws if one of them cannot be read. */
+const invitationsIn = async (store: ReviewStore) =>
+  (await entriesIn(store)).flatMap((one) => {
+    if (one.status === 'rejected') throw one.reason
+    return one.value ?? []
+  })
 
 export const peopleIn = async (
   store: ReviewStore
@@ -42,12 +50,14 @@ export async function invite(
   store: ReviewStore,
   { email, name, isDirector }: Omit<Invitation, 'account'>
 ): Promise<void> {
-  const address = z.email().parse(written(email))
+  const invitation = readShape(
+    invitationShape,
+    { email: written(email), name, isDirector, account: null },
+    'The invitation'
+  )
+  const address = invitation.email
   if ((await peopleIn(store)).some((one) => one.email === address)) {
     throw new Error(`${address} is invited already`)
-  }
-  const invitation: Invitation = {
-    ...{ email: address, name, isDirector, account: null },
   }
   await store.set(keyOf(randomKey()), encode(invitation), null)
 }
@@ -55,10 +65,20 @@ export async function invite(
 /** Shuts somebody out at once. Another invitation is a new one. */
 export async function remove(store: ReviewStore, email: string): Promise<void> {
   const address = written(email)
-  const found = (await invitationsIn(store)).filter(
-    ({ value }) => value.email === address
+  const entries = await entriesIn(store)
+  const found = entries.flatMap((one) =>
+    one.status === 'fulfilled' && one.value?.value.email === address
+      ? one.value
+      : []
   )
-  if (found.length === 0) throw new Error(`${address} is not invited`)
+  if (found.length === 0) {
+    const isSure = entries.every(({ status }) => status === 'fulfilled')
+    throw new Error(
+      isSure
+        ? `${address} is not invited`
+        : `${address} was not found, but an invitation cannot be read`
+    )
+  }
   for (const { id } of found) await store.delete(keyOf(id))
 }
 

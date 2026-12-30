@@ -23,7 +23,9 @@ function colorVideo(): Buffer {
     ...['-f', 'lavfi', '-i', `color=${color}:s=320x180:r=24:d=1`],
   ])
   ffmpeg(
-    ...[...inputs, '-filter_complex', 'concat=n=3', '-pix_fmt', 'yuv420p'],
+    ...[...inputs, '-filter_complex', 'concat=n=3,noise=alls=30:allf=t'],
+    // Large enough to be kept in several pieces
+    ...['-crf', '4', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
     file
   )
   const content = readFileSync(file)

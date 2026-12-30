@@ -1,5 +1,5 @@
 /** Gives the gate a review that was published into a store. */
-import type { Part } from '@/answers'
+import { wholeOf, type Part } from '@/answers'
 import { streamOf } from '@/bytes'
 import { PIECE, pieceKey, readEdition, type Now } from '@/editions'
 import type { ReviewPlace } from '@/gate'
@@ -56,7 +56,7 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     const size = files[id]
     return {
       ...{ size, piece: PIECE },
-      read: (part = { first: 0, last: size - 1 }) =>
+      read: (part = wholeOf(size)) =>
         streamOf(piecesOf(seen, [edition, id], part)),
     }
   },

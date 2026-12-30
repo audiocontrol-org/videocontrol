@@ -179,7 +179,7 @@ As drawn: the login, an account that is not invited, a service that does not ans
 
 **Files:** `src/drivers/check.ts`, `src/drivers/checkStore.ts`, `e2e/driver.test.ts`.
 
-**Produces:** `checkPlace(place)`, which runs the list "Tests that every driver must pass" from the spec against a real address, and `checkStore(store)`. Both make their own person and session through the store, because a script cannot log in to Google. What does not depend on the driver is in `online.test.ts`: an address that is not verified, two accounts for one invitation, and a store or a login service that does not answer. The local suite uses a store in memory and a made-up login.
+**Produces:** `checkPlace(place)`, which runs the list "Tests that every driver must pass" from the spec against a real address, and `checkStore(store)`. Both make their own person and session through the store, because a script cannot log in to Google. What does not depend on the driver is in `online.test.ts`: an address that is not verified, and a store or a login service that does not answer. Two accounts for one invitation depend on the store, so `checkStore` lets ten changes happen at once. The local suite uses a store in memory and a made-up login.
 
 - [x] the checks for what this part offers pass, over a real connection
 - [x] for everything that this part does not offer yet, one check sends the request directly and is refused
@@ -190,6 +190,8 @@ As drawn: the login, an account that is not invited, a service that does not ans
 ## Part 2: online, to look
 
 ### Task 7: The driver for Netlify
+
+From the review of part 1: the cookie of the session must not go along to the login service. Looking up a file takes three steps one after the other, so the edition is read together with the first ones if the trial shows that it matters.
 
 **Files:** `src/drivers/netlify/{store,login,install,edge}.ts` and tests.
 
@@ -229,6 +231,8 @@ What the trial found decides the details. Settings in `review.json`: `{ "driver"
 ## Part 3: online, to answer
 
 ### Task 10: Screening
+
+From the review of part 1, before anybody can write: a link that holds somebody's proof logs in whoever opens it as the sender. The door remembers a random value when a login begins and accepts only a proof that comes back with it.
 
 **Files:** `src/screening.ts`, `src/screeners/claude.ts`, `screening/cases.json`, `screening/run.ts` and tests.
 

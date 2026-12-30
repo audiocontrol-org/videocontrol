@@ -4,17 +4,18 @@ import { errorMessage } from '@videocontrol/video-core'
 import {
   bodyOf,
   HEADERS,
+  LOG_IN_FIRST,
   NOTHING,
   refuseOthers,
   say,
-  send,
+  sendNamed,
   type StoredFile,
 } from '@/answers'
 import { readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
 import { commentsFor, isChoice, isOver, itemOf } from '@/talk'
-import { endingOf, FILE_TYPES, PAGE_TYPES } from '@/types'
+import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type { Account, Comment, Review, Sent, Shown } from '@/view'
 
 export interface Login {
@@ -44,12 +45,6 @@ export interface ReviewPlace {
   file(id: string, edition: string | null): Promise<StoredFile | undefined>
   /** A file of the pages themselves. */
   page(name: string): Promise<StoredFile | undefined>
-}
-
-function typeOf(name: string, types: Readonly<Record<string, string>>): string {
-  const ending = endingOf(name)
-  if (Object.hasOwn(types, ending)) return types[ending]
-  throw new Error(`${name} is not a kind of file that belongs here`)
 }
 
 /** The addresses that show a page. All of them are the same file. */
@@ -84,9 +79,7 @@ async function answer(
   const file = await (isFile
     ? place.file(shown, edition ?? null)
     : place.page(shown))
-  return file
-    ? send(typeOf(shown, isFile ? FILE_TYPES : PAGE_TYPES), file, request)
-    : say(404, NOTHING)
+  return sendNamed(shown, file, isFile ? FILE_TYPES : PAGE_TYPES, request)
 }
 
 /** Whether the review has what a comment is about, and offers its option. */
@@ -182,9 +175,12 @@ export type Gate = (request: Request, from: string) => Promise<Response>
 export function createGate({
   login,
   place,
+  tell = errorMessage,
 }: {
   login: Login
   place: ReviewPlace
+  /** What people may read about an error. */
+  tell?: (error: unknown) => string
 }): Gate {
   return async (request, from) => {
     let me: Account | undefined
@@ -194,7 +190,7 @@ export function createGate({
       // Nobody gets in while it is not sure who they are
       return say(503, 'The login does not work at the moment')
     }
-    if (!me) return say(401, 'Log in first')
+    if (!me) return say(401, LOG_IN_FIRST)
     try {
       switch (request.method) {
         case 'GET':
@@ -206,7 +202,7 @@ export function createGate({
           return say(405, 'This can only be looked at')
       }
     } catch (error) {
-      return say(500, errorMessage(error))
+      return say(500, tell(error))
     }
   }
 }

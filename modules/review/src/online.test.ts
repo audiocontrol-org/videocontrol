@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { PIECE, withdraw } from '@/editions'
+import { change, PIECE, withdraw } from '@/editions'
 import { proofOf, proven } from '@/login.fakes'
 import { createOnlineGate } from '@/online'
 import { cookieFrom, fakeSite, fileOf, type FakeSite } from '@/online.fakes'
@@ -262,6 +262,14 @@ describe('a long answer', () => {
     expect(await goOn()).toBe(3 * PIECE)
   })
 
+  it('breaks off if another gate takes over', async () => {
+    const goOn = await start()
+    await change(site.store, 1, {
+      ...{ edition, before: null, gate: 'gate-2', takesComments: false },
+    })
+    await expect(goOn()).rejects.toThrow()
+  })
+
   it('breaks off once the edition is two behind', async () => {
     const goOn = await start()
     await site.show('a new one', 1, edition)
@@ -281,6 +289,36 @@ describe('when something does not work', () => {
     }
     expect((await enter()).status).toBe(503)
     expect(await (await see(cookie, '/')).text()).toBe('the door')
+  })
+
+  it('says nothing of what is wrong inside, also to somebody who is in', async () => {
+    const cookie = await sessionOf()
+    const { get } = site.store
+    site.store.get = async (key) => {
+      if (key.startsWith('editions/')) throw new Error('token=secret')
+      return get(key)
+    }
+    for (const path of ['/review.json', video()]) {
+      const answer = await see(cookie, path)
+      expect(answer.status).toBe(500)
+      expect(await answer.text()).not.toContain('secret')
+    }
+  })
+
+  it('lets somebody log in anew whose session cannot be read', async () => {
+    const cookie = await sessionOf()
+    for (const key of await site.store.list('sessions/')) {
+      const old = await site.store.get(key)
+      const other = new TextEncoder().encode('{"another":"shape"}')
+      await site.store.set(key, other, old?.mark ?? null)
+    }
+    const page = await see(cookie, '/')
+    expect([page.status, await page.text()]).toEqual([503, 'the door'])
+    expect((await see(cookie, '/ways.json')).status).toBe(200)
+    const body = { proof: proofOf(proven(SAM)) }
+    const answer = await site.post('/login', body, cookie)
+    expect(answer.status).toBe(200)
+    expect((await see({ cookie: cookieFrom(answer) })).status).toBe(200)
   })
 
   it('lets nobody in without the login service, and nobody out', async () => {
@@ -310,6 +348,7 @@ describe('when something does not work', () => {
       expect(await answer.text()).not.toContain('review page')
     }
     expect((await ask('/ways.json')).status).toBe(503)
+    expect((await ask('/made-up/login?as=a@b.c')).status).toBe(503)
     const login = await ask('/login', {
       method: 'POST',
       headers: { origin: 'https://old.test' },
@@ -380,5 +419,22 @@ describe('the list of people', () => {
     await expect(
       invite(site.store, { email: 'no address', name: 'S', isDirector: false })
     ).rejects.toThrow()
+  })
+
+  it('takes nobody without a name, who would block all others', async () => {
+    await expect(
+      invite(site.store, { email: 'x@e.st', name: ' ', isDirector: false })
+    ).rejects.toThrow('name')
+    expect(await peopleIn(site.store)).toHaveLength(1)
+  })
+
+  it('can shut somebody out although another entry is broken', async () => {
+    const cookie = await sessionOf()
+    await site.store.set('people/broken', new Uint8Array(3), null)
+    // The list says so instead of leaving somebody out
+    await expect(peopleIn(site.store)).rejects.toThrow('people/broken')
+    await remove(site.store, SAM)
+    await expectNothing(cookie)
+    await expect(remove(site.store, SAM)).rejects.toThrow('cannot be read')
   })
 })

@@ -1,5 +1,5 @@
 /** Where a review is kept online. What it can do, and how entries are read. */
-import { readShape } from '@videocontrol/project'
+import { readJson, readShape } from '@videocontrol/project'
 import type { z } from 'zod'
 
 export interface Stored {
@@ -40,7 +40,7 @@ export async function readEntry<Shape extends z.ZodType>(
 ): Promise<{ value: z.output<Shape>; mark: string } | undefined> {
   const stored = await store.get(key)
   if (!stored) return undefined
-  const value: unknown = JSON.parse(new TextDecoder().decode(stored.value))
+  const value = readJson(new TextDecoder().decode(stored.value), key)
   return { value: readShape(shape, value, key), mark: stored.mark }
 }
 

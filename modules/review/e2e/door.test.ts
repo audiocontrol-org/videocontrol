@@ -82,6 +82,50 @@ it('tells somebody who is not invited, and lets them try another account', async
   await page.getByText('You are logged in as Sam').waitFor()
 })
 
+it('leaves nothing of a login in the address, also in a second window', async () => {
+  const page = await visit('foundations')
+  const second = await page.context().newPage()
+  await second.goto(`${review.url}archive`)
+  for (const window of [page, second]) {
+    await window.getByRole('link', { name: 'Google' }).click()
+    await window.getByText('You are logged in as Sam').waitFor()
+    expect(window.url()).not.toContain('proof')
+  }
+  expect(second.url()).toBe(`${review.url}archive`)
+})
+
+it('plays a video of several pieces to its end, and from the middle', async () => {
+  const page = await visit()
+  await page.getByRole('link', { name: 'Google' }).click()
+  await page.locator('video').waitFor()
+  const played = await page.evaluate(async () => {
+    const [film] = document.getElementsByTagName('video')
+    film.muted = true
+    const ends = () =>
+      new Promise((resolve) => (film.onended = () => resolve(true)))
+    const first = ends()
+    await film.play()
+    await first
+    const second = ends()
+    film.currentTime = 1.5
+    await film.play()
+    await second
+    return film.error === null
+  })
+  expect(played).toBe(true)
+})
+
+it('says when somebody could not be logged out', async () => {
+  const page = await visit('', 390)
+  await page.getByRole('link', { name: 'Google' }).click()
+  await page.getByRole('button', { name: 'Contents' }).click()
+  review.site.store.answers = false
+  await page.getByRole('button', { name: 'Log out' }).click()
+  await page.getByRole('alert').waitFor()
+  review.site.store.answers = true
+  expect(await page.getByRole('alert').isVisible()).toBe(true)
+})
+
 it('says when the login does not work', async () => {
   const page = await visit()
   await heading(page, 'Log in to the review').waitFor()
@@ -92,8 +136,15 @@ it('says when the login does not work', async () => {
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('link', { name: 'Google' }).click()
   await page.getByText('You are logged in as Sam').waitFor()
-  const refused = await visit('#error=access_denied')
+  const refused = await visit('foundations')
+  await heading(refused, 'Log in to the review').waitFor()
+  await refused.goto(`${review.url}?again#error=access_denied`)
   await heading(refused, 'The login did not work').waitFor()
+  // Loading it again does not lose where one wanted to go
+  await refused.reload()
+  await refused.getByRole('link', { name: 'Google' }).click()
+  await refused.getByText('You are logged in as Sam').waitFor()
+  expect(refused.url()).toBe(`${review.url}foundations`)
 })
 
 it('lets somebody log out, on a phone too', async () => {

@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { errorMessage } from '@videocontrol/video-core'
+import { takeFromAddress } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
 import { Archive } from '@/pages/Archive'
 import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
@@ -139,6 +140,8 @@ async function load(): Promise<Shown> {
   return response.json()
 }
 
+// Somebody who was in already has logged in once more, in another window
+takeFromAddress()
 const place = document.getElementById('review')
 if (!place) throw new Error('The page has no place for the review')
 const root = createRoot(place)

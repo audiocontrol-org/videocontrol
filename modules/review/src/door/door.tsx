@@ -1,6 +1,7 @@
 /** Lets people log in. It is all that a stranger ever gets. */
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
+import { rememberGoal, takeFromAddress } from '@/door/goal'
 
 /** What the gate says about logging in. */
 interface Ways {
@@ -13,21 +14,6 @@ type State =
   | { is: 'checking' | 'login' | 'failed' | 'down' }
   | { is: 'not invited'; as: string }
 
-/** Where somebody wanted to go before they were asked to log in. */
-const GOAL = 'goal'
-
-/** Takes the proof out of the address, so that it stays nowhere. */
-function takeFromAddress(proofIn: string): URLSearchParams {
-  const { hash, pathname } = location
-  const found = new URLSearchParams(hash.slice(1))
-  if (found.has(proofIn) || found.has('error')) {
-    history.replaceState(null, '', pathname)
-  } else {
-    sessionStorage.setItem(GOAL, `${pathname}${hash}`)
-  }
-  return found
-}
-
 async function enter(proof: string): Promise<State> {
   const answer = await fetch('/login', {
     method: 'POST',
@@ -37,8 +23,6 @@ async function enter(proof: string): Promise<State> {
   switch (answer.status) {
     case 200:
       // The same address answers with the review now
-      history.replaceState(null, '', sessionStorage.getItem(GOAL) ?? '/')
-      sessionStorage.removeItem(GOAL)
       location.reload()
       return { is: 'checking' }
     case 401:
@@ -51,13 +35,14 @@ async function enter(proof: string): Promise<State> {
 }
 
 async function begin(): Promise<{ state: State; ways: Ways['ways'] }> {
+  const found = takeFromAddress()
+  if (!found) rememberGoal()
   const answer = await fetch('/ways.json')
   if (!answer.ok) return { state: { is: 'down' }, ways: [] }
   const { ways, proofIn }: Ways = await answer.json()
-  const found = takeFromAddress(proofIn)
-  const proof = found.get(proofIn)
+  const proof = found?.get(proofIn) ?? null
   if (proof !== null) return { state: await enter(proof), ways }
-  return { state: { is: found.has('error') ? 'failed' : 'login' }, ways }
+  return { state: { is: found?.has('error') ? 'failed' : 'login' }, ways }
 }
 
 const WaysIn = ({ ways }: { ways: Ways['ways'] }): JSX.Element => (

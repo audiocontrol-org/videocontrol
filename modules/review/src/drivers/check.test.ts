@@ -123,7 +123,8 @@ describe('finds a place that', () => {
   it('takes any session', async () => {
     const ask = (request: Request) =>
       place.ask(
-        request.headers.has('cookie')
+        // The real session must not be ended by it
+        request.headers.has('cookie') && !request.url.endsWith('/logout')
           ? withHeader(request, 'cookie', cookie)
           : request
       )
@@ -135,6 +136,7 @@ describe('finds a place that', () => {
   it('takes any proof', async () => {
     expect(await failed(changed(on('/login')))).toEqual([
       'A made-up login gets nothing',
+      'An earlier address lets nobody in',
       'What another website sends is refused',
     ])
   })
@@ -177,9 +179,9 @@ describe('finds a place that', () => {
     const open = changed((request) =>
       request.headers.has('cookie') ? on('/comments')(request) : undefined
     )
-    expect(await failed(open)).toEqual([check])
+    expect(await failed(open)).toContain(check)
     const ask = async (request: Request) => {
-      if (request.url.endsWith('/decisions'))
+      if (request.url === `${ORIGIN}/decisions`)
         await site.store.set('comments/1', bytes.slice(0, 1), null)
       return place.ask(request)
     }
@@ -213,6 +215,48 @@ describe('finds a place that', () => {
     expect(await failed({ store, ask, isForTests: true })).toContain(
       'Nobody gets anything after it is withdrawn'
     )
+  })
+
+  const atOld = (instead: CheckedPlace['ask']): Partial<CheckedPlace> => ({
+    ask: (request) =>
+      request.url.startsWith(OLD) ? instead(request) : place.ask(request),
+  })
+  const here = (request: Request) =>
+    site.gate(new Request(request.url.replace(OLD, ORIGIN), request), '')
+
+  it('takes something at an earlier address', async () => {
+    for (const path of ['/made-up/signup', '/login', '/comments'])
+      expect(
+        await failed(
+          atOld(async (request) => on(path)(request) ?? place.ask(request))
+        )
+      ).not.toEqual([])
+  })
+
+  it('still lets people in at an earlier address', async () => {
+    expect(await failed(atOld(here))).toContain(
+      'An earlier address lets nobody in'
+    )
+  })
+
+  it('refuses, and sends the video with that', async () => {
+    const sends = changed(({ url, headers }) =>
+      url.endsWith('.mp4') && !headers.has('cookie')
+        ? new Response(bytes, { status: 401 })
+        : undefined
+    )
+    expect(await failed(sends)).toContain('A stranger gets nothing')
+  })
+
+  it('does not log people out', async () => {
+    const ask = async (request: Request) =>
+      request.url.endsWith('/logout') &&
+      request.headers.get('origin') === ORIGIN
+        ? new Response()
+        : place.ask(request)
+    expect(await failed({ ask })).toEqual([
+      'Somebody who has logged out gets nothing',
+    ])
   })
 
   it('does not answer', async () => {

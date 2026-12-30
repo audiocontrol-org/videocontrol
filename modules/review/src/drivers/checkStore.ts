@@ -29,6 +29,16 @@ export async function checkStore(
         must(!(await store.set(key, ONE, mark)), 'An old mark was enough')
         must((await inIt()) === 2, 'A newer entry was replaced')
       })),
+      ...(await findingsOf('Only one of ten changes counts', async () => {
+        const mark = (await store.get(key))?.mark ?? ''
+        const all = await Promise.all(
+          Array.from({ length: 10 }, (_, index) =>
+            store.set(key, Uint8Array.of(10 + index), mark)
+          )
+        )
+        must(all.filter(Boolean).length === 1, 'Several counted')
+        must((await inIt()) === 10 + all.indexOf(true), 'Another one is there')
+      })),
       ...(await findingsOf('What is deleted is gone', async () => {
         const mark = (await store.get(key))?.mark ?? ''
         must((await store.list(prefix)).join() === key, 'The list is wrong')

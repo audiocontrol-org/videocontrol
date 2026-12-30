@@ -1,5 +1,6 @@
 /** How every answer looks, wherever the gate runs. */
 import { errorMessage } from '@videocontrol/video-core'
+import { endingOf } from '@/types'
 
 /** The first and the last byte of a part of a file. */
 export interface Part {
@@ -28,6 +29,9 @@ export const say = (status: number, text: string): Response =>
     status,
     headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
   })
+
+/** What everybody hears who is not in. */
+export const LOG_IN_FIRST = 'Log in first'
 
 export const NOTHING = 'There is nothing here'
 
@@ -60,11 +64,29 @@ const within = ({ first, last }: Part, piece: number): Part => ({
   last: Math.min(last, (Math.floor(first / piece) + 1) * piece - 1),
 })
 
-export function send(
+export const wholeOf = (size: number): Part => ({ first: 0, last: size - 1 })
+
+/** Sends a file by its name, which has to be one of these kinds. */
+export function sendNamed(
+  name: string,
+  file: StoredFile | undefined,
+  types: Readonly<Record<string, string>>,
+  request: Request,
+  status = 200
+): Response {
+  if (!file) return say(404, NOTHING)
+  const ending = endingOf(name)
+  if (Object.hasOwn(types, ending)) {
+    return send(types[ending], file, request, status)
+  }
+  throw new Error(`${name} is not a kind of file that belongs here`)
+}
+
+function send(
   type: string,
   file: StoredFile,
   request: Request,
-  status = 200
+  status: number
 ): Response {
   const headers = new Headers({
     ...HEADERS,
@@ -79,7 +101,7 @@ export function send(
     return new Response(null, { status: 416, headers })
   }
   const part = asked && file.piece ? within(asked, file.piece) : asked
-  const { first, last } = part ?? { first: 0, last: file.size - 1 }
+  const { first, last } = part ?? wholeOf(file.size)
   headers.set('Content-Length', String(last - first + 1))
   if (part) headers.set('Content-Range', `bytes ${first}-${last}/${file.size}`)
   return new Response(request.method === 'HEAD' ? null : file.read(part), {

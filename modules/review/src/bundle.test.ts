@@ -35,7 +35,7 @@ it('tells a stranger nothing of what the review is made of', async () => {
   const own = Object.keys(metafile.inputs)
     .filter((path) => /(^|\/)src\//.test(path))
     .map((path) => path.replace(/^.*src\//, ''))
-  expect(own).toEqual(['door/door.tsx'])
+  expect(own.sort()).toEqual(['door/door.tsx', 'door/goal.ts'])
   // Neither do the files beside the script
   for (const file of ['index.html', 'door.css', 'base.css'])
     expect(

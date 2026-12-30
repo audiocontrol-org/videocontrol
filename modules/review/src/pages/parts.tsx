@@ -1,14 +1,14 @@
 /** Small parts that several pages show. */
 import { useEffect, useState, type ReactNode } from 'react'
 import { useTalking } from '@/pages/talking'
+import { addressOf } from '@/address'
 import { STATES } from '@/pages/words'
 import type { SceneState } from '@/view'
 
 /** Gives the address of a file of the review, in the edition that is shown. */
 export function useFileUrl(): (id: string) => string {
   const { edition } = useTalking()
-  const from = edition === null ? '/file' : `/file/${edition}`
-  return (id) => `${from}/${encodeURIComponent(id)}`
+  return (id) => addressOf(edition, id)
 }
 
 /** A picture of the review, by the id of its file. */

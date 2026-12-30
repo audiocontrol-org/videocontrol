@@ -7,10 +7,10 @@ import { readShape } from '@videocontrol/project'
 import {
   bodyOf,
   HEADERS,
-  NOTHING,
+  LOG_IN_FIRST,
   refuseOthers,
   say,
-  send,
+  sendNamed,
   type StoredFile,
 } from '@/answers'
 import { readNow, type Now } from '@/editions'
@@ -20,7 +20,7 @@ import { admit, type Invitation } from '@/people'
 import { begin, end, personOf } from '@/session'
 import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
-import { endingOf, PAGE_TYPES } from '@/types'
+import { PAGE_TYPES } from '@/types'
 import type { Account } from '@/view'
 
 type Files = (name: string) => Promise<StoredFile | undefined>
@@ -40,11 +40,14 @@ const NOT_NOW = 'The login does not work at the moment'
 
 const loginShape = z.strictObject({ proof: z.string() })
 
-const accountOf = ({ name, isDirector, account }: Invitation): Account => ({
-  // Two services could give out the same id
-  id: `${account?.issuer}:${account?.id}`,
-  ...{ name, isDirector, mayWrite: false, isLoggedIn: true },
-})
+function accountOf({ name, isDirector, account }: Invitation): Account {
+  if (!account) throw new Error('Nobody has logged in with this invitation')
+  return {
+    // Two services could give out the same id
+    id: `${account.issuer}:${account.id}`,
+    ...{ name, isDirector, mayWrite: false, isLoggedIn: true },
+  }
+}
 
 const isPage = ({ method, url }: Request): boolean =>
   method === 'GET' && PAGES.includes(new URL(url).pathname)
@@ -75,48 +78,49 @@ async function enter(
 export function createOnlineGate(site: OnlineSite): Gate {
   const { store, service, gate, page, door } = site
 
-  async function doorFile(
-    name: string,
-    request: Request,
-    status = 200
-  ): Promise<Response> {
-    const file = await door(name)
-    const type = PAGE_TYPES[endingOf(name)]
-    return file && type !== undefined
-      ? send(type, file, request, status)
-      : say(404, NOTHING)
+  const doorFile = async (name: string, request: Request, status = 200) =>
+    sendNamed(name, await door(name), PAGE_TYPES, request, status)
+
+  /** What holds now. Undefined if another gate has taken over. */
+  async function presentNow(): Promise<Now | undefined> {
+    const now = await readNow(store)
+    return now?.gate === gate ? now : undefined
   }
 
-  /** What a stranger can do. Undefined for everything else. */
+  /** What somebody may see now. Undefined for a stranger. */
+  async function seenBy(
+    request: Request
+  ): Promise<{ now: Now; person: Invitation } | undefined> {
+    const [now, person] = await Promise.all([
+      presentNow(),
+      personOf(store, request),
+    ])
+    return now && person && { now, person }
+  }
+
+  /**
+   * What a stranger can do. Undefined for everything else. It does not look at
+   * the session, so that one that cannot be read keeps nobody out.
+   */
   async function answerAnybody(
-    request: Request,
-    isPresent: boolean
+    request: Request
   ): Promise<Response | undefined> {
     const { pathname } = new URL(request.url)
     if (request.method === 'GET') {
-      if (pathname === '/ways.json') {
-        const { ways, proofIn } = service
-        return isPresent
-          ? Response.json({ ways, proofIn }, { headers: HEADERS })
-          : say(503, NOT_NOW)
-      }
-      if (service.paths.includes(pathname)) return service.answer(request)
+      const isWays = pathname === '/ways.json'
+      if (!isWays && !service.paths.includes(pathname)) return undefined
+      if (!(await presentNow())) return say(503, NOT_NOW)
+      const { ways, proofIn } = service
+      return isWays
+        ? Response.json({ ways, proofIn }, { headers: HEADERS })
+        : service.answer(request)
     }
     if (request.method !== 'POST') return undefined
     if (pathname !== '/login' && pathname !== '/logout') return undefined
     const refused = refuseOthers(request)
     if (refused) return refused
     if (pathname === '/logout') return answerWith(await end(store, request))
-    return isPresent ? enter(request, site) : say(503, NOT_NOW)
-  }
-
-  /** Whether an answer that began can go on. */
-  async function mayGoOn(request: Request, edition: string): Promise<boolean> {
-    const [now, person] = await Promise.all([
-      readNow(store),
-      personOf(store, request),
-    ])
-    return person !== undefined && now?.gate === gate && isOpen(now, edition)
+    return (await presentNow()) ? enter(request, site) : say(503, NOT_NOW)
   }
 
   async function answer(request: Request, from: string): Promise<Response> {
@@ -124,24 +128,25 @@ export function createOnlineGate(site: OnlineSite): Gate {
     const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
     // Without the store, so that the door can say that something is wrong
     if (inDoor !== undefined) return doorFile(inDoor, request)
-    const [found, person] = await Promise.all([
-      readNow(store),
-      personOf(store, request),
-    ])
-    const now: Now | undefined = found?.gate === gate ? found : undefined
-    const forAnybody = await answerAnybody(request, now !== undefined)
+    const forAnybody = await answerAnybody(request)
     if (forAnybody) return forAnybody
-    if (!now || !person) {
+    const seen = await seenBy(request)
+    if (!seen) {
       return isPage(request)
         ? doorFile('index.html', request, 401)
-        : say(401, 'Log in first')
+        : say(401, LOG_IN_FIRST)
     }
+    const { now, person } = seen
     const place = storedPlace({
       ...{ store, now, page },
-      mayGoOn: (edition) => mayGoOn(request, edition),
+      mayGoOn: async (edition) => {
+        const still = await seenBy(request)
+        return still !== undefined && isOpen(still.now, edition)
+      },
     })
     const login = { whoIs: async () => accountOf(person) }
-    return createGate({ login, place })(request, from)
+    const tell = () => 'The review cannot be shown at the moment'
+    return createGate({ login, place, tell })(request, from)
   }
 
   return async (request, from) => {

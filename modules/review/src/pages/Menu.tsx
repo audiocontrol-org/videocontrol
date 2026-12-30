@@ -40,7 +40,8 @@ function LogOut(): JSX.Element | null {
   const [problem, setProblem] = useState<string>()
   if (!me.isLoggedIn) return null
   return (
-    <div className="menu-out">
+    // The list stays open, or nobody would see what went wrong
+    <div className="menu-out" onClick={(event) => event.stopPropagation()}>
       <span className="small">You are logged in as {me.name}</span>
       <button
         type="button"

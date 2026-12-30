@@ -2,8 +2,10 @@
  * Asks a review that is online for all that it must not give. A mistake there
  * opens the review, so every driver has to pass this.
  */
+import { addressOf } from '@/address'
 import { withdraw } from '@/editions'
 import { findingsOf, must, type Finding } from '@/drivers/finding'
+import { LOG_IN_FIRST } from '@/answers'
 import { PAGES } from '@/gate'
 import { admit, invite, peopleIn, remove } from '@/people'
 import { begin, end } from '@/session'
@@ -44,6 +46,9 @@ async function letIn(store: ReviewStore, email: string): Promise<Visitor> {
 
 type Headed = Record<string, string>
 
+/** As a stranger, and as somebody with this session. */
+const asEither = (cookie: string): readonly Headed[] => [{}, { cookie }]
+
 const same = (one: Uint8Array, other: Uint8Array): boolean =>
   one.length === other.length &&
   one.every((byte, index) => byte === other[index])
@@ -52,28 +57,37 @@ function checksOf(place: CheckedPlace) {
   const { address, store, files, title, edition } = place
   const ask = (path: string, init: RequestInit = {}, at = address) =>
     place.ask(new Request(`${at}${path}`, { redirect: 'manual', ...init }))
-  const post = (path: string, headers: Headed, body: unknown = {}) =>
-    ask(path, { method: 'POST', headers, body: JSON.stringify(body) })
-  const fileAt = (id: string) => `/file/${edition}/${encodeURIComponent(id)}`
+  const post = (
+    path: string,
+    headers: Headed,
+    body: unknown = {},
+    at = address
+  ) => ask(path, { method: 'POST', headers, body: JSON.stringify(body) }, at)
+  const fileAt = (id: string) => addressOf(edition, id)
+  const everywhere = [address, ...place.earlier]
 
   /** Gives the check a visitor, who is gone afterwards. */
   async function asVisitor(
     run: (visitor: Visitor) => Promise<void>
   ): Promise<void> {
-    const visitor = await letIn(store, `${randomKey()}@check.invalid`)
-    const { email, cookie } = visitor
+    const email = `${randomKey()}@check.invalid`
     try {
+      const visitor = await letIn(store, email)
       await run(visitor)
-    } finally {
+      const { cookie } = visitor
       await end(store, new Request(address, { headers: { cookie } }))
+    } finally {
       if ((await peopleIn(store)).some((one) => one.email === email)) {
         await remove(store, email)
       }
     }
   }
 
-  /** Everything, at every address, whole and in parts. */
-  async function getsNothing(headers: Headed = {}) {
+  /** Everything, whole and in parts. */
+  async function getsNothing(
+    headers: Headed = {},
+    places: readonly string[] = everywhere
+  ) {
     const paths = [
       ...PAGES,
       ...['/review.json', '/page/index.html', '/page/page.js'],
@@ -84,7 +98,7 @@ function checksOf(place: CheckedPlace) {
       { headers: { ...headers, range: 'bytes=0-9' } },
       { headers, method: 'HEAD' },
     ]
-    for (const at of [address, ...place.earlier]) {
+    for (const at of places) {
       const door = await (await ask('/door/index.html', {}, at)).text()
       await Promise.all(
         paths.flatMap((path) =>
@@ -94,10 +108,10 @@ function checksOf(place: CheckedPlace) {
             const where = `${way.method ?? 'GET'} ${at}${path}`
             must(answer.status === 401, `${where} answered ${answer.status}`)
             must(
-              way.method === 'HEAD' || !PAGES.includes(path) || text === door,
+              way.method === 'HEAD' ||
+                text === (PAGES.includes(path) ? door : LOG_IN_FIRST),
               `${where} showed something else than the login`
             )
-            must(!text.includes(title), `${where} named the video`)
           })
         )
       )
@@ -160,6 +174,30 @@ function checksOf(place: CheckedPlace) {
           )
         }
       }),
+    'An earlier address lets nobody in': () =>
+      asVisitor(async ({ cookie }) => {
+        await getsNothing({ cookie }, place.earlier)
+        for (const at of place.earlier)
+          for (const path of ['/login', '/comments', '/decisions'])
+            for (const headers of asEither(cookie)) {
+              const answer = await post(
+                path,
+                { ...headers, origin: at },
+                {},
+                at
+              )
+              must(
+                [401, 503].includes(answer.status) &&
+                  !answer.headers.has('set-cookie'),
+                `${at}${path} answered ${answer.status}`
+              )
+            }
+      }),
+    'Somebody who has logged out gets nothing': () =>
+      asVisitor(async ({ cookie }) => {
+        await post('/logout', { cookie, origin: address })
+        await getsNothing({ cookie })
+      }),
     'Somebody who was removed gets nothing': () =>
       asVisitor(async ({ email, cookie }) => {
         await remove(store, email)
@@ -199,18 +237,18 @@ function checksOf(place: CheckedPlace) {
         must((await kept()) === before, 'Something was stored')
       }),
     'The login service offers nothing else': async () => {
-      for (const path of place.closed)
-        for (const { status } of [
-          await ask(path),
-          await post(path, { origin: address }),
-        ])
-          must(status === 401, `${path} answered ${status}`)
+      for (const at of everywhere)
+        for (const path of place.closed)
+          for (const { status } of [
+            await ask(path, {}, at),
+            await post(path, { origin: at }, {}, at),
+          ])
+            must(status === 401, `${at}${path} answered ${status}`)
     },
     'Nobody on the way keeps a copy': () =>
       asVisitor(async ({ cookie }) => {
         const paths = ['/', '/review.json', ...[...files.keys()].map(fileAt)]
-        const both: Headed[] = [{}, { cookie }]
-        for (const headers of both)
+        for (const headers of asEither(cookie))
           for (const path of paths) {
             const answer = await ask(path, { headers })
             await answer.body?.cancel()

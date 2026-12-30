@@ -32,6 +32,23 @@ it('finds a store that lets several be the first', async () => {
   expect(found.length).toBeGreaterThan(0)
 })
 
+it('finds a store that looks and writes in two steps', async () => {
+  const found = await problems((store) => ({
+    set: async (key, value, mark) => {
+      const { mark: now = null } = (await store.get(key)) ?? {}
+      if (now !== mark) return false
+      // Somebody else can write here
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      if (mark === null) return store.set(key, value, null)
+      const newest = await store.get(key)
+      return store.set(key, value, newest?.mark ?? null)
+    },
+  }))
+  expect(found.map(({ check }) => check)).toEqual([
+    'Only one of ten changes counts',
+  ])
+})
+
 it('finds a store that shows old entries', async () => {
   const seen = new Map<string, Awaited<ReturnType<ReviewStore['get']>>>()
   const found = await problems((store) => ({
