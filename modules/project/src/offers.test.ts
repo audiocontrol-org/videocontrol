@@ -155,6 +155,9 @@ it('says which proposal can be decided, and what that opens', async () => {
   expect(state.elements.get('mast')?.decision).toMatchObject({
     decided: 'Twice',
   })
+  // Opened again, it needs a new proposal and not the old one
+  await record(openOf('directions/mast'))
+  expect(await decidable()).toEqual([])
 })
 
 it('refuses the same as in the chat, and the mark of the page from a file', async () => {
