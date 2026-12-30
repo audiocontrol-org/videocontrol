@@ -92,6 +92,14 @@ it('needs something that was published for all but publishing', async () => {
   }
 })
 
+it('says how to close a review without its key', async () => {
+  place.isEmpty = async () => false
+  const { status, err } = await runHere('withdraw')
+  expect(status).toBe(1)
+  expect(err).toContain('made-up%20mine.key')
+  expect(err).toContain('delete the site')
+})
+
 it('tries a place for tests, and names it anew', async () => {
   const { status, out } = await runHere('test-driver', '--site', 'for-tests')
   expect(status).toBe(0)

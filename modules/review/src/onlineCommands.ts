@@ -4,9 +4,9 @@ import type { Command } from '@/args'
 import type { OnlinePlace, ReviewDriver } from '@/drivers/driver'
 import { makeReview } from '@/drivers/local'
 import { readSettings } from '@/files'
-import { keyFor } from '@/keys'
+import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
-import { publish, takeAway, tryPlace } from '@/publish'
+import { notOurs, publish, takeAway, tryPlace } from '@/publish'
 
 /** What these commands need from the process that runs them. */
 export interface Online {
@@ -33,7 +33,7 @@ async function connect(
   folder: string,
   { drivers, keys }: Online,
   site?: string
-): Promise<OnlinePlace> {
+): Promise<{ place: OnlinePlace; keyFile: string }> {
   const { online } = await readSettings(folder)
   if (!online) {
     throw new Error(
@@ -47,10 +47,15 @@ async function connect(
       `review/review.json: there is no driver "${online.driver}", only ${names}`
     )
   }
-  return driver.connect(
+  let keyFile = keys
+  const place = await driver.connect(
     site === undefined ? online : { ...online, site },
-    (of) => keyFor(keys, driver.name, of)
+    (of) => {
+      keyFile = keyFileFor(keys, driver.name, of)
+      return keyFor(keys, driver.name, of)
+    }
   )
+  return { place, keyFile }
 }
 
 /** The place, if there is something of ours. */
@@ -58,11 +63,13 @@ async function published(
   { folder }: { folder: string },
   surroundings: OnlineSurroundings
 ): Promise<OnlinePlace> {
-  const place = await connect(resolve(surroundings.here, folder), surroundings)
-  if ((await place.store.gateThere()) !== undefined) return place
-  throw new Error(
-    `Nothing was published at ${place.address} with the key that is kept here`
+  const { place, keyFile } = await connect(
+    resolve(surroundings.here, folder),
+    surroundings
   )
+  if ((await place.store.gateThere()) !== undefined) return place
+  if (!(await place.isEmpty())) throw notOurs(place, keyFile)
+  throw new Error(`Nothing was published at ${place.address} yet`)
 }
 
 export async function publishReview(
@@ -71,10 +78,10 @@ export async function publishReview(
 ): Promise<void> {
   const { here, out, err, pages } = surroundings
   const folder = resolve(here, named)
-  const place = await connect(folder, surroundings)
+  const connected = await connect(folder, surroundings)
   err.write('Reading the video and its stills\n')
   const done = await publish({
-    ...{ described: await makeReview(folder), place, pages },
+    ...{ ...connected, described: await makeReview(folder), pages },
     say: (text) => err.write(`${text}\n`),
   })
   out.write(`${done}\n`)
@@ -134,8 +141,10 @@ export async function testDriver(
   surroundings: OnlineSurroundings
 ): Promise<void> {
   const { here, out, err, pages } = surroundings
-  const place = await connect(resolve(here, folder), surroundings, site)
+  const connected = await connect(resolve(here, folder), surroundings, site)
   const say = (text: string) => err.write(`${text}\n`)
-  await tryPlace({ place, pages, say })
-  out.write(`Trying everything at ${place.address} found nothing wrong\n`)
+  await tryPlace({ ...connected, pages, say })
+  out.write(
+    `Trying everything at ${connected.place.address} found nothing wrong\n`
+  )
 }

@@ -18,7 +18,7 @@ async function putFile(
       { length: Math.ceil(size / PIECE) },
       (_, at) => at
     )
-    await atOnce(pieces, 6, async (piece) => {
+    await atOnce(pieces, async (piece) => {
       const start = piece * PIECE
       const length = Math.min(PIECE, size - start)
       const { bytesRead, buffer } = await file.read({

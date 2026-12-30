@@ -73,6 +73,18 @@ export const answerStore =
 const silent = ({ status }: Response): Error =>
   new Error(`The store did not answer (${status})`)
 
+/** A request that the gate takes for one of the director's commands. */
+export const requestWith = (
+  key: string,
+  address: string,
+  init: RequestInit = {}
+): Request =>
+  new Request(address, {
+    ...init,
+    redirect: 'manual',
+    headers: { Authorization: `Bearer ${key}` },
+  })
+
 export interface RemoteStore extends ReviewStore {
   /** The id of the gate that answers. Undefined if none knows the key. */
   gateThere(): Promise<string | undefined>
@@ -93,11 +105,11 @@ export function storeAt({
     init: RequestInit = {}
   ): Promise<Response> =>
     ask(
-      new Request(`${address}${STORE_PATH}?${new URLSearchParams(asked)}`, {
-        ...init,
-        redirect: 'manual',
-        headers: { Authorization: `Bearer ${secret}` },
-      })
+      requestWith(
+        secret,
+        `${address}${STORE_PATH}?${new URLSearchParams(asked)}`,
+        init
+      )
     )
   async function use(
     asked: Record<string, string>,

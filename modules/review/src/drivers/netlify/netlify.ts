@@ -1,5 +1,5 @@
 /** Puts a review on Netlify, with the command that Netlify offers. */
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readJson, readShape } from '@videocontrol/project'
@@ -12,7 +12,8 @@ import {
   wayShape,
 } from '@/drivers/netlify/login'
 import { hashOf } from '@/store'
-import { storeAt, STORE_PATH } from '@/storeOver'
+import { inNewFolder } from '@/inNewFolder'
+import { requestWith, storeAt, STORE_PATH } from '@/storeOver'
 
 /** The built files of this package, by their names. */
 export interface Program {
@@ -118,8 +119,7 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
       closed: [...CLOSED, STORE_PATH],
       isEmpty: async () => !(await readSite()).published_deploy,
       async install() {
-        const folder = await mkdtemp(join(tmpdir(), 'videocontrol-gate-'))
-        try {
+        await inNewFolder(async (folder) => {
           const functions = join(folder, 'netlify/edge-functions')
           await mkdir(functions, { recursive: true })
           await mkdir(join(folder, 'site'))
@@ -135,12 +135,16 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
           // With "--json" it does not say what is wrong
           const how = ['--prod', '--no-build', '--message', gate]
           await run(['deploy', ...how, '--site', id], folder)
-        } finally {
-          await rm(folder, { recursive: true })
-        }
+        })
+        // An error only means that it is not there yet
+        const answers = () =>
+          store.gateThere().then(
+            (there) => there === gate,
+            () => false
+          )
         // Netlify's servers do not change at the same moment
         for (let tries = 0, inARow = 0; tries < 120; tries += 1) {
-          inARow = (await store.gateThere()) === gate ? inARow + 1 : 0
+          inARow = (await answers()) ? inARow + 1 : 0
           if (inARow === IN_A_ROW) return
           await wait(500)
         }
@@ -157,12 +161,7 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
       async missingForLogin() {
         const { identity_instance_id: identity } = await readSite()
         if (!identity) return missingIn(undefined, ways, admin)
-        const answer = await ask(
-          new Request(`${address}${SETTINGS_PATH}`, {
-            headers: { Authorization: `Bearer ${key}` },
-            redirect: 'manual',
-          })
-        )
+        const answer = await ask(requestWith(key, `${address}${SETTINGS_PATH}`))
         if (!answer.ok) {
           throw new Error(`The login service answered ${answer.status}`)
         }

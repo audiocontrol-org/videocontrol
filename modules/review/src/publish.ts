@@ -1,25 +1,22 @@
 /** Puts a review online, step by step. Nothing is shown before it was tried. */
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
-import { checkPlace } from '@/drivers/check'
-import { checkStore } from '@/drivers/checkStore'
 import type { OnlinePlace } from '@/drivers/driver'
-import type { Finding } from '@/drivers/finding'
-import {
-  change,
-  PIECE,
-  readEdition,
-  readNow,
-  withdraw,
-  type Now,
-} from '@/editions'
+import { fileAt } from '@/drivers/local'
+import { readEdition, readNow, withdraw } from '@/editions'
 import { pageKey } from '@/pagesIn'
 import { putReview } from '@/put'
 import type { Described } from '@/review'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
+import {
+  closeIfOpen,
+  mustChange,
+  notReady,
+  TRIAL,
+  tryPlaceWithTrial,
+  wasTried,
+} from '@/trial'
 
 type Files = ReadonlyMap<string, string>
 type Say = (text: string) => void
@@ -28,25 +25,14 @@ export interface Publishing {
   place: OnlinePlace
   /** The files of the review's own pages, by their names. */
   pages: Files
+  /** Where the key to the place is kept. */
+  keyFile: string
   say: Say
-}
-
-/** How many requests are under way at the same moment. */
-const MOST = 6
-
-const OVERTAKEN =
-  'It was withdrawn or published from elsewhere meanwhile, so nothing of this was shown'
-
-const TRIAL: Review = {
-  ...{ title: 'A trial of this place', stage: 'Trial', length: 1 },
-  ...{ video: undefined, acts: [], map: [], openings: [], agreed: [] },
-  ...{ documents: [], assets: [], questions: [], rounds: [], lockable: [] },
-  ...{ entry: 0, edition: null },
 }
 
 async function clear(store: ReviewStore, prefix: string, keep: RegExp) {
   const keys = (await store.list(prefix)).filter((key) => !keep.test(key))
-  await atOnce(keys, MOST, (key) => store.delete(key))
+  await atOnce(keys, (key) => store.delete(key))
 }
 
 /** Removes all editions and pages that nobody can see any more. */
@@ -60,132 +46,41 @@ async function clearOld(store: ReviewStore): Promise<void> {
   if (now) await clear(store, KEYS.gates, beginning(KEYS.gates, [now.gate]))
 }
 
-const bytesOf = async (
-  files: Files,
-  ids: readonly string[]
-): Promise<ReadonlyMap<string, Uint8Array>> =>
+/** The video, and some of the pictures: all go the same way. */
+const someOf = async (files: Files) =>
   new Map(
     await Promise.all(
-      ids.map(
-        async (id) =>
-          [id, new Uint8Array(await readFile(files.get(id) ?? ''))] as const
-      )
+      [...files].slice(0, 3).map(async ([id, path]) => {
+        const file = await fileAt(path)
+        if (!file) throw new Error(`${path} is gone`)
+        return [id, file] as const
+      })
     )
   )
 
-/** Closes the place if anything was found, whoever has changed it last. */
-async function closeIf(
-  found: readonly Finding[],
-  { store }: OnlinePlace
-): Promise<void> {
-  if (found.length === 0) return
-  await withdraw(store)
-  const list = found.map(({ check, problem }) => `- ${check}: ${problem}`)
-  throw new Error(
-    `This place is not safe, so it was closed\n${list.join('\n')}`
-  )
-}
-
-const notReady = (missing: readonly string[]): Error =>
-  new Error(
-    `Nobody could log in yet:\n${missing.map((one) => `- ${one}`).join('\n')}`
-  )
-
-async function mustChange(
-  store: ReviewStore,
-  seen: number,
-  to: Omit<Now, 'number'>
-): Promise<number> {
-  if (!(await change(store, seen, to))) throw new Error(OVERTAKEN)
-  return seen + 1
-}
-
-/** Closes the place if a stranger gets anything of the trial. */
-async function tryToGetIn(
-  { place, say }: Publishing,
-  trial: { edition: string; bytes: Uint8Array; isUsed: boolean }
-): Promise<void> {
-  const { edition, bytes, isUsed } = trial
-  const { store, address, closed, ask } = place
-  say('Trying to get in without an invitation')
-  const found = [
-    ...(await checkStore(store)),
-    ...(await checkPlace({
-      ...{ address, earlier: await place.earlier(), store, closed, ask },
-      ...{ edition, title: TRIAL.title },
-      files: new Map([['video.mp4', bytes]]),
-      // This also withdraws, which would log people out
-      isForTests: !isUsed,
-    })),
-  ]
-  await closeIf(found, place)
-}
-
-/** Shows something made up, and tries to get at it. */
-async function tryWithTrial(
-  publishing: Publishing,
-  before: Now | undefined
-): Promise<number> {
-  const { place } = publishing
-  const { store, gate } = place
-  const folder = await mkdtemp(join(tmpdir(), 'videocontrol-trial-'))
-  try {
-    const film = join(folder, 'video.mp4')
-    // It is no video, but nobody plays it
-    const bytes = Uint8Array.from({ length: PIECE + 9 }, (_, at) => at % 251)
-    await writeFile(film, bytes)
-    const files = new Map([['video.mp4', film]])
-    const edition = await putReview(store, { review: TRIAL, files })
-    const closed = { gate, takesComments: false }
-    const shown = before?.edition ?? null
-    const number = await mustChange(store, before?.number ?? 0, {
-      ...{ ...closed, edition, before: shown },
-    })
-    // Changes nothing if somebody closed the place meanwhile
-    const putBack = async () => {
-      if (shown === null) return withdraw(store)
-      const { before: earlier } = before ?? { before: null }
-      await mustChange(store, number, {
-        ...{ ...closed, edition: shown, before: earlier },
-      })
-    }
-    let missing: readonly string[]
-    try {
-      missing = await place.missingForLogin()
-      if (missing.length === 0) {
-        await tryToGetIn(publishing, { edition, bytes, isUsed: shown !== null })
-      }
-    } catch (error) {
-      // The first problem is the one to tell
-      await putBack().catch(() => undefined)
-      throw error
-    }
-    await putBack()
-    if (missing.length > 0) throw notReady(missing)
-    return (await readNow(store))?.number ?? 0
-  } finally {
-    await rm(folder, { recursive: true })
-  }
-}
-
-/** The title of what is shown. Undefined if nothing is. */
-async function titleAt(store: ReviewStore): Promise<string | undefined> {
+/** What is shown. Undefined if nothing is. */
+async function shownAt(store: ReviewStore) {
   const edition = (await readNow(store))?.edition ?? null
   return edition === null
     ? undefined
-    : (await readEdition(store, edition))?.review.title
+    : (await readEdition(store, edition))?.review
 }
+
+const versionOf = ({ video }: Review): string =>
+  video ? `version ${video.version}` : 'no video'
 
 /** What people see at a place after something went wrong. */
 async function seenAt({ store }: OnlinePlace): Promise<string> {
   try {
     const there = await store.gateThere()
     if (there === undefined) return 'Nothing was changed there'
-    const title = await titleAt(store)
-    if (title === TRIAL.title) return 'Only a trial without your video is there'
-    return title === undefined || (await readNow(store))?.gate !== there
-      ? 'Nobody sees anything there now'
-      : 'People still see what was there before'
+    const review = await shownAt(store)
+    if (!review || (await readNow(store))?.gate !== there) {
+      return 'Nobody sees anything there now'
+    }
+    return review.title === TRIAL.title
+      ? 'Only a trial without your video is there'
+      : `People see "${review.title}" there, with ${versionOf(review)}`
   } catch {
     return 'It is not known what people see there now. "withdraw" closes it'
   }
@@ -204,17 +99,22 @@ async function tellingWhatIsSeen<Result>(
   }
 }
 
+/** Without the key nobody can change or close a review from here. */
+export const notOurs = ({ address }: OnlinePlace, keyFile: string): Error =>
+  new Error(
+    `What is at ${address} does not know the key in ${keyFile}. If you published from another computer, copy that file from there. If the key is lost, delete the site at Netlify to close the review. If it is something else, name another site`
+  )
+
 /** What holds at a place. Throws if it belongs to something else. */
-async function nowAt({ store, address, isEmpty }: OnlinePlace) {
+async function nowAt({ place, keyFile }: Publishing) {
+  const { store } = place
   if ((await store.gateThere()) !== undefined) {
     // Left there by a trial that broke off
-    if ((await titleAt(store)) === TRIAL.title) await withdraw(store)
+    if ((await shownAt(store))?.title === TRIAL.title) await withdraw(store)
     return readNow(store)
   }
-  if (await isEmpty()) return undefined
-  throw new Error(
-    `Something else is at ${address}, or a review that was published from another computer: it does not know the key that is kept here. Name another site, or bring the key from there`
-  )
+  if (await place.isEmpty()) return undefined
+  throw notOurs(place, keyFile)
 }
 
 /** Installs the gate that belongs to this program, and its pages. */
@@ -224,7 +124,7 @@ async function installAt({ place, pages, say }: Publishing): Promise<void> {
     say(`Installing the login at ${place.address}`)
     await place.install()
   }
-  await atOnce([...pages], MOST, async ([name, path]) => {
+  await atOnce([...pages], async ([name, path]) => {
     // It is there already if an earlier try broke off
     await store.set(pageKey(gate, name), await readFile(path), null)
   })
@@ -238,15 +138,16 @@ export const tryPlace = (publishing: Publishing): Promise<void> =>
   tellingWhatIsSeen(publishing.place, () => tryNow(publishing))
 
 async function tryNow(publishing: Publishing): Promise<void> {
-  const { place } = publishing
-  const now = await nowAt(place)
+  const { place, say } = publishing
+  const now = await nowAt(publishing)
   if (now?.edition != null) {
     throw new Error(
       `A review is shown at ${place.address}. Trying everything would withdraw it, so use a site that nobody needs, or withdraw it first`
     )
   }
   await installAt(publishing)
-  await tryWithTrial(publishing, now)
+  say('Trying to get in without an invitation')
+  await tryPlaceWithTrial(place, now)
   await clearOld(place.store)
 }
 
@@ -259,52 +160,50 @@ type Whole = Publishing & { described: Pick<Described, 'review' | 'files'> }
 export const publish = (whole: Whole): Promise<string> =>
   tellingWhatIsSeen(whole.place, () => publishNow(whole))
 
+async function ready(store: ReviewStore) {
+  const now = await readNow(store)
+  if (now) return now
+  throw new Error('The place has forgotten that it was tried')
+}
+
 async function publishNow({
   described: { review, files },
   ...publishing
 }: Whole): Promise<string> {
   const { place, say } = publishing
   const { store, gate, address } = place
-  const now = await nowAt(place)
+  const now = await nowAt(publishing)
   const shown = now?.edition ?? null
-  const title = shown === null ? undefined : await titleAt(store)
+  const title = shown === null ? undefined : (await shownAt(store))?.title
   if (title !== undefined && title !== review.title) {
     throw new Error(
       `${address} shows "${title}", and this is "${review.title}". Name another site, or withdraw that one first`
     )
   }
-  let number = now?.number ?? 0
-  if (now?.gate !== gate) {
+  if (now?.gate !== gate || !(await wasTried(place))) {
     await installAt(publishing)
-    number = await tryWithTrial(publishing, now)
+    say('Trying to get in without an invitation')
+    await tryPlaceWithTrial(place, now)
   } else {
     const missing = await place.missingForLogin()
     if (missing.length > 0) throw notReady(missing)
   }
+  const { number, edition: before } = await ready(store)
 
   say('Uploading the review')
+  // All that could go wrong comes before the review is shown
+  const looked = { earlier: await place.earlier(), files: await someOf(files) }
   const edition = await putReview(store, { review, files })
   await mustChange(store, number, {
-    ...{ edition, before: shown, gate, takesComments: false },
+    ...{ edition, before, gate, takesComments: false },
   })
   say('Trying once more to get in without an invitation')
-  // The video, and some of the pictures: all go the same way
-  const some = [...files.keys()].slice(0, 3)
-  await closeIf(
-    await checkPlace({
-      ...{ address, earlier: await place.earlier(), store },
-      ...{ closed: place.closed, edition, title: review.title },
-      files: await bytesOf(files, some),
-      ...{ isForTests: false, ask: place.ask },
-    }),
-    place
-  )
+  await closeIfOpen(place, { ...looked, edition, title: review.title })
   await clearOld(store)
   const sizes: Record<string, number> =
     (await readEdition(store, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
-  const video = review.video ? `version ${review.video.version}` : 'no video'
-  return `"${review.title}" is online, with ${video}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
+  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
 }
 
 /** Closes the review first, and deletes it then. Those invited stay so. */

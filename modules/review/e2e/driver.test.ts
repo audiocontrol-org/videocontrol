@@ -1,6 +1,7 @@
 /** The checks for drivers, over a real connection, with a real video. */
 import { readFileSync, rmSync, statSync } from 'node:fs'
 import { expect, it } from 'vitest'
+import { fileFrom } from '@/answers'
 import { checkPlace } from '@/drivers/check'
 import { PIECE } from '@/editions'
 import { coloredVideo } from '@/e2e/colors'
@@ -22,7 +23,9 @@ it('finds nothing wrong with the gate as it is served', async () => {
     const found = await checkPlace({
       ...{ address: url.replace(/\/$/, ''), earlier: [], store: site.store },
       ...{ closed: ['/made-up/signup'], edition, title: review.title },
-      files: new Map([...files].map(([id, path]) => [id, readFileSync(path)])),
+      files: new Map(
+        [...files].map(([id, path]) => [id, fileFrom(readFileSync(path))])
+      ),
       isForTests: true,
       ask: fetch,
     })

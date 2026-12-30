@@ -13,8 +13,12 @@ const saidIn = (text: string): string =>
 /** What "netlify" prints. Its own words are enough to know what went wrong. */
 export const runNetlify = (args: string[], folder: string): Promise<string> =>
   new Promise((done, fail) => {
-    const settings = { cwd: folder, maxBuffer: 64 * 1024 * 1024 }
-    execFile('netlify', args, settings, (error, out, err) => {
+    const settings = {
+      cwd: folder,
+      maxBuffer: 64 * 1024 * 1024,
+      timeout: 300_000,
+    }
+    const child = execFile('netlify', args, settings, (error, out, err) => {
       if (!error) return done(out)
       if (hasCode(error, 'ENOENT')) {
         return fail(
@@ -26,10 +30,12 @@ export const runNetlify = (args: string[], folder: string): Promise<string> =>
       const said = saidIn(err) || saidIn(out)
       fail(
         new Error(
-          said.includes('Not Found')
+          args[0] === 'api' && said.includes('Not Found')
             ? 'Netlify does not know this site, or it belongs to another account than the one of "netlify status"'
             : `Netlify could not do "${args.slice(0, 2).join(' ')}": ${said}`
         )
       )
     })
+    // Nobody could answer if it asked something
+    child.stdin?.end()
   })

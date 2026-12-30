@@ -9,7 +9,6 @@ import { identityLogin, SETTINGS_PATH, wayShape } from '@/drivers/netlify/login'
 import { blobStore } from '@/drivers/netlify/store'
 import { createOnlineGate } from '@/online'
 import { pagesIn } from '@/pagesIn'
-import { withoutSession } from '@/session'
 import { answerStore, knowsKey } from '@/storeOver'
 
 const { gate, keyHash, ways, door } = z
@@ -45,7 +44,8 @@ export default async function answer(
   if (stored) return stored
   // Only for the command that says what is still to be done
   if (pathname === SETTINGS_PATH && (await knowsKey(request, keyHash))) {
-    return context.next(withoutSession(request))
+    // Neither the key nor the session concerns the service
+    return context.next(new Request(request.url))
   }
   const service = identityLogin({
     ...{ origin, ways },

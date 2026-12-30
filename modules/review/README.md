@@ -63,8 +63,8 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 - **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a minute or two.
 - **`people`** lists who is invited and who has logged in. **`remove --email sam@example.com`** shuts somebody out at once.
 - **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, for the next time.
-- **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch.
-- **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. Without it, you cannot change the review from another computer.
+- **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch for a few minutes, because the new login is tried first.
+- **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes the review.
 
 **What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
 

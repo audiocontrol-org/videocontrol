@@ -34,4 +34,10 @@ it('says what went wrong, and not all that was asked', async () => {
   await expect(failed).rejects.not.toThrow('long')
   pretend('echo " ›   JSONHTTPError: Not Found" >&2; exit 1')
   await expect(runNetlify(['api'], folder)).rejects.toThrow('does not know')
+  await expect(runNetlify(['deploy'], folder)).rejects.not.toThrow('does not')
+})
+
+it('does not wait for somebody to type', async () => {
+  pretend('read answer; echo "asked $answer"')
+  expect(await runNetlify(['deploy'], folder)).toBe('asked \n')
 })

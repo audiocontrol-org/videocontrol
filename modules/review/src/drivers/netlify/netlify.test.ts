@@ -120,6 +120,7 @@ it('waits until the old gate is gone everywhere', async () => {
     const old = [2, 5]
     answers = () => {
       asked += 1
+      if (asked === 3) return new Response('', { status: 502 })
       const id = old.includes(asked) ? 'old' : gate
       return new Response('[]', { headers: { 'X-Review-Gate': id } })
     }

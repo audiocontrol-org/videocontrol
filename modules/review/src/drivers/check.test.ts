@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { fileFrom } from '@/answers'
 import { checkPlace, type CheckedPlace } from '@/drivers/check'
 import { PIECE } from '@/editions'
 import { createOnlineGate } from '@/online'
@@ -40,7 +41,7 @@ beforeEach(async () => {
   place = {
     ...{ address: ORIGIN, earlier: [OLD], store, isForTests: false },
     ...{ closed: ['/made-up/signup'], edition, title: EMPTY.title },
-    files: new Map([['video.mp4', bytes]]),
+    files: new Map([['video.mp4', fileFrom(bytes)]]),
     ask: (request) =>
       (request.url.startsWith(OLD) ? old : site.gate)(request, ''),
   }
@@ -120,6 +121,15 @@ describe('finds a place that', () => {
     expect(await failed(page)).toContain('A stranger gets nothing')
   })
 
+  it('refuses a stranger with a status that lets others keep it', async () => {
+    const asIfFine = changed((request, answer) =>
+      answer.status === 401 && !request.headers.has('cookie')
+        ? new Response(answer.body, { headers: answer.headers })
+        : undefined
+    )
+    expect(await failed(asIfFine)).toContain('A stranger gets nothing')
+  })
+
   it('takes any session', async () => {
     const ask = (request: Request) =>
       place.ask(
@@ -146,7 +156,7 @@ describe('finds a place that', () => {
     const otherAt = (index: number) => {
       const other = Uint8Array.from(bytes)
       other[index] += 1
-      return new Map([['video.mp4', other]])
+      return new Map([['video.mp4', fileFrom(other)]])
     }
     const middle = Math.floor(bytes.length / 2)
     expect(await failed({ files: otherAt(middle) })).toEqual([check])

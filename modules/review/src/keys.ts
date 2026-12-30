@@ -14,13 +14,19 @@ export const keysFolder = (
     'keys'
   )
 
+export const keyFileFor = (
+  folder: string,
+  driver: string,
+  site: string
+): string => join(folder, `${encodeURIComponent(`${driver} ${site}`)}.key`)
+
 /** The key to a site. Makes one if there is none yet. */
 export async function keyFor(
   folder: string,
   driver: string,
   site: string
 ): Promise<string> {
-  const file = join(folder, `${encodeURIComponent(`${driver} ${site}`)}.key`)
+  const file = keyFileFor(folder, driver, site)
   const found = (await readIfThere(file))?.trim()
   if (found !== undefined) {
     if (/^[0-9a-f]{64}$/.test(found)) return found

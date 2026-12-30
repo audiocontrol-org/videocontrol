@@ -3,9 +3,10 @@
  * opens the review, so every driver has to pass this.
  */
 import { addressOf } from '@/address'
+import { atOnce } from '@/atOnce'
 import { withdraw } from '@/editions'
 import { findingsOf, must, type Finding } from '@/drivers/finding'
-import { LOG_IN_FIRST } from '@/answers'
+import { LOG_IN_FIRST, type StoredFile } from '@/answers'
 import { PAGES } from '@/gate'
 import { admit, invite, peopleIn, remove } from '@/people'
 import { begin, end } from '@/session'
@@ -22,7 +23,7 @@ export interface CheckedPlace {
   /** What was published there. */
   edition: string
   title: string
-  files: ReadonlyMap<string, Uint8Array>
+  files: ReadonlyMap<string, StoredFile>
   /** Whether nobody uses it, so that the review can be withdrawn. */
   isForTests: boolean
   ask(request: Request): Promise<Response>
@@ -48,6 +49,9 @@ type Headed = Record<string, string>
 
 /** As a stranger, and as somebody with this session. */
 const asEither = (cookie: string): readonly Headed[] => [{}, { cookie }]
+
+const bytesOf = async (from: Response): Promise<Uint8Array> =>
+  new Uint8Array(await from.arrayBuffer())
 
 const same = (one: Uint8Array, other: Uint8Array): boolean =>
   one.length === other.length &&
@@ -100,21 +104,20 @@ function checksOf(place: CheckedPlace) {
     ]
     for (const at of places) {
       const door = await (await ask('/door/index.html', {}, at)).text()
-      await Promise.all(
-        paths.flatMap((path) =>
-          ways.map(async (way) => {
-            const answer = await ask(path, way, at)
-            const text = await answer.text()
-            const where = `${way.method ?? 'GET'} ${at}${path}`
-            must(answer.status === 401, `${where} answered ${answer.status}`)
-            must(
-              way.method === 'HEAD' ||
-                text === (PAGES.includes(path) ? door : LOG_IN_FIRST),
-              `${where} showed something else than the login`
-            )
-          })
-        )
+      const requests = paths.flatMap((path) =>
+        ways.map((way) => ({ path, way }))
       )
+      await atOnce(requests, async ({ path, way }) => {
+        const answer = await ask(path, way, at)
+        const text = await answer.text()
+        const where = `${way.method ?? 'GET'} ${at}${path}`
+        must(answer.status === 401, `${where} answered ${answer.status}`)
+        must(
+          way.method === 'HEAD' ||
+            text === (PAGES.includes(path) ? door : LOG_IN_FIRST),
+          `${where} showed something else than the login`
+        )
+      })
     }
   }
 
@@ -156,22 +159,27 @@ function checksOf(place: CheckedPlace) {
           'Another review is shown'
         )
         for (const [id, built] of files) {
-          const middle = Math.floor(built.length / 2)
+          const middle = Math.floor(built.size / 2)
           const headers = { cookie, range: `bytes=${middle}-${middle + 9}` }
           const part = await ask(fileAt(id), { headers })
           must(part.status === 206, `${id} cannot begin in the middle`)
           // It may end with the piece that it begins in
-          const got = new Uint8Array(await part.arrayBuffer())
+          const got = await bytesOf(part)
+          const own = await bytesOf(
+            new Response(built.read({ first: middle, last: middle + 9 }))
+          )
           must(
-            got.length > 0 &&
-              same(got, built.subarray(middle, middle + got.length)),
+            got.length > 0 && same(got, own.subarray(0, got.length)),
             `${id} is another one in the middle`
           )
           // A video is large, and somebody pays for what is sent
           if (!place.isForTests) continue
           const whole = await ask(fileAt(id), { headers: { cookie } })
           must(
-            same(new Uint8Array(await whole.arrayBuffer()), built),
+            same(
+              await bytesOf(whole),
+              await bytesOf(new Response(built.read()))
+            ),
             `${id} is another one`
           )
         }

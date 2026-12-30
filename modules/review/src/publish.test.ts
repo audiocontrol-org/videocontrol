@@ -31,6 +31,7 @@ const put = (what = described()) =>
     described: what,
     place,
     pages,
+    keyFile: '/keys/mine.key',
     say: (text) => void said.push(text),
   })
 const now = () => readNow(place.kept)
@@ -80,6 +81,7 @@ describe('publish', () => {
     expect(place.installed).toEqual(['gate-1', 'gate-2'])
     expect(await shown()).toBeNull()
     expect(first).not.toBeNull()
+    expect(said.filter((text) => text.startsWith('Uploading'))).toHaveLength(1)
   })
 
   it('shows the earlier review again while a new one is uploaded', async () => {
@@ -90,7 +92,7 @@ describe('publish', () => {
       if (key.includes('/files/video.mp4/2'))
         throw new Error('The line is dead')
     }
-    await expect(put()).rejects.toThrow('People still see what was there')
+    await expect(put()).rejects.toThrow('People see "Paper Boat"')
     expect(await now()).toMatchObject({ edition: first, gate: 'gate-2' })
   })
 
@@ -125,6 +127,11 @@ describe('publish', () => {
         : undefined
     await expect(put()).rejects.toThrow('A stranger gets nothing')
     expect(await shown()).toBeNull()
+    // And it is tried from the start again, before anything is uploaded
+    said = []
+    place.instead = undefined
+    await put()
+    expect(said[0]).toBe('Trying to get in without an invitation')
   })
 
   it('shows nothing if it was overtaken by withdraw', async () => {
@@ -151,7 +158,7 @@ describe('publish', () => {
   it('touches no site that it does not know', async () => {
     place.instead = () => new Response('A shop')
     place.installed.push('something else')
-    await expect(put()).rejects.toThrow('does not know the key')
+    await expect(put()).rejects.toThrow('/keys/mine.key')
     expect(place.installed).toEqual(['something else'])
   })
 
@@ -159,10 +166,40 @@ describe('publish', () => {
     place.missing = ['Switch on Google']
     await expect(put()).rejects.toThrow('Switch on Google')
     expect(await shown()).toBeNull()
+    expect(said).not.toContain('Uploading the review')
     place.missing = []
+    said = []
     await put()
+    // It was not tried before, because nobody could log in
+    const tried = said.indexOf('Trying to get in without an invitation')
+    expect(tried).toBeGreaterThan(-1)
+    expect(tried).toBeLessThan(said.indexOf('Uploading the review'))
     expect(place.installed).toEqual(['gate-1'])
     expect(await shown()).not.toBeNull()
+  })
+
+  it('tries a place again after it was found open', async () => {
+    place.instead = ({ url }) =>
+      url.endsWith('/review.json') ? new Response('{}') : undefined
+    await expect(put()).rejects.toThrow('not safe')
+    await expect(put()).rejects.toThrow('not safe')
+    expect(said).not.toContain('Uploading the review')
+  })
+
+  it('shows nothing if the last look cannot be prepared', async () => {
+    await put()
+    const first = await shown()
+    place.earlier = () => Promise.reject(new Error('No answer'))
+    await expect(put(described(undefined, 40))).rejects.toThrow('No answer')
+    expect(await shown()).toBe(first)
+  })
+
+  it('shows nothing old behind a gate that was not tried', async () => {
+    await put()
+    place.gate = 'gate-2'
+    place.earlier = () => Promise.reject(new Error('No answer'))
+    await expect(put()).rejects.toThrow('Nobody sees anything')
+    expect(await shown()).toBeNull()
   })
 
   it('keeps those who are invited', async () => {
@@ -195,7 +232,12 @@ describe('takeAway', () => {
 
 describe('tryPlace', () => {
   it('leaves the place closed', async () => {
-    await tryPlace({ place, pages, say: () => undefined })
+    await tryPlace({
+      place,
+      pages,
+      keyFile: '/keys/mine.key',
+      say: () => undefined,
+    })
     expect(await shown()).toBeNull()
     expect(await editions()).toEqual(new Set())
   })
@@ -204,7 +246,12 @@ describe('tryPlace', () => {
     await put()
     const before = await now()
     await expect(
-      tryPlace({ place, pages, say: () => undefined })
+      tryPlace({
+        place,
+        pages,
+        keyFile: '/keys/mine.key',
+        say: () => undefined,
+      })
     ).rejects.toThrow('withdraw')
     expect(await now()).toEqual(before)
   })
