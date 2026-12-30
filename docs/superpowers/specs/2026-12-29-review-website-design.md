@@ -69,22 +69,22 @@ In a folder `review` beside the animation, which is the file that draws the vide
 | `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
 | `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
 | `rounds.json`      | The rounds with their answers                                                                                                           | The agent             |
-| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Also what was changed about them, and when      | The agent             |
+| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Each scene is a stop in the story on the map    | The agent             |
 | `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent             |
 | `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only      |
 
 A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a scene or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
 
-**The state of a scene** is worked out and not typed in, so it cannot be forgotten:
+**The state of a scene** is worked out from [the map](#where-the-map-comes-from) and not typed in, so it cannot be forgotten:
 
-| State     | When                                                                        |
-| --------- | --------------------------------------------------------------------------- |
-| Planned   | The scene is agreed, and nothing else is there                              |
-| Sketched  | A round shows pictures for it that are not in the video                     |
-| In review | It is drawn in the version that is shown                                    |
-| Settled   | The director has decided that it is done. The decision stands in the record |
+| State     | When                                                                    |
+| --------- | ----------------------------------------------------------------------- |
+| Planned   | The scene is on the map, and neither a still nor a render of it is made |
+| Sketched  | Its still is made, and its render is not                                |
+| In review | Its render is made, and the director has not settled it                 |
+| Settled   | The director has settled its render                                     |
 
-A settled scene is in review again when the director goes back on that decision. If a new version changes a settled scene, the command says so before it publishes. A shot belongs to the scene in which it starts.
+If a new version changes a settled scene, the command says so before it publishes. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
 
 An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
@@ -110,7 +110,7 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
   - **A stop is** settled, made but not settled yet, the one where we are, or still to come. There is one "we are here".
   - **Rounds are not on the map.** Nobody knows beforehand how many there will be. A stop takes as many as it needs.
   - **On a phone** the neighborhood where we are is open, and each of the others is one stop that opens it. The map is at the top of the page there, and does not stay in view.
-  - **Not built into the tool yet:** `videocontrol-project` knows three stages for the whole video: discovery, direction and making. The neighborhoods and stops have to come from what it keeps, so this needs an addition there.
+  - **It comes from `videocontrol-project`,** as [said below](#where-the-map-comes-from).
 - **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
 - **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: settled is solid, in review is yellow, sketched is white, and planned is dotted. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
 - **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
@@ -120,6 +120,24 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
 
 - **It is easy to refer back.** The page "Foundations" holds, by subject and not by time: what is settled and in whose words, the documents (the brief, how the video builds, the words of the song, what may be used for what), the assets as they are now, and every design that was looked at. Designs stand together by what they are about, as chosen, not chosen or not decided yet, with the reason and a link to the round. An answer that relies on something settled leads there.
+
+### Where the map comes from
+
+`videocontrol-project` keeps it, because it already keeps what was decided. Two kinds of facts are kept apart:
+
+| What                                                 | Whose word it is | Where it is kept                                               |
+| ---------------------------------------------------- | ---------------- | -------------------------------------------------------------- |
+| Which stops there are, and which of them are settled | The director's   | In the record, as an entry `map` with the words that were said |
+| Where we are, and what is made                       | The agent's      | In `agreements/work.json`, written by the command `work`       |
+
+So the record never claims that the director said something that was only progress.
+
+- **The seven neighborhoods are fixed.** The map starts without stops. The agent proposes the first ones.
+- **An entry `map` adds, drops, settles or reopens stops.** A stop is named by its neighborhood and its name, such as `renders/Chorus 1`.
+- **A beat of the story brings its still and its render.** Adding a stop to the story adds one of the same name to storyboard and renders. Dropping it drops all three. A stop can also be added to the storyboard or the renders alone, such as a title picture.
+- **What was settled in concept, discovery or design directions stays settled after the lock.** Such a stop can be neither reopened nor dropped until the direction was opened by going back. New stops can be added there at any time.
+- **"Added" is shown** for a stop that came to a neighborhood where something was settled already, until it is settled itself.
+- **The stages stay as they are.** They say what may change, and the lock hangs on them. The neighborhoods say what is made. Making one from the other would mix up two questions.
 
 **Where the foundations come from:** what is settled, the proposals and the reasons come from the [record of decisions](2026-12-29-policies-design.md), so nobody writes them twice. The documents and assets are listed in a file `foundations.json` in the folder `review`, which the agent writes and the director can change. Each picture of a design is kept when it is shown for the first time, because the version that it came from may be gone later. Only what is listed is published. A clean vocal, for example, is named with what it may be used for and never uploaded.
 
