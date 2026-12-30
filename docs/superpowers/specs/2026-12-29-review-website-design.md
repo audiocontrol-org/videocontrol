@@ -69,24 +69,24 @@ In a folder `review` beside the scene:
 | `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
 | `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
 | `rounds.json`      | The rounds with their answers                                                                                                           | The agent             |
-| `parts.json`       | The parts of the video in order: name, start and end, and what happens there. Also what was changed about them, and when                | The agent             |
+| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Also what was changed about them, and when      | The agent             |
 | `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent             |
 | `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only      |
 
-A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a part or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
+A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a scene or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
 
-**The state of a part** is worked out and not typed in, so it cannot be forgotten:
+**The state of a scene** is worked out and not typed in, so it cannot be forgotten:
 
 | State     | When                                                                        |
 | --------- | --------------------------------------------------------------------------- |
-| Planned   | The part is agreed, and nothing else is there                               |
+| Planned   | The scene is agreed, and nothing else is there                              |
 | Sketched  | A round shows pictures for it that are not in the video                     |
 | In review | It is drawn in the version that is shown                                    |
 | Settled   | The director has decided that it is done. The decision stands in the record |
 
-A settled part is in review again when the director goes back on that decision. If a new version changes a settled part, the command says so before it publishes. A shot belongs to the part in which it starts.
+A settled scene is in review again when the director goes back on that decision. If a new version changes a settled scene, the command says so before it publishes. A shot belongs to the scene in which it starts.
 
-An answer names the parts that it is about, or the whole video. A round is about all parts that its answers name, and the command refuses a part that does not exist.
+An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
 An answer names the comments that it answers. So the command can tell which ones have no answer yet, and it refuses to publish a round that names a comment that does not exist.
 
@@ -96,18 +96,19 @@ Comments can hold private things. The guide says so, because some people keep th
 
 ## What is on the page
 
-The page made by hand is the model. From top to bottom: the stage, the whole video with its parts, the newest round, the storyboard and the round before. The foundations and the archive are pages of their own, and the director has one more, with the responses.
+The page made by hand is the model. From top to bottom: the stage, the whole video with its scenes, the newest round, the storyboard and the round before. The foundations and the archive are pages of their own, and the director has one more, with the responses.
 
 The owner looked at designs of these pages on 2026-12-29 and decided:
 
 - **The look stays out of the way:** a neutral grey, so that the video brings the color.
 - **The video is always at the top,** right below the map, because it is what the whole process is about. The page does not tell people to watch it first. It stands there with a button that says "Play the video". On the page made by hand a reviewer did not notice that there was a video at all.
 - **Headings name things.** They never ask or tell people to do something, because that is out of date as soon as the project moves on. What waits for somebody is said below the heading and in the menu, and comes from the state of the project.
-- **The stage is always clear.** A map like that of a subway line stays at the top of every page. Its stages are discovery, design direction and design review, and each round is a stop. The line has no last stop, because nobody knows that a round is the last one while they are in it. "Approved" appears only once the director has approved the video. The finished part of the line is solid, the stop where we are is marked, and the rest is dotted. Below each stop stand the parts that the round is about, like the part of town that a station is in. On a phone only the present stop says it. A finished stop leads to its round. When a stage has more rounds than fit, the older ones become one stop. On a phone the map is at the top of the page, and the stage stays in view beside the title. The newest round says what kind of change fits the stage. The tool calls the third one "making". Rounds are counted within a stage, as in "design review, round 2".
-- **The parts are the spine of the review.** What parts the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. Often they are the parts of the song, but they do not have to be. They can change later, and the page then says what changed and when.
-- **Everybody sees which part is in which state.** The bar below the video shows all parts at their length: settled is solid, in review is yellow, sketched is white, and planned is dotted. The words stand beside it, so nobody has to rely on color. Pressing a part shows what happens in it, its state, and the rounds about it. The storyboard is sorted by part and also lists the parts that are not drawn, with what is planned there.
-- **Every round says which parts it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its parts too.
-- **Open, and not designed yet: lines side by side.** If several parts are worked on at the same time, the map could split into parallel lines, one for each part or group of parts, that meet again later. Until then rounds follow one another on one line, and a round can be about several parts.
+- **The stage is always clear.** A map like that of a subway line stays at the top of every page. Its stages are discovery, design direction and design review, and each round is a stop. The line has no last stop, because nobody knows that a round is the last one while they are in it. "Approved" appears only once the director has approved the video. The finished part of the line is solid, the stop where we are is marked, and the rest is dotted. Below each stop stand the scenes that the round is about, like the part of town that a station is in. On a phone only the present stop says it. A finished stop leads to its round. When a stage has more rounds than fit, the older ones become one stop. On a phone the map is at the top of the page, and the stage stays in view beside the title. The newest round says what kind of change fits the stage. The tool calls the third one "making". Rounds are counted within a stage, as in "design review, round 2".
+- **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
+- **"Scene" has a second meaning in the code.** There it is the file that draws a whole video, as in `modules/scene`. Only people who write such a file meet that meaning. The pages, the guide and the commands of the review always mean the scene of a film.
+- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: settled is solid, in review is yellow, sketched is white, and planned is dotted. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
+- **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
+- **Open, and not designed yet: lines side by side.** If several scenes are worked on at the same time, the map could split into parallel lines, one for each scene or group of scenes, that meet again later. Until then rounds follow one another on one line, and a round can be about several scenes.
 - **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
 - **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
@@ -182,7 +183,7 @@ The owner decided on 2026-12-29 that whatever people have to say comes in here a
 ### 1. A structured form
 
 - **A decision is a button and not a text:** yes, no, or one of the options of a proposal. The gate accepts only answers that the round really offers. Such an answer cannot carry an instruction.
-- **A comment says what it is about** (a shot, an answer, an element, a part, the whole video) and what kind it is: "I like this", "this does not work for me", "an idea" or "a question". The text is optional.
+- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and what kind it is: "I like this", "this does not work for me", "an idea" or "a question". The text is optional.
 - **Text only,** at most 4,000 characters. There are no files, invisible and control characters are removed, and nothing opens links that are in it.
 
 ### 2. The gate

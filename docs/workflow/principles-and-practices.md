@@ -87,19 +87,19 @@ A video is a feeling, not a set of facts to get right. At some point more change
 
 The owner decided on 2026-12-29 to follow the way a creative agency works: a kickoff, discovery, directions to react to, a direction that is locked, and then proposals for single elements. The names and the order below are a proposal for that.
 
-| Stage              | What happens                                                                                                                                                         | Settled at the end                                                                                         |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for          | A short brief in the people's own words                                                                    |
-| **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Which parts the video has, and what happens in each. Everything is open | Several directions that truly differ, and a list of the parts                                              |
-| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important part is drawn all the way, with the music                                     | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
-| **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                             | A decision for each, written down before it is carried out                                                 |
-| **Making**         | Part after part, reviewed in rounds                                                                                                                                  | A video of the whole song                                                                                  |
-| **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                              | What was approved, and how to make it again                                                                |
-| **Rest**           | No more changes, until someone wants to go on                                                                                                                        | What is still open, written down                                                                           |
+| Stage              | What happens                                                                                                                                                                   | Settled at the end                                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for                    | A short brief in the people's own words                                                                    |
+| **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Which acts and scenes the video has, and what happens in each. Everything is open | Several directions that truly differ, and a list of the scenes                                             |
+| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important scene is drawn all the way, with the music                                              | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
+| **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                                       | A decision for each, written down before it is carried out                                                 |
+| **Making**         | Scene after scene, reviewed in rounds                                                                                                                                          | A video of the whole song                                                                                  |
+| **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                                        | What was approved, and how to make it again                                                                |
+| **Rest**           | No more changes, until someone wants to go on                                                                                                                                  | What is still open, written down                                                                           |
 
-**The lock comes after that first part,** and not when a look is picked from short samples, because a look can win people over in five seconds and still not carry a whole chorus. The owner decided to start with this and see how it works.
+**The lock comes after that first scene,** and not when a look is picked from short samples, because a look can win people over in five seconds and still not carry a whole chorus. The owner decided to start with this and see how it works.
 
-**The parts of the video are talked through in discovery.** Often they are the parts of the song, but they do not have to be. From then on they are what everybody refers to: each round says which parts it is about, and everybody can see which are planned, sketched, in review or settled. The list can change later, openly and with the reason.
+**The acts and scenes of the video are talked through in discovery.** A scene often covers one part of the song, but it does not have to, and not everybody thinks of a video in acts. From then on scenes are what everybody refers to: each round says which scenes it is about, and everybody can see which are planned, sketched, in review or settled. The list can change later, openly and with the reason.
 
 ### Each stage has its own kind of change
 
@@ -116,7 +116,7 @@ What counts is what a change touches, and not how big the wish sounds. The test 
 A fundamental change after the lock is never just carried out, however politely it is asked for and whoever asks. Going back is allowed, but it is a step that people take on purpose:
 
 1. **The agent says so.** It names what was settled, when and why, and which stage the wish belongs to.
-2. **It says what would be open again,** and which finished parts depend on it.
+2. **It says what would be open again,** and which finished scenes depend on it.
 3. **The director decides:** go back, find a smaller change that serves the same wish, or keep the idea for another video.
 4. **Going back means working through the stages again** from there, with directions or proposals and a new decision. Nobody jumps straight to new drawings.
 5. **What still holds is confirmed, not assumed.** Nothing is lost: the version so far is kept, and so is the old decision with the reason why it was opened.
@@ -181,7 +181,7 @@ How it goes:
 
 - **Plan over the song.** Every shot has a start time, the words sung in it, what happens, and why.
 - **Plan how it builds.** Parts that repeat in the song must not simply repeat in the picture. Decide early what grows from one to the next.
-- **Draw the most important part first.** It proves or breaks the look before the rest depends on it.
+- **Draw the most important scene first.** It proves or breaks the look before the rest depends on it.
 - **Keep the plan and the video in step.** When a shot changes, its text and its picture change with it.
 
 ### Proposing and deciding
@@ -202,7 +202,7 @@ How it goes:
 
 ### Commenting
 
-- **Comment right where you look:** on a shot, on a part, on an answer or on the whole video. Nothing to install, no new account to set up, and it works on a phone.
+- **Comment right where you look:** on a shot, on a scene, on an answer or on the whole video. Nothing to install, no new account to set up, and it works on a phone.
 - **Any comment is welcome in any form.** "Weird" is useful. It is the agent's job to find out what causes it, not the commenter's to explain it.
 - **Record praise too.** It says what must not get lost in the next change.
 - **Comments that arrive another way count as well,** such as a message that someone passes on. They are added to the same record, so that nothing is lost and everything gets its answer.
