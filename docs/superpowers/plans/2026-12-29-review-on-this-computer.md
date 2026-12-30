@@ -190,9 +190,55 @@ A round can name a shot that the video does not show at the moment, because ofte
 
 ## Part 3: to decide
 
-- The page with the responses, and the buttons that bind.
-- "Lock the story again" and other locks from the page, recorded at once.
-- The archive, and rounds that move there.
+The owner tried part 2 on 2026-12-30. A form that needed a kind as well as words looked stuck to them, so words alone are enough now.
+
+### Decided here
+
+- **What can be pressed is worked out by `videocontrol-project`,** with the same checks as for an entry from the chat. The page only offers what would be accepted at this moment.
+- **Three things bind:** locking what still fits, locking what was made for a scene, and choosing an option of an item that names a `proposal`. The first lock of a design needs words that say what holds, so it stays in the chat.
+- **Whoever presses sees first what it would open.** Only locking what still fits happens at the first press, because it changes nothing.
+- **Nothing is locked that the page does not show.** A press names the version and the number of the last entry that the person saw. If one of them is not the newest, nothing is recorded. A scene is offered only if the video on the page shows it.
+- **"None of them" locks nothing.** It is an answer, and the agent proposes something else. So is a choice in an item without a `proposal`, as in the time before there is a design.
+- **The mark `heard: "review"` comes from the gate only.** The command `record` refuses it.
+- **There is no way back on the page.** To open something, the director tells the agent, who says first how far it reaches.
+- **Two rounds stay on the review page,** and older ones are in the archive. Nobody answers there any more, so everybody can read what was said. The number is no setting yet.
+- **"Held back" and "Watch this version" are left out:** nothing is held back on this computer, and old versions are not shown yet.
+
+### Task 11: What can be pressed, and recording it
+
+**Files:** `modules/project/src/offers.ts`, `adding.ts`, `record.ts`, `entries.ts`, `order.ts`, `index.ts` and tests.
+
+- [ ] an offer is never refused when it is recorded right away, and it names what it opens
+- [ ] what was not examined, has to change, or builds on something open is not offered
+- [ ] a file with `"heard": "review"` is refused by the command
+
+### Task 12: The gate takes a press
+
+**Files:** `src/gate.ts`, `src/decisions.ts`, `src/rounds.ts`, `src/review.ts`, `src/drivers/local.ts` and tests.
+
+`POST /decisions` with `{ press, version, entry }`. A press is `{ type: "lock", locks }` or `{ type: "decide", proposal, option }`.
+
+- [ ] nothing is recorded for anybody but the director, from another page, for something that is not offered, or after a change that the page does not show
+- [ ] the words in the record are those on the button
+- [ ] once something is decided, nobody can choose there any more
+- [ ] comments in the archive are visible to all, and no new ones are taken there
+
+### Task 13: Responses and archive
+
+**Files:** `src/pages/Responses.tsx`, `Archive.tsx`, `Binding.tsx`, and changes to the round, the openings, the storyboard and the menu.
+
+- [ ] only the director sees "Responses", with the decisions, what can be locked, and what the agent has
+- [ ] the page shows the new state right after a press, without loading it again
+- [ ] pictures at 1360 and 390 wide are laid beside the drawings
+
+### Task 14: The guide, the README and the example
+
+- [ ] the guide says that a press on the page counts, and that `status` shows it
+- [ ] the example has something to decide, something to lock, and an archive
+- [ ] a fresh reviewer looks at part 3
+- [ ] the trial of the guide is repeated
+
+**Then the owner tries it.**
 
 ## After that
 
