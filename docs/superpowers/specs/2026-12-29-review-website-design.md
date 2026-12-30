@@ -85,7 +85,7 @@ A comment has an id, its time, who wrote it, the text, what it is about (a shot,
 | Locked     | The director has locked its render                                                                                       |
 | Open again | It is drawn, and its story, still or render was opened. The page says what was found when it was examined, if it was yet |
 
-If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
+(Not built yet: nothing records what a locked scene looked like.) If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
 
 An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
@@ -273,18 +273,28 @@ A driver is a module that a project names in `review.json`: one that comes with 
 interface ReviewDriver {
   readonly name: string
   /** Checks the settings and the access to the service. Changes nothing. */
-  connect(settings: unknown, project: Project): Promise<ReviewPlace>
+  connect(
+    settings: unknown,
+    keyOf: (site: string) => Promise<string>
+  ): Promise<OnlinePlace>
 }
 
-interface ReviewPlace {
-  /** The same store that the gate uses there. */
-  readonly store: ReviewStore
-  /** Whether the login service is ready, and if not, what to do. */
-  checkLogin(): Promise<readonly string[]>
+interface OnlinePlace {
+  readonly address: string
+  /** The id of the gate that `install` would put there. */
+  readonly gate: string
+  /** The store that the gate uses there, reached through the gate. */
+  readonly store: RemoteStore
+  /** Addresses of the login service that nobody may use. */
+  readonly closed: readonly string[]
+  isEmpty(): Promise<boolean>
   /** Puts the gate online, without anything that is private. */
-  install(gate: BuiltGate): Promise<{ address: string }>
-  /** Addresses at which earlier versions can still be reached. */
+  install(): Promise<void>
+  /** Addresses at which earlier gates can still be reached. */
   earlier(): Promise<readonly string[]>
+  /** What is still to be done before people can log in. */
+  missingForLogin(): Promise<readonly string[]>
+  ask(request: Request): Promise<Response>
 }
 
 /** Vouches for people. The gate decides what they may do. */
@@ -323,6 +333,8 @@ The store must not show old entries, and `set` must not overwrite what somebody 
 A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
 
 **What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. One entry in the store says which edition is shown, which one came before and can still be watched to the end, which gate may answer, and whether comments are open. Each change of it says which one it has read, and fails if there is another by now. Only `withdraw` always wins.
+
+**The commands reach the store through the gate,** with a key that was made on the director's computer and stays there. The gate knows only its hash, so what is deployed holds no secret. So everybody who changes something sees the same store with the same promises, and no key to the whole account is needed.
 
 `LoginService` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what the service has vouched for.
 

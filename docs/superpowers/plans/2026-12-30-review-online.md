@@ -193,36 +193,36 @@ As drawn: the login, an account that is not invited, a service that does not ans
 
 From the review of part 1: the cookie of the session must not go along to the login service. Looking up a file takes three steps one after the other, so the edition is read together with the first ones if the trial shows that it matters.
 
-**Files:** `src/drivers/netlify/{store,login,install,edge}.ts` and tests.
+**Files, as built:** `src/drivers/driver.ts` and `src/drivers/netlify/{netlify,store,login,edge,outside}.ts` with tests.
 
 What the trial found decides the details. Settings in `review.json`: `{ "driver": "netlify", "site": "…", "ways": ["google", "github"] }`.
 
-- [ ] the store always reads with `strong` consistency, which is not the default. `set` keeps its promise about others who write
-- [ ] after a new gate was installed, the old one refuses at the address of its own deployment
-- [ ] the login asks the service itself. No answer means an error and not a guess
-- [ ] what is deployed holds the gate and the pages for strangers. A test lists the files and finds no others
-- [ ] local suite, on request: `test-driver` passes against a site for tests
+- [x] the store always reads with `strong` consistency, which is not the default. `set` keeps its promise about others who write
+- [x] after a new gate was installed, the old one refuses at the address of its own deployment
+- [x] the login asks the service itself. No answer means an error and not a guess
+- [x] what is deployed holds the gate and the pages for strangers. A test lists the files and finds no others
+- [x] local suite, on request: `test-driver` passes against a site for tests
 
 ### Task 8: The commands
 
-**Files:** `src/args.ts`, `src/commands/*.ts`, `src/keys.ts` and tests.
+**Files, as built:** `src/args.ts`, `src/onlineCommands.ts`, `src/publish.ts`, `src/storeOver.ts`, `src/keys.ts` and tests.
 
 `publish`, `withdraw`, `invite`, `people`, `remove`, `test-driver`. `src/commands.ts` is split, because it would get too long.
 
-- [ ] `publish` goes through the steps of the spec: install if needed, test the place, upload, show, test again as a stranger. It stops at the first that fails and says what people see now
-- [ ] if the last test fails, everything is withdrawn, also what another `publish` has shown meanwhile. Closed by mistake is better than open by mistake
-- [ ] a `publish` that was overtaken by `withdraw` or by another one shows nothing and says so
-- [ ] a site that shows another video is not overwritten. `publish` names both titles and stops
-- [ ] a second `publish` without a new gate deploys nothing
-- [ ] a locked scene that has changed is refused by name
-- [ ] `publish` says which version went online, its size and the address
-- [ ] `invite` takes an address and a name, and `invite --me` marks the director. `people` shows who has logged in already
-- [ ] `withdraw` closes first and deletes then. Afterwards nobody gets anything, and all sessions have ended. If it breaks off after closing, everything stays closed, and running it again finishes it
-- [ ] no command prints a key
+- [x] `publish` goes through the steps of the spec: install if needed, test the place, upload, show, test again as a stranger. It stops at the first that fails and says what people see now
+- [x] if the last test fails, everything is withdrawn, also what another `publish` has shown meanwhile. Closed by mistake is better than open by mistake
+- [x] a `publish` that was overtaken by `withdraw` or by another one shows nothing and says so
+- [x] a site that shows another video is not overwritten. `publish` names both titles and stops
+- [x] a second `publish` without a new gate deploys nothing
+- [ ] a locked scene that has changed is refused by name. **Not built:** nothing records what a locked scene looked like. It needs a mark of the pictures of each scene, which `render` or `keep` would write
+- [x] `publish` says which version went online, its size and the address
+- [x] `invite` takes an address and a name, and `invite --me` marks the director. `people` shows who has logged in already
+- [x] `withdraw` closes first and deletes then. Afterwards nobody gets anything, and all sessions have ended. If it breaks off after closing, everything stays closed, and running it again finishes it
+- [x] no command prints a key
 
 ### Task 9: Try it for real
 
-- [ ] the guide and the README explain setting it up, credits included
+- [x] the guide and the README explain setting it up, credits included
 - [ ] the example is published to a site for tests, and all starred tests pass from outside
 - [ ] a fresh reviewer looks at part 2
 

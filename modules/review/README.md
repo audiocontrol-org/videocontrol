@@ -1,6 +1,6 @@
 # review
 
-The command `videocontrol-review` shows a video in your browser, with all that was agreed about it: how far the work is, the video with its scenes, the storyboard, the rounds with what changed and why, what is open again, and what the video is built on. You can answer on the page. Only your own computer can reach it, unless you say otherwise, and the page loads nothing from elsewhere.
+The command `videocontrol-review` shows a video in your browser, with all that was agreed about it: how far the work is, the video with its scenes, the storyboard, the rounds with what changed and why, what is open again, and what the video is built on. You can answer on the page. Only your own computer can reach it, unless you [show it to others](#show-it-to-others), and the page loads nothing from elsewhere.
 
 [The design](../../docs/superpowers/specs/2026-12-29-review-website-design.md) says what else is planned.
 
@@ -22,11 +22,53 @@ To look from your phone or another computer, connect both with [Tailscale](https
 pnpm exec videocontrol-review open --tailnet
 ```
 
-**There is no login yet, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
+**Nobody logs in here, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
 
 To see a small made-up review, run `pnpm review:example` in a copy of this repository.
+
+## Show it to others
+
+`publish` puts the review on a website where people log in with Google or GitHub. Only those whom you invite can see it. For now they can look, but not write.
+
+This uses [Netlify](https://www.netlify.com), with an account of your own. You set it up once for each video:
+
+1. Install its command with `npm install -g netlify-cli`, and log in with `netlify login`.
+2. Make an empty site with `netlify sites:create --name my-review --disable-linking`. The name is part of the address, so everybody who gets the address can read it.
+3. Say in `review/review.json` where to publish:
+
+   ```json
+   {
+     "title": "Paper Boat",
+     "online": {
+       "driver": "netlify",
+       "site": "my-review",
+       "ways": ["google", "github"]
+     }
+   }
+   ```
+
+4. Run `publish`. The first time, it puts only the login there, and says what you still have to do on Netlify's website, with the address of the page: enable Identity, add Google and GitHub under "External providers", and set "Registration" to "Open". Open means that anybody can have an account there. Your own list decides who sees the review.
+5. Run `publish` again, and invite yourself and others:
+
+```bash
+pnpm exec videocontrol-review publish
+pnpm exec videocontrol-review invite --me --email you@example.com --name "Robin"
+pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
+```
+
+`invite` sends nothing. Give people the address yourself. They need a Google or GitHub account with the address that you invited.
+
+- **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a minute or two.
+- **`people`** lists who is invited and who has logged in. **`remove --email sam@example.com`** shuts somebody out at once.
+- **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, for the next time.
+- **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch.
+- **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. Without it, you cannot change the review from another computer.
+
+**What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
+
+`test-driver --site my-site-for-tests` tries everything at a site that nobody uses, also what would interrupt people.
 
 ## The files
 
