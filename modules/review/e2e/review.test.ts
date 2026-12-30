@@ -173,6 +173,7 @@ group('the page', () => {
   it('has a map that can be read aloud, and that leads to what was made', async () => {
     const page = await look()
     const map = page.getByRole('navigation', { name: 'Map of the work' })
+    await map.getByRole('link').first().waitFor()
     const names = await map
       .getByRole('link')
       .evaluateAll((links) =>
