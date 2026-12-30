@@ -163,6 +163,7 @@ So having an account is never enough. The address of the review is not a secret,
 - **An address counts only if the login service says it is verified.**
 - **At the first login the entry is tied to the id of that account,** because an email address can change hands. Google [advises the same](https://developers.google.com/identity/openid-connect/openid-connect).
 - **Someone who logs in with another address than the invited one** sees which address they used and is asked to tell the director. This will be the most common trouble.
+- **The login page says nothing about the video,** neither its title nor a picture, because anyone can open it. It shows a dark, empty screen with the ways to log in. The pages for an account that is not invited, for a login service that does not answer and for a link that has ended look the same.
 - **The list is kept in the store** and not in the project, because the project may be public. Comments that are fetched carry the name and never the email address.
 - **videocontrol never handles passwords.** The owner decided to assume that everyone has a suitable account, so there is no other way in.
 
@@ -175,6 +176,8 @@ So having an account is never enough. The address of the review is not a secret,
 The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
 
 ### The page for friends
+
+It has the title, the video and what is needed to play it, and nothing else: no map, no menu, no comments and no word about a review.
 
 Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. The page says so to the director when the link is made. The director can end it at any time and make another.
 
