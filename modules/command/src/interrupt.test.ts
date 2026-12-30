@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ECHO, PATIENCE, watchInterrupts } from '@/interrupt'
+import { ECHO, PATIENCE, watchInterrupts } from './interrupt'
 
 describe('watchInterrupts', () => {
   beforeEach(() => void vi.useFakeTimers())

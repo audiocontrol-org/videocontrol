@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { endError } from '@/ffmpeg'
+import { endError } from './ffmpeg'
 
 describe('endError', () => {
   it('says in one line that the disk is full', () => {

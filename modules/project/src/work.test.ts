@@ -2,11 +2,18 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runIn } from '@/commands.fakes'
-import { lockOf, mapEntry, recordOf, type Body } from '@/entries.fakes'
-import { stateOf } from '@/state'
-import { openProject } from '@/index'
-import { mapOf, type Work } from '@/work'
+import { runIn } from './commands.fakes'
+import {
+  lockOf,
+  mapEntry,
+  recordOf,
+  toDirection,
+  toDiscovery,
+  type Body,
+} from './entries.fakes'
+import { stateOf } from './state'
+import { openProject } from './index'
+import { mapOf, type Work } from './work'
 
 const BEATS = mapEntry({
   adds: [
@@ -69,6 +76,22 @@ describe('mapOf', () => {
       state: 'locked',
       added: false,
     })
+  })
+
+  it('says why something that was examined still fits', () => {
+    const thinner = { ...lockOf('directions/Paper'), version: null }
+    const look = mapEntry({ adds: [{ area: 'directions', name: 'Paper' }] })
+    const finding = { about: 5, fits: true, why: 'It is thin already' }
+    const made = { [INTRO]: { file: 'intro.mp4', after: 1 } }
+    const of = (findings: Work['findings']) =>
+      renders(
+        { here: null, made, findings },
+        ...[toDiscovery, toDirection, look, thinner]
+      )?.[0]
+    expect(of({ [INTRO]: finding })).toMatchObject({
+      ...{ state: 'fits', why: 'It is thin already' },
+    })
+    expect(of({})?.why).toBeUndefined()
   })
 
   it('leaves out what is no longer on the map', () => {

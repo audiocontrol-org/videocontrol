@@ -1,20 +1,20 @@
 /** Adds an entry to a record, if it is possible now. */
-import type { NewEntry, WrittenEntry } from '@/entries'
+import type { NewEntry, WrittenEntry } from './entries'
 import {
   addEntry,
   knownText,
   videoFolder,
   type Opened,
   type Place,
-} from '@/disk'
-import { checkUntouched, fitsOf } from '@/examine'
-import { judge } from '@/guards'
-import { elementId } from '@/map'
-import { checkOrder, checkPlace } from '@/order'
-import { fingerprint, readPolicy, type Policy } from '@/policy'
-import type { StandardSet } from '@/standard'
-import { keptVideo, versionsIn } from '@/versions'
-import { readWork } from '@/work'
+} from './disk'
+import { checkUntouched, fitsOf } from './examine'
+import { judge } from './guards'
+import { elementId } from './map'
+import { checkOrder, checkPlace } from './order'
+import { fingerprint, readPolicy, type Policy } from './policy'
+import type { StandardSet } from './standard'
+import { keptVideo, versionsIn } from './versions'
+import { readWork } from './work'
 
 function agreedOn(policies: readonly Policy[], name: string): Policy {
   const policy = policies.find((one) => one.name === name)

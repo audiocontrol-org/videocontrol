@@ -49,3 +49,20 @@ export async function listenLocally(
     },
   }
 }
+
+/**
+ * Answers only what this server's own page asks, or the user by an address. A
+ * page of another origin could otherwise use the files that this one gives out. A browser does not name the origin in every request, such as one for
+ * a picture, but then it says how far away the page is.
+ */
+export const forOwnPage =
+  (answer: RequestListener): RequestListener =>
+  (request, response) => {
+    const { origin, 'sec-fetch-site': site } = request.headers
+    const own = origin === undefined || origin === ownOrigin(request)
+    if (own && site !== 'cross-site' && site !== 'same-site') {
+      answer(request, response)
+    } else {
+      response.writeHead(403).end('This origin is not allowed')
+    }
+  }

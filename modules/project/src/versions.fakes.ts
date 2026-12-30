@@ -6,13 +6,17 @@ import {
   type Rendered,
 } from '@videocontrol/command'
 
-export async function renderTo(video: string, content: string): Promise<void> {
+export async function renderTo(
+  video: string,
+  content: string,
+  pictures = { first: 48, count: 24, frameRate: 24 }
+): Promise<void> {
   writeFileSync(video, content)
   const rendered: Rendered = {
     video: await fingerprintOf(video),
     sources: { commit: 'c'.repeat(40), changed: false },
     files: { 'song.wav': 'a'.repeat(64) },
-    pictures: { first: 48, count: 24, frameRate: 24 },
+    pictures,
   }
   writeFileSync(renderedPath(video), JSON.stringify(rendered))
 }

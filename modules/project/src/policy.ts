@@ -4,7 +4,7 @@ import { basename } from 'node:path'
 import { errorMessage } from '@videocontrol/video-core'
 import { parse } from 'yaml'
 import { z } from 'zod'
-import { readShape } from '@/shape'
+import { readShape } from './shape'
 
 export const STAGES = [
   'kickoff',

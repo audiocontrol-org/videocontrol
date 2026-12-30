@@ -1,7 +1,7 @@
 /** Asks Git which files it follows. */
 import { git, hasCode } from '@videocontrol/command'
 import { errorMessage } from '@videocontrol/video-core'
-import type { TrackedIn } from '@/check'
+import type { TrackedIn } from './check'
 
 /** Only then is it certain that Git follows nothing. */
 const isWithoutGit = (error: unknown): boolean =>

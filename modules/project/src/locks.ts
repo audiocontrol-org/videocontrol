@@ -1,5 +1,5 @@
 /** Which deliverable builds on which, and what opens and locks with it. */
-import type { NewEntry } from '@/entries'
+import type { NewEntry } from './entries'
 import {
   changeMap,
   elementId,
@@ -9,7 +9,7 @@ import {
   type AreaId,
   type PlannedStop,
   type Stops,
-} from '@/map'
+} from './map'
 
 /** What stands directly below a stop. */
 export function foundationsOf(stops: Stops, stop: PlannedStop): Stops {
@@ -222,3 +222,7 @@ export function stopsAfter(stops: Stops, entry: NewEntry, id: number): Stops {
       return stops
   }
 }
+
+/** The entries whose words hold for these stops, or held until they were opened. */
+export const termsOf = (stops: Stops): ReadonlySet<number> =>
+  new Set(stops.flatMap(({ terms }) => terms ?? []))

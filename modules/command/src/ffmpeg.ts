@@ -1,6 +1,6 @@
 /** Runs ffmpeg on bytes that are made while it works. */
 import { spawn } from 'node:child_process'
-import { startError } from '@/shared/startError'
+import { startError } from '../../../shared/startError'
 
 export interface Ffmpeg {
   /** Resolves when ffmpeg has taken the bytes. */

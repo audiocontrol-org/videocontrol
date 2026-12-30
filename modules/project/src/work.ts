@@ -1,11 +1,16 @@
 /** How far the work is, which is ours to say, and the map that comes of it. */
 import { stat } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
-import { ifThere, readIfThere, writeJson } from '@videocontrol/command'
+import { join } from 'node:path'
+import {
+  ifThere,
+  pathInside,
+  readIfThere,
+  writeJson,
+} from '@videocontrol/command'
 import { z } from 'zod'
-import { causeToExamine, lookAt, type Look } from '@/examine'
-import { agreementsIn, type Place } from '@/disk'
-import type { Entry } from '@/entries'
+import { causeToExamine, lookAt, type Look } from './examine'
+import { agreementsIn, type Place } from './disk'
+import type { Entry } from './entries'
 import {
   AREAS,
   findStop,
@@ -13,8 +18,8 @@ import {
   stopsAddedBy,
   type AreaId,
   type PlannedStop,
-} from '@/map'
-import { readJson, readShape } from '@/shape'
+} from './map'
+import { readJson, readShape } from './shape'
 
 const workShape = z.strictObject({
   /** The stop where the work is. */
@@ -48,6 +53,8 @@ export interface Stop {
   here: boolean
   /** From the folder of the video, with "/" on every system. */
   made: string | undefined
+  /** Why it still fits or has to change, if that is its state. */
+  why: string | undefined
   /** It came after something there was locked, and was never locked itself. */
   added: boolean
 }
@@ -93,9 +100,11 @@ export const mapOf = (
       .map((stop) => {
         const id = stopId(stop)
         const file = work.made[id]?.file
+        const state = stateOfStop(stop, work)
+        const isFound = state === 'fits' || state === 'change'
         return {
-          ...{ id, name: stop.name, made: file },
-          state: stateOfStop(stop, work),
+          ...{ id, name: stop.name, made: file, state },
+          why: isFound ? work.findings[id].why : undefined,
           here: !stop.locked && work.here === id,
           added: stop.added && stop.terms === undefined,
         }
@@ -120,8 +129,8 @@ export const mapIn = async ({
 
 /** The path from the folder of the video, once it is sure that it is there. */
 async function pathIn(folder: string, made: string): Promise<string> {
-  const path = relative(folder, resolve(folder, made)).split(sep).join('/')
-  if (path === '' || path === '..' || path.startsWith('../')) {
+  const path = pathInside(folder, made)
+  if (path === undefined) {
     throw new Error(`${made} lies outside of ${folder}. Put it there first`)
   }
   if (await ifThere(stat(join(folder, path)))) return path

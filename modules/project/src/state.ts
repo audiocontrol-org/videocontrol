@@ -1,7 +1,7 @@
 /** The state of a video, which follows from its record and stands nowhere else. */
 import { errorMessage } from '@videocontrol/video-core'
-import { entryIn, type Entry, type RecordFile } from '@/entries'
-import { stopsAfter } from '@/locks'
+import { entryIn, type Entry, type RecordFile } from './entries'
+import { stopsAfter } from './locks'
 import {
   checkOrder,
   checkPlace,
@@ -10,7 +10,7 @@ import {
   questionKey,
   type ExceptionState,
   type State,
-} from '@/order'
+} from './order'
 
 const START: State = {
   stage: 'kickoff',

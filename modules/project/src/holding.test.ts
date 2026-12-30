@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { recordOf, type Body } from '@/entries.fakes'
-import { holding } from '@/holding'
-import { policyOf } from '@/policy.fakes'
+import { recordOf, type Body } from './entries.fakes'
+import { holding } from './holding'
+import { policyOf } from './policy.fakes'
 
 const rests = policyOf({ name: 'oars-rest' })
 const folds = policyOf({ name: 'one-fold' })

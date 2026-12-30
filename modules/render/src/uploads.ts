@@ -2,7 +2,7 @@
 import { randomBytes } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readUpTo } from '@/body'
-import { listenLocally } from '@/listen'
+import { listenLocally } from '@videocontrol/command'
 
 export interface Uploads {
   /** Where the page has to post one picture of this many bytes. */

@@ -1,5 +1,5 @@
 /** Runs commands for tests, as from a folder. */
-import { run } from '@/commands'
+import { run } from './commands'
 
 export interface Outcome {
   status: number

@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { fingerprintOf } from '@videocontrol/command'
+import { fingerprintOf, listenLocally, PATIENCE } from '@videocontrol/command'
 import {
   afterAll,
   afterEach,
@@ -32,8 +32,6 @@ import {
   slowed,
   type AnimationFolder,
 } from '@/e2e/helpers/animations'
-import { PATIENCE } from '@/interrupt'
-import { listenLocally } from '@/listen'
 import { clickTimes } from '@/test/media/clicks'
 import { countFrames, runMediaTool } from '@/test/media/ffmpeg'
 

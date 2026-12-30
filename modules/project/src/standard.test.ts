@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { GUARDS, type Policy } from '@/policy'
-import { compareWithStandard, readStandard, type StandardSet } from '@/standard'
+import { GUARDS, type Policy } from './policy'
+import { compareWithStandard, readStandard, type StandardSet } from './standard'
 
 const standard = await readStandard()
 const all = [...standard.process, ...standard.creative]

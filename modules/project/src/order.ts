@@ -1,8 +1,8 @@
 /** What a state is, and which entry is possible in it whatever was agreed. */
-import type { Entry, NewEntry, RecordFile } from '@/entries'
-import { stopsAfter } from '@/locks'
-import { elementId, stopId, type PlannedStop } from '@/map'
-import { oneSpace, type Stage } from '@/policy'
+import type { Entry, NewEntry, RecordFile } from './entries'
+import { stopsAfter } from './locks'
+import { elementId, stopId, type PlannedStop } from './map'
+import { oneSpace, type Stage } from './policy'
 
 export interface ElementState {
   proposal: Entry<'proposal'> | undefined

@@ -1,5 +1,5 @@
 /** Policies for tests. */
-import type { Policy } from '@/policy'
+import type { Policy } from './policy'
 
 export const policyOf = (
   parts: Partial<Policy> & { name: string }

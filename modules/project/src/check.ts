@@ -1,9 +1,9 @@
 /** Looks for what is wrong with a project or a video. */
 import { errorMessage } from '@videocontrol/video-core'
-import type { Opened, Place } from '@/disk'
-import { entryIn } from '@/entries'
-import { keptVideo, versionsIn } from '@/versions'
-import { strayWork } from '@/work'
+import type { Opened, Place } from './disk'
+import { entryIn } from './entries'
+import { keptVideo, versionsIn } from './versions'
+import { strayWork } from './work'
 
 /** What is private in a repository that strangers can see. */
 export const PRIVATE = ['agreements', 'review', 'versions.json']

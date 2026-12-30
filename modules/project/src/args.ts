@@ -1,5 +1,5 @@
 /** Reads the words of a command line. */
-import { helpFor, readCommandLine, type Words } from '@videocontrol/command'
+import { programOf, type CommandOf, type Words } from '@videocontrol/command'
 
 const PROGRAM = 'videocontrol-project'
 
@@ -143,19 +143,17 @@ const COMMANDS = {
   },
 }
 
-export type Command =
-  | { name: 'help' }
-  | ReturnType<(typeof COMMANDS)[keyof typeof COMMANDS]['read']>
+export type Command = CommandOf<typeof COMMANDS>
 
 export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS)
 
-export const HELP = `Keeps what people have agreed about a video, and knows at which stage it is.
-
-${helpFor(PROGRAM, COMMANDS)}
-
-The folder is the current one unless you name another.
-`
-
-/** Reads what comes after "videocontrol-project". */
-export const readCommand = (args: string[]): Command =>
-  readCommandLine<Command>(PROGRAM, COMMANDS, args) ?? { name: 'help' }
+/** Reads what comes after the name of the program. Throws what a person can correct. */
+export const { help: HELP, read: readCommand } = programOf<Command>(
+  PROGRAM,
+  COMMANDS,
+  {
+    about:
+      'Keeps what people have agreed about a video, and knows at which stage it is.',
+    note: `The folder is the current one unless you name another.`,
+  }
+)

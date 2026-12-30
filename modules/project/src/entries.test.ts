@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { readNewEntry, readRecord } from '@/entries'
-import { LOCKED, lockOf, recordOf } from '@/entries.fakes'
+import { readNewEntry, readRecord } from './entries'
+import { LOCKED, lockOf, recordOf } from './entries.fakes'
 
 const FILE = 'agreements/decisions.json'
 const FULL = recordOf(LOCKED)

@@ -1,5 +1,5 @@
 /** Entries for tests, about a paper boat. */
-import type { Entry, NewEntry, RecordFile } from '@/entries'
+import type { Entry, NewEntry, RecordFile } from './entries'
 
 const SAID = { heard: 'chat', words: 'Yes, like that.', why: null } as const
 

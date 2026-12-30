@@ -1,5 +1,5 @@
 /** The map of the work: what has to be made for a video. */
-import type { NewEntry } from '@/entries'
+import type { NewEntry } from './entries'
 
 /** The neighborhoods of the map, which are the phases of the work. */
 export const AREAS = [

@@ -1,7 +1,7 @@
 /** What has to be looked at again, because something below it has changed. */
-import { buildingOn, foundationsOf } from '@/locks'
-import { findStop, stopId, type PlannedStop, type Stops } from '@/map'
-import type { Work } from '@/work'
+import { buildingOn, foundationsOf } from './locks'
+import { findStop, stopId, type PlannedStop, type Stops } from './map'
+import type { Work } from './work'
 
 /** Not examined yet, found to fit as it is, or found that it has to change. */
 export type Look = 'examine' | 'fits' | 'change'

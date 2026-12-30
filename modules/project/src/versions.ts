@@ -12,7 +12,7 @@ import {
   type Rendered,
 } from '@videocontrol/command'
 import { z } from 'zod'
-import { readJson, readShape } from '@/shape'
+import { readJson, readShape } from './shape'
 
 const fingerprint = z.string().regex(/^[0-9a-f]{64}$/, 'must be a SHA-256')
 
@@ -36,6 +36,18 @@ const shotShape = z.strictObject({
   to: z.number(),
 })
 const shotsShape = z.array(shotShape)
+
+/** A shot as the file of all shots has it, for those who look at the video. */
+const plannedShotShape = shotShape.extend({
+  /** The time of the picture that stands for it. */
+  still: z.number(),
+  what: z.string().regex(/\S/),
+  /** What is in the picture, for people who cannot see it. */
+  alt: z.string().regex(/\S/),
+  /** The words that are sung. */
+  words: z.string().optional(),
+})
+export type PlannedShot = z.output<typeof plannedShotShape>
 
 const versionsShape = z.array(
   renderedShape.extend({
@@ -101,19 +113,24 @@ async function readRendered(video: string): Promise<Rendered> {
   return rendered
 }
 
-async function readShots(
-  folder: string,
-  { first, count, frameRate }: Rendered['pictures']
-): Promise<Shot[]> {
+/** All shots that are planned for the video in a folder. */
+export async function shotsIn(folder: string): Promise<readonly PlannedShot[]> {
   const file = join(folder, 'review/shots.json')
   const text = await readIfThere(file)
-  if (text === undefined) return []
-  const start = first / frameRate
-  const end = (first + count) / frameRate
-  return readShape(shotsShape, readJson(text, file), file).filter(
-    ({ from, to }) => from < end && to > start
-  )
+  return text === undefined
+    ? []
+    : readShape(z.array(plannedShotShape), readJson(text, file), file)
 }
+
+/** What a video shows, in seconds of the song. */
+export const spanOf = ({
+  first,
+  count,
+  frameRate,
+}: Rendered['pictures']): { from: number; to: number } => ({
+  from: first / frameRate,
+  to: (first + count) / frameRate,
+})
 
 /** Copies the video, unless a good copy is there. */
 async function copy(video: string, kept: string, print: string) {
@@ -135,7 +152,10 @@ export async function keepVideo(
 ): Promise<{ version: Version; isNew: boolean }> {
   const rendered = await readRendered(video)
   const name = rendered.video.slice(0, NAME_LENGTH)
-  const shots = await readShots(folder, rendered.pictures)
+  const span = spanOf(rendered.pictures)
+  const shots = (await shotsIn(folder))
+    .filter(({ from, to }) => from < span.to && to > span.from)
+    .map(({ name, from, to }) => ({ name, from, to }))
   const before = await versionsIn(folder)
   const versions = addVersion(before, { name, at, ...rendered, shots })
   await mkdir(join(folder, 'versions'), { recursive: true })

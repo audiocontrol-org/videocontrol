@@ -10,12 +10,12 @@ import {
   propose,
   recordOf,
   type Body,
-} from '@/entries.fakes'
-import { fingerprint } from '@/policy'
-import { policyOf } from '@/policy.fakes'
-import { statusText } from '@/report'
-import { stateOf } from '@/state'
-import { mapOf, type Work } from '@/work'
+} from './entries.fakes'
+import { fingerprint } from './policy'
+import { policyOf } from './policy.fakes'
+import { statusText } from './report'
+import { stateOf } from './state'
+import { mapOf, type Work } from './work'
 
 const checked = policyOf({
   name: 'propose-elements',

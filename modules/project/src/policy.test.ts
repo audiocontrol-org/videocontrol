@@ -1,6 +1,6 @@
 import { format } from 'prettier'
 import { describe, expect, it } from 'vitest'
-import { fingerprint, readPolicy } from '@/policy'
+import { fingerprint, readPolicy } from './policy'
 
 const FILE = 'agreements/oars-rest.md'
 

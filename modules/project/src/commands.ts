@@ -1,10 +1,10 @@
 /** The commands of "videocontrol-project". */
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { basename, join, resolve } from 'node:path'
+import { mkdir, readFile } from 'node:fs/promises'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { attempt, readIfThere, writeWhole } from '@videocontrol/command'
-import { HELP, readCommand, type Command } from '@/args'
-import { namedVersions, PRIVATE, problemsOf, type TrackedIn } from '@/check'
+import { attempt, leaveOut } from '@videocontrol/command'
+import { HELP, readCommand, type Command } from './args'
+import { namedVersions, PRIVATE, problemsOf, type TrackedIn } from './check'
 import {
   agreementsIn,
   findProject,
@@ -14,17 +14,17 @@ import {
   startPlace,
   videoFolder,
   type Place,
-} from '@/disk'
-import { reachOf } from '@/examine'
-import { findStop, stopId } from '@/map'
-import { readNewEntry } from '@/entries'
-import { leftOut } from '@/holding'
-import { record, targetOf } from '@/record'
-import { statusText } from '@/report'
-import { compareWithStandard, readStandard } from '@/standard'
-import { isKept, keepVideo } from '@/versions'
-import { mapIn, readWork, writeFinding, writeWork } from '@/work'
-import { whileWriting } from '@/writing'
+} from './disk'
+import { reachOf } from './examine'
+import { findStop, stopId } from './map'
+import { readNewEntry } from './entries'
+import { leftOut } from './holding'
+import { record, targetOf } from './record'
+import { statusText } from './report'
+import { compareWithStandard, readStandard } from './standard'
+import { isKept, keepVideo } from './versions'
+import { mapIn, readWork, writeFinding, writeWork } from './work'
+import { whileWriting } from './writing'
 
 /** What a command needs from the process that runs it. */
 export interface Surroundings {
@@ -41,19 +41,6 @@ type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 const VIDEOS = ['*.mp4', '*.mp4.json', '/versions/', '/agreements/.writing']
 /** Where people write an entry before they record it. */
 const ENTRY = '/entry.json'
-
-/** Has Git leave files out, and keeps what is in the list already. */
-async function ignore(folder: string, lines: readonly string[]): Promise<void> {
-  const file = join(folder, '.gitignore')
-  const before = (await readIfThere(file)) ?? ''
-  const there = before.split(/\r?\n/)
-  const missing = lines.filter((line) => !there.includes(line))
-  if (missing.length === 0) return
-  const start = before === '' || before.endsWith('\n') ? before : `${before}\n`
-  await writeWhole(file, (unfinished) =>
-    writeFile(unfinished, `${start}${missing.join('\n')}\n`)
-  )
-}
 
 const ASK_OPEN = `Can strangers see this repository, for example on GitHub? What is agreed can hold names, words of a song and private thoughts.
   --open yes  if they can, or if nobody is sure: Git leaves the private files out
@@ -95,7 +82,7 @@ async function init(
       const hidden = PRIVATE.map((name) =>
         name.includes('.') ? `/${name}` : `/${name}/`
       )
-      await ignore(folder, [...VIDEOS, ...(isOpen ? [ENTRY, ...hidden] : [])])
+      await leaveOut(folder, [...VIDEOS, ...(isOpen ? [ENTRY, ...hidden] : [])])
     }
   )
   out.write(

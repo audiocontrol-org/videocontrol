@@ -1,13 +1,13 @@
 /** What is refused as long as the policy behind it holds. */
-import type { Entry, NewEntry } from '@/entries'
-import { isFirstDesign, questionKey, type State } from '@/order'
+import type { Entry, NewEntry } from './entries'
+import { isFirstDesign, questionKey, type State } from './order'
 import {
   fingerprint,
   oneSpace,
   type GuardName,
   type Policy,
   type Question,
-} from '@/policy'
+} from './policy'
 
 export interface Refusal {
   policy: Policy

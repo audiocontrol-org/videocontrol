@@ -1,10 +1,11 @@
 /** What the status says, in the words of those who make a video. */
-import type { Entry } from '@/entries'
-import { isChecked, standing, unanswered } from '@/guards'
-import { findStop, stopId } from '@/map'
-import type { State } from '@/order'
-import { NO_REASON, type Policy } from '@/policy'
-import type { Area, Stop, StopState } from '@/work'
+import type { Entry } from './entries'
+import { isChecked, standing, unanswered } from './guards'
+import { termsOf } from './locks'
+import { findStop, stopId } from './map'
+import type { State } from './order'
+import { NO_REASON, type Policy } from './policy'
+import type { Area, Stop, StopState } from './work'
 
 export interface StatusView {
   /** The name of the folder. */
@@ -113,9 +114,6 @@ const mapLines = (map: readonly Area[]): string[] =>
     'The map',
     map.flatMap((area) => (area.stops.length === 0 ? [] : areaLine(area)))
   )
-
-const termsOf = (stops: State['stops']): ReadonlySet<number> =>
-  new Set(stops.flatMap(({ terms }) => terms ?? []))
 
 function stateLines(
   state: State,

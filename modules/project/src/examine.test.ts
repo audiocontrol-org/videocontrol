@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
-import { runIn } from '@/commands.fakes'
-import { readRecord } from '@/entries'
+import { runIn } from './commands.fakes'
+import { readRecord } from './entries'
 import {
   decide,
   lockOf,
@@ -11,7 +11,7 @@ import {
   openOf,
   propose,
   type Body,
-} from '@/entries.fakes'
+} from './entries.fakes'
 
 const SONG = 'kickoff/Song'
 const [STORY, STILL, RENDER] = [

@@ -14,9 +14,9 @@ import {
   toDirection,
   toDiscovery,
   type Body,
-} from '@/entries.fakes'
-import { checkOrder } from '@/order'
-import { stateOf } from '@/state'
+} from './entries.fakes'
+import { checkOrder } from './order'
+import { stateOf } from './state'
 
 const FILE = 'agreements/decisions.json'
 const after = (...bodies: Body[]) => stateOf(recordOf(bodies), FILE)

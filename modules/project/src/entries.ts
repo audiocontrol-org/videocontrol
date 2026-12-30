@@ -1,8 +1,8 @@
 /** The kinds of entries in a record, and how they are read. */
 import { z } from 'zod'
-import { AREAS } from '@/map'
-import { policyName } from '@/policy'
-import { readJson, readShape } from '@/shape'
+import { AREAS } from './map'
+import { policyName } from './policy'
+import { readJson, readShape } from './shape'
 
 const text = z.string().regex(/\S/, 'must not be empty')
 const number = z.int().positive()

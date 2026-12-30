@@ -2,7 +2,7 @@
 import { resolve } from 'node:path'
 import { checkPicture, stepTime } from '@videocontrol/animation'
 import type { FrameSource } from '@/browser'
-import { startFfmpeg } from '@/ffmpeg'
+import { startFfmpeg } from '@videocontrol/command'
 
 interface Pictures {
   source: Pick<FrameSource, 'animation' | 'frame'>

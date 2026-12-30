@@ -6,7 +6,7 @@ import { errorMessage } from '@videocontrol/video-core'
 import type { Plugin } from 'vite'
 import { readUpTo } from '@/body'
 import { listedPaths, parseFiles, animationFilePath } from '@/files'
-import { ownOrigin } from '@/listen'
+import { ownOrigin } from '@videocontrol/command'
 import {
   CHANGES_ROUTE,
   ERROR_ROUTE,

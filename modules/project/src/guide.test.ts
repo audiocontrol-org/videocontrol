@@ -10,10 +10,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { COMMAND_NAMES } from '@/args'
-import { runIn } from '@/commands.fakes'
-import { ENTRY_TYPES } from '@/entries'
-import { readStandard } from '@/standard'
+import { COMMAND_NAMES } from './args'
+import { runIn } from './commands.fakes'
+import { ENTRY_TYPES } from './entries'
+import { readStandard } from './standard'
 
 const from = (path: string) =>
   fileURLToPath(new URL(`../${path}`, import.meta.url))

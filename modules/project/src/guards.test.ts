@@ -12,12 +12,12 @@ import {
   toDiscovery,
   type Body,
   type BodyOf,
-} from '@/entries.fakes'
-import { judge, unanswered } from '@/guards'
-import { fingerprint, type Policy } from '@/policy'
-import { policyOf } from '@/policy.fakes'
-import { readStandard } from '@/standard'
-import { stateOf } from '@/state'
+} from './entries.fakes'
+import { judge, unanswered } from './guards'
+import { fingerprint, type Policy } from './policy'
+import { policyOf } from './policy.fakes'
+import { readStandard } from './standard'
+import { stateOf } from './state'
 
 const { process } = await readStandard()
 const ALL = process.map(({ policy }) => policy)

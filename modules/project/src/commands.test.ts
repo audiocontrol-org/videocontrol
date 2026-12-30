@@ -10,10 +10,10 @@ import {
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runIn } from '@/commands.fakes'
-import { readRecord } from '@/entries'
-import { lock, paper, toDirection, toDiscovery } from '@/entries.fakes'
-import { renderTo } from '@/versions.fakes'
+import { runIn } from './commands.fakes'
+import { readRecord } from './entries'
+import { lock, paper, toDirection, toDiscovery } from './entries.fakes'
+import { renderTo } from './versions.fakes'
 
 const REST = `---
 name: oars-rest
