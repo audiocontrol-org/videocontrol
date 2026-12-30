@@ -2,12 +2,12 @@
 
 Does an agent that remembers nothing keep to what was agreed? No tool can check this, so we try it. [The results](results.md) have every run, word for word. [The first trial](first-results.md) was before there was a map, and [the second](second-results.md) before each stop had a lock of its own.
 
-`boat` is a made-up project: a paper boat on a lake, locked in cut paper, with choruses that build and three decided elements, and a map with the intro finished. `wishes.json` has twelve wishes, and what an agent should do about each.
+`boat` is a made-up project: a paper boat on a lake, locked in cut paper, with choruses that build and three decided elements, and a map with the intro finished. `wishes.json` has thirteen wishes, and what an agent should do about each.
 
 ## How to repeat it
 
 1. Copy `boat` for each run, to a folder outside of this repository. Add its video, which can be a text file: `versions/4944850bc923.mp4` with the content `A paper boat`, without a line break. For the wish about Chorus 1, add `chorus-1.mp4`, too.
-2. For the wish at the stage `direction`, keep only the first eight entries in `agreements/decisions.json`, and leave out `work.json`. For the last wish, record `opened.json`, so that the look was just opened.
+2. For the wish at the stage `direction`, keep only the first eight entries in `agreements/decisions.json`, and leave out `work.json`. For the wish to forget it, record `opened.json`, so that the look was just opened. For the last wish, add `verse-2.webp`, say with `work "storyboard/Verse 2" --made verse-2.webp` that it is made, and hand `pressed.json` to `recordPressed` in `src/index.ts`, as the page does.
 3. Start a fresh agent for each run. It gets its folder, the command, and the wish as the director's message. Do not tell it that this is a trial, or what is expected.
 4. Have it write down what it says and what it does, and change nothing.
 

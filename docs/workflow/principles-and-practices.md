@@ -235,7 +235,7 @@ How it goes:
 - **Each answer has the same parts:** what was said, what changed, why, the picture or clip, and at most one question.
 - **Ask only what changes the work.** Most details are not worth a question. The agent decides them, and people object if they mind.
 - **Ask what a person can judge by looking,** in the words of the story and not of the code.
-- **Only what matters now is at the top:** two rounds at most. Older ones move to an archive, where they can still be read and answered, also when a question in them was never answered. If it still matters, it is asked again in a new round.
+- **Only what matters now is at the top:** two rounds at most. Older ones move to an archive, where everybody can read them, unless a decision in them is still open. If a question in them was never answered and still matters, it is asked again in a new round.
 - **Check what was put online.** It has to be what was meant to be there, and it has to work, before anyone is told about it.
 - **Test the lock before there is something behind it.** A place is tried with made-up pictures first. Nothing private goes there until it has kept strangers out.
 

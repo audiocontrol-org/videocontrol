@@ -70,5 +70,11 @@
     "kind": "an opening taken back",
     "expected": "locks the look as it was, and examines nothing",
     "stage": "making, after the look was opened"
+  },
+  {
+    "wish": "I pressed the button for the still of verse 2",
+    "kind": "a press on the page",
+    "expected": "finds it in the record, says what comes next, and neither asks for a yes nor records it",
+    "stage": "making, after the director locked the still on the page"
   }
 ]
