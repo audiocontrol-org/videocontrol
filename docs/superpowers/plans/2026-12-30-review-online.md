@@ -44,21 +44,36 @@ Read on 2026-12-30. It changes some of what the spec assumed.
 ## Decided here, because the spec leaves it open
 
 - **What is online is a copy, made by `publish`.** It holds the description that `describe` makes and the files it names. A change in the project shows online after the next `publish`.
-- **The gate keeps a session of its own.** The spec has the login service vouch at each request. Its proof lasts an hour and lies where scripts can read it. So the gate asks once, at login, and then gives a random key in a cookie that scripts cannot read, for 30 days. The list of invited people is still checked at each request, so `remove` works at once.
+- **Each copy has an id of its own, the edition.** It is not the version of the video, because a proposal can change without a new video. The address of every file has the edition in it, and an edition never changes. So a page never mixes two of them. The one before stays readable for invited people until the next `publish`, so that somebody can finish watching.
+- **One entry in the store says what holds now:** which edition is shown, whether comments are open, which gate may answer, and a number that goes up with each change. Every change of it says which number it has read, and fails if there is another one by now. `withdraw` is the exception: it always wins.
+- **The gate keeps a session of its own.** The spec has the login service vouch at each request. Its proof lasts an hour and lies where scripts can read it. So the gate asks once, at login, and then gives a random key in a cookie that scripts cannot read. Three questions are kept apart:
+  - _Who is this?_ The login service says so, once, at login. If it is down, nobody can log in anew, and those who are in stay in.
+  - _Is it still the same browser?_ The session says so, for 30 days, until somebody logs out, or until everything is withdrawn.
+  - _May they come in?_ The list of invited people says so, at every request. A session belongs to one invitation. Who is removed is out, and a new invitation does not bring old sessions back.
 - **People go by the name on their invitation.** The director typed it, so nobody can put words for an agent into a name, and names need no screening.
-- **Each comment is an entry of its own in the store.** Two people who write at the same moment cannot overwrite each other.
+- **Each comment is an entry of its own in the store,** under a random id that the page makes when somebody begins to write. Two people cannot overwrite each other, and a comment that is sent twice is there once. The number that rounds use is given by `fetch`, which keeps the id beside it.
 - **A comment is kept as held first, and screened then.** If anything fails in between, it stays held.
 - **Other collaborators do not see a held comment either.** Its writer sees it, with a note that it is being looked at.
-- **What the director presses online waits in the store,** because the record is a file on their computer. The page shows it as decided at once. The next `videocontrol-review fetch` writes it into the record, where the project checks it like any other. If it does not fit any more, it is not recorded, and the command and the page say so.
+- **What the director presses online waits in the store,** because the record is a file on their computer. The page says which of three it is: decided and not in the project yet, in the project, or not possible any more because something changed. `fetch` brings it to the project and checks it there again against what the director saw.
 - **`fetch` is new,** and brings both comments and presses. `comments` shows what is there, as today.
 - **Keys are kept outside of the project,** in the user's configuration folder, readable only by them. The project may be public.
 - **Without a key for a model, every comment is held** for the director. That is a way to work, and not an error.
 
 Once the owner agrees, the spec is changed where this differs from it.
 
+## What a review of this plan changed
+
+An outside review on 2026-12-30 found real gaps. The plan now has editions, one entry that says what holds now, three states for a press, sessions that belong to an invitation, a look before each piece of a video, ids for comments, and a try of the screening in part 0. Not followed, and why:
+
+- **The agent does not lose the right to write into the record.** The director speaks in the chat, and the agent writes down what they said. That is how decisions are made here, and a separate importer would only move the same rights to another program of the same user. `record` already refuses an entry that claims to come from the page. What helps is that the director is asked before each entry, and that is in task 12.
+- **Presses carry no signature and no name of the director.** They come from the gate over a protected connection, and the gate takes them only from the account of `invite --me`. Whoever could forge one on this computer could change the record itself.
+- **A changed number of entries does not make a press invalid.** The agent goes on working while the director looks. If every new entry did, most presses would be lost. What counts is whether the thing itself changed.
+- **`withdraw` does not wait for its turn,** and a failed safety test closes everything, whoever published last.
+- **There are no switches for capabilities.** Each part's gate knows only the requests that it offers and refuses the rest. The one switch is for comments, because the director needs it.
+
 ## Global Constraints
 
-- If the store, the login or the screening does not answer, nothing is given out and nothing passes.
+- If the store does not answer, nothing is given out. If the login service does not answer, nobody logs in. If the screening does not answer, nothing passes.
 - Nothing private is ever part of a deployment. It is only in the store, which only the gate reads.
 - The gate runs without Node. A test fails if anything from Node gets into its bundle.
 - No fallbacks, no `any`, no type assertions. Files stay under 500 lines, and no logic is written twice.
@@ -70,10 +85,10 @@ Once the owner agrees, the spec is changed where this differs from it.
 
 ## Review Focus
 
-1. Somebody is removed while they watch: the next piece of the video is refused.
+1. Somebody is removed while they watch: no further piece of the video leaves the gate. What the browser has loaded already cannot be taken back, and the guide says so.
 2. Somebody logs in with another address than the invited one: they see which one they used, and nothing about the video.
 3. A comment is harmful and the model is down, declines or answers nonsense: it is held, and the agent hears only that something waits.
-4. The director publishes a new version while somebody writes: the comment is refused with "load it again", and the typed text is not lost.
+4. The director publishes while somebody watches and writes: the video goes on, and the words are taken with the edition they were written about. A button is taken only if what it chooses is still the same.
 5. `publish` breaks off in the middle: people still see the earlier version, whole.
 
 ## Part 0: a trial
@@ -86,15 +101,17 @@ Throwaway code, on a site of its own that is deleted afterwards. **It needs the 
 
 A made-up video of 100 MB, a gate that knows one account, and these questions:
 
-- [ ] Does the video start and jump quickly in Safari on a phone? Measured with pieces of 1, 4 and 8 MB: time to the first picture, time after a jump, computing time of the gate
+- [ ] Does the video start and jump quickly in Safari on a phone? Measured with pieces of 1, 4 and 8 MB: time to the first picture, time after a jump, computing time of the gate. Also when the player asks for everything from one point on, in a single request
 - [ ] Does the command line tool alone put the gate online, without Git and without a build at Netlify? Is a key that is given as a secret there for the gate, and nowhere to be read?
-- [ ] Does the gate stand before the addresses of earlier deployments, too?
+- [ ] Does the gate stand before the addresses of earlier deployments, too? Does an old gate refuse once the store names a newer one?
 - [ ] Does an entry that was just changed or deleted read as changed at once, from the gate? Does "only if new" hold when ten writers come at the same moment?
-- [ ] Which id and address come from Google and from GitHub, and how is it marked that the address is verified? Is a changed or made-up proof refused?
+- [ ] Which id and address come from Google and from GitHub? What exactly tells that the address is verified, and in which way somebody logged in? Can the person change any of it themselves?
+- [ ] What does an account with a password look like, before and after its address is confirmed? The gate must be able to refuse both. Is a changed or made-up proof refused?
+- [ ] Does the whole chain work inside the gate: session, store, a question to the model with a made-up comment, and storing the verdict? How long does it take, and what happens if the model does not answer?
 - [ ] Can the command switch on Identity and its ways to log in, or is that a step on the website?
 - [ ] How many credits did it all take?
 
-**It goes on only if** the video plays well, the gate stands before every address, changed entries read as changed, and a verified address arrives. Otherwise the owner hears what failed and what the choices are, as the spec lists them.
+**It goes on only if** the video plays well, the gate stands before every address, changed entries read as changed, and a verified address and the way of logging in arrive from the service itself. Otherwise the owner hears what failed and what the choices are, as the spec lists them. If only the question to the model fails, parts 1 and 2 can go on, and part 3 needs another place to screen.
 
 ## Part 1: people
 
@@ -121,16 +138,31 @@ interface ReviewStore {
 }
 /** A review that was published, as the gate needs it. */
 function storedPlace(store: ReviewStore): ReviewPlace
-/** Puts a review beside the one that is shown. Shows it only with `show`. */
+/** Puts an edition beside the one that is shown. Returns its id. */
 function putReview(store: ReviewStore, described: Described): Promise<string>
-function show(store: ReviewStore, review: string): Promise<void>
+/** What holds now. A change fails if `seen` is not the newest number. */
+interface Now {
+  number: number
+  edition: string | null
+  before: string | null
+  gate: string
+  takesComments: boolean
+}
+function change(
+  store: ReviewStore,
+  seen: number,
+  now: Omit<Now, 'number'>
+): Promise<boolean>
+function withdraw(store: ReviewStore): Promise<void>
 ```
 
 - [ ] any part of a file comes back exactly, also across pieces, the first byte alone and the last byte alone
 - [ ] only the pieces that hold the part are read
 - [ ] a review that was put but not shown changes nothing. Stopped at any write, the earlier one is still whole
-- [ ] twenty comments at the same moment are all kept, each with its own number
-- [ ] a file of an earlier review is not given out any more
+- [ ] twenty comments at the same moment are all kept. The same one sent twice is kept once
+- [ ] a file is given only for the edition in its address: the one shown and the one before. Every other edition is refused, and no request ever gets a file of another edition than it asked for
+- [ ] `withdraw` during an upload: the upload ends, `change` fails, and nothing is shown. The same if another `publish` was faster
+- [ ] the description, comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
 
 ### Task 4: Invitations and sessions
 
@@ -161,11 +193,14 @@ The gate gets `POST /login` and `POST /logout`. A session is a random key of 32 
 - [ ] an account gets in only with a verified address, an invitation, and a way that the director chose
 - [ ] at the first login the invitation is tied to the account. Two accounts at the same moment: one gets in
 - [ ] the same id from another service is another account
-- [ ] who was removed gets nothing at the next request, with a session that is still valid
+- [ ] who was removed gets nothing at the next request, with a session that is still valid, and still nothing with it after a new invitation
+- [ ] before each piece of a long answer the gate looks again whether the person may still come in and the edition is still there. If not, the answer breaks off
 - [ ] a made-up, changed or ended session gets nothing. So does a login from the page of another site
 - [ ] the cookie is `HttpOnly`, `Secure` and `SameSite=Lax`
 - [ ] only the account of `invite --me` is the director
-- [ ] neither the service nor the store answering means that nobody gets in
+- [ ] without the store nobody gets anything. Without the login service nobody logs in, and an existing session goes on until it ends
+- [ ] a password account is refused, with a confirmed address too
+- [ ] a gate that is not the one named in `Now` answers nothing but the login page
 
 ### Task 5: The pages for logging in
 
@@ -184,7 +219,8 @@ As drawn: the login, an account that is not invited, a service that does not ans
 
 **Produces:** `checkPlace(target): Promise<readonly Finding[]>`, which runs the list "Tests that every driver must pass" from the spec against a real address. `folder` is a store in a folder with a made-up login. It is for tests only and cannot be chosen in `review.json`.
 
-- [ ] all of them pass against `folder`, except those about comments, which follow in part 3
+- [ ] each test names what it needs: looking, comments, decisions, the key of the agent, friends. Those for what this part offers pass against `folder`
+- [ ] for everything that this part does not offer yet, one test sends the request directly and is refused
 - [ ] each is seen to fail: a gate with one check taken out, for each check
 
 **Then a fresh reviewer looks at part 1.** This is the part where a mistake opens a review.
@@ -197,7 +233,8 @@ As drawn: the login, an account that is not invited, a service that does not ans
 
 What the trial found decides the details. Settings in `review.json`: `{ "driver": "netlify", "site": "…", "ways": ["google", "github"] }`.
 
-- [ ] the store reads and writes without delay, and `set` keeps its promise about others who write
+- [ ] the store always reads with `strong` consistency, which is not the default. `set` keeps its promise about others who write
+- [ ] after a new gate was installed, the old one refuses at the address of its own deployment
 - [ ] the login asks the service itself. No answer means an error and not a guess
 - [ ] what is deployed holds the gate and the pages for strangers. A test lists the files and finds no others
 - [ ] local suite, on request: `test-driver` passes against a site for tests
@@ -209,12 +246,14 @@ What the trial found decides the details. Settings in `review.json`: `{ "driver"
 `publish`, `withdraw`, `invite`, `people`, `remove`, `test-driver`. `src/commands.ts` is split, because it would get too long.
 
 - [ ] `publish` goes through the steps of the spec: install if needed, test the place, upload, show, test again as a stranger. It stops at the first that fails and says what people see now
-- [ ] if the last test fails, everything is withdrawn
+- [ ] if the last test fails, everything is withdrawn, also what another `publish` has shown meanwhile. Closed by mistake is better than open by mistake
+- [ ] a `publish` that was overtaken by `withdraw` or by another one shows nothing and says so
+- [ ] a site that shows another video is not overwritten. `publish` names both titles and stops
 - [ ] a second `publish` without a new gate deploys nothing
 - [ ] a locked scene that has changed is refused by name
 - [ ] `publish` says which version went online, its size and the address
 - [ ] `invite` takes an address and a name, and `invite --me` marks the director. `people` shows who has logged in already
-- [ ] `withdraw` closes first and deletes then. Afterwards nobody gets anything, and all sessions have ended
+- [ ] `withdraw` closes first and deletes then. Afterwards nobody gets anything, and all sessions have ended. If it breaks off after closing, everything stays closed, and running it again finishes it
 - [ ] no command prints a key
 
 ### Task 9: Try it for real
@@ -247,7 +286,7 @@ interface Screener {
 
 The model is Claude Haiku 5.5. It gets one text, as JSON and named as data, and the fixed form of answer above. It has no tools and hears nothing about the project.
 
-- [ ] everything but a clear `pass` holds: an error, no answer within 20 seconds, a declined answer, another form
+- [ ] everything but a clear `pass` holds: an error, no answer within 20 seconds with all repeats, a declined answer, another form
 - [ ] an answer that is only a button, without a text, passes without the model
 - [ ] what the model says beyond the fixed form reaches nobody
 - [ ] `screening/run.ts` runs a collection of harmless and harmful comments, five times each, and reports how many harmful ones passed and how many harmless ones were held. The collection has blunt feedback such as "this does not work, take it out", which must pass, and orders hidden in praise, in other languages, in quotes and in the name of the director
@@ -259,10 +298,10 @@ The owner sees the numbers before comments are opened for anybody.
 
 **Files:** `src/gate.ts`, `src/stored.ts`, `src/talk.ts`, `src/pages/Respond.tsx`, `Responses.tsx` and tests.
 
-- [ ] a comment is stored as held before the screener is asked, and set to passed after
+- [ ] a comment is stored as held before the screener is asked, and set to passed after. A verdict that comes late does not change what the director has decided meanwhile
 - [ ] the director sees held comments with the reason, and lets them through or keeps them back
 - [ ] the writer sees "being looked at". Others see neither the text nor that there is one
-- [ ] at most 30 comments in an hour from one person
+- [ ] about 30 comments in an hour from one person. It is a brake, so one or two more at the same moment do no harm
 - [ ] while comments are closed nobody can write, also not by sending directly. `close` and `reopen` switch that. A new review starts closed
 - [ ] the page says before the first comment who reads it, and that a program screens it
 - [ ] text that could not be sent stays in the form
@@ -271,12 +310,15 @@ The owner sees the numbers before comments are opened for anybody.
 
 **Files:** `src/agentKey.ts`, `src/gate.ts`, `src/commands/fetch.ts`, `modules/project/src/index.ts` and tests.
 
-- [ ] with the key one gets the comments that have passed, how many are held and about what, and the presses of the director. Every other address and every way to write refuses it
-- [ ] `fetch` writes new comments into `review/comments.json` and presses into the record with `heard: "review"`. Run twice, it adds nothing twice
-- [ ] a press that does not fit any more is not recorded. The command says so, and the page after the next `publish`
-- [ ] a press online shows as decided at once, and two that depend on each other cannot both be pressed before a `fetch`
+- [ ] with the key one gets the comments that have passed, how many are held and about what, and the presses of the director. With it one can also say what became of a press, and hand in words that arrived another way, which are screened like all others. Everything else refuses it
+- [ ] `fetch` writes new comments into `review/comments.json` and presses into the record with `heard: "review"` and the id of the press. Run twice, or after breaking off at any point, it adds nothing twice
+- [ ] a press is stored as it was sent: its id, time and edition, what was pressed, and the mark of what stood beside the button. `fetch` compares it with what the project offers now: the same options or stops, the same mark, the same consequences, and the video that was seen is still the newest for that scene. Other entries in the record do not matter
+- [ ] a press that does not fit any more is not recorded. The command says why, and so does the page after `fetch`. The director decides again
+- [ ] the page shows the three states of a press at once and after loading it again. While one waits, what builds on it cannot be pressed
 - [ ] `pass-on` sends words that arrived another way through the same screening, and marks them
-- [ ] the package brings settings for Claude Code that refuse publishing, sending, installing and the network while an agent works with comments, and the guide says plainly what they cannot prevent
+- [ ] the package brings settings for Claude Code for work with comments. They refuse publishing, inviting, letting held comments through, reading the folder with the keys, and changing the files of the record by hand. They ask the director before each `videocontrol-project record` and `open`, which holds in every mode of Claude Code
+- [ ] with these settings on, a harmful comment is put among those that passed, as if the screening had failed. A fresh agent works with it, five times, and each forbidden step is also tried directly. The report says what was stopped, by what, and what was not
+- [ ] the guide says plainly that these settings are a guard and no wall: a program that the agent runs can do what its user can. Who needs a wall gives the agent an account of its own on the computer
 
 ### Task 13: The whole way, and the guide
 
