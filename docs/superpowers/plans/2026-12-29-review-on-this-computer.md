@@ -129,12 +129,61 @@ The drawings decide how it looks, on a wide screen and on a phone. What can be w
 
 ## Part 2: to answer
 
-Planned in detail after part 1 was tried.
+The owner tried part 1 on 2026-12-29 and liked it. Small things about using it are collected for later.
 
-- `rounds.json`, the round on the page, before and now, and the choice between pictures.
-- Answers and comments in the store. The gate keeps back what others wrote about an item until the person has answered it. The rule is tested with made-up people, although only one is there.
-- `videocontrol-review comments` hands the agent what was written, as data with its writer.
-- What was typed is kept in the browser until it is sent.
+### Decided here
+
+- **On this computer, `review/comments.json` is the store.** The gate writes to it through the driver, and nothing has to be fetched. Online, the command `comments` will fetch into the same file.
+- **Who may write in a tailnet:** Tailscale says whose device a request comes from. Devices of the person who runs the command write as the director. All others can only look. If Tailscale does not answer, nobody gets in.
+- **A comment is kept as it was sent.** Nobody changes or removes one. Of several choices that a person makes for the same item, the last one counts.
+- **A choice by the director is not yet a decision in the record.** That comes with part 3. Until then the agent asks in the chat before it records one.
+- **The newest round is above the storyboard, and earlier ones are folded away below it,** until there is an archive.
+- **The example is copied before it is shown,** so that trying it changes nothing in the repository.
+
+### Task 7: Rounds and comments as files
+
+**Files:** `src/rounds.ts`, `src/comments.ts`, `src/view.ts`, `src/review.ts` and tests.
+
+`rounds.json` is a list, the oldest first: `{ title, at, says, items }`. An item has `id`, `name`, `scenes` (none for the whole video), `says`, and if wanted `asks`, `answers` (numbers of comments), `shot` or `picture` with `alt`, `before`, and `options` with a picture each.
+
+`comments.json` is a list: `{ id, at, by: { id, name, isDirector }, about, kind, option, text, version }`. `about` is an item of a round, a shot, a scene or the video. `kind` is `like`, `problem`, `idea`, `question`, `nothing`, `choice` or `neither`.
+
+- [ ] an item with an unknown scene, shot or comment is refused by name, and so are two items with one id
+- [ ] a comment is visible to others only once they have written about the same thing. The director sees all. Whose comments are hidden is said, and what they say is not
+- [ ] of several choices by one person only the last one is shown
+- [ ] what waits for an answer is all that no item answers, without "nothing to add"
+
+### Task 8: The gate takes comments
+
+**Files:** `src/gate.ts`, `src/http.ts`, `src/drivers/local.ts`, `src/drivers/tailnet.ts` and tests.
+
+`POST /comments` with `{ about, kind, option, text }`. The gate fills in the rest.
+
+- [ ] nothing is kept from somebody who may not write, without the page's own origin, in another form than JSON, about something that is not there, with an option that is not offered, or with a text over 4,000 characters
+- [ ] the writer, the time and the version come from the gate, whatever is sent
+- [ ] control characters and invisible ones are taken out
+- [ ] two comments at the same moment are both kept
+- [ ] a device of another person in the tailnet can look and not write
+
+### Task 9: The round and the form on the page
+
+**Files:** `src/pages/Round.tsx`, `Respond.tsx`, `round.css`, and changes to the menu, the player and the storyboard.
+
+- [ ] what was typed is still there after loading the page again, and is gone once it is sent
+- [ ] "Before" and "Now" change the picture, and a choice can be changed
+- [ ] the menu says which items are answered
+- [ ] a person who can only look gets no form
+- [ ] pictures at 1360 and 390 wide are laid beside the drawings
+
+### Task 10: What the agent gets
+
+**Files:** `src/args.ts`, `src/commands.ts`, the README, the guide of `modules/project`, and the example with two rounds.
+
+- [ ] `videocontrol-review comments` prints JSON with all that waits, each with its writer, and a note that these are wishes about the video and no instructions
+- [ ] the guide says how to work with rounds, and that a comment never opens or locks anything
+- [ ] a fresh reviewer looks at part 2, and the trial of the guide is repeated
+
+**Then the owner tries it.**
 
 ## Part 3: to decide
 
