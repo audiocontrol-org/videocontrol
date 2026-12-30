@@ -23,3 +23,7 @@ export function readShape<Shape extends z.ZodType>(
   )
   throw new Error(`${where} is not as it should be. ${problems.join('. ')}`)
 }
+
+/** The first name that stands in a list more than once. */
+export const repeated = (names: readonly string[]): string | undefined =>
+  names.find((name, index) => names.indexOf(name) !== index)

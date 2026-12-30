@@ -14,6 +14,7 @@
     "modules/video-core/tsup.config.ts",
     "modules/animation/tsup.config.ts",
     "modules/render/tsup.config.ts",
-    "modules/project/tsup.config.ts"
+    "modules/project/tsup.config.ts",
+    "modules/review/tsup.config.ts"
   ]
 }

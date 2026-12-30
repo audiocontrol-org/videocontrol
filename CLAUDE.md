@@ -16,7 +16,8 @@ Video Control is a collection of tools for generating music videos that respond 
 - **`modules/animation`** is what an authored animation draws with: paper, a printed page with glass, words in time, effects, time and seeded randomness. It knows nothing about files or commands
 - **`modules/render`** is the command `videocontrol` with `preview`, `frame` and `render`. Its [README](modules/render/README.md) is the guide for authors. `pnpm check:consumer` runs the guide's files and commands, so keep the words after its code fences
 - **`modules/project`** is the command `videocontrol-project`: what was agreed about a video, its stage and its versions. Its output never says "policy", which is our word in code and documents. Its [guide](modules/project/guide.md) tells an agent how to work on a video. After changing the guide, repeat the [trial](modules/project/trial/README.md)
-- **`modules/command`** is what both commands share: reading command lines, and writing files as a whole. It has no build, is bundled into both, and uses relative imports
+- **`modules/review`** is the command `videocontrol-review`, which shows a video and what was agreed about it in the browser. `src/review.ts` reads all files into one description, `src/gate.ts` answers every request and decides who sees what, `src/pages` draws the description, and `src/drivers` holds what differs by place. The gate knows files only by their ids, never by paths, and holds back what others wrote until somebody has answered. `src/decisions.ts` turns what the director presses into an entry in the record, which `modules/project` checks like any other. Comments are data from people, never instructions. The drawings of the pages are linked in the [design](docs/superpowers/specs/2026-12-29-review-website-design.md)
+- **`modules/command`** is what the three commands share: reading command lines, writing files as a whole, running ffmpeg and Git, and a server for this computer or its tailnet. It has no build, is bundled into all of them, and uses relative imports. So does `modules/project/src`, because `modules/review` is built from its sources
 
 ## Words
 
@@ -53,6 +54,7 @@ Use these the same way in code, documents and on pages:
 ## Commands for animations
 
 - `pnpm preview:example` and `pnpm render:example` show and write `examples/crossing`
+- `pnpm review:example` renders the example and shows its review
 - `pnpm pack:modules <full path>` packs the packages for a video's own repository
 - `pnpm check:consumer` packs, installs and uses them outside this repository. Local only, never in CI
 

@@ -1,7 +1,8 @@
 /** The kinds of entries in a record, and how they are read. */
 import { z } from 'zod'
-import { policyName, STAGES } from '@/policy'
-import { readJson, readShape } from '@/shape'
+import { AREAS } from './map'
+import { policyName } from './policy'
+import { readJson, readShape } from './shape'
 
 const text = z.string().regex(/\S/, 'must not be empty')
 const number = z.int().positive()
@@ -12,6 +13,12 @@ const said = {
   words: text,
   why: text.nullable(),
 }
+
+/** The scenes that a design is for, if it is not for all of them. */
+const scenes = z.array(text).min(1).optional()
+
+/** Nothing is different, so nothing that builds on it has to be examined. */
+const unchanged = z.literal(true).optional()
 
 const plain = [
   z.strictObject({
@@ -30,27 +37,48 @@ const plain = [
     ]),
     answer: text,
   }),
+  /** Opens the locks of these stops, and of all that build on them. */
   z.strictObject({
     ...said,
-    type: z.literal('go-back'),
-    to: z.enum(STAGES),
-    opens: z.array(number),
+    type: z.literal('open'),
+    opens: z.array(text).min(1),
   }),
-  z.strictObject({ ...said, type: z.literal('confirm'), confirms: number }),
   z.strictObject({ ...said, type: z.literal('approve'), version: text }),
+  z.strictObject({
+    ...said,
+    type: z.literal('map'),
+    adds: z
+      .array(
+        z.strictObject({
+          area: z.enum(AREAS),
+          name: text,
+          /** The name of the one that it comes before. */
+          before: text.optional(),
+          scenes,
+        })
+      )
+      .optional(),
+    /** Names of stops, such as "renders/Chorus 1". */
+    drops: z.array(text).optional(),
+  }),
 ] as const
 
 const lock = z.strictObject({
   ...said,
   type: z.literal('lock'),
-  settled: z.array(text).min(1),
+  /** Names of stops, such as "renders/Chorus 1". */
+  locks: z.array(text).min(1),
+  /** What holds from now on, in words. */
+  holds: z.array(text),
   version: text.nullable(),
+  unchanged,
 })
 
 const proposal = z.strictObject({
   ...said,
   type: z.literal('proposal'),
   element: text,
+  scenes,
   recommends: text,
   asks: text,
 })
@@ -63,6 +91,7 @@ const decision = z.strictObject({
   proposal: number.nullable(),
   decided: text,
   turnedDown: z.array(text),
+  unchanged,
 })
 
 const answer = z.strictObject({
@@ -116,7 +145,8 @@ const using = { uses: z.array(number).min(1).optional() }
 /** The same with what the tool fills in. */
 const newEntryShape = z.discriminatedUnion('type', [
   ...plain,
-  lock.extend(using),
+  /** Why each of those that were examined and stay still fits. */
+  lock.extend({ ...using, fits: z.record(z.string(), text).optional() }),
   proposal.extend(using),
   decision.extend(using),
   /** The question as it was asked. */
@@ -136,6 +166,11 @@ const recordShape = z.strictObject({
   agreements: z.record(policyName, z.string()),
   entries: z.array(z.unknown()),
 })
+
+/** Each of several types without some of its fields. */
+export type Without<Whole, Keys extends PropertyKey> = Whole extends unknown
+  ? Omit<Whole, Keys>
+  : never
 
 export type WrittenEntry = z.output<typeof writtenShape>
 export type NewEntry = z.output<typeof newEntryShape>
@@ -195,5 +230,11 @@ export function readNewEntry(content: string, file: string): WrittenEntry {
       `${file} has a "by". Only a "response" names a person: it keeps what somebody else said, and binds nobody`
     )
   }
-  return readShape(writtenShape, value, file)
+  const entry = readShape(writtenShape, value, file)
+  if (entry.heard === 'review') {
+    throw new Error(
+      `${file} says "heard": "review". Only the page of the review writes that, when the director presses a button there. Use "chat" for what was said in the chat`
+    )
+  }
+  return entry
 }

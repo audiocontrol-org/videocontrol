@@ -178,3 +178,25 @@ export function readCommandLine<Result>(
   const command = commands[name]
   return command.read(readWords(program, name, command, args.slice(1)))
 }
+
+export interface Help {
+  readonly name: 'help'
+}
+
+/** Everything that a program can be asked for. */
+export type CommandOf<
+  Commands extends Readonly<Record<string, CommandEntry<unknown>>>,
+> = Help | ReturnType<Commands[keyof Commands]['read']>
+
+/** The help of a program, and how it reads what comes after its name. */
+export function programOf<Command>(
+  program: string,
+  commands: Readonly<Record<string, CommandEntry<Command>>>,
+  { about, note }: { about: string; note: string }
+): { help: string; read(args: string[]): Command | Help } {
+  return {
+    help: `${about}\n\n${helpFor(program, commands)}\n\n${note}\n`,
+    read: (args) =>
+      readCommandLine(program, commands, args) ?? { name: 'help' },
+  }
+}

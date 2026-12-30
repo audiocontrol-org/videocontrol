@@ -1,0 +1,109 @@
+/* The map */
+.map {
+  display: flex;
+  gap: 2px;
+  font-size: 14px;
+  line-height: 24px;
+  overflow-x: auto;
+}
+.area {
+  min-width: 0;
+  background: #d6d8d7;
+}
+.area:nth-child(even) {
+  background: #b9bcbb;
+}
+.area-name,
+.area-text {
+  height: 24px;
+  padding: 0 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.area-name {
+  font-size: 15px;
+}
+.area-now {
+  font-weight: 700;
+}
+.track {
+  height: 46px;
+  display: flex;
+  position: relative;
+}
+.track-unknown::before,
+.at::before,
+.at::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 4px dotted var(--ahead);
+}
+.track-unknown::before {
+  left: 0;
+  right: -2px;
+}
+.at {
+  flex: 1 1 0;
+  min-width: 22px;
+  position: relative;
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.at::before {
+  left: 0;
+  right: 50%;
+}
+.at::after {
+  left: 50%;
+  right: -2px;
+}
+.at.behind::before,
+.at.next-behind::after {
+  border-top: 6px solid var(--ink);
+}
+.at.first::before,
+.at.last::after {
+  display: none;
+}
+.dot {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--ink);
+}
+.dot-locked {
+  background: var(--ink);
+}
+.dot-opened {
+  width: 20px;
+  height: 20px;
+  background: var(--stripes);
+}
+.dot-made {
+  width: 18px;
+  height: 18px;
+  border-width: 4px;
+  background: var(--light);
+}
+.dot-here {
+  width: 28px;
+  height: 28px;
+  border-width: 7px;
+  background: var(--now);
+}
+.dot-open {
+  width: 14px;
+  height: 14px;
+  border-color: var(--ahead);
+  background: var(--ground);
+}

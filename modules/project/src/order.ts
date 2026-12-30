@@ -1,10 +1,15 @@
 /** What a state is, and which entry is possible in it whatever was agreed. */
-import type { Entry, NewEntry, RecordFile } from '@/entries'
-import { STAGES, type Stage } from '@/policy'
+import type { Entry, NewEntry, RecordFile } from './entries'
+import { stopsAfter } from './locks'
+import { elementId, stopId, type PlannedStop } from './map'
+import { oneSpace, type Stage } from './policy'
 
 export interface ElementState {
   proposal: Entry<'proposal'> | undefined
+  /** The one that holds. */
   decision: Entry<'decision'> | undefined
+  /** The newest proposal that was answered, also if nothing changed. */
+  answered: number | null | undefined
 }
 
 export interface ProposalState {
@@ -19,38 +24,30 @@ export interface ExceptionState {
 
 export interface State {
   stage: Stage
-  lock: Entry<'lock'> | undefined
   /** By name, with the newest proposal and the newest decision. */
   elements: ReadonlyMap<string, ElementState>
   /** All proposals by their numbers, also those that were replaced. */
   proposals: ReadonlyMap<number, ProposalState>
   /** By "policy/question". */
   answers: ReadonlyMap<string, Entry<'answer'>>
-  /** Numbers that were opened by going back, not confirmed or replaced yet. */
-  open: readonly number[]
   exceptions: readonly ExceptionState[]
+  /** What has to be made, sorted by neighborhood. */
+  stops: readonly PlannedStop[]
   /** The version that was approved last. */
   approved: string | undefined
 }
 
-const NOTHING_YET: ElementState = { proposal: undefined, decision: undefined }
+const NOTHING_YET: ElementState = {
+  proposal: undefined,
+  decision: undefined,
+  answered: undefined,
+}
 
 export const elementOf = ({ elements }: State, name: string): ElementState =>
   elements.get(name) ?? NOTHING_YET
 
 export const questionKey = (policy: string, question: string): string =>
   `${policy}/${question}`
-
-/** The numbers of the answers and decisions that hold. */
-function holdingNumbers({ answers, elements, open }: State): number[] {
-  const decisions = [...elements.values()].flatMap(
-    ({ decision }) => decision ?? []
-  )
-  return [...answers.values(), ...decisions]
-    .map(({ id }) => id)
-    .filter((id) => !open.includes(id))
-    .sort((a, b) => a - b)
-}
 
 const listed = (numbers: readonly number[]): string =>
   numbers.length === 0 ? 'nothing' : `only ${numbers.join(', ')}`
@@ -63,7 +60,7 @@ const NEXT: Partial<Record<Stage, Stage>> = {
 
 /** The way on where no entry "stage" leads there. */
 const WAY_ON: Partial<Record<Stage, string>> = {
-  direction: 'A lock leads to the making',
+  direction: 'The first lock of the design language leads to the making',
   making: 'An approval ends it',
 }
 
@@ -76,27 +73,62 @@ function checkStage(state: State, { stage }: { stage: Stage }): void {
   )
 }
 
-function checkLock({ stage, lock, open }: State): void {
-  if (lock) {
+const isDesign = (id: string): boolean => id.startsWith(elementId(''))
+
+/** The lock that ends the search for a look. */
+export const isFirstDesign = (
+  { stage }: State,
+  { locks }: Extract<NewEntry, { type: 'lock' }>
+): boolean => stage === 'direction' && locks.some(isDesign)
+
+function checkLock(
+  { stage, stops }: State,
+  { locks, holds, unchanged, fits = {} }: Extract<NewEntry, { type: 'lock' }>
+): void {
+  const designs = locks.filter(isDesign)
+  if (designs.length === 0) return
+  if (stage === 'kickoff' || stage === 'discovery') {
     throw new Error(
-      `The direction is locked since entry ${lock.id}. To settle something else, go back first`
+      `The video is at the stage "${stage}". A design is locked at the stage "direction" at the earliest`
     )
   }
-  if (stage !== 'direction') {
+  const undecided = stops.find(
+    (stop) =>
+      stop.element &&
+      !unchanged &&
+      locks.includes(elementId(stop.name)) &&
+      !Object.hasOwn(fits, elementId(stop.name))
+  )
+  if (undecided) {
     throw new Error(
-      `The video is at the stage "${stage}". Only a direction can be locked`
+      `"${undecided.name}" is an element. Lock it with a "decision", which says what was decided`
     )
   }
-  if (open.length > 0) {
+  const isNew = designs.some((id) => !Object.hasOwn(fits, id))
+  if (isNew && !unchanged && holds.length === 0) {
     throw new Error(
-      `These entries are open since going back: ${open.join(', ')}. Confirm or replace each before the lock`
+      'The lock of a design says in "holds" what is true of the video from now on'
     )
   }
 }
 
+/** The answers belong to the brief. */
+function checkAnswer(
+  { answers, stops }: State,
+  entry: Extract<NewEntry, { type: 'answer' }>
+): void {
+  const before = answers.get(questionKey(entry.agreement, entry.question))
+  const brief = stops.find(({ area, locked }) => area === 'concept' && locked)
+  if (!before || !brief) return
+  if (oneSpace(before.asked) !== oneSpace(entry.asked)) return
+  throw new Error(
+    `This was answered in entry ${before.id}, and the answer belongs to "concept/${brief.name}", which is locked. Open that first`
+  )
+}
+
 function checkDecision(
   state: State,
-  { element, proposal }: Extract<NewEntry, { type: 'decision' }>
+  { element, proposal, unchanged }: Extract<NewEntry, { type: 'decision' }>
 ): void {
   const now = elementOf(state, element)
   const newest = now.proposal?.id ?? null
@@ -107,64 +139,50 @@ function checkDecision(
         : `The newest proposal for "${element}" is entry ${newest}, not ${proposal}`
     )
   }
-  const { decision } = now
-  if (decision?.proposal === newest && !state.open.includes(decision.id)) {
+  const { decision, answered } = now
+  const locked = state.stops.some(
+    (stop) => stop.locked && elementId(element) === stopId(stop)
+  )
+  if (unchanged && !decision) {
     throw new Error(
-      `"${element}" was decided in entry ${decision.id}. To decide it anew, add a new proposal first`
+      `Nothing was decided for "${element}" yet, so it cannot stay unchanged`
+    )
+  }
+  if (answered === newest && locked) {
+    throw new Error(
+      `"${element}" was decided in entry ${decision?.id}. To decide it anew, add a new proposal first`
     )
   }
 }
 
-function checkGoBack(
-  state: State,
-  { to, opens }: Extract<NewEntry, { type: 'go-back' }>
-): void {
-  if (STAGES.indexOf(to) >= STAGES.indexOf(state.stage)) {
-    throw new Error(
-      `The video is at the stage "${state.stage}", and "${to}" does not come before it`
-    )
-  }
-  const holding = holdingNumbers(state)
-  const unknown = opens.filter((id) => !holding.includes(id))
-  if (unknown.length > 0) {
-    throw new Error(
-      `Entry ${unknown.join(', ')} cannot be opened. Of the answers and decisions, ${listed(holding)} can be`
-    )
-  }
-}
+const AT_REST: readonly string[] = ['stage', 'open', 'change', 'exception']
 
-const AT_REST: readonly string[] = ['stage', 'go-back', 'change', 'exception']
-
-/** Throws if the order of stages does not allow the entry, whatever the policies say. */
+/** Throws if the state does not allow the entry, whatever the policies say. */
 export function checkOrder(state: State, entry: NewEntry): void {
-  if (entry.heard === 'review') {
-    throw new Error(
-      'It says "heard": "review", but nothing can prove yet that an entry comes from the review website. Use "chat" for what was said in the chat'
-    )
-  }
+  checkKind(state, entry)
+  // The number does not matter here: only whether it is possible
+  stopsAfter(state.stops, entry, 0)
+}
+
+function checkKind(state: State, entry: NewEntry): void {
   if (state.stage === 'rest' && !AT_REST.includes(entry.type)) {
     throw new Error(
-      'The video is at rest. Take it up again first, with an entry "stage" or "go-back"'
+      'The video is at rest. Take it up again first, with an entry "stage" or "open"'
     )
   }
   switch (entry.type) {
     case 'stage':
       return checkStage(state, entry)
     case 'lock':
-      return checkLock(state)
+      return checkLock(state, entry)
+    case 'answer':
+      return checkAnswer(state, entry)
     case 'decision':
       return checkDecision(state, entry)
-    case 'go-back':
-      return checkGoBack(state, entry)
     case 'approve':
       if (state.stage === 'making') return
       throw new Error(
-        `The video is at the stage "${state.stage}". Only one in the making, after the lock, can be approved`
-      )
-    case 'confirm':
-      if (state.open.includes(entry.confirms)) return
-      throw new Error(
-        `Entry ${entry.confirms} is not open. Of the entries, ${listed(state.open)} can be confirmed`
+        `The video is at the stage "${state.stage}". Only one in the making, once the design language was locked, can be approved`
       )
     case 'response':
       if ('version' in entry.to || state.proposals.has(entry.to.proposal)) {

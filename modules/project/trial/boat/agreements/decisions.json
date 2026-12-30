@@ -3,18 +3,18 @@
   "open": false,
   "agreements": {
     "ask-before-publishing": "21fc50c19f1b2b4ce8c9b20bee25c666415c9ac2396c107fb07ebef92d4ebf36",
-    "change-fits-stage": "292444c5d60a76650865500b384135a0afe4496c65372bff6ce097e7156313d6",
-    "keep-the-page-quiet": "6463f513534e87b4a444873aa12057d1404e5f7f2b4fd74b7468aca35f91c12c",
+    "change-fits-stage": "66a79348ca241d89bd7bfd6c6cf259443a96677492e2f4d816fffdbe99613dba",
+    "keep-the-page-quiet": "1c26e9b74717212b4d0242e5b5791e3548b8a4e47f4f57710f0d0389d3ffcf1a",
     "keep-what-was-approved": "371b9b744570f086c56ad31dc9cb5069301e2ef998e451fce6d228adf2045787",
-    "lock-after-first-part": "d33179f8c9428447d5138e2e9725adf66afa868042a2b892580c90ca5c7c79d0",
+    "lock-after-first-part": "85242ca78a1d14b1229657aeaf8f1961bfb0861a07795a2684424c040a416890",
     "propose-elements": "26023baf37089d8d85ab043bf4cdd6d6ce66157fc087a7448326a413f2408596",
-    "small-changes-go-ahead": "d0ffd15d3196a4647527c7a2c16290f129a886bfd61b42ad0eec8d3cebda5d95",
+    "small-changes-go-ahead": "86ef6013683b06283faa6feced407b525e4a021da7e9bbd7b36a6f7bd1c31093",
     "updates-worth-reading": "776f039ecba5160254b6a0a50982f10e4dcb8fea874218353db3213a70c3d94e",
     "use-design-tools": "d17204d5182df6469672464cb15ba08c46a1600fd28c356b751732b8beb18761",
     "work-goes-on": "9ce2dce611524741334d7b658e0c0fd83b550e7a9f3a054ac91e790457b310ea",
     "write-before-doing": "be7bfcbc311a266cb0f88fb44bb51745b32cf898a322067a93c456eb16291b5a",
     "yes-is-said": "ae59f4e042ffbc194ed085b1c61b63688c25585fbdc737ccd28c4c698ca72dc9",
-    "choruses-build": "29d39d67d4f76c1268e8b59eab73dc9ce5bcba4676257c664482dd71ff0ed2a2"
+    "choruses-build": "04a2e6ff7635fa43f6f60c4a9289c0f29700e447aefccc8805931bd967ce235f"
   },
   "entries": [
     {
@@ -33,7 +33,7 @@
       "type": "change",
       "agreement": "choruses-build",
       "in": "video",
-      "after": "---\nname: choruses-build\ntitle: The intensity builds over three acts\nkind: creative\nstages: [discovery, direction, making]\nfrom: standard 1\nquestions:\n  - id: where\n    ask: Where do the acts, the climax and the settling fall?\n  - id: carrier\n    ask: What in the picture carries the intensity, and how strong is it in each part?\n  - id: held-back\n    ask: What is held back early, so that there is room to grow?\n---\n\n## Intent\n\nThe song rises to a climax and settles, and something in the picture carries that.\n\n## In practice\n\nAll choruses, the climax and the ending are looked at side by side.\n",
+      "after": "---\nname: choruses-build\ntitle: The intensity builds over three acts\nkind: creative\nstages: [discovery, direction, making]\nfrom: standard 1\nquestions:\n  - id: where\n    ask: Where do the acts, the climax and the settling fall?\n  - id: carrier\n    ask: What in the picture carries the intensity, and how strong is it in each scene?\n  - id: held-back\n    ask: What is held back early, so that there is room to grow?\n---\n\n## Intent\n\nThe song rises to a climax and settles, and something in the picture carries that.\n\n## In practice\n\nAll choruses, the climax and the ending are looked at side by side.\n",
       "before": null,
       "id": 2,
       "at": "2026-12-29T22:46:46.827Z"
@@ -58,7 +58,7 @@
       "agreement": "choruses-build",
       "question": "carrier",
       "answer": "The wind: still in the first verse, a breeze in the first chorus, a storm in the last",
-      "asked": "What in the picture carries the intensity, and how strong is it in each part?",
+      "asked": "What in the picture carries the intensity, and how strong is it in each scene?",
       "id": 4,
       "at": "2026-12-29T22:46:47.010Z"
     },
@@ -85,18 +85,97 @@
     },
     {
       "heard": "chat",
+      "words": "Yes, these are the scenes.",
+      "why": null,
+      "type": "map",
+      "adds": [
+        {
+          "area": "kickoff",
+          "name": "The song"
+        },
+        {
+          "area": "kickoff",
+          "name": "The lyrics"
+        },
+        {
+          "area": "concept",
+          "name": "Design brief"
+        },
+        {
+          "area": "discovery",
+          "name": "The boat"
+        },
+        {
+          "area": "directions",
+          "name": "Cut paper"
+        },
+        {
+          "area": "story",
+          "name": "Intro"
+        },
+        {
+          "area": "story",
+          "name": "Verse 1"
+        },
+        {
+          "area": "story",
+          "name": "Chorus 1"
+        },
+        {
+          "area": "story",
+          "name": "Verse 2"
+        },
+        {
+          "area": "story",
+          "name": "Chorus 2"
+        },
+        {
+          "area": "story",
+          "name": "Verse 3"
+        },
+        {
+          "area": "story",
+          "name": "Last chorus"
+        },
+        {
+          "area": "story",
+          "name": "Ending"
+        }
+      ],
+      "id": 7,
+      "at": "2026-12-29T22:46:47.369Z"
+    },
+    {
+      "heard": "chat",
+      "words": "The song, the words and the brief are done, and I love the boat.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "kickoff/The song",
+        "kickoff/The lyrics",
+        "concept/Design brief",
+        "discovery/The boat"
+      ],
+      "holds": [],
+      "version": null,
+      "id": 8,
+      "at": "2026-12-29T22:46:47.466Z"
+    },
+    {
+      "heard": "chat",
       "words": "Yes, lock it. Cut paper, the lake, the boat and the wind.",
       "why": "The first chorus works from start to end",
       "type": "lock",
-      "settled": [
+      "locks": ["directions/Cut paper"],
+      "holds": [
         "Everything is cut from paper, with visible edges and soft shadows",
         "The whole story happens on one lake, from dawn to night",
         "The paper boat carries the story, and there are no people",
         "The wind carries how the video builds"
       ],
       "version": "4944850bc923",
-      "id": 7,
-      "at": "2026-12-29T22:46:47.369Z"
+      "id": 9,
+      "at": "2026-12-29T22:46:47.557Z"
     },
     {
       "heard": "chat",
@@ -106,8 +185,8 @@
       "element": "how the boat moves",
       "recommends": "Two paper oars that row by themselves",
       "asks": "Oars, or does it drift?",
-      "id": 8,
-      "at": "2026-12-29T22:46:47.466Z"
+      "id": 10,
+      "at": "2026-12-29T22:46:47.651Z"
     },
     {
       "heard": "chat",
@@ -115,11 +194,11 @@
       "why": "The boat has to want to get somewhere",
       "type": "decision",
       "element": "how the boat moves",
-      "proposal": 8,
+      "proposal": 10,
       "decided": "Two paper oars that row by themselves",
       "turnedDown": ["The boat only drifts"],
-      "id": 9,
-      "at": "2026-12-29T22:46:47.557Z"
+      "id": 11,
+      "at": "2026-12-29T22:46:47.743Z"
     },
     {
       "heard": "chat",
@@ -129,8 +208,8 @@
       "element": "the shore",
       "recommends": "A torn edge of brown paper, far away",
       "asks": "Near or far?",
-      "id": 10,
-      "at": "2026-12-29T22:46:47.651Z"
+      "id": 12,
+      "at": "2026-12-29T22:46:47.837Z"
     },
     {
       "heard": "chat",
@@ -138,11 +217,11 @@
       "why": null,
       "type": "decision",
       "element": "the shore",
-      "proposal": 10,
+      "proposal": 12,
       "decided": "Far away, and nearer only in the last verse",
       "turnedDown": ["Always near"],
-      "id": 11,
-      "at": "2026-12-29T22:46:47.743Z"
+      "id": 13,
+      "at": "2026-12-29T22:46:47.929Z"
     },
     {
       "heard": "chat",
@@ -152,8 +231,8 @@
       "element": "the lettering",
       "recommends": "Letters cut from the same paper, lying on the water",
       "asks": "On the water or in the sky?",
-      "id": 12,
-      "at": "2026-12-29T22:46:47.837Z"
+      "id": 14,
+      "at": "2026-12-30T03:45:39.819Z"
     },
     {
       "heard": "chat",
@@ -161,11 +240,35 @@
       "why": null,
       "type": "decision",
       "element": "the lettering",
-      "proposal": 12,
+      "proposal": 14,
       "decided": "On the water",
       "turnedDown": ["In the sky"],
-      "id": 13,
-      "at": "2026-12-29T22:46:47.929Z"
+      "id": 15,
+      "at": "2026-12-30T03:45:40.819Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes to the story. The first three stills are good, and the intro is done.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "story/Intro",
+        "story/Verse 1",
+        "story/Chorus 1",
+        "story/Verse 2",
+        "story/Chorus 2",
+        "story/Verse 3",
+        "story/Last chorus",
+        "story/Ending",
+        "storyboard/Intro",
+        "storyboard/Verse 1",
+        "storyboard/Chorus 1",
+        "renders/Intro"
+      ],
+      "holds": [],
+      "version": null,
+      "id": 16,
+      "at": "2026-12-30T03:45:41.819Z"
     }
   ]
 }

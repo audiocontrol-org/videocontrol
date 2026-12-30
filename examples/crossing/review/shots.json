@@ -1,0 +1,47 @@
+[
+  {
+    "name": "moon",
+    "from": 0,
+    "to": 2,
+    "still": 1.5,
+    "what": "The moon stands over the lake",
+    "alt": "A paper boat with white sails at night, below a full moon",
+    "words": "Nelo varin"
+  },
+  {
+    "name": "words",
+    "from": 2,
+    "to": 4,
+    "still": 2.5,
+    "what": "The first line glows on the water",
+    "alt": "The boat in the middle of the lake, with glowing words on the dark water below it",
+    "words": "soume"
+  },
+  {
+    "name": "first-light",
+    "from": 4,
+    "to": 5,
+    "still": 4.5,
+    "what": "The blue turns gray",
+    "alt": "The boat under a sky that is gray and violet",
+    "words": "ila"
+  },
+  {
+    "name": "rose",
+    "from": 5,
+    "to": 6,
+    "still": 5.4,
+    "what": "All of the sky is rose",
+    "alt": "The boat under a rose sky, with a pale sun behind it",
+    "words": "torren"
+  },
+  {
+    "name": "gulls",
+    "from": 6,
+    "to": 8,
+    "still": 7.6,
+    "what": "Three gulls cross the sun",
+    "alt": "The boat in warm morning light, with three gulls beside the sun",
+    "words": "mave"
+  }
+]

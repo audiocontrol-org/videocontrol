@@ -1,17 +1,20 @@
 /** Adds an entry to a record, if it is possible now. */
-import type { NewEntry, WrittenEntry } from '@/entries'
+import type { NewEntry, WrittenEntry } from './entries'
 import {
   addEntry,
   knownText,
   videoFolder,
   type Opened,
   type Place,
-} from '@/disk'
-import { judge } from '@/guards'
-import { checkOrder, checkPlace } from '@/order'
-import { fingerprint, readPolicy, type Policy } from '@/policy'
-import type { StandardSet } from '@/standard'
-import { keptVideo, versionsIn } from '@/versions'
+} from './disk'
+import { checkUntouched, fitsOf } from './examine'
+import { judge } from './guards'
+import { elementId } from './map'
+import { checkOrder, checkPlace } from './order'
+import { fingerprint, readPolicy, type Policy } from './policy'
+import { readStandard } from './standard'
+import { keptVideo, versionsIn } from './versions'
+import { readWork } from './work'
 
 function agreedOn(policies: readonly Policy[], name: string): Policy {
   const policy = policies.find((one) => one.name === name)
@@ -22,15 +25,14 @@ function agreedOn(policies: readonly Policy[], name: string): Policy {
 }
 
 /** Fills in the change, after checking that there is something to change. */
-function fillChange(
+async function fillChange(
   target: Place,
   { own, project }: Opened,
-  entry: Extract<WrittenEntry, { type: 'change' }>,
-  standard: StandardSet
-): NewEntry {
+  entry: Extract<WrittenEntry, { type: 'change' }>
+): Promise<NewEntry> {
   const { agreement: name, after } = entry
   if (after !== null) readPolicy(after, `${name}.md`)
-  const before = knownText(target, name, standard)
+  const before = knownText(target, name, await readStandard())
   const now = target.texts.get(name) ?? null
   if (target.byHand.has(name) && now !== after) {
     throw new Error(
@@ -53,12 +55,11 @@ function fillChange(
 }
 
 /** Adds what the tool knows better than the person who writes the entry. */
-function fill(
+async function fill(
   entry: WrittenEntry,
   target: Place,
-  opened: Opened,
-  standard: StandardSet
-): NewEntry {
+  opened: Opened
+): Promise<NewEntry> {
   switch (entry.type) {
     case 'answer': {
       const { questions } = agreedOn(opened.policies, entry.agreement)
@@ -74,10 +75,27 @@ function fill(
       return { ...entry, agreed: fingerprint(policy) }
     }
     case 'change':
-      return fillChange(target, opened, entry, standard)
+      return fillChange(target, opened, entry)
     default:
       return entry
   }
+}
+
+/** Has the lock of what was opened say why it still fits. */
+async function examined(
+  { folder, state }: Place,
+  entry: NewEntry
+): Promise<NewEntry> {
+  if (entry.type !== 'lock' && entry.type !== 'decision') return entry
+  const work = await readWork(folder)
+  if (entry.unchanged) {
+    const ids = entry.type === 'lock' ? entry.locks : [elementId(entry.element)]
+    checkUntouched(state.stops, ids, work)
+    return entry
+  }
+  if (entry.type === 'decision') return entry
+  const fits = fitsOf(state.stops, entry.locks, work)
+  return Object.keys(fits).length === 0 ? entry : { ...entry, fits }
 }
 
 /** Throws if the entry names a version that is not there, or not as it was. */
@@ -104,15 +122,16 @@ export function targetOf({ own, project }: Opened, entry: WrittenEntry): Place {
   )
 }
 
-/** Adds the entry and returns its number. Writes nothing if it is refused. */
-export async function record(
+/**
+ * The entry with all that the tool fills in. Throws if the state or what was
+ * agreed does not allow it. Whether its version is there is not checked.
+ */
+export async function accepted(
   opened: Opened,
-  entry: WrittenEntry,
-  standard: StandardSet,
-  at: string
-): Promise<number> {
+  entry: WrittenEntry
+): Promise<{ target: Place; filled: NewEntry; uses: number[] }> {
   const target = targetOf(opened, entry)
-  const filled = fill(entry, target, opened, standard)
+  const filled = await examined(target, await fill(entry, target, opened))
   checkPlace(target.record.kind, filled)
   checkOrder(target.state, filled)
   const { refusals, uses } = judge(target.state, opened.policies, filled)
@@ -126,6 +145,16 @@ export async function record(
         .join('\n')
     )
   }
+  return { target, filled, uses }
+}
+
+/** Adds the entry and returns its number. Writes nothing if it is refused. */
+export async function record(
+  opened: Opened,
+  entry: WrittenEntry,
+  at: string
+): Promise<number> {
+  const { target, filled, uses } = await accepted(opened, entry)
   if (target.record.kind === 'video') {
     await checkVersion(videoFolder(opened), filled)
   }

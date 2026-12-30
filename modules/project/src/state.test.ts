@@ -5,23 +5,24 @@ import {
   decide,
   lock,
   LOCKED,
+  lockOf,
+  mapEntry,
+  paper,
   propose,
   recordOf,
   said,
   toDirection,
   toDiscovery,
   type Body,
-} from '@/entries.fakes'
-import { checkOrder } from '@/order'
-import { stateOf } from '@/state'
+} from './entries.fakes'
+import { checkOrder } from './order'
+import { stateOf } from './state'
 
 const FILE = 'agreements/decisions.json'
 const after = (...bodies: Body[]) => stateOf(recordOf(bodies), FILE)
 const adding = (bodies: readonly Body[], next: Body) => () =>
   checkOrder(after(...bodies), said(next))
 
-const goBack = (to: 'discovery' | 'direction' | 'making', ...opens: number[]) =>
-  ({ type: 'go-back', to, opens }) as const
 const respond = (proposal: number, by: string): Body => ({
   type: 'response',
   by,
@@ -29,8 +30,8 @@ const respond = (proposal: number, by: string): Body => ({
   answer: `${by} would fold it twice`,
 })
 const AT_REST = [...LOCKED, approve]
-/** The mast is proposed in entry 4 and decided in entry 5. */
-const DECIDED = [...LOCKED, propose('mast'), decide('mast', 4)]
+/** The mast is proposed in entry 5 and decided in entry 6. */
+const DECIDED = [...LOCKED, propose('mast'), decide('mast', 5)]
 
 describe('stages', () => {
   it('starts at kickoff', () => {
@@ -42,8 +43,14 @@ describe('stages', () => {
     expect(after(toDiscovery, toDirection).stage).toBe('direction')
     expect(after(...LOCKED)).toMatchObject({
       stage: 'making',
-      lock: { id: 3 },
+      stops: [{ locked: true, terms: 4 }],
     })
+  })
+
+  it('stays where it is with a lock on something else', () => {
+    const song = mapEntry({ adds: [{ area: 'kickoff', name: 'Song' }] })
+    const bodies = [toDiscovery, toDirection, song, lockOf('kickoff/Song')]
+    expect(after(...bodies).stage).toBe('direction')
   })
 
   it('rests once a version is approved, and can be taken up again', () => {
@@ -52,7 +59,7 @@ describe('stages', () => {
       approved: 'aaaaaaaaaaaa',
     })
     const again = after(...AT_REST, { type: 'stage', stage: 'making' })
-    expect(again).toMatchObject({ stage: 'making', lock: { id: 3 } })
+    expect(again.stage).toBe('making')
   })
 
   it.each<[string, readonly Body[], Body]>([
@@ -63,7 +70,7 @@ describe('stages', () => {
       [toDiscovery, toDirection],
       { type: 'stage', stage: 'making' },
     ],
-    ['a lock in discovery', [toDiscovery], lock],
+    ['a lock of a design in discovery', [toDiscovery, paper], lock],
     ['an approval before the lock', [toDiscovery, toDirection], approve],
     ['a proposal at rest', AT_REST, propose('mast')],
     ['a decision at rest', AT_REST, decide('mast', null)],
@@ -71,10 +78,6 @@ describe('stages', () => {
     ['an approval at rest', AT_REST, approve],
   ])('refuses %s', (_, bodies, next) => {
     expect(adding(bodies, next)).toThrow()
-  })
-
-  it('refuses a second lock without going back, and says how', () => {
-    expect(adding(LOCKED, lock)).toThrow(/locked since entry 3.*go back/i)
   })
 
   it('allows a change and an exception at any stage', () => {
@@ -96,11 +99,6 @@ describe('stages', () => {
       expect(adding(bodies, exception)).not.toThrow()
     }
   })
-
-  it('refuses what is said to come from the review website', () => {
-    const entry = { ...said(toDiscovery), heard: 'review' as const }
-    expect(() => checkOrder(after(), entry)).toThrow('review')
-  })
 })
 
 describe('elements', () => {
@@ -108,18 +106,18 @@ describe('elements', () => {
 
   it('keeps a decision while a new proposal for the same element waits', () => {
     expect(mast(...DECIDED, propose('mast'))).toMatchObject({
-      proposal: { id: 6 },
-      decision: { id: 5 },
+      proposal: { id: 7 },
+      decision: { id: 6 },
     })
   })
 
   it('does not let a response decide anything, also when two contradict each other', () => {
     const state = after(
       ...[...LOCKED, propose('mast')],
-      ...[respond(4, 'Sam'), respond(4, 'Kim')]
+      ...[respond(5, 'Sam'), respond(5, 'Kim')]
     )
     expect(state.elements.get('mast')?.decision).toBeUndefined()
-    expect(state.proposals.get(4)?.responses).toMatchObject([
+    expect(state.proposals.get(5)?.responses).toMatchObject([
       { by: 'Sam' },
       { by: 'Kim' },
     ])
@@ -127,76 +125,31 @@ describe('elements', () => {
 
   it('keeps an answer to an older proposal with that proposal', () => {
     const { proposals } = after(
-      ...[...LOCKED, propose('mast'), propose('mast'), respond(4, 'Sam')]
+      ...[...LOCKED, propose('mast'), propose('mast'), respond(5, 'Sam')]
     )
-    expect(proposals.get(4)?.responses).toHaveLength(1)
-    expect(proposals.get(5)?.responses).toHaveLength(0)
+    expect(proposals.get(5)?.responses).toHaveLength(1)
+    expect(proposals.get(6)?.responses).toHaveLength(0)
   })
 
   it('refuses a response to something that is no proposal', () => {
-    expect(adding(DECIDED, respond(5, 'Sam'))).toThrow('4')
+    expect(adding(DECIDED, respond(6, 'Sam'))).toThrow('5')
   })
 
   it('refuses a decision on a proposal that has been replaced', () => {
     const bodies = [...LOCKED, propose('mast'), propose('mast')]
-    expect(adding(bodies, decide('mast', 4))).toThrow('entry 5')
-    expect(adding(bodies, decide('mast', null))).toThrow('entry 5')
-    expect(adding(bodies, decide('mast', 5))).not.toThrow()
+    expect(adding(bodies, decide('mast', 5))).toThrow('entry 6')
+    expect(adding(bodies, decide('mast', null))).toThrow('entry 6')
+    expect(adding(bodies, decide('mast', 6))).not.toThrow()
   })
 
   it('refuses a decision on a proposal for something else', () => {
-    expect(adding([...LOCKED, propose('mast')], decide('oars', 4))).toThrow(
+    expect(adding([...LOCKED, propose('mast')], decide('oars', 5))).toThrow(
       'oars'
     )
   })
 
   it('refuses to decide again without a new proposal', () => {
-    expect(adding(DECIDED, decide('mast', 4))).toThrow(/entry 5.*new proposal/)
-  })
-})
-
-describe('going back', () => {
-  it('loses the lock when it goes back to discovery, and keeps it from rest to making', () => {
-    expect(after(...LOCKED, goBack('discovery'))).toMatchObject({
-      stage: 'discovery',
-      lock: undefined,
-    })
-    expect(after(...AT_REST, goBack('making'))).toMatchObject({
-      stage: 'making',
-      lock: { id: 3 },
-    })
-  })
-
-  it('refuses to go back to a stage that comes later, or to the same', () => {
-    expect(adding([toDiscovery], goBack('direction'))).toThrow('direction')
-    expect(adding([toDiscovery], goBack('discovery'))).toThrow('discovery')
-  })
-
-  it('keeps an opened decision open until it is confirmed or replaced', () => {
-    const opened = [...DECIDED, goBack('direction', 5)]
-    expect(after(...opened).open).toEqual([5])
-    expect(adding(opened, lock)).toThrow('5')
-    const confirmed: Body = { type: 'confirm', confirms: 5 }
-    expect(after(...opened, confirmed).open).toEqual([])
-    expect(after(...opened, decide('mast', 4)).open).toEqual([])
-    expect(adding([...opened, confirmed], lock)).not.toThrow()
-  })
-
-  it('opens an answer, which a new one replaces', () => {
-    const opened = [toDiscovery, toDirection, answer('where')]
-    const back = [...opened, goBack('discovery', 3)]
-    expect(after(...back).open).toEqual([3])
-    expect(after(...back, answer('carrier')).open).toEqual([3])
-    expect(after(...back, answer('where')).open).toEqual([])
-  })
-
-  it('says which numbers can be opened when one does not exist', () => {
-    expect(adding(DECIDED, goBack('direction', 9))).toThrow(/9.*only 5/)
-    expect(adding(LOCKED, goBack('direction', 9))).toThrow('nothing')
-  })
-
-  it('refuses to confirm what is not open', () => {
-    expect(adding(DECIDED, { type: 'confirm', confirms: 5 })).toThrow('5')
+    expect(adding(DECIDED, decide('mast', 5))).toThrow(/entry 6.*new proposal/)
   })
 })
 
@@ -212,7 +165,7 @@ describe('exceptions', () => {
   it('uses up the one that an entry names, and no other', () => {
     const next = decide('oars', null)
     expect(used(letThrough, letThrough, next)).toEqual([false, false])
-    const naming = { ...next, uses: [5] }
+    const naming = { ...next, uses: [6] }
     expect(used(letThrough, letThrough, naming)).toEqual([false, true])
   })
 })

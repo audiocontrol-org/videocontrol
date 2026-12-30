@@ -2,7 +2,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fingerprint, readPolicy, type Policy } from '@/policy'
+import { fingerprint, readPolicy, type Policy } from './policy'
 
 /** The version of the set in this package. */
 const STANDARD = 1

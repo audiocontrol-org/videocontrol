@@ -1,14 +1,14 @@
 /** The three commands: preview, frame and render. */
-import { once } from 'node:events'
 import {
   attempt,
   fingerprintOf,
   renderedPath,
+  showPage,
   writeJson,
   writeWhole,
   type Rendered,
+  type Showing,
 } from '@videocontrol/command'
-import { errorMessage } from '@videocontrol/video-core'
 import { HELP, readCommand, type Command } from '@/args'
 import { openFrames, type FrameSource } from '@/browser'
 import { encode, writePicture } from '@/encode'
@@ -20,41 +20,20 @@ import { provenanceOf, warningFor } from '@/provenance'
 import { pictureAt, pictureRange } from '@/range'
 
 /** What a command needs from the process that runs it. */
-export interface Surroundings {
+export interface Surroundings extends Showing {
   /** For results: an address, or the path of a finished file. */
   out: Output
   /** For all else, such as progress and errors. */
   err: Output
-  /** Ends the command, which then cleans up. */
-  stop: AbortSignal
-  openInBrowser(url: string): Promise<void>
 }
 
 type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
-/** Ends without an error when it is stopped: it has no other end. */
-export async function preview(
+export const preview = async (
   { animationFile, open }: Options<'preview'>,
-  { out, err, stop, openInBrowser }: Surroundings
-): Promise<void> {
-  const { url, close } = await openPreview(animationFile)
-  try {
-    if (stop.aborted) return
-    out.write(`${url}\n`)
-    err.write('This is the address of the preview. Ctrl+C ends it.\n')
-    if (open) {
-      // The preview works without it, so it goes on
-      openInBrowser(url).catch((error: unknown) =>
-        err.write(
-          `Your browser could not be opened (${errorMessage(error)}). Open the address yourself.\n`
-        )
-      )
-    }
-    await once(stop, 'abort')
-  } finally {
-    await close()
-  }
-}
+  surroundings: Surroundings
+): Promise<void> =>
+  showPage(await openPreview(animationFile), 'preview', open, surroundings)
 
 /** Opens the animation and has one file written from its pictures. */
 async function writeFrom<Result>(

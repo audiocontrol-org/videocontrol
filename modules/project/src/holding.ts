@@ -1,6 +1,6 @@
 /** Which policies hold for a video. */
-import type { RecordFile } from '@/entries'
-import type { Policy } from '@/policy'
+import type { RecordFile } from './entries'
+import type { Policy } from './policy'
 
 /** A folder "agreements", of a project or of a video. */
 export interface Folder {

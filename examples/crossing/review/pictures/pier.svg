@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" width="960" height="540">
+<rect width="320" height="180" fill="#a7827a"/>
+<circle cx="220" cy="56" r="20" fill="#fff1d0"/>
+<path d="M0 106Q80 90 160 106T320 106V180H0Z" fill="#000000" opacity=".22"/>
+<path d="M0 104Q80 88 160 104T320 104V180H0Z" fill="#a07a7c"/>
+
+<path d="M0 124Q80 119 160 124T320 124V180H0Z" fill="#000000" opacity=".22"/>
+<path d="M0 122Q80 117 160 122T320 122V180H0Z" fill="#7f9da0"/>
+<g transform="translate(120 128) scale(1)"><path d="M-38 0L38 0L30 12L-28 12Z" fill="#0c1a22"/><path d="M0 2V-66" stroke="#0c1a22" stroke-width="3.5"/><path d="M-3 -62L-32 -8L-3 -6Z" fill="#ece4cf"/><path d="M4 -56L30 -8L4 -6Z" fill="#ddd3ba"/><path d="M-36 0V-14" stroke="#0c1a22" stroke-width="2"/><circle cx="-36" cy="-17" r="8.4" fill="#ffd98c" opacity=".28"/><circle cx="-36" cy="-17" r="3.5" fill="#ffd98c"/></g>
+<path d="M0 140Q80 145 160 140T320 140V180H0Z" fill="#000000" opacity=".22"/>
+<path d="M0 138Q80 143 160 138T320 138V180H0Z" fill="#456f78"/>
+<path d="M0 160Q80 155 160 160T320 160V180H0Z" fill="#000000" opacity=".22"/>
+<path d="M0 158Q80 153 160 158T320 158V180H0Z" fill="#143440"/>
+<path d="M200 124H320V131H200ZM210 131H216V158H210ZM246 131H252V158H246ZM282 131H288V158H282Z" fill="#2a2028"/>
+</svg>

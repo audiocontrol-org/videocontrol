@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /** The command "videocontrol". */
 import { run } from '@/commands'
-import { watchInterrupts } from '@/interrupt'
-import { openInBrowser } from '@/openInBrowser'
+import { openInBrowser, watchInterrupts } from '@videocontrol/command'
 
 const { stop, status } = watchInterrupts(process)
 const result = await run(process.argv.slice(2), {

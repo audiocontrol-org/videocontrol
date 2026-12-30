@@ -1,0 +1,6 @@
+*.mp4
+*.mp4.json
+/versions/
+/agreements/.writing
+versions.json
+/review/stills/

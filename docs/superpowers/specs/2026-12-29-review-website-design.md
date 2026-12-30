@@ -37,7 +37,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 
 |                                    | How                                                                                                                                        | Good                                                     | Bad                                                                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **A. A ready-made review service** | Upload the video to a service for video review                                                                                             | Nothing to build                                         | No rounds, no storyboard from the scene, not open, and the comments live elsewhere                               |
+| **A. A ready-made review service** | Upload the video to a service for video review                                                                                             | Nothing to build                                         | No rounds, no storyboard from the animation, not open, and the comments live elsewhere                           |
 | **B. Each driver does it all**     | A driver builds on what its service offers, such as its forms and its passwords                                                            | Little code for the first one                            | Every driver has to get safety right again. Ours did not, and a password for a whole site costs money on Netlify |
 | **C. One gate, thin drivers**      | videocontrol has the program that decides who may see and write what. A driver only runs it somewhere and gives it a place to store things | Safety is written and tested once. A new driver is small | The service must be able to run a small program                                                                  |
 
@@ -48,7 +48,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 ```
 project of the video                 modules/review                   where it runs
 --------------------                 --------------                   -------------
-scene, review/*.json   ->   builder: stills, clips, pages    ->
+animation, review/*    ->   builder: stills, clips, pages    ->
                             gate: who may see and write what ->   driver: computer, Netlify, ...
 review/comments.json   <-   commands: invite, comments, ...  <-
 ```
@@ -62,16 +62,32 @@ They live in a new package, `modules/review`, with its own command `videocontrol
 
 ## What is kept in the project
 
-In a folder `review` beside the scene:
+In a folder `review` beside the animation, which is the file that draws the video:
 
-| File            | What it holds                                                                                                                           | Who writes it         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `review.json`   | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
-| `shots.json`    | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
-| `rounds.json`   | The rounds with their answers                                                                                                           | The agent             |
-| `comments.json` | All comments that were fetched or passed on                                                                                             | The command only      |
+| File               | What it holds                                                                                                                           | Who writes it         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
+| `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
+| `rounds.json`      | The rounds with their answers                                                                                                           | The agent             |
+| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Each scene is a stop in the story on the map    | The agent             |
+| `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent             |
+| `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only      |
 
-A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a part or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
+A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a scene or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
+
+**The state of a scene** is worked out from [the map](#where-the-map-comes-from) and not typed in, so it cannot be forgotten:
+
+| State      | When                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Planned    | The scene is on the map, and neither a still nor a render of it is made                                                  |
+| Sketched   | Its still is made, and its render is not                                                                                 |
+| In review  | Its render is made, and the director has not locked it                                                                   |
+| Locked     | The director has locked its render                                                                                       |
+| Open again | It is drawn, and its story, still or render was opened. The page says what was found when it was examined, if it was yet |
+
+If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
+
+An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
 An answer names the comments that it answers. So the command can tell which ones have no answer yet, and it refuses to publish a round that names a comment that does not exist.
 
@@ -81,11 +97,57 @@ Comments can hold private things. The guide says so, because some people keep th
 
 ## What is on the page
 
-The page made by hand is the model. From top to bottom: the plan for what comes next if there is one, the newest rounds, the whole video, clips of the parts, the storyboard and the archive.
+The page made by hand is the model. From top to bottom: the stage, the whole video with its scenes, the newest round, the storyboard and the round before. The foundations and the archive are pages of their own, and the director has one more, with the responses.
+
+The owner looked at designs of these pages on 2026-12-29 and decided:
+
+- **The look stays out of the way:** a neutral grey, so that the video brings the color.
+- **The video is always at the top,** right below the map, because it is what the whole process is about. The page does not tell people to watch it first. It stands there with a button that says "Play the video". On the page made by hand a reviewer did not notice that there was a video at all.
+- **Headings name things.** They never ask or tell people to do something, because that is out of date as soon as the project moves on. What waits for somebody is said below the heading and in the menu, and comes from the state of the project.
+- **A map shows the whole journey.** A map like that of a subway line stays at the top of every page. The line is the work that has to be done to make the video. It shows at a glance how far we have come and what is left.
+  - **Neighborhoods** are the phases of the work: kickoff, concept, discovery, design directions, story, storyboard, renders. All seven are there from the start.
+  - **Stops** are what is made in each: the design brief in concept, art boards with ideas in discovery, documents of the design language in design directions. In story, storyboard and renders there is one stop for each beat of the song, as text, as stills and as rendered video. A stop leads to what was made there.
+  - **The map grows with what we know.** A stop appears when it is known that something has to be made, in any neighborhood, also one we have been through. The map then says what was added. A neighborhood without stops yet is only a dotted stretch. A stop that is no longer needed leaves the map, and what was made for it stays in the archive. The agent proposes such changes, and the director decides.
+  - **A stop is** locked, open again, made but not locked yet, the one where we are, or still to come. When a foundation is opened, everybody sees on the map how far that reaches. There is one "we are here".
+  - **Rounds are not on the map.** Nobody knows beforehand how many there will be. A stop takes as many as it needs.
+  - **On a phone** the neighborhood where we are is open, and each of the others is one stop that opens it. The map is at the top of the page there, and does not stay in view.
+  - **It comes from `videocontrol-project`,** as [said below](#where-the-map-comes-from).
+- **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
+- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: locked is solid, in review is yellow, sketched is white, and planned is dotted. Open again has dark stripes, halfway between locked and sketched, here and on the map. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
+- **While something is open again, the page says so right below the video:** what was opened, in the director's words, what held before and what holds now, and what was found so far for each thing that builds on it. What still fits can be locked again there with one press. The part is gone when all of it is locked. If one scene is open, only its own stops have stripes. The owner has not looked at the drawings of this yet.
+- **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
+- **One lane, until work is done in parallel.** The map has a second lane only when the director decides to work on two things at the same time. It joins the main line again when that work is done. How that looks is not designed yet.
+- **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
+- **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
+- **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
+
+- **It is easy to refer back.** The page "Foundations" holds, by subject and not by time: what is settled and in whose words, the documents (the brief, how the video builds, the words of the song, what may be used for what), the assets as they are now, and every design that was looked at. Designs stand together by what they are about, as chosen, not chosen or not decided yet, with the reason and a link to the round. An answer that relies on something settled leads there.
+
+### Where the map comes from
+
+`videocontrol-project` keeps it, because it already keeps what was decided. Two kinds of facts are kept apart:
+
+| What                                                                | Whose word it is | Where it is kept                                                                 |
+| ------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| Which stops there are, and which of them are locked                 | The director's   | In the record, as entries `map`, `lock` and `open` with the words that were said |
+| Where we are, what is made, and what was found when it was examined | The agent's      | In `agreements/work.json`, written by the command `work`                         |
+
+So the record never claims that the director said something that was only progress.
+
+- **The seven neighborhoods are fixed.** The map starts without stops. The agent proposes the first ones.
+- **Each stop is a deliverable with [a lock of its own](2026-12-29-policies-design.md#what-is-locked-and-how-it-opens).** An entry `map` adds and drops stops, `lock` locks them, and `open` opens them with all that build on them. A stop is named by its neighborhood and its name, such as `renders/Chorus 1`.
+- **A beat of the story brings its still and its render.** Adding a stop to the story adds one of the same name to storyboard and renders. Dropping it drops all three. A stop can also be added to the storyboard or the renders alone, such as a title picture.
+- **A locked stop cannot be dropped** until it is opened. New stops can be added at any time.
+- **"Added" is shown** for a stop that came to a neighborhood where something was locked already, until it is locked itself.
+- **The stages stay as they are.** They say what kind of conversation is due. The neighborhoods say what is made, and the locks what may change. Making one from the other would mix up two questions.
+
+**Where the foundations come from:** what is settled, the proposals and the reasons come from the [record of decisions](2026-12-29-policies-design.md), so nobody writes them twice. The documents and assets are listed in a file `foundations.json` in the folder `review`, which the agent writes and the director can change. Each picture of a design is kept when it is shown for the first time, because the version that it came from may be gone later. Only what is listed is published. A clean vocal, for example, is named with what it may be used for and never uploaded.
+
+The gate enforces the rule about the comments of others: it does not send the comments of others about an item before the person has answered it. Hiding them on the page would not be enough. The director sees all of them at any time. Once a round answers a comment, it quotes it for everybody, because an answer makes no sense without it.
 
 - **Every still and every clip is taken from the video file of the version that is shown.** So they cannot differ from it. The builder also looks whether the sources have changed since that version was made, and says so.
 - **Only part of the song may be there.** The page says which part.
-- **Two rounds stay at the top.** Older ones move to the archive by themselves. The number is a setting.
+- **Two rounds stay on the review page.** Older ones move to the archive by themselves. Nobody answers there, so everybody can read what was said. The number may become a setting.
 - **All forms are closed until someone opens them.** What was typed is kept in the browser until it is sent.
 - **It needs no service of its own:** fonts and scripts come with the page, and nothing is loaded from elsewhere.
 - **Its look is plain by default.** A video can bring its own style sheet. The pages have no text that belongs to one video.
@@ -121,6 +183,7 @@ So having an account is never enough. The address of the review is not a secret,
 - **An address counts only if the login service says it is verified.**
 - **At the first login the entry is tied to the id of that account,** because an email address can change hands. Google [advises the same](https://developers.google.com/identity/openid-connect/openid-connect).
 - **Someone who logs in with another address than the invited one** sees which address they used and is asked to tell the director. This will be the most common trouble.
+- **The login page says nothing about the video,** neither its title nor a picture, because anyone can open it. It shows a dark, empty screen with the ways to log in. The pages for an account that is not invited, for a login service that does not answer and for a link that has ended look the same.
 - **The list is kept in the store** and not in the project, because the project may be public. Comments that are fetched carry the name and never the email address.
 - **videocontrol never handles passwords.** The owner decided to assume that everyone has a suitable account, so there is no other way in.
 
@@ -130,9 +193,11 @@ So having an account is never enough. The address of the review is not a secret,
 
 ### The director on the page
 
-The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
+The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw. The director can lock again what still fits, lock what was made for a scene, and decide between the options of a proposal. What a press opens is said before it counts. Opening something, and the first lock of a design, stay in the chat, because they need words.
 
 ### The page for friends
+
+It has the title, the video and what is needed to play it, and nothing else: no map, no menu, no comments and no word about a review.
 
 Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. The page says so to the director when the link is made. The director can end it at any time and make another.
 
@@ -147,7 +212,7 @@ The owner decided on 2026-12-29 that whatever people have to say comes in here a
 ### 1. A structured form
 
 - **A decision is a button and not a text:** yes, no, or one of the options of a proposal. The gate accepts only answers that the round really offers. Such an answer cannot carry an instruction.
-- **A comment says what it is about** (a shot, an answer, an element, a part, the whole video) and what kind it is: "I like this", "this does not work for me", "an idea" or "a question". The text is optional.
+- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and has a kind, a text or both. The kinds are "I like this", "this does not work for me", "an idea", "a question" and "nothing to add". Nobody has to choose one to write something.
 - **Text only,** at most 4,000 characters. There are no files, invisible and control characters are removed, and nothing opens links that are in it.
 
 ### 2. The gate
@@ -335,7 +400,7 @@ The first version has only these: the driver, how many rounds stay at the top, t
 4. **For real:** one of the owner's videos moves to it, with its old rounds and comments. The old scripts go away.
 5. **The guide,** tried by somebody who was not part of this.
 
-Screening is part of the second step, and is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
+Screening comes with the third step, because on one's own computer nobody else can write. It is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
 
 Each step can be used by itself. Tests of the builder, gate and commands are unit tests. Everything with a browser, a server or a service runs locally and never in CI.
 

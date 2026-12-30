@@ -1,0 +1,137 @@
+import { Lock } from '@/pages/Binding'
+import { clock, timeOf } from '@/pages/times'
+import { scenesOf } from '@/scenes'
+import {
+  fileUrl,
+  ItemLinks,
+  Ring,
+  Row,
+  StateName,
+  type ItemLink,
+} from '@/pages/parts'
+import { Respond } from '@/pages/Respond'
+import { talkAbout, useTalking } from '@/pages/talking'
+import { actText, sceneId, shotId } from '@/pages/words'
+import type { About, Lockable, Review, Scene, Shot } from '@/view'
+
+interface Doing {
+  /** A shot that somebody was led to. */
+  found: Shot | undefined
+  watch(shot: Shot): void
+  /** The items of the newest round. */
+  items: readonly ItemLink[]
+}
+
+const ShotPicture = ({
+  shot,
+  found,
+  watch,
+  items,
+}: Doing & { shot: Shot }): JSX.Element => {
+  const about: About = { type: 'shot', shot: shot.name }
+  const ringed = talkAbout(useTalking(), about).comments.length > 0
+  return (
+    <div
+      id={shotId(shot.picture)}
+      tabIndex={-1}
+      className={`stop stack close shot ${shot === found ? 'found' : ''}`}
+    >
+      <div className={ringed ? 'chosen' : ''}>
+        <img src={fileUrl(shot.picture)} alt={shot.alt} loading="lazy" />
+        {ringed && <Ring />}
+      </div>
+      <div>
+        <b className="time">{clock(shot.from)}</b>&ensp;{shot.what}
+        {shot.words !== undefined && (
+          <div className="small">“{shot.words}”</div>
+        )}
+      </div>
+      <button
+        type="button"
+        className="jump"
+        aria-label={`Watch in video from ${clock(shot.from)}`}
+        onClick={() => watch(shot)}
+      >
+        Watch in video
+      </button>
+      <ItemLinks items={items.filter((item) => item.shot === shot.name)} />
+      <Respond about={about} title={`Shot at ${clock(shot.from)}`} />
+    </div>
+  )
+}
+
+const SceneRow = ({
+  scene,
+  index,
+  lockable,
+  ...doing
+}: Doing & {
+  scene: Scene
+  index: number
+  lockable: readonly Lockable[]
+}): JSX.Element => (
+  <div id={sceneId(index)} className="stop" tabIndex={-1}>
+    <Row
+      name={
+        <>
+          <h4>{scene.name}</h4>
+          <span className="time">{timeOf(scene)}</span>
+          <StateName state={scene.state} />
+          {scene.finding !== undefined && (
+            <span className="small">{scene.finding}</span>
+          )}
+        </>
+      }
+    >
+      <p>{scene.what}</p>
+      {scene.shots.length > 0 && (
+        <div className="pictures">
+          {scene.shots.map((shot) => (
+            <ShotPicture key={shot.picture} shot={shot} {...doing} />
+          ))}
+        </div>
+      )}
+      {lockable
+        .filter((one) => one.scene === scene.name && !one.isAgain)
+        .map((one) => (
+          <Lock key={one.title} lockable={one} />
+        ))}
+    </Row>
+  </div>
+)
+
+export function Storyboard({
+  review,
+  ...doing
+}: Doing & { review: Review }): JSX.Element {
+  const scenes = scenesOf(review)
+  return (
+    <section id="storyboard" className="stop part">
+      <h2>Storyboard</h2>
+      {scenes.length === 0 ? (
+        <p>The scenes of the video are not agreed yet.</p>
+      ) : (
+        <p className="text">
+          Scene by scene. Every picture comes from the video. A yellow ring
+          means that somebody wrote about it.
+        </p>
+      )}
+      {review.acts.map((act, index) => (
+        <div key={index} className="stack">
+          {act.name !== null && <h3>{actText(act.name, index)}</h3>}
+          <div>
+            {act.scenes.map((scene) => (
+              <SceneRow
+                key={scene.name}
+                scene={scene}
+                index={scenes.indexOf(scene)}
+                lockable={review.lockable}
+                {...doing}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+}

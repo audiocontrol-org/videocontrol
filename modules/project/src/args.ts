@@ -1,5 +1,5 @@
 /** Reads the words of a command line. */
-import { helpFor, readCommandLine, type Words } from '@videocontrol/command'
+import { programOf, type CommandOf, type Words } from '@videocontrol/command'
 
 const PROGRAM = 'videocontrol-project'
 
@@ -15,6 +15,17 @@ function readOpen(words: Words): boolean | undefined {
     return given === undefined ? undefined : given === 'yes'
   }
   throw new Error(`--open is yes or no, not "${given}"`)
+}
+
+function readFinding(words: Words): { fits: boolean; why: string } {
+  const [fits, changes] = [words.get('fits'), words.get('changes')]
+  const why = fits ?? changes
+  if (why === undefined || (fits !== undefined && changes !== undefined)) {
+    throw new Error(
+      'Say what you found: --fits "why it still fits" or --changes "why it has to change"'
+    )
+  }
+  return { fits: fits !== undefined, why }
 }
 
 /** All there is to know of each command: its help, options and result. */
@@ -34,7 +45,7 @@ const COMMANDS = {
     }),
   },
   status: {
-    about: ['Shows the stage, what is settled, and what was agreed.'],
+    about: ['Shows the stage, what is locked, and what was agreed.'],
     names: FOLDER,
     options: {},
     read: (words: Words) => ({
@@ -71,6 +82,51 @@ const COMMANDS = {
       folder: placeOf(words),
     }),
   },
+  work: {
+    about: [
+      'Says which stop of the map the work is at.',
+      '--made names what is there to look at now, from the folder of the video.',
+    ],
+    names: { what: 'stop', example: 'renders/Intro', needed: true },
+    options: { ...IN, made: { example: 'intro.mp4' } },
+    read: (words: Words) => ({
+      name: 'work' as const,
+      stop: words.needNamed(),
+      made: words.get('made'),
+      folder: placeOf(words),
+    }),
+  },
+  open: {
+    about: [
+      'Shows what would open with a stop of the map. Changes nothing.',
+      'An entry "open" does it, once the director wants to.',
+    ],
+    names: { what: 'stop', example: 'directions/Cut paper', needed: true },
+    options: IN,
+    read: (words: Words) => ({
+      name: 'open' as const,
+      stop: words.needNamed(),
+      folder: placeOf(words),
+    }),
+  },
+  examine: {
+    about: [
+      'Writes down whether a stop still fits after a change below it, and why.',
+      'Give it --fits or --changes with the reason.',
+    ],
+    names: { what: 'stop', example: 'renders/Intro', needed: true },
+    options: {
+      ...IN,
+      fits: { example: 'the reason' },
+      changes: { example: 'the reason' },
+    },
+    read: (words: Words) => ({
+      name: 'examine' as const,
+      stop: words.needNamed(),
+      ...readFinding(words),
+      folder: placeOf(words),
+    }),
+  },
   guide: {
     about: ['Prints how an agent keeps to what was agreed.'],
     options: {},
@@ -87,19 +143,17 @@ const COMMANDS = {
   },
 }
 
-export type Command =
-  | { name: 'help' }
-  | ReturnType<(typeof COMMANDS)[keyof typeof COMMANDS]['read']>
+export type Command = CommandOf<typeof COMMANDS>
 
 export const COMMAND_NAMES: readonly string[] = Object.keys(COMMANDS)
 
-export const HELP = `Keeps what people have agreed about a video, and knows at which stage it is.
-
-${helpFor(PROGRAM, COMMANDS)}
-
-The folder is the current one unless you name another.
-`
-
-/** Reads what comes after "videocontrol-project". */
-export const readCommand = (args: string[]): Command =>
-  readCommandLine<Command>(PROGRAM, COMMANDS, args) ?? { name: 'help' }
+/** Reads what comes after the name of the program. Throws what a person can correct. */
+export const { help: HELP, read: readCommand } = programOf<Command>(
+  PROGRAM,
+  COMMANDS,
+  {
+    about:
+      'Keeps what people have agreed about a video, and knows at which stage it is.',
+    note: `The folder is the current one unless you name another.`,
+  }
+)

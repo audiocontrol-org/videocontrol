@@ -9,8 +9,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fingerprintOf, renderedPath } from '@videocontrol/command'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { addVersion, keepVideo, keptVideo, readVersions } from '@/versions'
-import { renderTo } from '@/versions.fakes'
+import { addVersion, keepVideo, keptVideo, readVersions } from './versions'
+import { renderTo } from './versions.fakes'
 
 const AT = '2027-01-02T10:00:00.000Z'
 
@@ -94,7 +94,12 @@ describe('keeping a video', () => {
     const inside = [shot('sail', 1, 2.5), shot('land', 2.5, 9)]
     writeFileSync(
       join(folder, 'review/shots.json'),
-      JSON.stringify([shot('shore', 0, 2), ...inside, shot('home', 3, 9)])
+      JSON.stringify(
+        [shot('shore', 0, 2), ...inside, shot('home', 3, 9)].map((one) => ({
+          ...{ ...one, still: one.from },
+          ...{ what: 'It sails', alt: 'A boat' },
+        }))
+      )
     )
     // The pictures are from second 2 to second 3
     await render('The boat')

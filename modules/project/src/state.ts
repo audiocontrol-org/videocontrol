@@ -1,23 +1,24 @@
 /** The state of a video, which follows from its record and stands nowhere else. */
 import { errorMessage } from '@videocontrol/video-core'
-import { entryIn, type Entry, type RecordFile } from '@/entries'
+import { entryIn, type Entry, type RecordFile } from './entries'
+import { stopsAfter } from './locks'
 import {
   checkOrder,
   checkPlace,
   elementOf,
+  isFirstDesign,
   questionKey,
   type ExceptionState,
   type State,
-} from '@/order'
+} from './order'
 
 const START: State = {
   stage: 'kickoff',
-  lock: undefined,
   elements: new Map(),
   proposals: new Map(),
   answers: new Map(),
-  open: [],
   exceptions: [],
+  stops: [],
   approved: undefined,
 }
 
@@ -32,33 +33,21 @@ function useUp(
   )
 }
 
-const without = (
-  open: readonly number[],
-  replaced: number | undefined
-): readonly number[] => open.filter((id) => id !== replaced)
-
 /** What the entry itself changes. */
 function changes(state: State, entry: Entry): Partial<State> {
   switch (entry.type) {
     case 'stage':
       return { stage: entry.stage }
     case 'lock':
-      return { stage: 'making', lock: entry }
+      return isFirstDesign(state, entry) ? { stage: 'making' } : {}
     case 'approve':
       return { stage: 'rest', approved: entry.version }
-    case 'confirm':
-      return { open: without(state.open, entry.confirms) }
-    case 'go-back':
-      return {
-        stage: entry.to,
-        lock: entry.to === 'making' ? state.lock : undefined,
-        open: [...state.open, ...entry.opens],
-      }
+    case 'open':
+      return state.stage === 'rest' ? { stage: 'making' } : {}
     case 'answer': {
       const key = questionKey(entry.agreement, entry.question)
       return {
         answers: new Map(state.answers).set(key, entry),
-        open: without(state.open, state.answers.get(key)?.id),
       }
     }
     case 'proposal': {
@@ -76,9 +65,9 @@ function changes(state: State, entry: Entry): Partial<State> {
       return {
         elements: new Map(state.elements).set(entry.element, {
           ...before,
-          decision: entry,
+          decision: entry.unchanged ? before.decision : entry,
+          answered: entry.proposal,
         }),
-        open: without(state.open, before.decision?.id),
       }
     }
     case 'response': {
@@ -95,6 +84,7 @@ function changes(state: State, entry: Entry): Partial<State> {
     }
     case 'exception':
       return { exceptions: [...state.exceptions, { entry, used: false }] }
+    case 'map':
     case 'change':
       return {}
   }
@@ -110,6 +100,11 @@ export function stateOf({ kind, entries }: RecordFile, file: string): State {
       throw new Error(`${entryIn(file, entry.id)}: ${errorMessage(error)}`)
     }
     const exceptions = useUp(state.exceptions, entry)
-    return { ...state, exceptions, ...changes({ ...state, exceptions }, entry) }
+    return {
+      ...state,
+      exceptions,
+      stops: stopsAfter(state.stops, entry, entry.id),
+      ...changes({ ...state, exceptions }, entry),
+    }
   }, START)
 }

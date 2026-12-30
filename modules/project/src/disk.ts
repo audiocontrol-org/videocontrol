@@ -2,12 +2,12 @@
 import { rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { readIfThere, writeJson, writeWhole } from '@videocontrol/command'
-import { readRecord, type Entry, type RecordFile } from '@/entries'
-import { holding, type Folder } from '@/holding'
-import type { State } from '@/order'
-import { fingerprint, readPolicy, type Policy } from '@/policy'
-import { readPolicies, type StandardSet } from '@/standard'
-import { stateOf } from '@/state'
+import { readRecord, type Entry, type RecordFile } from './entries'
+import { holding, type Folder } from './holding'
+import type { State } from './order'
+import { fingerprint, readPolicy, type Policy } from './policy'
+import { readPolicies, type StandardSet } from './standard'
+import { stateOf } from './state'
 
 /** A folder with a record, of a video or of a project. */
 export interface Place extends Folder {

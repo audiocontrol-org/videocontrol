@@ -1,0 +1,42 @@
+[
+  {
+    "name": "Night",
+    "scenes": [
+      {
+        "name": "Leaving",
+        "from": 0,
+        "to": 2,
+        "what": "A boat sets out under a full moon."
+      },
+      {
+        "name": "Open water",
+        "from": 2,
+        "to": 4,
+        "what": "The first words drift past. The lantern is the only warm light on the boat."
+      }
+    ]
+  },
+  {
+    "name": "Morning",
+    "scenes": [
+      {
+        "name": "Dawn",
+        "from": 4,
+        "to": 6,
+        "what": "The sky turns from blue to rose, and the moon becomes the sun."
+      },
+      {
+        "name": "Gulls",
+        "from": 6,
+        "to": 8,
+        "what": "Gulls come from the land, which nobody has seen yet."
+      },
+      {
+        "name": "Harbor",
+        "from": 8,
+        "to": 12,
+        "what": "The boat comes to rest, and the light goes out."
+      }
+    ]
+  }
+]

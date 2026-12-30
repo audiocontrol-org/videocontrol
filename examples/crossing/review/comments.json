@@ -1,0 +1,71 @@
+[
+  {
+    "id": 1,
+    "at": "2026-12-27T18:05:00.000Z",
+    "by": {
+      "id": "director",
+      "name": "The director",
+      "isDirector": true
+    },
+    "about": {
+      "type": "item",
+      "round": 1,
+      "item": "words"
+    },
+    "kind": "like",
+    "option": null,
+    "text": "",
+    "version": null
+  },
+  {
+    "id": 2,
+    "at": "2026-12-27T18:07:00.000Z",
+    "by": {
+      "id": "director",
+      "name": "The director",
+      "isDirector": true
+    },
+    "about": {
+      "type": "scene",
+      "scene": "Open water"
+    },
+    "kind": "problem",
+    "option": null,
+    "text": "The lantern is the only warm light, and I had to look for it.",
+    "version": null
+  },
+  {
+    "id": 3,
+    "at": "2026-12-27T19:30:00.000Z",
+    "by": {
+      "id": "mika",
+      "name": "Mika",
+      "isDirector": false
+    },
+    "about": {
+      "type": "video"
+    },
+    "kind": "idea",
+    "option": null,
+    "text": "Could it meet another ship?",
+    "version": null
+  },
+  {
+    "id": 4,
+    "at": "2026-12-28T20:10:00.000Z",
+    "by": {
+      "id": "mika",
+      "name": "Mika",
+      "isDirector": false
+    },
+    "about": {
+      "type": "item",
+      "round": 2,
+      "item": "gulls"
+    },
+    "kind": "question",
+    "option": null,
+    "text": "Would one be enough?",
+    "version": null
+  }
+]

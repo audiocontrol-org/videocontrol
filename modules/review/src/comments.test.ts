@@ -1,0 +1,64 @@
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterEach, beforeEach, expect, it } from 'vitest'
+import { readComments, readSent } from '@/comments'
+import { comment, OARS, SAM } from '@/comments.fakes'
+import { localPlace } from '@/drivers/local'
+import { LONGEST_TEXT } from '@/talk'
+import { fakeVideo } from '@/review.fakes'
+
+let folder: string
+beforeEach(() => {
+  folder = fakeVideo().folder
+  mkdirSync(join(folder, 'review'))
+})
+afterEach(() => rmSync(folder, { recursive: true }))
+
+const sent = (rest: object = {}) => ({
+  ...{ about: OARS, kind: 'like', option: null, text: '', version: null },
+  ...rest,
+})
+
+it('keeps all comments that come at the same moment', async () => {
+  expect(await readComments(folder)).toEqual([])
+  const place = localPlace(folder)
+  const texts = ['one', 'two', 'three', 'four']
+  await Promise.all(
+    texts.map((text) => {
+      const { id: _, ...rest } = comment(9, SAM, OARS, { text })
+      return place.add(rest)
+    })
+  )
+  expect(await readComments(folder)).toEqual(
+    texts.map((text, index) => comment(index + 1, SAM, OARS, { text }))
+  )
+})
+
+it('refuses a file that is not a list of comments, by its name', async () => {
+  writeFileSync(join(folder, 'review/comments.json'), '[{"id": 1}]')
+  await expect(readComments(folder)).rejects.toThrow('comments.json')
+})
+
+it('takes out what cannot be seen, and nothing else', () => {
+  const text =
+    '  Gr\u00fc\u00dfe,\r\nil\u00e9\t\u{1f468}\u200d\u{1f680}\u202e\u0007\u{e0041}\u200b  '
+  expect(readSent(sent({ text })).text).toBe(
+    'Gr\u00fc\u00dfe,\nil\u00e9 \u{1f468}\u200d\u{1f680}'
+  )
+})
+
+it('refuses what is no comment', () => {
+  for (const wrong of [
+    sent({ by: { id: 'robin', name: 'Robin', isDirector: true } }),
+    sent({ kind: 'lock' }),
+    sent({ about: { type: 'map' } }),
+    sent({ text: 'a'.repeat(LONGEST_TEXT + 1) }),
+    sent({ kind: 'choice' }),
+    sent({ option: 'Torn' }),
+    sent({ kind: 'text', text: ' \u200b\n' }),
+    'like',
+  ])
+    expect(() => readSent(wrong)).toThrow('The comment')
+  expect(readSent(sent({ text: 'a'.repeat(LONGEST_TEXT) })).kind).toBe('like')
+  expect(readSent(sent({ kind: 'text', text: 'Why?' })).text).toBe('Why?')
+})

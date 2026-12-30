@@ -1,0 +1,99 @@
+[
+  {
+    "title": "Words on the water",
+    "at": "2026-12-27",
+    "says": "The first four scenes are drawn, and the words have a place.",
+    "items": [
+      {
+        "id": "words",
+        "name": "The words glow on the water",
+        "scenes": ["Leaving", "Open water"],
+        "says": "They were in the sky at first, and the moon was brighter than they are. On the dark water they are the first thing one sees.",
+        "asks": "Can you read them in time?",
+        "shot": "words"
+      }
+    ]
+  },
+  {
+    "title": "A bigger lantern",
+    "at": "2026-12-28",
+    "says": "One change, one choice, one question, and one thing that was not done.",
+    "items": [
+      {
+        "id": "lantern",
+        "name": "The lantern is twice as big",
+        "scenes": ["Leaving", "Open water"],
+        "says": "It keeps its color, and nothing else on the boat has changed.",
+        "asks": "Does it still look like a lantern, or like a second moon?",
+        "answers": [2],
+        "sketch": {
+          "picture": "review/pictures/lantern-big.svg",
+          "alt": "A boat with a light that is twice as big"
+        },
+        "before": {
+          "picture": "review/pictures/lantern-small.svg",
+          "alt": "A boat with a tiny light on a pole at its back"
+        }
+      },
+      {
+        "id": "harbor",
+        "name": "What the boat comes home to",
+        "scenes": ["Harbor"],
+        "says": "The last scene is not drawn yet. The lighthouse has a light of its own, which could take over from the lantern. The pier is quieter.",
+        "options": [
+          {
+            "name": "A lighthouse",
+            "picture": "review/pictures/lighthouse.svg",
+            "alt": "A boat beside a lighthouse in the morning"
+          },
+          {
+            "name": "A pier",
+            "picture": "review/pictures/pier.svg",
+            "alt": "A boat beside a wooden pier in the morning"
+          }
+        ]
+      },
+      {
+        "id": "gulls",
+        "name": "Three gulls",
+        "scenes": ["Gulls"],
+        "says": "They come from the left, where the land will be.",
+        "asks": "Do they say that land is near, before one sees it?",
+        "shot": "gulls"
+      },
+      {
+        "id": "ships",
+        "name": "Not added: other ships",
+        "scenes": [],
+        "says": "The brief says that the boat is alone until it is home. Another ship would take that away.",
+        "answers": [3]
+      }
+    ]
+  },
+  {
+    "title": "The end of the light",
+    "at": "2026-12-29",
+    "says": "One decision, before the last scene is drawn.",
+    "items": [
+      {
+        "id": "light",
+        "name": "The lantern in the harbor",
+        "scenes": ["Harbor"],
+        "says": "If it goes out, the crossing is over. If it stays lit, somebody may still be on the way.",
+        "options": [
+          {
+            "name": "It goes out",
+            "picture": "review/pictures/light-out.svg",
+            "alt": "A boat beside a lighthouse, without a light of its own"
+          },
+          {
+            "name": "It stays lit",
+            "picture": "review/pictures/light-on.svg",
+            "alt": "A boat beside a lighthouse, with a glowing lantern"
+          }
+        ],
+        "proposal": 11
+      }
+    ]
+  }
+]

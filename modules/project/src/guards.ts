@@ -1,13 +1,13 @@
 /** What is refused as long as the policy behind it holds. */
-import type { Entry, NewEntry } from '@/entries'
-import { questionKey, type State } from '@/order'
+import type { Entry, NewEntry } from './entries'
+import { isFirstDesign, questionKey, type State } from './order'
 import {
   fingerprint,
   oneSpace,
   type GuardName,
   type Policy,
   type Question,
-} from '@/policy'
+} from './policy'
 
 export interface Refusal {
   policy: Policy
@@ -17,18 +17,14 @@ export interface Refusal {
 
 /** Questions of the policies that hold and have no answer that still stands. */
 export function unanswered(
-  { answers, open }: State,
+  { answers }: State,
   policies: readonly Policy[]
 ): readonly { policy: Policy; question: Question }[] {
   return policies.flatMap((policy) =>
     policy.questions
       .filter(({ id, ask }) => {
         const answer = answers.get(questionKey(policy.name, id))
-        return (
-          !answer ||
-          open.includes(answer.id) ||
-          oneSpace(answer.asked) !== oneSpace(ask)
-        )
+        return !answer || oneSpace(answer.asked) !== oneSpace(ask)
       })
       .map((question) => ({ policy, question }))
   )
@@ -43,9 +39,9 @@ type Guard = (
 /** The review website has the one that is missing: it is about rounds. */
 const GUARDED: Partial<Record<GuardName, Guard>> = {
   'lock-after-first-part': (state, policies, entry) => {
-    if (entry.type !== 'lock') return undefined
+    if (entry.type !== 'lock' || !isFirstDesign(state, entry)) return undefined
     if (entry.version === null) {
-      return 'A lock names the version in which one important part is finished. Render that part, keep it, and name it here.'
+      return 'The first lock of the design language names the version in which one important part is finished. Render that part, keep it, and name it here.'
     }
     const missing = unanswered(state, policies)
     if (missing.length === 0) return undefined
@@ -56,9 +52,9 @@ const GUARDED: Partial<Record<GuardName, Guard>> = {
     entry.type === 'decision' && entry.proposal === null
       ? `Nothing was proposed for "${entry.element}" yet. Propose it first, so that people can see it before they decide.`
       : undefined,
-  'change-fits-stage': ({ lock }, _policies, entry) =>
-    entry.type === 'proposal' && !lock
-      ? 'The direction is not locked yet. Settle it first, or go on in discovery.'
+  'change-fits-stage': ({ stage }, _policies, entry) =>
+    entry.type === 'proposal' && stage !== 'making'
+      ? 'The design language is not locked yet. Lock it first, or go on in discovery.'
       : undefined,
 }
 

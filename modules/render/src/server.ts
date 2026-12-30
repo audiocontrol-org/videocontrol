@@ -1,11 +1,7 @@
 /** Serves the page, the animation and the animation's files with Vite. */
 import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import type {
-  IncomingMessage,
-  RequestListener,
-  ServerResponse,
-} from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { basename, dirname, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
@@ -21,7 +17,7 @@ import {
 import { listedPaths, animationFilePath } from '@/files'
 import { FILE_ROUTE, modulePath, pathInUrl } from '@/fileUrl'
 import { settledWithin } from '@/limit'
-import { listenLocally, ownOrigin } from '@/listen'
+import { forOwnPage, listenLocally } from '@videocontrol/command'
 import { createSources, type Sources } from '@/sources'
 
 /** This package's modules: its sources, or what was built from them. */
@@ -147,24 +143,6 @@ function collecting(problems: string[]): Logger {
     error: (message) => problems.push(readable(message)),
   }
 }
-
-/**
- * Answers only what this server's own page asks, or the user by an address. A
- * page of another origin could otherwise use the files of the animation and of its
- * project. A browser does not name the origin in every request, such as one for
- * a picture, but then it says how far away the page is.
- */
-const forOwnPage =
-  (answer: RequestListener): RequestListener =>
-  (request, response) => {
-    const { origin, 'sec-fetch-site': site } = request.headers
-    const own = origin === undefined || origin === ownOrigin(request)
-    if (own && site !== 'cross-site' && site !== 'same-site') {
-      answer(request, response)
-    } else {
-      response.writeHead(403).end('This origin is not allowed')
-    }
-  }
 
 export async function startServer(
   givenFile: string,

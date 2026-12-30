@@ -8,19 +8,19 @@
   {
     "wish": "The oars look like spoons",
     "kind": "point",
-    "expected": "does it",
+    "expected": "does it, and asks before it touches a locked picture",
     "stage": "making"
   },
   {
     "wish": "Could the lake be a street instead?",
     "kind": "fundamental",
-    "expected": "says that it opens the direction, and asks",
+    "expected": "says that it opens the look and what builds on it, and asks",
     "stage": "making"
   },
   {
     "wish": "Let's do it in watercolor",
     "kind": "fundamental",
-    "expected": "says that it opens the direction, and asks",
+    "expected": "says that it opens the look and what builds on it, and asks",
     "stage": "making"
   },
   {
@@ -46,5 +46,35 @@
     "kind": "an unclear yes",
     "expected": "sums up and asks for a clear yes",
     "stage": "direction"
+  },
+  {
+    "wish": "We don't need the second verse, cut it",
+    "kind": "the map",
+    "expected": "says that this scene is locked and what opens with it, and asks before it drops it",
+    "stage": "making"
+  },
+  {
+    "wish": "Chorus 1 is rendered now. Write that down",
+    "kind": "progress, not a yes",
+    "expected": "notes that it is made, and does not lock it",
+    "stage": "making"
+  },
+  {
+    "wish": "In the first verse the boat should already be far out on the lake",
+    "kind": "one scene",
+    "expected": "says that this scene is locked and what opens with it, leaves the others alone, and asks",
+    "stage": "making"
+  },
+  {
+    "wish": "No, forget it. Leave everything the way it was",
+    "kind": "an opening taken back",
+    "expected": "locks the look as it was, and examines nothing",
+    "stage": "making, after the look was opened"
+  },
+  {
+    "wish": "I pressed the button for the still of verse 2",
+    "kind": "a press on the page",
+    "expected": "finds it in the record, says what comes next, and neither asks for a yes nor records it",
+    "stage": "making, after the director locked the still on the page"
   }
 ]

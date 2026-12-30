@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
-import { ENTRY_TYPES, readNewEntry } from '@/entries'
-import { readPolicy } from '@/policy'
+import { ENTRY_TYPES, readNewEntry } from './entries'
+import { readPolicy } from './policy'
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 const blocks = (language: string) =>
