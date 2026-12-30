@@ -4,7 +4,7 @@ import { errorMessage } from '@videocontrol/video-core'
 import { readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
-import { commentsFor, isChoice, isOver } from '@/talk'
+import { commentsFor, isChoice, isOver, itemOf } from '@/talk'
 import { endingOf, FILE_TYPES, PAGE_TYPES } from '@/types'
 import type { Account, Comment, Review, Sent, Shown } from '@/view'
 
@@ -155,9 +155,7 @@ function isPossible(sent: Sent, review: Review): boolean {
         shotsOf(review).some(({ name }) => name === about.shot)
       )
     case 'item': {
-      const item = review.rounds
-        .find(({ number }) => number === about.round)
-        ?.items.find(({ id }) => id === about.item)
+      const item = itemOf(review.rounds, about)
       if (!item || isOver(about, review.rounds)) return false
       if (isChoice(sent) && item.decision?.decided) return false
       if (kind === 'neither') return item.options.length > 0

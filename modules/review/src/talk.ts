@@ -1,5 +1,5 @@
 /** Who may read which comments, and which of them wait for an answer. */
-import type { About, Account, Comment, Round, Talk } from '@/view'
+import type { About, Account, Comment, Item, Round, Talk } from '@/view'
 
 export const LONGEST_TEXT = 4000
 
@@ -41,14 +41,32 @@ export const standing = (comments: readonly Comment[]): readonly Comment[] =>
       )
   )
 
-/** So many of the newest rounds are on the page. The others are in the archive. */
+/** So many of the newest rounds are always on the page. */
 const ON_THE_PAGE = 2
 
-/** The newest first. */
-export const roundsOnPage = (rounds: readonly Round[]): readonly Round[] =>
-  rounds.slice(-ON_THE_PAGE).reverse()
+/** Whether an item still waits for the director. */
+export const isUndecided = ({ decision }: Item): boolean =>
+  decision?.opens !== undefined
+
+/** The newest first. What still waits for a decision stays on the page. */
 export const roundsInArchive = (rounds: readonly Round[]): readonly Round[] =>
-  rounds.slice(0, -ON_THE_PAGE).reverse()
+  rounds
+    .slice(0, -ON_THE_PAGE)
+    .filter(({ items }) => !items.some(isUndecided))
+    .reverse()
+export const roundsOnPage = (rounds: readonly Round[]): readonly Round[] => {
+  const archived = roundsInArchive(rounds)
+  return rounds.filter((round) => !archived.includes(round)).reverse()
+}
+
+/** The item that a comment is about, if there is one. */
+export const itemOf = (
+  rounds: readonly Round[],
+  about: Extract<About, { type: 'item' }>
+): Item | undefined =>
+  rounds
+    .find(({ number }) => number === about.round)
+    ?.items.find(({ id }) => id === about.item)
 
 /** Whether something belongs to a round in the archive. */
 export const isOver = (about: About, rounds: readonly Round[]): boolean =>

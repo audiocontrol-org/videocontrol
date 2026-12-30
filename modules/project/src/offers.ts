@@ -1,8 +1,9 @@
 /** What the director can lock or decide right now, and what that would open. */
 import type { Opened } from './disk'
 import type { NewEntry, WrittenEntry } from './entries'
+import { isMadeSince, isThere } from './examine'
 import { stopsAfter } from './locks'
-import { stopId, type PlannedStop } from './map'
+import { findStop, SCENE_AREAS, stopId } from './map'
 import { elementOf } from './order'
 import { accepted } from './record'
 import { mapOf, readWork, type Work } from './work'
@@ -31,12 +32,11 @@ async function reachOfEntry(
   try {
     filled = (await accepted(opened, entry)).filled
   } catch {
+    // All files were read before, so it is a refusal
     return undefined
   }
   const wasThere = new Set(
-    stops
-      .filter((stop) => stop.locked || work.made[stopId(stop)] !== undefined)
-      .map(stopId)
+    stops.filter((stop) => isThere(stop, work)).map(stopId)
   )
   return stopsAfter(stops, filled, id)
     .filter((stop) => !stop.locked && stop.causes.includes(id))
@@ -67,38 +67,25 @@ async function offerOf(
   return locks.length === 0 ? [] : [{ locks, opens, isAgain }]
 }
 
-const SCENES: readonly string[] = ['story', 'storyboard', 'renders']
-
-/** Whether there is something to look at that is newer than its opening. */
-function isMade(stop: PlannedStop, state: string, work: Work): boolean {
-  if (state === 'made') return true
-  const { [stopId(stop)]: made } = work.made
-  return (
-    state === 'opened' &&
-    made !== undefined &&
-    stop.openedBy !== undefined &&
-    made.after >= stop.openedBy
-  )
-}
-
 /** First all that still fits, then what was made, each scene by itself. */
 export async function offersIn(opened: Opened): Promise<readonly Offer[]> {
   const { stops } = opened.own.state
   const work = await readWork(opened.own.folder)
-  const states = new Map(
-    mapOf(stops, work).flatMap((area) =>
-      area.stops.map(({ id, state }) => [id, state] as const)
-    )
-  )
   const fits: string[] = []
   const made = new Map<string, string[]>()
-  for (const stop of stops) {
-    const id = stopId(stop)
-    const state = states.get(id) ?? 'open'
-    if (state === 'fits') fits.push(id)
-    if (!isMade(stop, state, work)) continue
-    const key = SCENES.includes(stop.area) ? stop.name : id
-    made.set(key, [...(made.get(key) ?? []), id])
+  for (const { id: area, stops: shown } of mapOf(stops, work)) {
+    for (const { id, name, state } of shown) {
+      const { openedBy } = findStop(stops, id)
+      // Whoever opens something itself wants it different, and makes it anew
+      if (state === 'fits' && openedBy === undefined) fits.push(id)
+      const isNew =
+        state === 'made' ||
+        (state === 'opened' &&
+          openedBy !== undefined &&
+          isMadeSince(id, openedBy, work))
+      if (!isNew || !SCENE_AREAS.includes(area)) continue
+      made.set(name, [...(made.get(name) ?? []), id])
+    }
   }
   const offers = [await offerOf(opened, work, fits, true)]
   for (const ids of made.values()) {

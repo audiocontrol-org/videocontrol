@@ -121,15 +121,13 @@ it('decides after saying what that opens, and shows it at once', async () => {
   await page.getByRole('button', { name: 'Decide: Torn' }).click()
   const asked = page.getByRole('group', { name: 'Decide: Torn' })
   expect(await asked.innerText()).toContain(
-    'It has to be looked at again then: Intro, story.'
+    'These open and are looked at again: Intro, story.'
   )
   await asked.getByRole('button', { name: 'Not yet' }).click()
   expect(await lastEntry()).toMatchObject({ type: 'proposal' })
   await page.getByRole('button', { name: 'Decide: Torn' }).click()
   await asked.getByRole('button', { name: 'Yes' }).click()
-  await page
-    .getByText('One thing can be locked.', { exact: true })
-    .waitFor()
+  await page.getByText('One thing can be locked.', { exact: true }).waitFor()
   expect(await lastEntry()).toMatchObject({
     ...{ type: 'decision', decided: 'Torn', heard: 'review' },
   })

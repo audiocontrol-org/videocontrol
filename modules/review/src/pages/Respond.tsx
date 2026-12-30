@@ -6,7 +6,7 @@ import {
   useTalking,
   writerOf,
 } from '@/pages/talking'
-import { KINDS, listText, saidText } from '@/pages/words'
+import { commentsText, KINDS, listText, saidText } from '@/pages/words'
 import { LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Account, Comment } from '@/view'
 
@@ -131,11 +131,7 @@ export function Respond({
       {comments.length > 0 && (
         <details open={!isOver} className="comments">
           <summary>
-            {isOver
-              ? 'What people said'
-              : comments.length === 1
-                ? '1 comment'
-                : `${comments.length} comments`}
+            {isOver ? 'What people said' : commentsText(comments.length)}
           </summary>
           <div className="stack">
             {comments.map((comment) => (

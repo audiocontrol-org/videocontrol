@@ -1,12 +1,11 @@
 /** Reads a video and all that was agreed about it into one review. */
 import { join } from 'node:path'
-import { readIfThere, renderedPath } from '@videocontrol/command'
 import {
   keptVideo,
   openProject,
-  readJson,
-  readShape,
+  renderedOf,
   repeated,
+  SCENE_AREAS,
   shotsIn,
   spanOf,
   termsOf,
@@ -16,7 +15,6 @@ import {
   type Stop,
   type Version,
 } from '@videocontrol/project'
-import { z } from 'zod'
 import { readComments } from '@/comments'
 import { decisionOn, lockableOf, isShown } from '@/decisions'
 import {
@@ -29,6 +27,7 @@ import {
   type PlannedScene,
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
+import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
 import { stillPath } from '@/stills'
@@ -44,11 +43,6 @@ export interface Described {
     | { version: Version; video: string; times: readonly number[] }
     | undefined
 }
-
-/** What "videocontrol render" writes beside a video, as far as needed here. */
-const renderedShape = z.looseObject({ video: z.string() })
-
-const SCENE_AREAS = ['story', 'storyboard', 'renders']
 
 const STAGES: Record<ProjectView['state']['stage'], string> = {
   kickoff: 'Kickoff',
@@ -138,10 +132,8 @@ async function isInVersion(
   version: Version | undefined
 ): Promise<boolean> {
   if (made === undefined || endingOf(made) !== 'mp4') return true
-  const text = await readIfThere(renderedPath(join(folder, made)))
-  if (text === undefined) return false
-  const { video } = readShape(renderedShape, readJson(text, made), made)
-  return video === version?.video
+  const rendered = await renderedOf(join(folder, made))
+  return rendered !== undefined && rendered.video === version?.video
 }
 
 /** What the director can lock here, without what they cannot see here. */
@@ -159,7 +151,14 @@ async function lockableIn(
       own.map((stop) => isInVersion(folder, stop, version))
     )
     const isSeen = lockable.isAgain || seen.every(Boolean)
-    if (isSeen && isShown(lockable, { acts })) shown.push(lockable)
+    if (!isSeen || !isShown(lockable, { acts })) continue
+    const names = new Set(own.map(({ name }) => name))
+    const seenOf = {
+      stops: own.map(({ id, made, why }) => ({ id, made, why })),
+      scenes: scenesOf({ acts }).filter(({ name }) => names.has(name)),
+    }
+    const files = own.flatMap(({ made }) => made ?? [])
+    shown.push({ ...lockable, mark: await markOf(folder, seenOf, files) })
   }
   return shown
 }
@@ -270,6 +269,7 @@ export async function describe(folder: string): Promise<Described> {
         shotNames: shots.map(({ name }) => name),
         ...{ shots: drawn, comments, picture },
         decisionOn: (proposal) => decisionOn(project, proposal),
+        markOf: (value, paths) => markOf(folder, value, paths),
       }),
       lockable: await lockableIn(folder, project, finished, shown?.version),
       entry: project.entries.length,

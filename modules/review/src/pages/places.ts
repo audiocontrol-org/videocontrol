@@ -2,7 +2,7 @@
 import { clock } from '@/pages/times'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
-import { isOver } from '@/talk'
+import { isOver, itemOf } from '@/talk'
 import type { About, Item, Review, Round } from '@/view'
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
@@ -50,9 +50,7 @@ export function placeOfAbout(review: Review, about: About): Place {
           }
     }
     case 'item': {
-      const item = review.rounds
-        .find(({ number }) => number === about.round)
-        ?.items.find(({ id }) => id === about.item)
+      const item = itemOf(review.rounds, about)
       const page = isOver(about, review.rounds) ? '/archive' : '/'
       return {
         name: `${item?.name ?? about.item}, in round ${about.round}`,

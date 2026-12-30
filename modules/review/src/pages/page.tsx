@@ -100,8 +100,9 @@ function App({ first }: { first: Shown }): JSX.Element {
       const talk = await sendComment({ ...answer, version })
       setShown((before) => ({ ...before, ...talk }))
     },
-    press: async (press: Press) => {
-      setShown(await sendPress({ press, version, entry: shown.entry }))
+    press: async (press: Press, mark: string) => {
+      const { entry } = shown
+      setShown(await sendPress({ press, version, entry, mark }))
     },
   }
   return (

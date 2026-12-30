@@ -13,9 +13,14 @@ export const AREAS = [
 ] as const
 export type AreaId = (typeof AREAS)[number]
 
+/** Every scene has a stop of its own in each of these. */
+export const SCENE_AREAS: readonly AreaId[] = [
+  ...(['story', 'storyboard', 'renders'] as const),
+]
+
 /** Every beat of the story is made as a still and as a render as well. */
 const areasWith = (area: AreaId): readonly AreaId[] =>
-  area === 'story' ? ['story', 'storyboard', 'renders'] : [area]
+  area === 'story' ? SCENE_AREAS : [area]
 
 /** Something that has to be made, a deliverable, with its lock. */
 export interface PlannedStop {

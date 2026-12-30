@@ -208,9 +208,9 @@ The owner tried part 2 on 2026-12-30. A form that needed a kind as well as words
 
 **Files:** `modules/project/src/offers.ts`, `adding.ts`, `record.ts`, `entries.ts`, `order.ts`, `index.ts` and tests.
 
-- [ ] an offer is never refused when it is recorded right away, and it names what it opens
-- [ ] what was not examined, has to change, or builds on something open is not offered
-- [ ] a file with `"heard": "review"` is refused by the command
+- [x] an offer is never refused when it is recorded right away, and it names what it opens
+- [x] what was not examined, has to change, or builds on something open is not offered
+- [x] a file with `"heard": "review"` is refused by the command
 
 ### Task 12: The gate takes a press
 
@@ -218,25 +218,27 @@ The owner tried part 2 on 2026-12-30. A form that needed a kind as well as words
 
 `POST /decisions` with `{ press, version, entry }`. A press is `{ type: "lock", locks }` or `{ type: "decide", proposal, option }`.
 
-- [ ] nothing is recorded for anybody but the director, from another page, for something that is not offered, or after a change that the page does not show
-- [ ] the words in the record are those on the button
-- [ ] once something is decided, nobody can choose there any more
-- [ ] comments in the archive are visible to all, and no new ones are taken there
+- [x] nothing is recorded for anybody but the director, from another page, for something that is not offered, or after a change that the page does not show
+- [x] the words in the record are those on the button
+- [x] once something is decided, nobody can choose there any more
+- [x] comments in the archive are visible to all, and no new ones are taken there
 
 ### Task 13: Responses and archive
 
 **Files:** `src/pages/Responses.tsx`, `Archive.tsx`, `Binding.tsx`, and changes to the round, the openings, the storyboard and the menu.
 
-- [ ] only the director sees "Responses", with the decisions, what can be locked, and what the agent has
-- [ ] the page shows the new state right after a press, without loading it again
-- [ ] pictures at 1360 and 390 wide are laid beside the drawings
+- [x] only the director sees "Responses", with the decisions, what can be locked, and what the agent has
+- [x] the page shows the new state right after a press, without loading it again
+- [x] pictures at 1360 and 390 wide are laid beside the drawings
 
 ### Task 14: The guide, the README and the example
 
-- [ ] the guide says that a press on the page counts, and that `status` shows it
-- [ ] the example has something to decide, something to lock, and an archive
-- [ ] a fresh reviewer looks at part 3
+- [x] the guide says that a press on the page counts, and that `status` shows it
+- [x] the example has something to decide, something to lock, and an archive
+- [x] a fresh reviewer looks at part 3
 - [ ] the trial of the guide is repeated
+
+The reviewer found four things that mattered, and all are fixed: a press names what stood beside its button, only scenes are offered for a first lock, something that was opened by itself is not offered as "still fits", and a round stays on the page until its decision is made.
 
 **Then the owner tries it.**
 

@@ -2,7 +2,8 @@
 import { z } from 'zod'
 import { repeated } from '@videocontrol/project'
 import { readFrom, seen, text } from '@/files'
-import type { Comment, Decision, Item, Round, Scene, Shot } from '@/view'
+import type { Decided } from '@/decisions'
+import type { Comment, Item, Round, Scene, Shot } from '@/view'
 
 const itemShape = z.strictObject({
   /** Stays the same, because comments name it. */
@@ -48,9 +49,9 @@ interface Known {
   shots: readonly Shot[]
   comments: readonly Comment[]
   /** What became of a proposal, by its number. */
-  decisionOn(
-    proposal: number
-  ): { element: string; decision: Decision } | undefined
+  decisionOn(proposal: number): Decided | undefined
+  /** A mark of a value and of what is in these files. */
+  markOf(value: unknown, files: readonly string[]): Promise<string>
   /** Makes a picture available to the page, and returns its id. */
   picture(path: string, file: string): Promise<string>
 }
@@ -59,7 +60,7 @@ const FILE = 'rounds.json'
 
 async function readItem(
   item: WrittenItem,
-  { scenes, shotNames, shots, comments, decisionOn, picture }: Known
+  { scenes, shotNames, shots, comments, decisionOn, markOf, picture }: Known
 ): Promise<Item> {
   const wrong = (what: string) =>
     new Error(`review/${FILE}: "${item.id}" ${what}`)
@@ -113,7 +114,13 @@ async function readItem(
     before: before && (await pictureOf(before)),
     options: await Promise.all(options.map(pictureOf)),
     element: found?.element,
-    decision: found?.decision,
+    decision: found && {
+      ...found.decision,
+      mark: await markOf(
+        { name, says, options },
+        options.map((option) => option.picture)
+      ),
+    },
   }
 }
 
@@ -131,6 +138,15 @@ export async function readRounds(
         `review/${FILE}: comment ${id} is about "${about.item}" in round ${about.round}, which is not there. Add new rounds at the end, and keep the ids of all items`
       )
     }
+  }
+  const proposals = rounds.flatMap(({ items }) =>
+    items.flatMap(({ proposal }) => proposal ?? [])
+  )
+  const double = repeated(proposals.map(String))
+  if (double !== undefined) {
+    throw new Error(
+      `review/${FILE}: the proposal in entry ${double} belongs to two items. Record a new proposal for the later one`
+    )
   }
   return Promise.all(
     rounds.map(async ({ title, at, says, items }, index) => {

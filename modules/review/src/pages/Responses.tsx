@@ -6,7 +6,7 @@ import { aboutItem, itemId, placeOfAbout, type Place } from '@/pages/places'
 import { Said } from '@/pages/Respond'
 import { Scenes } from '@/pages/Round'
 import { choiceOf, talkAbout } from '@/pages/talking'
-import { answeredIn, waiting } from '@/talk'
+import { answeredIn, isUndecided, waiting } from '@/talk'
 import type { About, Item, Lockable, Round, Shown } from '@/view'
 
 /** What the director has not decided, with the round that asks. Newest first. */
@@ -15,7 +15,7 @@ export const openDecisions = ({
 }: Pick<Shown, 'rounds'>): readonly { round: Round; item: Item }[] =>
   rounds
     .flatMap((round) => round.items.map((item) => ({ round, item })))
-    .filter(({ item: { decision } }) => decision?.opens !== undefined)
+    .filter(({ item }) => isUndecided(item))
     .reverse()
 
 const countOf = (count: number, one: string, many: string): string[] =>

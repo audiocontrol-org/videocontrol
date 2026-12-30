@@ -95,16 +95,24 @@ export function addVersion(
   )
 }
 
+/** What "videocontrol render" has written about a video, if it is there. */
+export async function renderedOf(video: string): Promise<Rendered | undefined> {
+  const file = renderedPath(video)
+  const text = await readIfThere(file)
+  return text === undefined
+    ? undefined
+    : readShape(renderedShape, readJson(text, file), file)
+}
+
 /** Reads what "videocontrol render" has written, and compares the video. */
 async function readRendered(video: string): Promise<Rendered> {
   const file = renderedPath(video)
-  const text = await readIfThere(file)
-  if (text === undefined) {
+  const rendered = await renderedOf(video)
+  if (rendered === undefined) {
     throw new Error(
       `There is no ${file}, which says what the video was made from. Render it again`
     )
   }
-  const rendered = readShape(renderedShape, readJson(text, file), file)
   if ((await fingerprintOf(video)) !== rendered.video) {
     throw new Error(
       `${video} is not the video that ${file} belongs to. Render it again`

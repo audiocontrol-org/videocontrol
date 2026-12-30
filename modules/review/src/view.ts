@@ -123,6 +123,8 @@ export interface Lockable {
   isAgain: boolean
   /** Undefined if it is about several scenes, or none. */
   scene: string | undefined
+  /** Another one if what the page shows of it is not the same any more. */
+  mark: string
 }
 
 /** A decision that belongs to the options of an item. */
@@ -132,6 +134,8 @@ export interface Decision {
   /** As above. Undefined if it cannot be decided any more. */
   opens: string | undefined
   decided: { what: string; at: string } | undefined
+  /** Another one if the options are not the same any more. */
+  mark: string
 }
 
 /** What the director can press. */
@@ -144,6 +148,8 @@ export interface SentPress {
   press: Press
   version: string | null
   entry: number
+  /** That of what was pressed. */
+  mark: string
 }
 
 /** Who sends a request, as far as a login service vouches for it. */

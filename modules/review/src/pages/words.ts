@@ -154,6 +154,10 @@ export const saidText = ({
   option,
 }: Pick<Comment, 'kind' | 'option'>): string => option ?? KINDS[kind]
 
+/** Such as "2 comments". */
+export const commentsText = (count: number): string =>
+  count === 1 ? '1 comment' : `${count} comments`
+
 /** Such as "Sam, Mika and Robin". */
 export const listText = (names: readonly string[]): string =>
   names.length < 2

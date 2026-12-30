@@ -3,6 +3,7 @@ import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
 import { aboutItem, itemId, roundId } from '@/pages/places'
 import { openDecisions, waitingText } from '@/pages/Responses'
+import { commentsText } from '@/pages/words'
 import {
   answeredIn,
   hasWritten,
@@ -108,7 +109,7 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
           : []),
         {
           ...{ id: 'came', label: 'What the agent has' },
-          note: came === 1 ? '1 comment' : `${came} comments`,
+          note: commentsText(came),
         },
       ]
     }

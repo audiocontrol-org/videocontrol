@@ -18,8 +18,8 @@ const PARTS: Record<string, string> = {
 /** The states of what was looked at since. */
 const DONE: readonly Stop['state'][] = ['change', 'made', 'fits']
 
-const areaOf = (id: string): string => id.slice(0, id.indexOf('/'))
-const nameOf = (id: string): string => id.slice(id.indexOf('/') + 1)
+export const areaOf = (id: string): string => id.slice(0, id.indexOf('/'))
+export const nameOf = (id: string): string => id.slice(id.indexOf('/') + 1)
 
 /** Such as "Intro, verse 1 and chorus 1". */
 export function listed(names: readonly string[]): string {

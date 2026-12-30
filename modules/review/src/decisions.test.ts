@@ -1,4 +1,4 @@
-import { rmSync, writeFileSync } from 'node:fs'
+import { rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { openProject, recordPressed } from '@videocontrol/project'
 import { afterEach, beforeEach, expect, it } from 'vitest'
@@ -9,11 +9,13 @@ import {
   propose,
   type Body,
 } from '../../project/src/entries.fakes'
+import { renderTo } from '../../project/src/versions.fakes'
 import { addComment, readComments } from '@/comments'
 import { comment, ROBIN, SAM } from '@/comments.fakes'
 import { createGate } from '@/gate'
 import { describe } from '@/review'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import { roundsOnPage } from '@/talk'
 import type { Account, Press, Shown } from '@/view'
 
 const ORIGIN = 'http://review.test'
@@ -65,6 +67,19 @@ const ask = (who: Account, init?: RequestInit, path = '/review.json') =>
     },
   })(new Request(`${ORIGIN}${path}`, init), '')
 
+/** What the page shows with a button, as it is now. */
+async function markFor(what: Press): Promise<string> {
+  const { lockable, rounds } = await review()
+  const marked =
+    what.type === 'lock'
+      ? lockable.find(({ locks }) => locks.join() === what.locks.join())
+      : rounds
+          .flatMap(({ items }) => items)
+          .find(({ decision }) => decision?.proposal === what.proposal)
+          ?.decision
+  return marked?.mark ?? 'unknown'
+}
+
 async function press(
   what: Press,
   {
@@ -78,7 +93,8 @@ async function press(
 ): Promise<Response> {
   const { entry, video: shown } = await review()
   const version = shown?.version ?? null
-  const body = JSON.stringify({ press: what, version, entry, ...rest })
+  const mark = await markFor(what)
+  const body = JSON.stringify({ press: what, version, entry, mark, ...rest })
   const init = { method: 'POST', headers: { origin }, body }
   return ask(who, init, '/decisions')
 }
@@ -93,7 +109,7 @@ it('locks what is offered, in the words of the button', async () => {
   expect(lockable).toEqual([
     {
       ...{ locks: INTRO, title: 'Intro, story, still and video', opens: '' },
-      ...{ isAgain: false, scene: 'Intro' },
+      ...{ isAgain: false, scene: 'Intro', mark: expect.any(String) },
     },
   ])
   const response = await press(lock(...INTRO))
@@ -124,10 +140,9 @@ it('offers only what the page shows', async () => {
   await video.keep(0, 20)
   expect(await titles()).toHaveLength(1)
   // It was rendered again, and the page still shows the one before
-  writeFileSync(
-    join(video.folder, 'video.mp4.json'),
-    JSON.stringify({ video: 'another' })
-  )
+  await renderTo(join(video.folder, 'video.mp4'), 'another', {
+    ...{ first: 0, count: 480, frameRate: 24 },
+  })
   expect(await titles()).toEqual([])
 })
 
@@ -148,7 +163,7 @@ it('decides between the options of a proposal, once', async () => {
     ...{ decided: 'Torn', turnedDown: ['Folded'], words: 'Decide: Torn' },
   })
   expect((await item()).decision).toEqual({
-    ...{ proposal: 6, opens: undefined },
+    ...{ proposal: 6, opens: undefined, mark: expect.any(String) },
     decided: { what: 'Torn', at: '2027-01-02T12:00:00.000Z' },
   })
   expect((await press({ ...waves, option: 'Folded' })).status).toBe(409)
@@ -199,6 +214,34 @@ it('records nothing for others, or after a change that was not seen', async () =
   expect((await press(torn)).status).toBe(200)
 })
 
+it('records nothing if what stood beside the button is not the same any more', async () => {
+  begin(propose('waves'))
+  video.write('review/rounds.json', [storm()])
+  video.write('story.md', 'The boat leaves')
+  make('story.md', STORY)
+  const before = {
+    lock: await markFor(lock(STORY)),
+    torn: await markFor(torn),
+  }
+  // Something else can change meanwhile
+  video.write('art/other.png', 'other')
+  expect(await markFor(torn)).toBe(before.torn)
+  const [first] = storm().items
+  const told = { ...storm(), items: [{ ...first, says: 'One way.' }] }
+  video.write('review/rounds.json', [told])
+  expect(await markFor(torn)).not.toBe(before.torn)
+  video.write('review/rounds.json', [storm()])
+  video.write('story.md', 'The boat stays at home')
+  video.write('art/torn.png', 'another picture')
+  for (const [what, mark] of [
+    [lock(STORY), before.lock],
+    [torn, before.torn],
+  ] as const)
+    expect((await press(what, { mark })).status).toBe(409)
+  expect(await entries()).toHaveLength(5)
+  expect((await press(torn)).status).toBe(200)
+})
+
 it('refuses a round with a proposal that is not there, or without options', async () => {
   begin(propose('waves'))
   video.write('review/rounds.json', [storm({ proposal: 4 })])
@@ -207,6 +250,8 @@ it('refuses a round with a proposal that is not there, or without options', asyn
     storm({ proposal: 5, options: undefined }),
   ])
   await expect(review()).rejects.toThrow('has no options')
+  video.write('review/rounds.json', [storm(), storm()])
+  await expect(review()).rejects.toThrow('entry 5 belongs to two items')
 })
 
 it('locks again what still fits, whatever the video shows', async () => {
@@ -223,6 +268,16 @@ it('locks again what still fits, whatever the video shows', async () => {
   expect((await entries()).at(-1)).toMatchObject({
     words: 'Lock again: Intro, story',
   })
+})
+
+it('keeps a round out of the archive until it is decided', async () => {
+  begin(propose('waves'))
+  video.write('review/rounds.json', [storm(), storm({}), storm({})])
+  const onPage = async () =>
+    roundsOnPage((await review()).rounds).map(({ number }) => number)
+  expect(await onPage()).toEqual([3, 2, 1])
+  expect((await press(torn)).status).toBe(200)
+  expect(await onPage()).toEqual([3, 2])
 })
 
 it('has everybody read the archive, and nobody write there', async () => {

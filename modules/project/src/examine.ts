@@ -18,15 +18,23 @@ export function lookAt(stop: PlannedStop, work: Work): Look | undefined {
   return finding.fits ? 'fits' : 'change'
 }
 
+/** Whether there is something that a change below it can touch. */
+export const isThere = (stop: PlannedStop, work: Work): boolean =>
+  stop.locked || work.made[stopId(stop)] !== undefined
+
+/** Whether something was made for a stop after an entry. */
+export const isMadeSince = (id: string, entry: number, work: Work): boolean => {
+  const { [id]: made } = work.made
+  return made !== undefined && made.after >= entry
+}
+
 /** What an opening reaches: all that is locked, and what was made for the rest. */
 export function reachOf(stops: Stops, id: string, work: Work): Stops {
   // As if it had been locked: an element that is only proposed holds up nothing
   const asLocked = stops.map((stop) =>
     stopId(stop) === id ? { ...stop, terms: stop.terms ?? 0 } : stop
   )
-  return buildingOn(asLocked, [id]).filter(
-    (stop) => stop.locked || work.made[stopId(stop)] !== undefined
-  )
+  return buildingOn(asLocked, [id]).filter((stop) => isThere(stop, work))
 }
 
 /** The number of the change that a finding is about. Throws if there is nothing to examine yet. */
@@ -99,8 +107,8 @@ export function checkUntouched(
   for (const id of ids) {
     const { openedBy } = findStop(stops, id)
     if (openedBy === undefined) continue
-    const touched = [id, ...buildingOn(stops, [id]).map(stopId)].find(
-      (one) => (work.made[one]?.after ?? 0) >= openedBy
+    const touched = [id, ...buildingOn(stops, [id]).map(stopId)].find((one) =>
+      isMadeSince(one, openedBy, work)
     )
     if (touched === undefined) continue
     throw new Error(

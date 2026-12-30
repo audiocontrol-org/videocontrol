@@ -134,6 +134,28 @@ it('offers what was opened by itself once it was made anew', async () => {
   expect(await offers()).toMatchObject([{ locks: [STORY] }])
 })
 
+it('leaves to the chat what is no scene, and what was opened by itself and still fits', async () => {
+  await begin()
+  await record(mapEntry({ adds: [{ area: 'concept', name: 'Brief' }] }))
+  await made('concept/Brief')
+  expect(await offers()).toEqual([])
+  await record({
+    type: 'lock',
+    locks: ['concept/Brief'],
+    holds: [],
+    version: null,
+  })
+  await run('examine', LOOK, '--fits', 'Paper as before')
+  await press(lock(LOOK))
+  await made(STORY, STILL)
+  await press(lock(STORY, STILL))
+  await record(openOf(STORY), openOf(LOOK))
+  await record({ ...lockOf(LOOK), version: null })
+  await run('examine', STORY, '--fits', 'The same happens')
+  // Its lock would open the still, and whoever opened it wants it different
+  expect(await offers()).toEqual([])
+})
+
 it('says which proposal can be decided, and what that opens', async () => {
   await begin()
   await made(STORY)

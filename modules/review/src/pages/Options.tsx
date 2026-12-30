@@ -70,6 +70,7 @@ export function Options({
       <Binding
         label={decideLabel(option)}
         press={{ type: 'decide', proposal: decision.proposal, option }}
+        mark={decision.mark}
         opens={decision.opens ?? ''}
       />
     )
@@ -79,7 +80,8 @@ export function Options({
       return `Decided on ${dayText(decided.at)}: ${decided.what}`
     }
     if (isOver) return ''
-    if (!isOpen) return 'This cannot be decided at the moment.'
+    if (!isOpen)
+      return 'This cannot be decided here now. The agent can tell you why.'
     if (binds) {
       return choice === null
         ? 'The agent proposes something else.'

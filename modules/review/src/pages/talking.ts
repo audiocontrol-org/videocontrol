@@ -21,7 +21,7 @@ interface Talking extends Talk {
   title: string
   send(answer: Answer): Promise<void>
   /** Decides something, if one is the director. */
-  press(press: Press): Promise<void>
+  press(press: Press, mark: string): Promise<void>
 }
 
 export const TalkingContext = createContext<Talking | undefined>(undefined)
@@ -72,7 +72,7 @@ export function useSending() {
   return {
     ...{ sending, problem },
     send: (answer: Answer) => arrives(send(answer)),
-    press: (one: Press) => arrives(press(one)),
+    press: (one: Press, mark: string) => arrives(press(one, mark)),
   }
 }
 

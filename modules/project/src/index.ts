@@ -50,6 +50,7 @@ export async function recordPressed(
 
 export {
   keptVideo,
+  renderedOf,
   shotsIn,
   spanOf,
   versionsIn,
@@ -58,7 +59,7 @@ export {
   type Version,
 } from './versions'
 export { buildingOn, termsOf } from './locks'
-export { stopId, type PlannedStop } from './map'
+export { SCENE_AREAS, stopId, type PlannedStop } from './map'
 export { readJson, readShape, repeated } from './shape'
 export type { Entry, NewEntry } from './entries'
 export type { AreaId } from './map'

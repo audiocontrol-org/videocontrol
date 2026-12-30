@@ -8,11 +8,13 @@ import type { Lockable, Press } from '@/view'
 export function Binding({
   label,
   press,
+  mark,
   opens,
   atOnce = false,
 }: {
   label: string
   press: Press
+  mark: string
   /** What has to be looked at again then. */
   opens: string
   atOnce?: boolean
@@ -31,7 +33,7 @@ export function Binding({
       {text}
     </button>
   )
-  const now = () => void send(press)
+  const now = () => void send(press, mark)
   return (
     <div className="stack close binding">
       {asked ? (
@@ -39,7 +41,7 @@ export function Binding({
           <b>{label}</b>
           <p>
             This counts at once.{' '}
-            {opens !== '' && `It has to be looked at again then: ${opens}. `}
+            {opens !== '' && `These open and are looked at again: ${opens}. `}
             To change it later, tell the agent in the chat.
           </p>
           <div className="controls">
@@ -59,7 +61,8 @@ export const Lock = ({ lockable }: { lockable: Lockable }): JSX.Element => (
   <Binding
     label={lockLabel(lockable)}
     press={{ type: 'lock', locks: [...lockable.locks] }}
+    mark={lockable.mark}
     opens={lockable.opens}
-    atOnce={lockable.isAgain}
+    atOnce={lockable.isAgain && lockable.opens === ''}
   />
 )
