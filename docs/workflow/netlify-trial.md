@@ -1,6 +1,6 @@
 # Trial: a review on Netlify
 
-**Status:** under way since 2026-12-30. The logins, a real phone and a real answer from a model are still missing. The site is thrown away once the owner has tried it.
+**Status:** under way since 2026-12-30. A real answer from a model is still missing. The site is thrown away once the owner has tried it.
 
 A made-up video of 100 MB, on a site of its own, behind a small gate written for this trial. The questions are those of [task 1 of the plan](../superpowers/plans/2026-12-30-review-online.md).
 
@@ -47,6 +47,19 @@ On the owner's computer, with Chrome and a faster line, the picture is another o
 
 Here "piece" is clearly better than "whole", and as quick as without the gate. What the slow line seemed to show does not hold.
 
+On the owner's iPhone, with Safari:
+
+| Way              | First picture | Three jumps                |
+| ---------------- | ------------- | -------------------------- |
+| Without the gate | 1109          | 3596, 4449, 2087           |
+| 1 MB, piece      | 1486          | 3039, 2392, 1545           |
+| 4 MB, piece      | 1336          | over 8000, over 8000, 1744 |
+| 8 MB, piece      | 895           | over 8000, over 8000, 4021 |
+| 1 MB, whole      | 1473          | 5585, 3782, 1545           |
+| 4 MB, whole      | 1340          | 7264, 5900, 3011           |
+
+**What follows:** pieces of 1 MB, and an answer never goes beyond the piece in which it begins. That was the best way on the phone and as good as any on the computer. A jump on the phone still takes 1.5 to 3 seconds, but without the gate it was no faster, so the gate is not what holds it up.
+
 ## Logging in
 
 - The login has to be switched on on Netlify's website, and Google and GitHub added there. A new site then let in only people invited through Netlify (`disable_signup` in `/.netlify/identity/settings`, which anybody can read).
@@ -63,7 +76,6 @@ Here "piece" is clearly better than "whole", and as quick as without the gate. W
 
 ## Open
 
-- The video on a phone
 - A real answer from a model
 - Whether a command can switch on the login. The documentation names only the website
 - Credits: the owner's team has an older plan without credits, so they cannot be measured there
