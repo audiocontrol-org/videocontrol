@@ -93,6 +93,6 @@ it('keeps the map from one command to the next', async () => {
   expect(status).toBe(0)
   await run('work', 'storyboard/Intro')
   const { text } = await run('status')
-  expect(text).toContain('- Storyboard: 0 of 1 settled. We are here: Intro')
-  expect(text).toContain('- Renders: 0 of 1 settled. Made: Intro')
+  expect(text).toContain('- Storyboard: 0 of 1 locked. We are here: Intro')
+  expect(text).toContain('- Renders: 0 of 1 locked. Made: Intro')
 })
