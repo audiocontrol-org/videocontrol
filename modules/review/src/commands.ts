@@ -11,7 +11,7 @@ import {
 } from '@videocontrol/command'
 import { openProject } from '@videocontrol/project'
 import { HELP, readCommand, type Command } from '@/args'
-import { readComments } from '@/comments'
+import { readComments } from '@/commentsFile'
 import { openLocally } from '@/drivers/local'
 import { reviewIn } from '@/files'
 import { describe } from '@/review'

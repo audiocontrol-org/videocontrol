@@ -15,7 +15,7 @@ import {
   type Stop,
   type Version,
 } from '@videocontrol/project'
-import { readComments } from '@/comments'
+import { readComments } from '@/commentsFile'
 import { decisionOn, lockableOf, isShown } from '@/decisions'
 import {
   FOUNDATIONS,

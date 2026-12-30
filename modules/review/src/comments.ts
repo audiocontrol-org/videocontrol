@@ -1,9 +1,6 @@
-/** What people wrote about a video: how it is read, checked and kept. */
-import { join } from 'node:path'
-import { readIfThere, writeJson } from '@videocontrol/command'
-import { readJson, readShape } from '@videocontrol/project'
+/** What people write about a video: how it is read and checked. */
+import { readShape } from '@videocontrol/project'
 import { z } from 'zod'
-import { reviewIn } from '@/files'
 import { CHOICES, LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Comment, Sent } from '@/view'
 
@@ -29,7 +26,7 @@ const sentShape = z.strictObject({
   version: z.string().nullable(),
 }) satisfies z.ZodType<Sent>
 
-const commentsShape = z.array(
+export const commentsShape = z.array(
   sentShape.extend({
     id: z.int().positive(),
     at: z.iso.datetime(),
@@ -63,27 +60,4 @@ export function readSent(value: unknown): Sent {
     throw new Error('The comment says nothing')
   }
   return { ...sent, text }
-}
-
-const fileIn = (folder: string): string =>
-  join(reviewIn(folder), 'comments.json')
-
-export async function readComments(
-  folder: string
-): Promise<readonly Comment[]> {
-  const file = fileIn(folder)
-  const text = await readIfThere(file)
-  return text === undefined
-    ? []
-    : readShape(commentsShape, readJson(text, file), file)
-}
-
-/** Adds one at the end, with the next number. One at a time. */
-export async function addComment(
-  folder: string,
-  comment: Omit<Comment, 'id'>
-): Promise<void> {
-  const comments = await readComments(folder)
-  const id = Math.max(0, ...comments.map((one) => one.id)) + 1
-  await writeJson(fileIn(folder), [...comments, { id, ...comment }])
 }

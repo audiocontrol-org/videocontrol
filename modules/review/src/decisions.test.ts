@@ -10,7 +10,7 @@ import {
   type Body,
 } from '../../project/src/entries.fakes'
 import { renderTo } from '../../project/src/versions.fakes'
-import { addComment, readComments } from '@/comments'
+import { addComment, readComments } from '@/commentsFile'
 import { comment, ROBIN, SAM } from '@/comments.fakes'
 import { createGate } from '@/gate'
 import { describe } from '@/review'

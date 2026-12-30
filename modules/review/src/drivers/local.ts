@@ -14,7 +14,7 @@ import {
 } from '@videocontrol/command'
 import { recordPressed } from '@videocontrol/project'
 import { streamOf } from '@/bytes'
-import { addComment, readComments } from '@/comments'
+import { addComment, readComments } from '@/commentsFile'
 import {
   createGate,
   type Login,
