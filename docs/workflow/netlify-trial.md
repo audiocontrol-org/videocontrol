@@ -57,11 +57,12 @@ Here "piece" is clearly better than "whole", and as quick as without the gate. W
 - **A password account made in advance.** Somebody can sign up with a password and the address of another person. When that person then logged in with Google, Netlify confirmed the account and the password stopped working. So nobody takes over an account that way. But the label stayed `email`, and a gate that goes by the label locks the real person out.
 - **Password accounts can be closed off.** The gate stands before Netlify's login addresses, too. It now lets through only `authorize`, `callback` and `user`, and only for reading. Signing up, logging in with a password, recovery and confirmation answered 403 on the live site, also written as `//signup`, `%73ignup` and `SIGNUP`. An earlier deployment without this rule still lets people sign up, so the first gate that ever goes online must have it.
 
+- With that gate, the person who had been locked out got in with Google, although the label still says `email`.
+
 **What follows:** the gate closes the addresses for passwords, and goes by the confirmed address, not by the label. Then registration at Netlify can be open, and our own list decides.
 
 ## Open
 
-- Whether the person who was locked out gets in with the changed gate
 - The video on a phone
 - A real answer from a model
 - Whether a command can switch on the login. The documentation names only the website
