@@ -1,4 +1,4 @@
-import { pictureCount } from '@videocontrol/scene'
+import { pictureCount } from '@videocontrol/animation'
 import { describe, expect, it } from 'vitest'
 import { frameDueAt, timeText } from '@/clock'
 
@@ -18,10 +18,10 @@ describe('frameDueAt', () => {
     expect(wrong).toEqual([])
   })
 
-  it('stays inside the scene', () => {
-    const scene = { frameRate: 24, seconds: 8 }
-    expect([-5, -0.001].map((t) => frameDueAt(t, scene))).toEqual([0, 0])
-    expect([8, 8.1, 900].map((t) => frameDueAt(t, scene))).toEqual([
+  it('stays inside the animation', () => {
+    const animation = { frameRate: 24, seconds: 8 }
+    expect([-5, -0.001].map((t) => frameDueAt(t, animation))).toEqual([0, 0])
+    expect([8, 8.1, 900].map((t) => frameDueAt(t, animation))).toEqual([
       191, 191, 191,
     ])
   })
@@ -43,10 +43,10 @@ describe('timeText', () => {
     'leads back to each picture of 10 minutes at %d a second',
     (frameRate) => {
       const count = Math.floor(600 * frameRate)
-      const scene = { frameRate, seconds: count / frameRate }
-      expect(pictureCount(scene)).toBe(count)
+      const animation = { frameRate, seconds: count / frameRate }
+      expect(pictureCount(animation)).toBe(count)
       const wrong = numbers(count).filter(
-        (n) => frameDueAt(Number(timeText(n, scene)), scene) !== n
+        (n) => frameDueAt(Number(timeText(n, animation)), animation) !== n
       )
       expect(wrong).toEqual([])
     }

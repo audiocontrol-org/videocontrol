@@ -1,18 +1,18 @@
 # render
 
-Shows an animated scene with its sound, and writes it to a picture or a video. The preview and the files come from the same drawing code, so what you see is what you get.
+Shows an animation with its sound, and writes it to a picture or a video. The preview and the files come from the same drawing code, so what you see is what you get.
 
-This page explains how to write a scene in a project of your own, and how to watch and render it.
+This page explains how to write an animation in a project of your own, and how to watch and render it.
 
-## What a scene is
+## What an animation is
 
-A scene is a TypeScript file. It says how long the video is, which files it needs, and what the picture looks like at each moment.
+An animation is a TypeScript file. It says how long the video is, which files it needs, and what the picture looks like at each moment.
 
 The last part is a function. It gets a time in seconds and draws the picture for that time. It must draw the same picture whenever it gets the same time, and it must not depend on the picture before. That is why you can jump to any moment, render only a part, and get a video that matches the preview.
 
 So do not write "move the boat a little further". Write where the boat is: `392 + 46 * time`.
 
-## Make your first scene
+## Make your first animation
 
 You need:
 
@@ -45,11 +45,11 @@ Save these in your folder. The first one says what to install:
     "@fontsource/jost": "5.3.1",
     "@videocontrol/project": "file:packages/videocontrol-project.tgz",
     "@videocontrol/render": "file:packages/videocontrol-render.tgz",
-    "@videocontrol/scene": "file:packages/videocontrol-scene.tgz"
+    "@videocontrol/animation": "file:packages/videocontrol-animation.tgz"
   },
   "pnpm": {
     "overrides": {
-      "@videocontrol/render>@videocontrol/scene": "file:packages/videocontrol-scene.tgz",
+      "@videocontrol/render>@videocontrol/animation": "file:packages/videocontrol-animation.tgz",
       "@videocontrol/video-core": "file:packages/videocontrol-video-core.tgz"
     }
   }
@@ -69,16 +69,16 @@ The second file holds the words and when they are sung:
 ]
 ```
 
-The third is the scene:
+The third is the animation:
 
-```ts scene.ts
+```ts animation.ts
 import {
   below,
   between,
   choose,
   createMeasure,
   createTrack,
-  defineScene,
+  defineAnimation,
   disc,
   letterLight,
   mixColors,
@@ -89,7 +89,7 @@ import {
   warmPrint,
   type Shape,
   type Stage,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 
 const FRAME_RATE = 24
 const FONT = 'Jost'
@@ -152,7 +152,7 @@ function create({ paper, words, loudness, frameRate, seed }: Stage) {
   }
 }
 
-export default defineScene({
+export default defineAnimation({
   width: 1920,
   height: 1080,
   frameRate: FRAME_RATE,
@@ -180,9 +180,9 @@ pnpm install
 ffmpeg -f lavfi -i "sine=frequency=220:duration=4" -af "tremolo=f=1:d=0.9" song.wav
 ```
 
-A sound may be longer than the scene, but not shorter. It can be any format that Chromium can play, such as WAV or MP3.
+A sound may be longer than the animation, but not shorter. It can be any format that Chromium can play, such as WAV or MP3.
 
-A scene must also be a whole number of pictures long. For a song that lasts 214.33 s, write `seconds: Math.floor(214.33 * FRAME_RATE) / FRAME_RATE`.
+An animation must also be a whole number of pictures long. For a song that lasts 214.33 s, write `seconds: Math.floor(214.33 * FRAME_RATE) / FRAME_RATE`.
 
 To write files, the commands also need the browser that draws the pictures. Install it once:
 
@@ -202,13 +202,13 @@ pnpm exec videocontrol preview
 pnpm exec videocontrol render --out video.mp4
 ```
 
-Leave the preview open while you work. It loads again each time you save the scene, a file that it lists, or a module that it imports.
+Leave the preview open while you work. It loads again each time you save the animation, a file that it lists, or a module that it imports.
 
 ## Commands
 
-In your project, write `pnpm exec` before each command, as above. The commands use the file `scene.ts` in the current folder, unless you name another one. All times are in seconds.
+In your project, write `pnpm exec` before each command, as above. The commands use the file `animation.ts` in the current folder, unless you name another one. All times are in seconds.
 
-**Watch a scene.** This opens the preview in your browser and follows your changes until you press Ctrl+C. With `--no-open`, it only prints the address.
+**Watch an animation.** This opens the preview in your browser and follows your changes until you press Ctrl+C. With `--no-open`, it only prints the address.
 
 ```
 videocontrol preview
@@ -220,7 +220,7 @@ videocontrol preview
 videocontrol frame --at 82.6 --out picture.png
 ```
 
-**Write a video.** Without `--from` and `--to`, you get the whole scene. A picture that is only partly in the range is included.
+**Write a video.** Without `--from` and `--to`, you get the whole animation. A picture that is only partly in the range is included.
 
 ```
 videocontrol render --from 62 --to 91 --out chorus.mp4
@@ -232,19 +232,19 @@ Beside `video.mp4`, `render` writes the small file `video.mp4.json`. It says wha
 
 If a step takes longer than 120 seconds, such as a single picture, the command stops and says which step it was.
 
-The README in the root of this repository lists commands that show and render an example scene.
+The README in the root of this repository lists commands that show and render an example animation.
 
-## Files of a scene
+## Files of an animation
 
-`files` lists all that the scene loads. It needs a `sound`. `fonts` and `images` have a name for each file, and are `{}` if there are none. You can leave out `words`. The paths start at the folder of the scene's file. They may lead out of it with `../`, for example to a song that several scenes share. If a file is missing, `frame` and `render` stop and name it. The preview shows the error in its page, and goes on when the file is there.
+`files` lists all that the animation loads. It needs a `sound`. `fonts` and `images` have a name for each file, and are `{}` if there are none. You can leave out `words`. The paths start at the folder of the animation's file. They may lead out of it with `../`, for example to a song that several animations share. If a file is missing, `frame` and `render` stop and name it. The preview shows the error in its page, and goes on when the file is there.
 
 Fonts must be files too. A font that is only installed on your computer is not used, because the video would look different elsewhere. `create` gets the images by their names in `images`.
 
 Paper cannot show an image yet. To show one anyway, keep it in a variable of your module in `create`, and draw it in [an effect of your own](#effects) in the same module, after the effect has drawn the picture. The image then lies over the whole picture, without the grain or the shadow of paper. List this effect before `warmPrint`, so that the film look covers the image too. The preview draws smaller than the video, so reckon its place and size from `target.canvas.width`.
 
-A scene can import modules of your own, such as `./shared/trees`. Import them by relative paths, because short forms such as `@/shared/trees` do not work in a scene. Keep them inside your project: a module outside of it does not find the packages that you installed there.
+An animation can import modules of your own, such as `./shared/trees`. Import them by relative paths, because short forms such as `@/shared/trees` do not work in an animation. Keep them inside your project: a module outside of it does not find the packages that you installed there.
 
-Only run scenes that you trust. A scene is a program, and it can load any file that you can read.
+Only run animations that you trust. An animation is a program, and it can load any file that you can read.
 
 ## Paper and shapes
 
@@ -265,18 +265,18 @@ To change something over time, use `between(time, from, to)`. It goes from 0 to 
 
 `press` is the other material. It prints a page of a newspaper, and parts of the picture on it can turn to leaded glass with daylight behind it. Draw each picture with the paper or with the press, not with both.
 
-This scene prints a round window on a page, and turns it to glass from 1 s to 3 s:
+This animation prints a round window on a page, and turns it to glass from 1 s to 3 s:
 
 ```ts printed.ts
 import {
   between,
-  defineScene,
+  defineAnimation,
   disc,
   mixColors,
   type Area,
   type Pane,
   type Stage,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 
 const FRAME_RATE = 24
 const MIDDLE = { x: 640, y: 330 }
@@ -319,7 +319,7 @@ function create({ press }: Stage) {
   }
 }
 
-export default defineScene({
+export default defineAnimation({
   width: 1920,
   height: 1080,
   frameRate: FRAME_RATE,
@@ -357,32 +357,32 @@ The words must be in the order in which they are sung, and may not overlap. If s
 
 ## Sound and loudness
 
-The preview plays the sound of the scene, and the video contains it. `loudness(time)` tells how loud it is around a time, from 0 to 1. The scene above uses it for the strength of the lamp.
+The preview plays the sound of the animation, and the video contains it. `loudness(time)` tells how loud it is around a time, from 0 to 1. The animation above uses it for the strength of the lamp.
 
 ## Chance without surprises
 
-Never use `Math.random()`, `Date.now()` or `performance.now()` in a scene. They give something else each time, so the preview and the video would differ, and things would jump from one picture to the next. Nothing stops you from using them, so take care.
+Never use `Math.random()`, `Date.now()` or `performance.now()` in an animation. They give something else each time, so the preview and the video would differ, and things would jump from one picture to the next. Nothing stops you from using them, so take care.
 
 Use `seededRandom` instead. The same seed always gives the same numbers in the same order:
 
 - Call `seededRandom(seed)` in `create` for things that stay, like the stars above.
 - Call `seededRandom(seed, n)` while you draw for things that change, where `n` is a whole number that you count from the time, such as `stepNumber(time, 12)`.
 
-Change `seed` in the scene to get another arrangement.
+Change `seed` in the animation to get another arrangement.
 
 ## Effects
 
-An effect takes the finished picture and draws it changed. `effects` lists those that the scene uses, in their order. The list may be empty.
+An effect takes the finished picture and draws it changed. `effects` lists those that the animation uses, in their order. The list may be empty.
 
 - `choose(warmPrint)` looks like an old, warm film print. Its one setting is `strength`, normally 0.55.
 - `choose(projector)` looks like a film in a projector. Its settings are `grain`, `weave`, `flicker`, `scratches`, `lightLeaks`, `dust` and `colorFade`, and 0 turns one off.
 
 To change settings, add them: `choose(warmPrint, { strength: 0.3 })`.
 
-You can write your own. An effect has a name, normal settings, and a function that gets the seed and returns what draws. It has to fill the target, and like a scene, it may depend only on the seed, the picture and the moment. This one fades in from black. Save it beside your scene:
+You can write your own. An effect has a name, normal settings, and a function that gets the seed and returns what draws. It has to fill the target, and like an animation, it may depend only on the seed, the picture and the moment. This one fades in from black. Save it beside your animation:
 
 ```ts fadeFromBlack.ts
-import type { Effect } from '@videocontrol/scene'
+import type { Effect } from '@videocontrol/animation'
 
 export const fadeFromBlack: Effect<{ seconds: number }> = {
   name: 'fadeFromBlack',
@@ -397,7 +397,7 @@ export const fadeFromBlack: Effect<{ seconds: number }> = {
 }
 ```
 
-Then import it in `scene.ts` and list it:
+Then import it in `animation.ts` and list it:
 
 ```ts
 import { fadeFromBlack } from './fadeFromBlack'
@@ -409,7 +409,7 @@ import { fadeFromBlack } from './fadeFromBlack'
 
 ## Find mistakes before you render
 
-This is optional. TypeScript can check your scene for typing errors, such as a setting that does not exist. Save this file:
+This is optional. TypeScript can check your animation for typing errors, such as a setting that does not exist. Save this file:
 
 ```json tsconfig.json
 {

@@ -1,13 +1,13 @@
 /** Draws pictures for Node, which calls window.videocontrol. */
-import type { Scene } from '@videocontrol/scene'
-import type { Outcome, SceneInfo } from '@/page/exportPage'
+import type { Animation } from '@videocontrol/animation'
+import type { Outcome, AnimationInfo } from '@/page/exportPage'
 import { createHost, type Host } from '@/page/host'
-import { loadScene } from '@/page/loadScene'
+import { loadAnimation } from '@/page/loadAnimation'
 import { createReader } from '@/page/reader'
 import { rendererName } from '@/page/renderer'
 import { thrownParts } from '@/thrown'
 
-let loaded: Scene | undefined
+let loaded: Animation | undefined
 let opened: { host: Host; read: (canvas: HTMLCanvasElement) => ImageData }
 
 async function attempt<Result>(
@@ -27,19 +27,26 @@ const infoOf = ({
   seconds,
   seed,
   files,
-}: Scene): SceneInfo => ({ width, height, frameRate, seconds, seed, files })
+}: Animation): AnimationInfo => ({
+  width,
+  height,
+  frameRate,
+  seconds,
+  seed,
+  files,
+})
 
 window.videocontrol = {
   load: () =>
     attempt(async () => {
-      loaded = await loadScene()
+      loaded = await loadAnimation()
       return infoOf(loaded)
     }),
 
   open: () =>
     attempt(async () => {
       if (!loaded)
-        throw new Error('The scene must be loaded before it is opened')
+        throw new Error('The animation must be loaded before it is opened')
       const host = await createHost(loaded, 1)
       opened = { host, read: createReader(loaded.width, loaded.height) }
       return rendererName()

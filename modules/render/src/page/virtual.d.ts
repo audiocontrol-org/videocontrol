@@ -1,7 +1,7 @@
-/** The scene's file, which src/server.ts finds. */
-declare module 'virtual:videocontrol-scene' {
-  import type { Scene } from '@videocontrol/scene'
+/** The animation's file, which src/server.ts finds. */
+declare module 'virtual:videocontrol-animation' {
+  import type { Animation } from '@videocontrol/animation'
 
-  const scene: Scene | undefined
-  export default scene
+  const animation: Animation | undefined
+  export default animation
 }

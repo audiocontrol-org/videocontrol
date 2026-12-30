@@ -1,15 +1,15 @@
 import { readFileSync } from 'node:fs'
-import { parseWordList } from '@videocontrol/scene'
+import { parseWordList } from '@videocontrol/animation'
 import { describe, expect, it } from 'vitest'
-import scene, { CLICKS } from '@/scene'
+import animation, { CLICKS } from '@/animation'
 import { soundAt } from '@/sound'
 
-describe('the example scene', () => {
+describe('the example animation', () => {
   it('has six words on two lines, all sung before it ends', () => {
     const file = new URL('words.json', import.meta.url)
     const words = parseWordList(JSON.parse(readFileSync(file, 'utf8')))
     expect(words.map((word) => word.line)).toEqual([0, 0, 0, 1, 1, 1])
-    expect(words[5].end).toBeLessThan(scene.seconds)
+    expect(words[5].end).toBeLessThan(animation.seconds)
   })
 
   it('has a click at each time that is much louder than the melody', () => {
@@ -21,7 +21,7 @@ describe('the example scene', () => {
       return level
     }
     const levels = [0, ...CLICKS].map((click, i) => {
-      const next = CLICKS[i] ?? scene.seconds
+      const next = CLICKS[i] ?? animation.seconds
       return loudest(click + 0.1, next)
     })
     expect(Math.max(...levels)).toBeLessThan(0.3)

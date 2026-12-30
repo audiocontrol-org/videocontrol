@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fontsource/jost": "^5.2.8",
-    "@videocontrol/scene": "workspace:*"
+    "@videocontrol/animation": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.11.5",

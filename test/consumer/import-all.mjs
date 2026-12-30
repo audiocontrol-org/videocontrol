@@ -21,8 +21,8 @@ const VIDEO_CORE = {
   ],
 }
 
-const SCENE = {
-  '@videocontrol/scene': [
+const ANIMATION = {
+  '@videocontrol/animation': [
     'assertNotLost',
     'between',
     'checkPicture',
@@ -35,7 +35,7 @@ const SCENE = {
     'createPaper',
     'createSpeckleDrawer',
     'createTrack',
-    'defineScene',
+    'defineAnimation',
     'disc',
     'edgeGlow',
     'filmFrameAt',
@@ -67,7 +67,7 @@ const RENDER = {
     'encode',
     'openFrames',
     'openPreview',
-    'sceneFilePath',
+    'animationFilePath',
   ],
 }
 
@@ -75,7 +75,7 @@ const PROJECT = {
   '@videocontrol/project': ['keptVideo', 'openProject', 'versionsIn'],
 }
 
-for (const entries of [VIDEO_CORE, SCENE, RENDER, PROJECT]) {
+for (const entries of [VIDEO_CORE, ANIMATION, RENDER, PROJECT]) {
   const root = await import(Object.keys(entries)[0])
   for (const [entry, names] of Object.entries(entries)) {
     const exported = await import(entry)
@@ -97,7 +97,7 @@ for (const entries of [VIDEO_CORE, SCENE, RENDER, PROJECT]) {
 // The fakes for this repository's own tests are not part of the packages
 for (const fakes of [
   '@videocontrol/video-core/test',
-  '@videocontrol/scene/fakes',
+  '@videocontrol/animation/fakes',
 ]) {
   const outcome = await import(fakes).then(
     () => 'it can be imported',

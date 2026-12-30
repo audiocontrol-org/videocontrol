@@ -1,5 +1,5 @@
 /** Talks with the server of the preview. */
-import { isObject, type SceneFiles } from '@videocontrol/scene'
+import { isObject, type AnimationFiles } from '@videocontrol/animation'
 import {
   CHANGES_ROUTE,
   ERROR_ROUTE,
@@ -15,7 +15,7 @@ async function post(route: string, body: string): Promise<unknown> {
 }
 
 /** Lets the page load these files, and has the server watch them. */
-export async function sendFiles(files: SceneFiles): Promise<void> {
+export async function sendFiles(files: AnimationFiles): Promise<void> {
   await post(FILES_ROUTE, JSON.stringify(files))
 }
 

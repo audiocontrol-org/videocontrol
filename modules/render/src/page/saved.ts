@@ -1,11 +1,11 @@
 /** What a page keeps when it is loaded again, in this tab only. */
-import { isObject } from '@videocontrol/scene'
+import { isObject } from '@videocontrol/animation'
 
 export const SCALES = [0.5, 1] as const
 export type Scale = (typeof SCALES)[number]
 
 export interface View {
-  /** The time in the scene. */
+  /** The time in the animation. */
   seconds: number
   playing: boolean
   /** The size that pictures are drawn at. */

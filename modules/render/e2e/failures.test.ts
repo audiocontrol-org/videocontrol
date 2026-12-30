@@ -7,13 +7,13 @@ import {
   serversRunning,
 } from '@/e2e/helpers/processes'
 import {
-  createSceneFolder,
+  createAnimationFolder,
   EXAMPLE,
   slowed,
-  type SceneFolder,
-} from '@/e2e/helpers/scenes'
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 
-/** Scenes that cannot be opened, and what the error has to say. */
+/** Animations that cannot be opened, and what the error has to say. */
 const UNUSABLE: [name: string, changes: string, message: string][] = [
   ['sound', "{ files: { ...crossing.files, sound: 'gone.wav' } }", 'gone.wav'],
   [
@@ -37,7 +37,7 @@ const UNFIT: [name: string, changes: string, message: string][] = [
   [
     'short sound',
     '{ seconds: 9 }',
-    'sound.wav" is not usable: it lasts 8.000 s, and the scene 9 s',
+    'sound.wav" is not usable: it lasts 8.000 s, and the animation 9 s',
   ],
   [
     'no sound',
@@ -67,16 +67,16 @@ const UNFIT: [name: string, changes: string, message: string][] = [
   ['odd size', '{ width: 1279 }', 'The width must be even, not 1279'],
 ]
 
-describe('a scene that cannot be opened', () => {
-  let folder: SceneFolder
+describe('an animation that cannot be opened', () => {
+  let folder: AnimationFolder
   beforeAll(() => {
-    folder = createSceneFolder()
+    folder = createAnimationFolder()
   })
   afterAll(() => folder.remove())
 
   it.each(UNUSABLE)('names a missing file: %s', async (name, changes, path) => {
     await expect(openFrames(folder.change(name, changes))).rejects.toThrow(
-      `The file "${path}" of the scene is missing`
+      `The file "${path}" of the animation is missing`
     )
   })
 
@@ -86,12 +86,12 @@ describe('a scene that cannot be opened', () => {
     ).rejects.toThrow(message)
   })
 
-  it('names a scene that is not there, or that is no scene', async () => {
+  it('names an animation that is not there, or that is no animation', async () => {
     await expect(openFrames(`${folder.path}/none.ts`)).rejects.toThrow(
-      `There is no scene file ${folder.path}/none.ts`
+      `There is no animation file ${folder.path}/none.ts`
     )
     await expect(
-      openFrames(folder.write('empty', 'export const scene = 1'))
+      openFrames(folder.write('empty', 'export const animation = 1'))
     ).rejects.toThrow('default export')
   })
 
@@ -107,10 +107,10 @@ describe('a scene that cannot be opened', () => {
   })
 })
 
-describe('a scene that fails while it is drawn', () => {
-  let folder: SceneFolder
+describe('an animation that fails while it is drawn', () => {
+  let folder: AnimationFolder
   beforeAll(() => {
-    folder = createSceneFolder()
+    folder = createAnimationFolder()
   })
   afterAll(() => folder.remove())
 
@@ -176,7 +176,7 @@ describe('a scene that fails while it is drawn', () => {
 
 describe('a browser that ends in the middle of a picture', () => {
   it('is an error, and nothing stays open', async () => {
-    const folder = createSceneFolder()
+    const folder = createAnimationFolder()
     const file = folder.change('slow', slowed('time > 0 ? 5000 : 0'))
     try {
       const before = serversRunning()
@@ -198,7 +198,7 @@ describe('a browser that ends in the middle of a picture', () => {
 })
 
 describe('openFrames', () => {
-  it('refuses pictures outside of the scene and goes on', async () => {
+  it('refuses pictures outside of the animation and goes on', async () => {
     const source = await openFrames(EXAMPLE)
     try {
       await expect(source.frame(192)).rejects.toThrow('no picture 192')
@@ -211,11 +211,11 @@ describe('openFrames', () => {
 
   /** Its process ends only when nothing is left open. */
   const openAlone = (
-    sceneFile: string,
+    animationFile: string,
     env: Record<string, string> = {},
     kind = 'export'
   ) =>
-    runAlone('openAndClose.ts', [sceneFile, kind], {
+    runAlone('openAndClose.ts', [animationFile, kind], {
       env: { ...process.env, ...env },
       timeout: 20_000,
       // Vite would end the process well on a gentler signal
@@ -232,8 +232,8 @@ describe('openFrames', () => {
     expect(stdout).toContain('opened and closed')
   })
 
-  it('runs a scene only in the page, also what is outside of create()', async () => {
-    const folder = createSceneFolder()
+  it('runs an animation only in the page, also what is outside of create()', async () => {
+    const folder = createAnimationFolder()
     // Node has no such canvas, and the timer would keep it from ending
     const file = folder.change(
       'busy',

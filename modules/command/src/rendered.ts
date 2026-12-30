@@ -8,9 +8,9 @@ export interface Rendered {
    * were not committed. Null where there is no commit.
    */
   sources: { commit: string; changed: boolean } | null
-  /** SHA-256 of the lockfile and of each file that the scene lists, by path. */
+  /** SHA-256 of the lockfile and of each file that the animation lists, by path. */
   files: Record<string, string>
-  /** The pictures that were drawn, by their number in the scene. */
+  /** The pictures that were drawn, by their number in the animation. */
   pictures: { first: number; count: number; frameRate: number }
 }
 

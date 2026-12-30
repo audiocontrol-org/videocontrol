@@ -21,11 +21,11 @@ import {
   type OpenPreview,
 } from '@/e2e/helpers/previews'
 import {
-  createSceneFolder,
+  createAnimationFolder,
   EXAMPLE,
   PARENT,
-  type SceneFolder,
-} from '@/e2e/helpers/scenes'
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 import { launchBrowser } from '@/launch'
 import { CHANGES_ROUTE } from '@/previewRoutes'
 
@@ -36,7 +36,7 @@ const PIXEL =
 const WORDS = '[{ "text": "Nelo", "start": 0.8, "end": 1.3, "line": 0 }]'
 
 let browser: Browser
-let folder: SceneFolder
+let folder: AnimationFolder
 let preview: OpenPreview | undefined
 
 const inFolder = (name: string) => join(folder.path, name)
@@ -45,23 +45,23 @@ const save = (name: string, data: string | Buffer) =>
 const image = (more = '') =>
   Buffer.concat([Buffer.from(PIXEL, 'base64'), Buffer.from(more)])
 
-/** A scene that has a file of each kind beside it, and imports a module. */
-function writeScene(changes = '{}'): string {
+/** An animation that has a file of each kind beside it, and imports a module. */
+function writeAnimation(changes = '{}'): string {
   const file = folder.change(
-    'scene',
+    'animation',
     `{ files: { ...crossing.files, sound: 'own.wav', words: 'own.json',
       images: { dot: 'dot.png' } }, ...(${changes}) }`
   )
   return file
 }
 
-/** The file that is previewed. Without a scene of its own it has that one. */
+/** The file that is previewed. Without an animation of its own it has that one. */
 const writeEntry = (code: string) =>
   folder.write(
     'entry',
     code.includes('export default')
       ? code
-      : `${code}\nexport { default } from './scene'\n`
+      : `${code}\nexport { default } from './animation'\n`
   )
 
 beforeAll(async () => {
@@ -78,12 +78,12 @@ afterAll(() => browser.close())
 async function open(
   ...[line, at, how]: [string?, number?, Parameters<typeof lookAt>[2]?]
 ): Promise<Page> {
-  folder = createSceneFolder()
+  folder = createAnimationFolder()
   copyFileSync(join(dirname(EXAMPLE), 'sound.wav'), inFolder('own.wav'))
   save('own.json', WORDS)
   save('dot.png', image())
   save('helper.ts', 'export const helper = 1')
-  writeScene()
+  writeAnimation()
   const entry = writeEntry(line ?? "import './helper'")
   // Else the system still reports these files as new when the page is open
   await new Promise((done) => setTimeout(done, 400))
@@ -99,7 +99,7 @@ async function open(
 
 declare global {
   interface Window {
-    /** Set by a scene that is being started. */
+    /** Set by an animation that is being started. */
     created?: boolean
     contexts: AudioContext[]
   }
@@ -117,7 +117,7 @@ describe('saving a file', () => {
     const page = await open(undefined, 60)
     const changes: [string, () => void][] = [
       ['entry', () => writeEntry("import './helper' // again")],
-      ['scene', () => writeScene('{ seed: 5 }')],
+      ['animation', () => writeAnimation('{ seed: 5 }')],
       ['helper', () => save('helper.ts', 'export const helper = 2')],
       ['words', () => save('own.json', WORDS.replace('Nelo', 'Mave'))],
       ['image', () => save('dot.png', image('more'))],
@@ -167,7 +167,7 @@ describe('saving a file', () => {
     const page = await open(undefined, 24)
     await page.locator('#toggle').click()
     await untilPlaying(page, true)
-    await reloadBy(page, () => writeScene('{ seed: 6 }'))
+    await reloadBy(page, () => writeAnimation('{ seed: 6 }'))
     await untilPlaying(page, true)
     await untilLater(page, 1.4)
     const time = Number(await timeShown(page))
@@ -192,7 +192,7 @@ const errorText = async (page: Page): Promise<string> => {
   return page.getByRole('alert').innerText()
 }
 
-describe('a scene with an error', () => {
+describe('an animation with an error', () => {
   const THROWS = `{ create(stage) {
     const draw = crossing.create(stage)
     return (time) => {
@@ -203,25 +203,25 @@ describe('a scene with an error', () => {
 
   it('shows the message and the place, and goes on when it is fixed', async () => {
     const page = await open(undefined, 60)
-    await reloadBy(page, () => writeScene(THROWS))
+    await reloadBy(page, () => writeAnimation(THROWS))
     await untilShown(page, 60)
     await page.locator('#slider').fill('100')
 
     const text = await errorText(page)
     expect(text).toContain('the boat sank')
     // The line of the file that was written, not of what the browser runs
-    const line = readLine('scene.ts', "throw new Error('the boat sank')")
-    expect(text).toMatch(new RegExp(`In scene\\.ts:${line}:\\d+`))
+    const line = readLine('animation.ts', "throw new Error('the boat sank')")
+    expect(text).toMatch(new RegExp(`In animation\\.ts:${line}:\\d+`))
     expect(await page.locator('canvas').count()).toBe(0)
 
-    await reloadBy(page, () => writeScene())
+    await reloadBy(page, () => writeAnimation())
     await untilShown(page, 100)
     expect(await page.getByRole('alert').isVisible()).toBe(false)
   })
 
   it('can be left for a time without the error', async () => {
     const page = await open(undefined, 60)
-    await reloadBy(page, () => writeScene(THROWS))
+    await reloadBy(page, () => writeAnimation(THROWS))
     await untilShown(page, 60)
     await page.locator('#slider').fill('72')
     await untilShown(page, 72)
@@ -281,7 +281,7 @@ describe('a scene with an error', () => {
     const page = await open(undefined, 60)
     await reloadBy(page, () => rmSync(inFolder('own.json')))
     expect(await errorText(page)).toContain(
-      'The file "own.json" of the scene is missing'
+      'The file "own.json" of the animation is missing'
     )
     await reloadBy(page, () => save('own.json', '[{ "text": "Nelo" }]'))
     expect(await errorText(page)).toContain(
@@ -305,10 +305,10 @@ const watchContexts = (page: Page) =>
     })
   })
 
-/** The scene, which does something else before each picture. */
-const drawing = (code: string) => `import scene from './scene'
-export default { ...scene, create(stage) {
-  const draw = scene.create(stage)
+/** The animation, which does something else before each picture. */
+const drawing = (code: string) => `import animation from './animation'
+export default { ...animation, create(stage) {
+  const draw = animation.create(stage)
   return (time) => {
     ${code}
     draw(time)
@@ -316,10 +316,10 @@ export default { ...scene, create(stage) {
 } }
 `
 
-/** The scene with an error at 3 s. */
+/** The animation with an error at 3 s. */
 const LATE = drawing("if (time > 3) throw new Error('the real one')")
 
-/** Opens that scene with a module that Vite cannot read, but it can do without. */
+/** Opens that animation with a module that Vite cannot read, but it can do without. */
 const openWithProblem = (): Promise<Page> =>
   open(`import('./broken').catch(() => undefined)\n${LATE}`, 60, {
     async prepare(page) {
@@ -330,7 +330,7 @@ const openWithProblem = (): Promise<Page> =>
 
 describe('an error with something else', () => {
   it('is shown with its place in a module of another folder', async () => {
-    const shared = createSceneFolder()
+    const shared = createAnimationFolder()
     const parts = join(shared.path, 'parts (1)')
     mkdirSync(parts)
     writeFileSync(
@@ -359,7 +359,7 @@ ${drawing('sail({ at: time })')}`,
     }
   })
 
-  it('is shown beside a problem of Vite that did not stop the scene', async () => {
+  it('is shown beside a problem of Vite that did not stop the animation', async () => {
     const page = await openWithProblem()
     // Another tab, or this one after a break, takes nothing away
     await page.evaluate(
@@ -403,7 +403,7 @@ ${drawing('sail({ at: time })')}`,
   ])('stops a sound that should play: %s', async (_name, early, late) => {
     const page = await open('', 24, { prepare: watchContexts })
     const change = () => {
-      writeScene(`{ create(stage) {
+      writeAnimation(`{ create(stage) {
         window.created = true
         ${late}
         return crossing.create(stage)
@@ -414,7 +414,7 @@ ${drawing('sail({ at: time })')}`,
     await untilPlaying(page, true)
     await reloadBy(page, change)
     await page.getByRole('alert').getByText('astray').waitFor()
-    // The page starts the sound in the same task as the scene, if at all
+    // The page starts the sound in the same task as the animation, if at all
     await page.waitForFunction(() => window.created)
     await page.waitForFunction(() =>
       window.contexts.every(({ state }) => state === 'closed')

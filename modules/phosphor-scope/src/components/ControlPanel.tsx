@@ -1,4 +1,4 @@
-import type { ProjectorSettings } from '@videocontrol/scene'
+import type { ProjectorSettings } from '@videocontrol/animation'
 import { useScopeStore, useFilmStore, useRecordingStore } from '@/stores'
 import type { ScopeParams } from '@/stores'
 import { Slider, ButtonGroup, ColorSwatch, Section } from '@/components/ui'

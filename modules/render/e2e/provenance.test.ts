@@ -24,7 +24,7 @@ const git = (...args: string[]) =>
 beforeEach(() => {
   folder = realpathSync(mkdtempSync(join(tmpdir(), 'provenance-')))
   mkdirSync(at('video'))
-  writeFileSync(at('video/scene.ts'), 'scene')
+  writeFileSync(at('video/animation.ts'), 'animation')
   writeFileSync(at('video/boat.ts'), 'boat')
   writeFileSync(at('song.wav'), 'song')
   writeFileSync(at('pnpm-lock.yaml'), 'lock')
@@ -39,9 +39,9 @@ function commitAll(): void {
 }
 const look = () =>
   provenanceOf(
-    at('video/scene.ts'),
+    at('video/animation.ts'),
     { sound: '../song.wav', fonts: {}, images: {} },
-    [at('video/scene.ts'), at('video/boat.ts'), at('song.wav')]
+    [at('video/animation.ts'), at('video/boat.ts'), at('song.wav')]
   )
 
 it('names the commit, and does not mind a song that Git ignores', async () => {

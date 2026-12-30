@@ -9,15 +9,15 @@ import {
   serversRunning,
 } from '@/e2e/helpers/processes'
 import {
-  createSceneFolder,
+  createAnimationFolder,
   slowed,
-  type SceneFolder,
-} from '@/e2e/helpers/scenes'
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 
 describe('what never ends', () => {
-  let folder: SceneFolder
+  let folder: AnimationFolder
   beforeAll(() => {
-    folder = createSceneFolder()
+    folder = createAnimationFolder()
   })
   afterAll(async () => {
     // Only a test that has failed leaves one, and a frozen one never ends
@@ -32,20 +32,23 @@ describe('what never ends', () => {
     [
       'code',
       '(await new Promise(() => {}), {})',
-      'The code of the scene was not loaded after 5 s',
+      'The code of the animation was not loaded after 5 s',
     ],
     [
       'create',
       '{ create() { while (true); } }',
-      'The scene had not loaded its files and finished create() after 5 s',
+      'The animation had not loaded its files and finished create() after 5 s',
     ],
-  ])('is named while a scene opens: %s', async (name, changes, message) => {
-    const before = serversRunning()
-    const file = folder.change(name, changes)
-    await expect(openFrames(file, { limit })).rejects.toThrow(message)
-    expect(await browsersRunning()).toBe(0)
-    expect(serversRunning()).toBe(before)
-  })
+  ])(
+    'is named while an animation opens: %s',
+    async (name, changes, message) => {
+      const before = serversRunning()
+      const file = folder.change(name, changes)
+      await expect(openFrames(file, { limit })).rejects.toThrow(message)
+      expect(await browsersRunning()).toBe(0)
+      expect(serversRunning()).toBe(before)
+    }
+  )
 
   it('is named with the number and the time of its picture', async () => {
     const before = serversRunning()
@@ -60,7 +63,7 @@ describe('what never ends', () => {
   })
   it('is named also when the browser itself stands still, and all is closed', async () => {
     const before = serversRunning()
-    const file = folder.change('scene', '{}')
+    const file = folder.change('animation', '{}')
     const source = await openFrames(file, { limit })
     await source.frame(0)
     await freezeBrowsers()

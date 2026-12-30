@@ -1,15 +1,15 @@
-/** A scene in the root of its project, with a module from beside the project. */
-import { defineScene } from '@videocontrol/scene'
+/** An animation in the root of its project, with a module from beside the project. */
+import { defineAnimation } from '@videocontrol/animation'
 import { HORIZON } from '../beside/height.ts'
 import { strip } from './shared/shapes.ts'
 
-export default defineScene({
+export default defineAnimation({
   width: 320,
   height: 180,
   frameRate: 24,
   seconds: 1,
   seed: 1,
-  files: { sound: 'scene/sound.wav', fonts: {}, images: {} },
+  files: { sound: 'animation/sound.wav', fonts: {}, images: {} },
   effects: [],
   create:
     ({ paper }) =>

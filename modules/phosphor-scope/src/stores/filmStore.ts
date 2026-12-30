@@ -1,4 +1,4 @@
-import { projector, type ProjectorSettings } from '@videocontrol/scene'
+import { projector, type ProjectorSettings } from '@videocontrol/animation'
 import { createParamStore } from './paramStore'
 
 export const useFilmStore = createParamStore<ProjectorSettings>(

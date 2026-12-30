@@ -1,4 +1,4 @@
-/** What the test project's scene needs, and what its videos have to be. */
+/** What the test project's animation needs, and what its videos have to be. */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { clickTimes } from '@/test/media/clicks'
@@ -16,10 +16,10 @@ import { encodeWav, SAMPLE_RATE } from '@/test/media/wav'
 export const CLICK_AT = 1.5
 const SOUND_SECONDS = 3
 
-/** Makes the files of the scene that this repository does not hold. */
-export function makeMedia(sceneFolder: string): void {
+/** Makes the files of the animation that this repository does not hold. */
+export function makeMedia(animationFolder: string): void {
   writeFileSync(
-    join(sceneFolder, 'sound.wav'),
+    join(animationFolder, 'sound.wav'),
     encodeWav(SOUND_SECONDS, (frame) => {
       const time = frame / SAMPLE_RATE
       const tone = 0.1 * Math.sin(2 * Math.PI * 220 * time)
@@ -28,7 +28,7 @@ export function makeMedia(sceneFolder: string): void {
   )
   runMediaTool('ffmpeg', [
     ...['-f', 'lavfi', '-i', 'color=0xc02818:size=8x8'],
-    ...['-frames:v', '1', join(sceneFolder, 'red.png')],
+    ...['-frames:v', '1', join(animationFolder, 'red.png')],
   ])
 }
 
@@ -87,7 +87,7 @@ const averageColor = (file: string, picture: number): number[] => [
 ]
 
 /**
- * Checks that a video has the red that its scene takes from an image, and that
+ * Checks that a video has the red that its animation takes from an image, and that
  * it is still fading in: an effect that does nothing leaves it equally bright.
  */
 export function checkRedFade(file: string, pictures: number): string[] {

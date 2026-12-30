@@ -1,11 +1,11 @@
-/** The cut paper shapes of the scene. The picture is 720 high. */
+/** The cut paper shapes of the animation. The picture is 720 high. */
 import {
   disc,
   type Edge,
   type Limb,
   type Point,
   type Shape,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 
 /** Where a small object is, and how far it leans. */
 export interface Place {

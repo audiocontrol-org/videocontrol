@@ -5,8 +5,8 @@ import {
   resizeLayer,
   seededRandom,
   TICKS_PER_SECOND,
-} from '@videocontrol/scene'
-import type { Layer, Random } from '@videocontrol/scene'
+} from '@videocontrol/animation'
+import type { Layer, Random } from '@videocontrol/animation'
 import type { Sound } from '@/lib/picture/soundSampler'
 import type { ScopeParams } from '@/stores/scopeStore'
 import { PHOSPHOR_COLORS } from './colors'

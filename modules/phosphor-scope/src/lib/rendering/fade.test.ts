@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
-import { TICKS_PER_PICTURE, TICKS_PER_SECOND } from '@videocontrol/scene'
+import { createFakeContext, createTarget } from '@videocontrol/animation/fakes'
+import { TICKS_PER_PICTURE, TICKS_PER_SECOND } from '@videocontrol/animation'
 import { useScopeStore } from '@/stores'
 import { createScreenDrawer } from './drawScreen'
 

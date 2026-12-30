@@ -1,17 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { parseFiles, sceneFilePath } from '@/files'
+import { parseFiles, animationFilePath } from '@/files'
 import { fileUrl, modulePath, pathInUrl } from '@/fileUrl'
 
-describe('sceneFilePath', () => {
-  it('starts at the folder of the scene', () => {
-    const scene = '/songs/my song/scene.ts'
-    expect(sceneFilePath(scene, 'sound.wav')).toBe('/songs/my song/sound.wav')
-    expect(sceneFilePath(scene, '../fonts/a.ttf')).toBe('/songs/fonts/a.ttf')
+describe('animationFilePath', () => {
+  it('starts at the folder of the animation', () => {
+    const animation = '/songs/my song/animation.ts'
+    expect(animationFilePath(animation, 'sound.wav')).toBe(
+      '/songs/my song/sound.wav'
+    )
+    expect(animationFilePath(animation, '../fonts/a.ttf')).toBe(
+      '/songs/fonts/a.ttf'
+    )
   })
 
   it('refuses an empty and an absolute path', () => {
     for (const path of ['', '/etc/hosts']) {
-      expect(() => sceneFilePath('/a/scene.ts', path)).toThrow(
+      expect(() => animationFilePath('/a/animation.ts', path)).toThrow(
         `The path "${path}" must be relative`
       )
     }
@@ -35,7 +39,7 @@ describe('parseFiles', () => {
     { ...FILES, fonts: { Jost: 1 } },
     { ...FILES, images: ['a.png'] },
   ])('refuses %j', (value) => {
-    expect(() => parseFiles(value)).toThrow('The files of a scene must be')
+    expect(() => parseFiles(value)).toThrow('The files of an animation must be')
   })
 })
 
@@ -47,7 +51,7 @@ describe('fileUrl', () => {
   })
 
   it('refuses an address without a path', () => {
-    expect(() => pathInUrl('/scene-file')).toThrow('No file is named')
+    expect(() => pathInUrl('/animation-file')).toThrow('No file is named')
   })
 })
 

@@ -12,7 +12,7 @@ import { errorMessage } from '@videocontrol/video-core'
 import { HELP, readCommand, type Command } from '@/args'
 import { openFrames, type FrameSource } from '@/browser'
 import { encode, writePicture } from '@/encode'
-import { sceneFilePath } from '@/files'
+import { animationFilePath } from '@/files'
 import { checkOutput, refuseOwnFiles } from '@/output'
 import { openPreview } from '@/preview'
 import { createProgress, type Output } from '@/progress'
@@ -34,10 +34,10 @@ type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
 /** Ends without an error when it is stopped: it has no other end. */
 export async function preview(
-  { sceneFile, open }: Options<'preview'>,
+  { animationFile, open }: Options<'preview'>,
   { out, err, stop, openInBrowser }: Surroundings
 ): Promise<void> {
-  const { url, close } = await openPreview(sceneFile)
+  const { url, close } = await openPreview(animationFile)
   try {
     if (stop.aborted) return
     out.write(`${url}\n`)
@@ -56,9 +56,9 @@ export async function preview(
   }
 }
 
-/** Opens the scene and has one file written from its pictures. */
+/** Opens the animation and has one file written from its pictures. */
 async function writeFrom<Result>(
-  sceneFile: string,
+  animationFile: string,
   out: string,
   extension: string,
   surroundings: Surroundings,
@@ -68,7 +68,7 @@ async function writeFrom<Result>(
 ): Promise<void> {
   const { stop } = surroundings
   const output = await checkOutput(out, extension)
-  const source = await openFrames(sceneFile, { stop })
+  const source = await openFrames(animationFile, { stop })
   try {
     await refuseOwnFiles(output, source.ownFiles())
     const result = await writeWhole(
@@ -84,11 +84,11 @@ async function writeFrom<Result>(
 }
 
 export const frame = (
-  { sceneFile, at, out }: Options<'frame'>,
+  { animationFile, at, out }: Options<'frame'>,
   surroundings: Surroundings
 ): Promise<void> =>
-  writeFrom(sceneFile, out, '.png', surroundings, (source, output) => {
-    const picture = pictureAt(source.scene, at)
+  writeFrom(animationFile, out, '.png', surroundings, (source, output) => {
+    const picture = pictureAt(source.animation, at)
     return writePicture({ source, picture, output, stop: surroundings.stop })
   })
 
@@ -98,17 +98,17 @@ const writeRendered = (output: string, rendered: Rendered): Promise<void> =>
   writeJson(renderedPath(output), rendered)
 
 export async function render(
-  { sceneFile, from, to, out }: Options<'render'>,
+  { animationFile, from, to, out }: Options<'render'>,
   surroundings: Surroundings
 ): Promise<void> {
   const { err, stop } = surroundings
 
   async function write(source: FrameSource, output: string): Promise<Rendered> {
-    const { scene, renderer } = source
-    const range = pictureRange(scene, from, to)
+    const { animation, renderer } = source
+    const range = pictureRange(animation, from, to)
     const provenance = await provenanceOf(
-      source.sceneFile,
-      scene.files,
+      source.animationFile,
+      animation.files,
       source.ownFiles()
     )
     err.write(warningFor(provenance.sources) ?? '')
@@ -118,7 +118,10 @@ export async function render(
       await encode({
         ...range,
         source,
-        soundFile: sceneFilePath(source.sceneFile, scene.files.sound),
+        soundFile: animationFilePath(
+          source.animationFile,
+          animation.files.sound
+        ),
         output,
         onPicture: progress.show,
         stop,
@@ -129,11 +132,18 @@ export async function render(
     return {
       video: await fingerprintOf(output),
       ...provenance,
-      pictures: { ...range, frameRate: scene.frameRate },
+      pictures: { ...range, frameRate: animation.frameRate },
     }
   }
 
-  await writeFrom(sceneFile, out, '.mp4', surroundings, write, writeRendered)
+  await writeFrom(
+    animationFile,
+    out,
+    '.mp4',
+    surroundings,
+    write,
+    writeRendered
+  )
 }
 
 async function runCommand(

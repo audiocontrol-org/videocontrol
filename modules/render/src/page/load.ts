@@ -1,11 +1,11 @@
-/** Loads the files of a scene. An error names the file as the scene does. */
+/** Loads the files of an animation. An error names the file as the animation does. */
 import {
   createLoudness,
   parseWordList,
-  type Scene,
+  type Animation,
   type Stage,
   type Word,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 import { errorMessage } from '@videocontrol/video-core'
 import { fileUrl } from '@/fileUrl'
 
@@ -56,7 +56,7 @@ function loadSound(path: string, seconds: number): Promise<AudioBuffer> {
     const sound = await decoder.decodeAudioData(await response.arrayBuffer())
     if (sound.duration < seconds - 1 / SAMPLE_RATE) {
       throw new Error(
-        `it lasts ${sound.duration.toFixed(3)} s, and the scene ${seconds} s`
+        `it lasts ${sound.duration.toFixed(3)} s, and the animation ${seconds} s`
       )
     }
     return sound
@@ -80,7 +80,7 @@ export interface LoadedFiles extends Pick<
 export async function loadFiles({
   files,
   seconds,
-}: Pick<Scene, 'files' | 'seconds'>): Promise<LoadedFiles> {
+}: Pick<Animation, 'files' | 'seconds'>): Promise<LoadedFiles> {
   const [sound, words, images] = await Promise.all([
     loadSound(files.sound, seconds),
     files.words === undefined ? [] : loadWords(files.words),

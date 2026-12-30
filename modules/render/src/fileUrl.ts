@@ -1,5 +1,5 @@
-/** How the page asks the server for a file of the scene. Both use this. */
-export const FILE_ROUTE = '/scene-file'
+/** How the page asks the server for a file of the animation. Both use this. */
+export const FILE_ROUTE = '/animation-file'
 
 const PATH = 'path'
 

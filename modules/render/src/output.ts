@@ -51,7 +51,7 @@ export async function checkOutput(
   return checkOutput(target, extension)
 }
 
-/** Throws if the output would replace a file that the scene is made of. */
+/** Throws if the output would replace a file that the animation is made of. */
 export async function refuseOwnFiles(
   output: string,
   own: readonly string[]
@@ -62,7 +62,9 @@ export async function refuseOwnFiles(
     // Not by the names, which can differ for the same file
     const file = await look(path)
     if (file?.ino === there.ino && file.dev === there.dev) {
-      throw new Error(`${output} is a file of the scene. Choose another name`)
+      throw new Error(
+        `${output} is a file of the animation. Choose another name`
+      )
     }
   }
 }

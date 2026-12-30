@@ -1,12 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
 import { sha256 } from '@/e2e/helpers/hash'
-import { createSceneFolder, type SceneFolder } from '@/e2e/helpers/scenes'
+import {
+  createAnimationFolder,
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 
 const EFFECTS = {
   warmPrint: 'crossing.effects',
-  projector: '[scenes.choose(scenes.projector)]',
-  both: '[...crossing.effects, scenes.choose(scenes.projector)]',
+  projector: '[animations.choose(animations.projector)]',
+  both: '[...crossing.effects, animations.choose(animations.projector)]',
   none: '[]',
 }
 
@@ -14,10 +17,10 @@ const PICTURE = 100
 /** Enough reading for Chrome to move a canvas that it should not move. */
 const OTHERS = 60
 
-describe('the pictures of a scene', () => {
-  let folder: SceneFolder
+describe('the pictures of an animation', () => {
+  let folder: AnimationFolder
   beforeAll(() => {
-    folder = createSceneFolder()
+    folder = createAnimationFolder()
   })
   afterAll(() => folder.remove())
 

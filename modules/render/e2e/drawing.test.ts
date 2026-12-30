@@ -1,15 +1,15 @@
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { EXAMPLE } from '@/e2e/helpers/scenes'
-import example from '@/examples/crossing/scene'
+import { EXAMPLE } from '@/e2e/helpers/animations'
+import example from '@/examples/crossing/animation'
 import { modulePath } from '@/fileUrl'
 import { launchBrowser } from '@/launch'
-import { EXPORT_PAGE, startServer, type SceneServer } from '@/server'
+import { EXPORT_PAGE, startServer, type AnimationServer } from '@/server'
 
 const DRAWING = fileURLToPath(new URL('page/drawing.ts', import.meta.url))
 
-let server: SceneServer
+let server: AnimationServer
 let browser: Browser
 let page: Page
 
