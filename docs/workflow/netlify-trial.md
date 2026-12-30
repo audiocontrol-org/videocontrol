@@ -38,6 +38,8 @@ The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the 
 
 - The login has to be switched on on Netlify's website, and Google and GitHub added there. A new site then let in only people invited through Netlify (`disable_signup` in `/.netlify/identity/settings`, which anybody can read).
 - **`app_metadata.provider` says how an account came to be, not how somebody logged in.** An account that Netlify invited first says `email`, also after a login with Google. The gate refused it, because it takes only `google` and `github`.
+- With open registration, a first login with Google arrives as `google`, with a verified address (`confirmed_at`), and the gate let it in.
+- A made-up password account says `email`. It cannot make itself look like Google: `app_metadata` sent along when signing up was ignored. **`user_metadata`, with the name, was taken as sent,** so nothing may be decided by it. Before the address is confirmed, Netlify gives out no proof of login.
 - So the plan's rule needs registration to be open at Netlify, where our own list of invitations decides who gets in. Still to try: the same person with both logins, and a password account made in advance with the address of somebody else.
 
 ## Open
