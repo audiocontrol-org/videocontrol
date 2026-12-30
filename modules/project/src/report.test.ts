@@ -12,6 +12,7 @@ import { fingerprint } from '@/policy'
 import { policyOf } from '@/policy.fakes'
 import { statusText } from '@/report'
 import { stateOf } from '@/state'
+import { mapOf, type Work } from '@/work'
 
 const checked = policyOf({
   name: 'propose-elements',
@@ -19,13 +20,18 @@ const checked = policyOf({
   guard: 'propose-elements',
 })
 const later = policyOf({ name: 'sails', stages: ['rest'], intent: undefined })
-const status = (bodies: readonly Body[], policies = [checked]) => {
+const status = (
+  bodies: readonly Body[],
+  policies = [checked],
+  work: Work = { here: null, made: {} }
+) => {
   const { entries } = recordOf(bodies)
   return statusText({
     name: 'boat',
     state: stateOf(recordOf(bodies), 'decisions.json'),
     entries,
     policies,
+    map: mapOf(stateOf(recordOf(bodies), 'decisions.json').stops, work),
     gone: [],
   })
 }
@@ -94,6 +100,46 @@ describe('statusText', () => {
     expect(status([...LOCKED, exception, flag])).not.toContain(heading)
     const other = { ...checked, title: 'Two at a time' }
     expect(status([...LOCKED, exception], [other])).not.toContain(heading)
+  })
+
+  it('shows the map, after the lock and without empty neighborhoods', () => {
+    const designs = ['Cut paper', 'Ink'].map(
+      (name) => ({ area: 'directions', name }) as const
+    )
+    const beats = ['Intro', 'Verse 1', 'Chorus 1', 'Last chorus'].map(
+      (name) => ({ area: 'story', name }) as const
+    )
+    const all = (area: string, ...names: string[]) =>
+      names.map((name) => `${area}/${name}`)
+    const settles = [
+      ...all('directions', 'Cut paper', 'Ink'),
+      ...all('story', 'Intro', 'Verse 1', 'Chorus 1', 'Last chorus'),
+      ...all('storyboard', 'Intro', 'Verse 1', 'Chorus 1'),
+      'renders/Intro',
+    ]
+    const text = status(
+      [
+        ...LOCKED,
+        mapEntry({ adds: [...designs, ...beats], settles }),
+        mapEntry({ adds: [{ area: 'directions', name: 'The storm' }] }),
+      ],
+      [checked],
+      {
+        here: 'renders/Chorus 1',
+        made: {
+          'renders/Verse 1': 'v.mp4',
+          'storyboard/Last chorus': 'l.webp',
+        },
+      }
+    )
+    expect(text).toContain(`- Cut paper
+
+The map:
+- Design directions: 2 of 3 settled. To come: The storm (added later)
+- Story: settled
+- Storyboard: 3 of 4 settled. Made: Last chorus
+- Renders: 1 of 4 settled. Made: Verse 1. We are here: Chorus 1. To come: Last chorus
+`)
   })
 
   it('says what an entry did to the map', () => {

@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { ifThere, readIfThere, writeJson } from '@videocontrol/command'
 import { z } from 'zod'
-import { agreementsIn } from '@/disk'
+import { agreementsIn, type Place } from '@/disk'
 import type { Entry } from '@/entries'
 import {
   AREAS,
@@ -87,6 +87,14 @@ export const mapOf = (
         return { id, name, state, made: path, added }
       }),
   }))
+
+/** The map of a video. A project of several videos has none. */
+export const mapIn = async ({
+  folder,
+  record,
+  state,
+}: Place): Promise<readonly Area[]> =>
+  record.kind === 'video' ? mapOf(state.stops, await readWork(folder)) : []
 
 /** The path from the folder of the video, once it is sure that it is there. */
 async function pathIn(folder: string, made: string): Promise<string> {

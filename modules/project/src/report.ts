@@ -4,6 +4,7 @@ import { isChecked, standing, unanswered } from '@/guards'
 import { stopId } from '@/map'
 import type { State } from '@/order'
 import { NO_REASON, type Policy } from '@/policy'
+import type { Area, Stop, StopState } from '@/work'
 
 export interface StatusView {
   /** The name of the folder. */
@@ -12,6 +13,8 @@ export interface StatusView {
   state: State | undefined
   entries: readonly Entry[]
   policies: readonly Policy[]
+  /** Empty for a project of several videos. */
+  map: readonly Area[]
   /** Versions that something was decided about and whose video is gone. */
   gone: readonly string[]
 }
@@ -87,7 +90,35 @@ function mapGist({
 
 const withNumber = (entry: Entry): string => `entry ${entry.id}, ${gist(entry)}`
 
-function stateLines(state: State, entries: readonly Entry[]): string[] {
+const NOT_SETTLED: readonly [StopState, string][] = [
+  ['made', 'Made'],
+  ['here', 'We are here'],
+  ['open', 'To come'],
+]
+
+function areaLine({ title, stops }: Area): string {
+  const settled = stops.filter(({ state }) => state === 'settled').length
+  if (settled === stops.length) return `${title}: settled`
+  const named = ({ name, added }: Stop) =>
+    added ? `${name} (added later)` : name
+  const rest = NOT_SETTLED.flatMap(([state, what]) => {
+    const names = stops.filter((stop) => stop.state === state).map(named)
+    return names.length === 0 ? [] : `${what}: ${names.join(', ')}`
+  })
+  return [`${title}: ${settled} of ${stops.length} settled`, ...rest].join('. ')
+}
+
+const mapLines = (map: readonly Area[]): string[] =>
+  part(
+    'The map',
+    map.flatMap((area) => (area.stops.length === 0 ? [] : areaLine(area)))
+  )
+
+function stateLines(
+  state: State,
+  entries: readonly Entry[],
+  map: readonly Area[]
+): string[] {
   const { stage, lock, approved, elements, open, proposals } = state
   const approval = entries.filter(({ type }) => type === 'approve').at(-1)
   const all = [...elements]
@@ -118,6 +149,7 @@ function stateLines(state: State, entries: readonly Entry[]): string[] {
           `Approved: version ${approved} on ${day(approval)} (entry ${approval.id}, ${FROM[approval.heard]})`,
         ]
       : []),
+    ...mapLines(map),
     ...part(
       'Open again since going back, to confirm or replace',
       entries.filter(({ id }) => open.includes(id)).map(withNumber)
@@ -156,11 +188,14 @@ export function statusText({
   state,
   entries,
   policies,
+  map,
   gone,
 }: StatusView): string {
   return [
     name,
-    ...(state ? stateLines(state, entries) : ['A project of several videos']),
+    ...(state
+      ? stateLines(state, entries, map)
+      : ['A project of several videos']),
     ...part(
       'Its video is gone from the folder "versions", so look for a copy',
       gone

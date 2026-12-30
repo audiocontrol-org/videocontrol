@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
 import { mapEntry, recordOf, type Body } from '@/entries.fakes'
 import { stateOf } from '@/state'
+import { openProject } from '@/index'
 import { mapOf, type Work } from '@/work'
 
 const BEATS = mapEntry({
@@ -95,6 +96,16 @@ describe('the command "work"', () => {
     expect(await command(0, 'check')).toContain('Nothing is wrong')
   })
 
+  it('shows in the status, and to the website', async () => {
+    await command(0, 'work', 'renders/Chorus 1')
+    expect(await command(0, 'status')).toContain(
+      '- Renders: 0 of 2 settled. We are here: Chorus 1. To come: Intro\n'
+    )
+    const { map } = await openProject(folder)
+    expect(map).toHaveLength(7)
+    expect(map[6].stops[1]).toMatchObject({ name: 'Chorus 1', state: 'here' })
+  })
+
   it('refuses a stop that is not on the map, and says which are', async () => {
     const said = await command(1, 'work', 'renders/Verse 9')
     expect(said).toContain('"renders/Intro", "renders/Chorus 1"')
@@ -110,7 +121,8 @@ describe('the command "work"', () => {
 
   it.each([
     ['is not there', 'verse.mp4', 'There is no'],
-    ['lies outside of the video', tmpdir(), 'outside of'],
+    ['lies above the video', tmpdir(), 'outside of'],
+    ['lies beside the video', join(tmpdir(), 'other'), 'outside of'],
   ])('refuses what %s, and writes nothing', async (_, path, message) => {
     const said = await command(1, 'work', 'renders/Intro', '--made', path)
     expect(said).toContain(message)
@@ -120,6 +132,8 @@ describe('the command "work"', () => {
   it('is about one video, not a project of several', async () => {
     rmSync(at('agreements'), { recursive: true })
     await command(0, 'init', '--many', '--open', 'no')
+    expect(await command(0, 'status')).not.toContain('The map')
+    expect((await openProject(folder)).map).toEqual([])
     expect(await command(1, 'work', 'renders/Intro')).toContain('--in')
   })
 

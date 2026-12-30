@@ -20,7 +20,7 @@ import { record, targetOf } from '@/record'
 import { statusText } from '@/report'
 import { compareWithStandard, readStandard } from '@/standard'
 import { isKept, keepVideo } from '@/versions'
-import { writeWork } from '@/work'
+import { mapIn, writeWork } from '@/work'
 import { whileWriting } from '@/writing'
 
 /** What a command needs from the process that runs it. */
@@ -118,6 +118,7 @@ async function status(
       state: own.record.kind === 'video' ? own.state : undefined,
       entries: own.record.entries,
       policies,
+      map: await mapIn(own),
       gone: names.filter((_, index) => !kept[index]),
     })
   )

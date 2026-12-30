@@ -79,3 +79,20 @@ it('does not say that all is well when Git cannot answer', async () => {
   expect(status).toBe(1)
   expect(text).toMatch(/Git cannot say/)
 })
+
+it('keeps the map from one command to the next', async () => {
+  await run('init', '--open', 'no')
+  const entry = {
+    ...{ type: 'map', adds: [{ area: 'story', name: 'Intro' }] },
+    ...{ heard: 'chat', words: 'It begins at dawn.', why: null },
+  }
+  writeFileSync(at('entry.json'), JSON.stringify(entry))
+  await run('record', 'entry.json')
+  writeFileSync(at('intro.mp4'), 'The boat')
+  const { status } = await run('work', 'renders/Intro', '--made', 'intro.mp4')
+  expect(status).toBe(0)
+  await run('work', 'storyboard/Intro')
+  const { text } = await run('status')
+  expect(text).toContain('- Storyboard: 0 of 1 settled. We are here: Intro')
+  expect(text).toContain('- Renders: 0 of 1 settled. Made: Intro')
+})
