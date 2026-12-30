@@ -7,7 +7,7 @@ status: draft, for the owner to approve
 
 - **Based on:** [how we make a video together](../../workflow/principles-and-practices.md), above all its parts on policies, on the stages and on locks.
 - **Decided by the owner on 2026-12-29:** a policy captures an intent. Every project sets its own, and we recommend a standard set. Exceptions, changes and updates are always explicit. Some policies are about the process and some are creative. Creative ones are discovered in conversation, chosen from ready-made ones, or made to measure. The word "policy" is ours and is not used with the people who make a video.
-- **Decided by the owner on 2026-12-29, after the first version was built:** there is not one lock but one for each deliverable, and opening one opens all that build on it. The parts about stages, entries and locks below describe this. The code still has the single lock.
+- **Decided by the owner on 2026-12-29, after the first version was built:** there is not one lock but one for each deliverable, and opening one opens all that build on it. The parts about stages, entries and locks below describe this.
 - Everything else in this document is a proposal.
 
 ## What it is for
@@ -213,6 +213,8 @@ An exception or a change is about a **policy**. It is never a way around somethi
 **Examining.** Once everything that a deliverable builds on is locked again, the agent looks at it: at the document, the still, or the render with its sound. It writes down with `videocontrol-project examine` either that it still fits or that it has to change, and why. This is the word of the agent and not of the director, so it stands in `agreements/work.json`. A finding holds for the change that it was about, and is void if a foundation is opened again.
 
 **Locking again.** What still fits can be locked together, in one entry and with one yes. The entry takes the findings with it, so that the record says why each was good enough. What has to change is made anew first.
+
+**A design that is new, or an element that is decided, does the same.** It changes what the scenes stand on. They are open until they were examined, also if nobody opened anything by hand. An element opens nothing while it is only proposed, and what was decided before holds until then. A decision that leaves an element as it was opens nothing. Elements do not build on each other.
 
 **Taking it back.** If the director thinks better of it before anything was changed, one `lock` closes everything as it was, and nothing has to be examined. The entry says that nothing was changed.
 

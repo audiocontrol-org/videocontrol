@@ -3,12 +3,12 @@
   "open": false,
   "agreements": {
     "ask-before-publishing": "21fc50c19f1b2b4ce8c9b20bee25c666415c9ac2396c107fb07ebef92d4ebf36",
-    "change-fits-stage": "292444c5d60a76650865500b384135a0afe4496c65372bff6ce097e7156313d6",
+    "change-fits-stage": "66a79348ca241d89bd7bfd6c6cf259443a96677492e2f4d816fffdbe99613dba",
     "keep-the-page-quiet": "6463f513534e87b4a444873aa12057d1404e5f7f2b4fd74b7468aca35f91c12c",
     "keep-what-was-approved": "371b9b744570f086c56ad31dc9cb5069301e2ef998e451fce6d228adf2045787",
-    "lock-after-first-part": "d33179f8c9428447d5138e2e9725adf66afa868042a2b892580c90ca5c7c79d0",
+    "lock-after-first-part": "85242ca78a1d14b1229657aeaf8f1961bfb0861a07795a2684424c040a416890",
     "propose-elements": "26023baf37089d8d85ab043bf4cdd6d6ce66157fc087a7448326a413f2408596",
-    "small-changes-go-ahead": "d0ffd15d3196a4647527c7a2c16290f129a886bfd61b42ad0eec8d3cebda5d95",
+    "small-changes-go-ahead": "86ef6013683b06283faa6feced407b525e4a021da7e9bbd7b36a6f7bd1c31093",
     "updates-worth-reading": "776f039ecba5160254b6a0a50982f10e4dcb8fea874218353db3213a70c3d94e",
     "use-design-tools": "d17204d5182df6469672464cb15ba08c46a1600fd28c356b751732b8beb18761",
     "work-goes-on": "9ce2dce611524741334d7b658e0c0fd83b550e7a9f3a054ac91e790457b310ea",
@@ -85,91 +85,7 @@
     },
     {
       "heard": "chat",
-      "words": "Yes, lock it. Cut paper, the lake, the boat and the wind.",
-      "why": "The first chorus works from start to end",
-      "type": "lock",
-      "settled": [
-        "Everything is cut from paper, with visible edges and soft shadows",
-        "The whole story happens on one lake, from dawn to night",
-        "The paper boat carries the story, and there are no people",
-        "The wind carries how the video builds"
-      ],
-      "version": "4944850bc923",
-      "id": 7,
-      "at": "2026-12-29T22:46:47.369Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Propose something.",
-      "why": null,
-      "type": "proposal",
-      "element": "how the boat moves",
-      "recommends": "Two paper oars that row by themselves",
-      "asks": "Oars, or does it drift?",
-      "id": 8,
-      "at": "2026-12-29T22:46:47.466Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Oars. It has to want to get somewhere.",
-      "why": "The boat has to want to get somewhere",
-      "type": "decision",
-      "element": "how the boat moves",
-      "proposal": 8,
-      "decided": "Two paper oars that row by themselves",
-      "turnedDown": ["The boat only drifts"],
-      "id": 9,
-      "at": "2026-12-29T22:46:47.557Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Propose something.",
-      "why": null,
-      "type": "proposal",
-      "element": "the shore",
-      "recommends": "A torn edge of brown paper, far away",
-      "asks": "Near or far?",
-      "id": 10,
-      "at": "2026-12-29T22:46:47.651Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Far, until the last verse.",
-      "why": null,
-      "type": "decision",
-      "element": "the shore",
-      "proposal": 10,
-      "decided": "Far away, and nearer only in the last verse",
-      "turnedDown": ["Always near"],
-      "id": 11,
-      "at": "2026-12-29T22:46:47.743Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Propose something.",
-      "why": null,
-      "type": "proposal",
-      "element": "the lettering",
-      "recommends": "Letters cut from the same paper, lying on the water",
-      "asks": "On the water or in the sky?",
-      "id": 12,
-      "at": "2026-12-29T22:46:47.837Z"
-    },
-    {
-      "heard": "chat",
-      "words": "On the water, it's calmer.",
-      "why": null,
-      "type": "decision",
-      "element": "the lettering",
-      "proposal": 12,
-      "decided": "On the water",
-      "turnedDown": ["In the sky"],
-      "id": 13,
-      "at": "2026-12-29T22:46:47.929Z"
-    },
-    {
-      "heard": "chat",
-      "words": "Yes, these are the scenes. The first three stills are good, and the intro is done.",
+      "words": "Yes, these are the scenes.",
       "why": null,
       "type": "map",
       "adds": [
@@ -226,12 +142,116 @@
           "name": "Ending"
         }
       ],
-      "settles": [
+      "id": 7,
+      "at": "2026-12-29T22:46:47.369Z"
+    },
+    {
+      "heard": "chat",
+      "words": "The song, the words and the brief are done, and I love the boat.",
+      "why": null,
+      "type": "lock",
+      "locks": [
         "kickoff/The song",
         "kickoff/The lyrics",
         "concept/Design brief",
-        "discovery/The boat",
-        "directions/Cut paper",
+        "discovery/The boat"
+      ],
+      "holds": [],
+      "version": null,
+      "id": 8,
+      "at": "2026-12-29T22:46:47.466Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes, lock it. Cut paper, the lake, the boat and the wind.",
+      "why": "The first chorus works from start to end",
+      "type": "lock",
+      "locks": ["directions/Cut paper"],
+      "holds": [
+        "Everything is cut from paper, with visible edges and soft shadows",
+        "The whole story happens on one lake, from dawn to night",
+        "The paper boat carries the story, and there are no people",
+        "The wind carries how the video builds"
+      ],
+      "version": "4944850bc923",
+      "id": 9,
+      "at": "2026-12-29T22:46:47.557Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Propose something.",
+      "why": null,
+      "type": "proposal",
+      "element": "how the boat moves",
+      "recommends": "Two paper oars that row by themselves",
+      "asks": "Oars, or does it drift?",
+      "id": 10,
+      "at": "2026-12-29T22:46:47.651Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Oars. It has to want to get somewhere.",
+      "why": "The boat has to want to get somewhere",
+      "type": "decision",
+      "element": "how the boat moves",
+      "proposal": 10,
+      "decided": "Two paper oars that row by themselves",
+      "turnedDown": ["The boat only drifts"],
+      "id": 11,
+      "at": "2026-12-29T22:46:47.743Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Propose something.",
+      "why": null,
+      "type": "proposal",
+      "element": "the shore",
+      "recommends": "A torn edge of brown paper, far away",
+      "asks": "Near or far?",
+      "id": 12,
+      "at": "2026-12-29T22:46:47.837Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Far, until the last verse.",
+      "why": null,
+      "type": "decision",
+      "element": "the shore",
+      "proposal": 12,
+      "decided": "Far away, and nearer only in the last verse",
+      "turnedDown": ["Always near"],
+      "id": 13,
+      "at": "2026-12-29T22:46:47.929Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Propose something.",
+      "why": null,
+      "type": "proposal",
+      "element": "the lettering",
+      "recommends": "Letters cut from the same paper, lying on the water",
+      "asks": "On the water or in the sky?",
+      "id": 14,
+      "at": "2026-12-30T03:45:39.819Z"
+    },
+    {
+      "heard": "chat",
+      "words": "On the water, it's calmer.",
+      "why": null,
+      "type": "decision",
+      "element": "the lettering",
+      "proposal": 14,
+      "decided": "On the water",
+      "turnedDown": ["In the sky"],
+      "id": 15,
+      "at": "2026-12-30T03:45:40.819Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes to the story. The first three stills are good, and the intro is done.",
+      "why": null,
+      "type": "lock",
+      "locks": [
         "story/Intro",
         "story/Verse 1",
         "story/Chorus 1",
@@ -245,8 +265,10 @@
         "storyboard/Chorus 1",
         "renders/Intro"
       ],
-      "id": 14,
-      "at": "2026-12-30T03:45:39.819Z"
+      "holds": [],
+      "version": null,
+      "id": 16,
+      "at": "2026-12-30T03:45:41.819Z"
     }
   ]
 }

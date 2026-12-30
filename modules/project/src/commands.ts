@@ -13,14 +13,17 @@ import {
   readPlace,
   startPlace,
   videoFolder,
+  type Place,
 } from '@/disk'
+import { reachOf } from '@/examine'
+import { findStop, stopId } from '@/map'
 import { readNewEntry } from '@/entries'
 import { leftOut } from '@/holding'
 import { record, targetOf } from '@/record'
 import { statusText } from '@/report'
 import { compareWithStandard, readStandard } from '@/standard'
 import { isKept, keepVideo } from '@/versions'
-import { mapIn, writeWork } from '@/work'
+import { mapIn, readWork, writeFinding, writeWork } from '@/work'
 import { whileWriting } from '@/writing'
 
 /** What a command needs from the process that runs it. */
@@ -181,24 +184,69 @@ async function keep(
   )
 }
 
-async function work(
-  { stop, made, folder }: Options<'work'>,
-  { here, out, err }: Surroundings
+/** Writes something about the work on a video while nobody else can. */
+async function writing(
+  folder: string,
+  { here, err }: Surroundings,
+  write: (place: Place) => Promise<void>
 ): Promise<void> {
   const opening = () => open(resolve(here, folder))
-  const place = videoFolder(await opening())
   await whileWriting(
-    agreementsIn(place),
+    agreementsIn(videoFolder(await opening())),
     (text) => err.write(text),
-    async () => {
-      // Read again, now that nobody else can write
-      const { stops } = (await opening()).own.state
-      await writeWork(place, stops, { stop, made })
-    }
+    // Read again, now that nobody else can write
+    async () => write((await opening()).own)
   )
+}
+
+async function work(
+  { stop, made, folder }: Options<'work'>,
+  surroundings: Surroundings
+): Promise<void> {
+  await writing(folder, surroundings, (place) =>
+    writeWork(place, { stop, made })
+  )
+  const { out } = surroundings
   out.write(
     `The work is at "${stop}"${made === undefined ? '' : ', and it is made'}
 `
+  )
+}
+
+async function examine(
+  { stop, fits, why, folder }: Options<'examine'>,
+  surroundings: Surroundings
+): Promise<void> {
+  await writing(folder, surroundings, (place) =>
+    writeFinding(place, { stop, fits, why })
+  )
+  surroundings.out.write(
+    `"${stop}" ${fits ? 'still fits. Only the director locks it again' : 'has to change'}\n`
+  )
+}
+
+/** Shows how far an opening reaches, before anybody decides. */
+async function showReach(
+  { stop, folder }: Options<'open'>,
+  { here, out }: Surroundings
+): Promise<void> {
+  const opened = await open(resolve(here, folder))
+  const place = videoFolder(opened)
+  const { stops } = opened.own.state
+  if (!findStop(stops, stop).locked) {
+    out.write(`"${stop}" is not locked, so it can be changed\n`)
+    return
+  }
+  const reach = reachOf(stops, stop, await readWork(place))
+  const lines = reach.map(
+    (one) => `- ${stopId(one)}${one.locked ? '' : ' (made, not locked yet)'}\n`
+  )
+  out.write(
+    `${
+      reach.length === 0
+        ? `Nothing else opens with "${stop}".\n`
+        : `With "${stop}" these open and have to be examined:\n${lines.join('')}`
+    }Nothing is open yet. If the director wants to, record an entry "open"\n`
   )
 }
 
@@ -261,6 +309,10 @@ async function runCommand(
       return keep(command, surroundings)
     case 'work':
       return work(command, surroundings)
+    case 'open':
+      return showReach(command, surroundings)
+    case 'examine':
+      return examine(command, surroundings)
     case 'guide':
       return guide(surroundings)
     case 'compare':

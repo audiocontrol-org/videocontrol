@@ -4,6 +4,7 @@ import {
   decide,
   lock,
   LOCKED,
+  paper,
   propose,
   recordOf,
   said,
@@ -13,7 +14,6 @@ import {
   type BodyOf,
 } from '@/entries.fakes'
 import { judge, unanswered } from '@/guards'
-import { checkOrder } from '@/order'
 import { fingerprint, type Policy } from '@/policy'
 import { policyOf } from '@/policy.fakes'
 import { readStandard } from '@/standard'
@@ -34,12 +34,8 @@ const reasons = (
   policies: readonly Policy[] = ALL
 ) => judge(stateAfter(bodies), policies, said(next)).refusals
 
-const FOUND = [toDiscovery, toDirection]
-const BLIND_LOCK: BodyOf<'lock'> = {
-  type: 'lock',
-  settled: ['Paper'],
-  version: null,
-}
+const FOUND = [toDiscovery, toDirection, paper]
+const BLIND_LOCK = { ...lock, version: null }
 
 /** What each guard refuses, and a second one like it after the first. */
 type Guarded = BodyOf<'lock' | 'decision' | 'proposal'>
@@ -80,13 +76,11 @@ describe.each(CASES)('%s', (name, before, next, another) => {
       refusals: [],
       uses,
     })
-    const going: Body[] =
-      next.type === 'lock'
-        ? [{ type: 'go-back', to: 'direction', opens: [] }]
-        : []
-    expect(
-      reasons([...allowed, { ...next, uses }, ...going], another)
-    ).toHaveLength(1)
+    // There is only one first lock
+    const again = next.type === 'lock' ? 0 : 1
+    expect(reasons([...allowed, { ...next, uses }], another)).toHaveLength(
+      again
+    )
   })
 
   it('uses no exception where none is needed, or one for something else', () => {
@@ -108,7 +102,7 @@ describe.each(CASES)('%s', (name, before, next, another) => {
 describe('refusals', () => {
   it('says how to go on when something is proposed before the lock', () => {
     expect(reasons(FOUND, propose('mast'))[0].reason).toBe(
-      'The direction is not locked yet. Settle it first, or go on in discovery.'
+      'The design language is not locked yet. Lock it first, or go on in discovery.'
     )
   })
 
@@ -119,10 +113,6 @@ describe('refusals', () => {
     )
     const answered = [...FOUND, answer('where', 'Where is the climax?')]
     expect(reasons(answered, lock, policies)).toEqual([])
-  })
-
-  it('needs no policy to keep a locked direction locked', () => {
-    expect(() => checkOrder(stateAfter(LOCKED), said(lock))).toThrow('go back')
   })
 })
 
@@ -139,15 +129,5 @@ describe('unanswered', () => {
 
   it('asks again when the words of a question have changed', () => {
     expect(ids(answer('where', 'Where is the end?'))).toEqual(['where'])
-  })
-
-  it('asks again when the answer was opened', () => {
-    expect(
-      ids(answer('where', 'Where is the climax?'), {
-        type: 'go-back',
-        to: 'discovery',
-        opens: [3],
-      })
-    ).toEqual(['where'])
   })
 })

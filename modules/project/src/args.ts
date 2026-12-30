@@ -17,6 +17,17 @@ function readOpen(words: Words): boolean | undefined {
   throw new Error(`--open is yes or no, not "${given}"`)
 }
 
+function readFinding(words: Words): { fits: boolean; why: string } {
+  const [fits, changes] = [words.get('fits'), words.get('changes')]
+  const why = fits ?? changes
+  if (why === undefined || (fits !== undefined && changes !== undefined)) {
+    throw new Error(
+      'Say what you found: --fits "why it still fits" or --changes "why it has to change"'
+    )
+  }
+  return { fits: fits !== undefined, why }
+}
+
 /** All there is to know of each command: its help, options and result. */
 const COMMANDS = {
   init: {
@@ -34,7 +45,7 @@ const COMMANDS = {
     }),
   },
   status: {
-    about: ['Shows the stage, what is settled, and what was agreed.'],
+    about: ['Shows the stage, what is locked, and what was agreed.'],
     names: FOLDER,
     options: {},
     read: (words: Words) => ({
@@ -82,6 +93,37 @@ const COMMANDS = {
       name: 'work' as const,
       stop: words.needNamed(),
       made: words.get('made'),
+      folder: placeOf(words),
+    }),
+  },
+  open: {
+    about: [
+      'Shows what would open with a stop of the map. Changes nothing.',
+      'An entry "open" does it, once the director wants to.',
+    ],
+    names: { what: 'stop', example: 'directions/Cut paper', needed: true },
+    options: IN,
+    read: (words: Words) => ({
+      name: 'open' as const,
+      stop: words.needNamed(),
+      folder: placeOf(words),
+    }),
+  },
+  examine: {
+    about: [
+      'Writes down whether a stop still fits after a change below it, and why.',
+      'Give it --fits or --changes with the reason.',
+    ],
+    names: { what: 'stop', example: 'renders/Intro', needed: true },
+    options: {
+      ...IN,
+      fits: { example: 'the reason' },
+      changes: { example: 'the reason' },
+    },
+    read: (words: Words) => ({
+      name: 'examine' as const,
+      stop: words.needNamed(),
+      ...readFinding(words),
       folder: placeOf(words),
     }),
   },

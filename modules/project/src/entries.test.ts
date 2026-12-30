@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { readNewEntry, readRecord } from '@/entries'
-import { LOCKED, recordOf } from '@/entries.fakes'
+import { LOCKED, lockOf, recordOf } from '@/entries.fakes'
 
 const FILE = 'agreements/decisions.json'
 const FULL = recordOf(LOCKED)
@@ -83,7 +83,7 @@ describe('readNewEntry', () => {
   })
 
   it('refuses a lock that names a person, and offers a response', () => {
-    const lock = { type: 'lock', settled: ['Paper'], version: null, by: 'Sam' }
+    const lock = { ...lockOf('kickoff/Song'), by: 'Sam' }
     expect(() => read(lock)).toThrow(/"by".*"response"/)
   })
 })

@@ -12,7 +12,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
 import { readRecord } from '@/entries'
-import { toDirection, toDiscovery } from '@/entries.fakes'
+import { lock, paper, toDirection, toDiscovery } from '@/entries.fakes'
 import { renderTo } from '@/versions.fakes'
 
 const REST = `---
@@ -217,7 +217,8 @@ describe('record', () => {
     await record(toDiscovery)
     await record(toDirection)
     const version = await keep('The boat')
-    await record({ type: 'lock', settled: ['Paper'], version })
+    await record(paper)
+    await record({ ...lock, version })
     const exception = {
       ...{ type: 'exception', agreement: name, case: 'Once' },
       lets: { type: 'decision' },
@@ -259,7 +260,7 @@ describe('record', () => {
   it('refuses a lock or an approval of a version that does not exist', async () => {
     await record(toDiscovery)
     await record(toDirection)
-    const lock = { type: 'lock', settled: ['Paper'], version: 'aaaaaaaaaaaa' }
+    await record(paper)
     expect(await refuse(lock)).toContain('aaaaaaaaaaaa')
     const version = await keep('The boat')
     await record({ ...lock, version })
@@ -411,7 +412,8 @@ describe('check', () => {
     await record(toDiscovery)
     await record(toDirection)
     const version = await keep('The boat')
-    await record({ type: 'lock', settled: ['Paper'], version })
+    await record(paper)
+    await record({ ...lock, version })
     rmSync(at(`versions/${version}.mp4`))
     expect(await fail('check')).toContain(version)
     expect(await succeed('status')).toMatch(/gone/)
@@ -422,7 +424,8 @@ describe('check', () => {
     await record(toDiscovery)
     await record(toDirection)
     const first = await keep('The boat')
-    await record({ type: 'lock', settled: ['Paper'], version: first })
+    await record(paper)
+    await record({ ...lock, version: first })
     const second = await keep('The boat, later')
     await record({ type: 'approve', version: second })
     await record({ type: 'stage', stage: 'making' })

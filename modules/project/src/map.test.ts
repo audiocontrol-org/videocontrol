@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   approve,
   LOCKED,
+  lockOf,
   mapEntry,
+  openOf,
   recordOf,
   said,
-  toDirection,
-  toDiscovery,
   type Body,
 } from '@/entries.fakes'
 import { stopId } from '@/map'
@@ -27,7 +27,6 @@ const beats = mapEntry({
 })
 const design = (name: string) =>
   mapEntry({ adds: [{ area: 'directions', name }] })
-const settle = (...settles: string[]) => mapEntry({ settles })
 const drop = (...drops: string[]) => mapEntry({ drops })
 
 describe('stops', () => {
@@ -83,17 +82,16 @@ describe('stops', () => {
     const title = mapEntry({ adds: [{ area: 'storyboard', name: 'Title' }] })
     expect(ids(title)).toEqual(['storyboard/Title'])
     const beat = mapEntry({ adds: [{ area: 'story', name: 'Title' }] })
-    expect(stops(title, settle('storyboard/Title'), beat)).toMatchObject([
-      { area: 'story', settled: false },
-      { area: 'storyboard', settled: true },
-      { area: 'renders', settled: false },
+    expect(stops(title, lockOf('storyboard/Title'), beat)).toMatchObject([
+      { area: 'story', locked: false },
+      { area: 'storyboard', locked: true },
+      { area: 'renders', locked: false },
     ])
   })
 
-  it('drops the still and the render with a beat, settled or not', () => {
+  it('drops the still and the render with a beat', () => {
     const left = ['story/Chorus 1', 'storyboard/Chorus 1', 'renders/Chorus 1']
-    const settled = settle('storyboard/Intro')
-    expect(ids(beats, settled, drop('story/Intro'))).toEqual(left)
+    expect(ids(beats, drop('story/Intro'))).toEqual(left)
     expect(ids(beats, drop('story/Intro', 'renders/Intro'))).toEqual(left)
   })
 
@@ -104,26 +102,13 @@ describe('stops', () => {
     expect(all).not.toContain('storyboard/Intro')
   })
 
-  it('settles and reopens, also a stop that is new in the same entry', () => {
-    const song = mapEntry({
-      adds: [{ area: 'kickoff', name: 'The song' }],
-      settles: ['kickoff/The song'],
-    })
-    expect(stops(song)).toMatchObject([{ settled: true }])
-    const again = mapEntry({ reopens: ['kickoff/The song'] })
-    expect(stops(song, again)).toMatchObject([{ settled: false }])
-  })
-
-  it('knows what was added after something was settled there', () => {
+  it('knows what was added after something was locked there', () => {
     const paper = design('Cut paper')
     const storm = design('The storm')
     const addedIn = (...bodies: Body[]) =>
       stops(...bodies).map(({ added }) => added)
     expect(addedIn(paper, storm)).toEqual([false, false])
-    expect(addedIn(paper, settle('directions/Cut paper'), storm)).toEqual([
-      false,
-      true,
-    ])
+    expect(addedIn(...LOCKED, storm)).toEqual([false, true])
   })
 })
 
@@ -149,21 +134,6 @@ describe('what the map refuses', () => {
       drop('renders/Verse 9'),
       /no stop "renders\/Verse 9"/,
     ],
-    [
-      'settling what is not there',
-      settle('renders/Verse 9'),
-      /no stop "renders\/Verse 9"/,
-    ],
-    [
-      'settling twice',
-      settle('story/Intro', 'story/Intro'),
-      /is settled already/,
-    ],
-    [
-      'reopening what is open',
-      mapEntry({ reopens: ['story/Intro'] }),
-      /is not settled/,
-    ],
     ['an entry without anything', mapEntry({ adds: [] }), /changes nothing/],
   ])('refuses %s', (_, body, message) => {
     expect(adding([beats], body)).toThrow(message)
@@ -178,32 +148,41 @@ describe('what the map refuses', () => {
   })
 })
 
-describe('the map and the lock', () => {
-  const paper = 'directions/Cut paper'
-  const locked = [design('Cut paper'), settle(paper), ...LOCKED]
+describe('the map and the locks', () => {
+  const intro = ['story/Intro', 'storyboard/Intro', 'renders/Intro']
+  const locked = [beats, lockOf(...intro)]
 
-  it('keeps a settled design until people go back', () => {
-    const message = /locked since entry 5.*go back first/
-    expect(adding(locked, mapEntry({ reopens: [paper] }))).toThrow(message)
-    expect(adding(locked, drop(paper))).toThrow(message)
-    const back: Body = { type: 'go-back', to: 'direction', opens: [] }
-    const reopen = mapEntry({ reopens: [paper] })
-    expect(adding([...locked, back], reopen)).not.toThrow()
+  it('drops nothing that is locked, also with a beat', () => {
+    const still = [beats, lockOf('story/Intro', 'storyboard/Intro')]
+    expect(adding(still, drop('storyboard/Intro'))).toThrow(/open it first/)
+    const open = openOf('story/Intro')
+    expect(adding([...locked, open], drop('story/Intro'))).not.toThrow()
+    expect(adding(locked, drop('story/Intro'))).toThrow(
+      /"story\/Intro" is locked.*open it first/
+    )
+    const alone = mapEntry({ adds: [{ area: 'storyboard', name: 'Title' }] })
+    const title = mapEntry({ adds: [{ area: 'story', name: 'Title' }] })
+    const above = [alone, lockOf('storyboard/Title'), title]
+    expect(adding(above, drop('story/Title'))).toThrow('"storyboard/Title"')
   })
 
-  it('lets a design be new, and lets an open one be dropped', () => {
-    expect(adding(locked, design('The storm'))).not.toThrow()
-    const storm = [...locked, design('The storm')]
-    expect(adding(storm, drop('directions/The storm'))).not.toThrow()
+  it('names the scenes of a design, which must be there', () => {
+    const storm = (area: 'directions' | 'story', ...scenes: string[]) =>
+      mapEntry({ adds: [{ area, name: 'The storm', scenes }] })
+    expect(stops(beats, storm('directions', 'Intro'))[0].scenes).toEqual([
+      'Intro',
+    ])
+    expect(adding([beats], storm('directions', 'Verse 9'))).toThrow(
+      /no scene "Verse 9"/
+    )
+    expect(adding([beats], storm('story', 'Intro'))).toThrow(/Only a design/)
   })
 
-  it('does not hold the story, the stills and the renders', () => {
-    const settled = [beats, settle('story/Intro'), ...LOCKED]
-    expect(adding(settled, drop('story/Intro'))).not.toThrow()
-  })
-
-  it('does not hold anything before the lock', () => {
-    const open = [toDiscovery, toDirection, design('Cut paper'), settle(paper)]
-    expect(adding(open, drop(paper))).not.toThrow()
+  it('forgets a dropped design that another one was built on', () => {
+    const [name, ink] = ['directions/Cut paper', 'directions/Ink']
+    const bodies = [...LOCKED, design('Ink'), lockOf(ink), openOf(name)]
+    expect(stops(...bodies)[1].on).toEqual([name])
+    const again = [...bodies, drop(name), design('Cut paper')]
+    expect(stops(...again).map(({ on }) => on)).toEqual([[], []])
   })
 })

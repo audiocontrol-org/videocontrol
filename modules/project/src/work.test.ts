@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
-import { mapEntry, recordOf, type Body } from '@/entries.fakes'
+import { lockOf, mapEntry, recordOf, type Body } from '@/entries.fakes'
 import { stateOf } from '@/state'
 import { openProject } from '@/index'
 import { mapOf, type Work } from '@/work'
@@ -14,7 +14,7 @@ const BEATS = mapEntry({
     { area: 'story', name: 'Chorus 1' },
   ],
 })
-const NOTHING: Work = { here: null, made: {} }
+const NOTHING: Work = { here: null, made: {}, findings: {} }
 const INTRO = 'renders/Intro'
 
 describe('mapOf', () => {
@@ -22,7 +22,7 @@ describe('mapOf', () => {
     mapOf(stateOf(recordOf(bodies), 'decisions.json').stops, work)
   const renders = (work: Work, ...bodies: Body[]) =>
     map(work, BEATS, ...bodies).at(-1)?.stops
-  const settled = mapEntry({ settles: [INTRO] })
+  const settled = lockOf('story/Intro', 'storyboard/Intro', INTRO)
 
   it('always has the seven neighborhoods, in order', () => {
     expect(map(NOTHING).map(({ title }) => title)).toEqual([
@@ -33,44 +33,60 @@ describe('mapOf', () => {
   })
 
   it('says how far each stop is', () => {
-    const work = { here: 'renders/Chorus 1', made: { [INTRO]: 'intro.mp4' } }
+    const work = {
+      ...{ here: 'renders/Chorus 1', findings: {} },
+      made: { [INTRO]: { file: 'intro.mp4', after: 1 } },
+    }
     expect(renders(NOTHING)).toMatchObject([
       { state: 'open', made: undefined },
       { state: 'open' },
     ])
     expect(renders(work)).toMatchObject([
       { id: INTRO, name: 'Intro', state: 'made', made: 'intro.mp4' },
-      { state: 'here' },
+      { state: 'open', here: true },
     ])
   })
 
   it('takes the word of the director before our own progress', () => {
-    const work = { here: INTRO, made: { [INTRO]: 'intro.mp4' } }
-    expect(renders(work)?.[0]).toMatchObject({ state: 'here' })
+    const work = {
+      ...{ here: INTRO, findings: {} },
+      made: { [INTRO]: { file: 'intro.mp4', after: 1 } },
+    }
+    expect(renders(work)?.[0]).toMatchObject({ here: true })
     expect(renders(work, settled)?.[0]).toMatchObject({
-      state: 'settled',
+      ...{ state: 'locked', here: false },
       made: 'intro.mp4',
     })
   })
 
-  it('calls a stop added only until it is settled', () => {
+  it('calls a stop added only until it is locked', () => {
     const later = mapEntry({ adds: [{ area: 'story', name: 'Ending' }] })
-    const ending = mapEntry({ settles: ['renders/Ending'] })
+    const ending = lockOf(
+      ...['story/Ending', 'storyboard/Ending', 'renders/Ending']
+    )
     expect(renders(NOTHING, settled, later)?.[2]).toMatchObject({ added: true })
     expect(renders(NOTHING, settled, later, ending)?.[2]).toMatchObject({
-      state: 'settled',
+      state: 'locked',
       added: false,
     })
   })
 
   it('leaves out what is no longer on the map', () => {
-    const work = { here: INTRO, made: { [INTRO]: 'intro.mp4' } }
+    const work = {
+      ...{ here: INTRO, findings: {} },
+      made: { [INTRO]: { file: 'intro.mp4', after: 1 } },
+    }
     const drops = mapEntry({ drops: ['story/Intro'] })
     expect(renders(work, drops)).toMatchObject([
       { name: 'Chorus 1', state: 'open' },
     ])
   })
 })
+
+const lockIntro = {
+  ...lockOf('story/Intro', 'storyboard/Intro', INTRO),
+  ...{ version: null, holds: [] },
+}
 
 describe('the command "work"', () => {
   let folder: string
@@ -101,7 +117,8 @@ describe('the command "work"', () => {
     await command(0, 'work', 'renders/Chorus 1')
     expect(work()).toEqual({
       here: 'renders/Chorus 1',
-      made: { 'renders/Intro': 'intro.mp4' },
+      made: { 'renders/Intro': { file: 'intro.mp4', after: 1 } },
+      findings: {},
     })
     expect(await command(0, 'check')).toContain('Nothing is wrong')
   })
@@ -109,17 +126,17 @@ describe('the command "work"', () => {
   it('looks for what was made in the folder of the video', async () => {
     const args = ['work', INTRO, '--in', folder, '--made', 'intro.mp4']
     expect(await runIn(tmpdir(), args)).toMatchObject({ status: 0 })
-    expect(work().made).toEqual({ [INTRO]: 'intro.mp4' })
+    expect(work().made).toMatchObject({ [INTRO]: { file: 'intro.mp4' } })
   })
 
   it('shows in the status, and to the website', async () => {
     await command(0, 'work', 'renders/Chorus 1')
     expect(await command(0, 'status')).toContain(
-      '- Renders: 0 of 2 settled. We are here: Chorus 1. To come: Intro\n'
+      '- Renders: 0 of 2 locked. We are here: Chorus 1. To come: Intro\n'
     )
     const { map } = await openProject(folder)
     expect(map).toHaveLength(7)
-    expect(map[6].stops[1]).toMatchObject({ name: 'Chorus 1', state: 'here' })
+    expect(map[6].stops[1]).toMatchObject({ name: 'Chorus 1', here: true })
   })
 
   it('refuses a stop that is not on the map, and says which are', async () => {
@@ -128,10 +145,10 @@ describe('the command "work"', () => {
     expect(said).not.toContain('story/Intro')
   })
 
-  it('refuses a stop that is settled', async () => {
-    await record(mapEntry({ settles: ['renders/Intro'] }))
+  it('refuses a stop that is locked', async () => {
+    await record(lockIntro)
     expect(await command(1, 'work', 'renders/Intro')).toMatch(
-      /is settled. Reopen it first/
+      /is locked. Open it first/
     )
   })
 
@@ -156,9 +173,13 @@ describe('the command "work"', () => {
   it('has its file checked', async () => {
     writeFileSync(at(WORK), '{')
     expect(await command(1, 'check')).toContain('work.json')
-    const wrong = { here: 'renders/Verse 9', made: {} }
+    const wrong = { ...NOTHING, here: 'renders/Verse 9' }
     writeFileSync(at(WORK), JSON.stringify(wrong))
     expect(await command(1, 'check')).toMatch(/work.json.*"renders\/Verse 9"/)
+    const finding = { about: 1, fits: true, why: 'It does' }
+    const findings = { 'renders/Verse 8': finding }
+    writeFileSync(at(WORK), JSON.stringify({ ...NOTHING, findings }))
+    expect(await command(1, 'check')).toMatch(/work.json.*"renders\/Verse 8"/)
   })
 
   it('does not mind a stop that was dropped with its beat', async () => {

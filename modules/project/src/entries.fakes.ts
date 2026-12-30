@@ -31,13 +31,21 @@ export const recordOf = (
 
 export const toDiscovery: Body = { type: 'stage', stage: 'discovery' }
 export const toDirection: Body = { type: 'stage', stage: 'direction' }
-export const lock: Body = {
+export const lockOf = (...locks: string[]): BodyOf<'lock'> => ({
   type: 'lock',
-  settled: ['Cut paper'],
+  locks,
+  holds: ['Cut paper'],
   version: 'aaaaaaaaaaaa',
+})
+export const openOf = (...opens: string[]): Body => ({ type: 'open', opens })
+/** A look that can be locked, and its lock. */
+export const paper: Body = {
+  type: 'map',
+  adds: [{ area: 'directions', name: 'Cut paper' }],
 }
-/** Three entries that lead to the making. */
-export const LOCKED: readonly Body[] = [toDiscovery, toDirection, lock]
+export const lock = lockOf('directions/Cut paper')
+/** Four entries that lead to the making. */
+export const LOCKED: readonly Body[] = [toDiscovery, toDirection, paper, lock]
 
 export const propose = (element: string): BodyOf<'proposal'> => ({
   type: 'proposal',

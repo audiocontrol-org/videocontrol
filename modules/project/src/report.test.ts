@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   approve,
   decide,
+  lock,
   LOCKED,
+  lockOf,
   mapEntry,
+  openOf,
   propose,
   recordOf,
   type Body,
@@ -23,7 +26,7 @@ const later = policyOf({ name: 'sails', stages: ['rest'], intent: undefined })
 const status = (
   bodies: readonly Body[],
   policies = [checked],
-  work: Work = { here: null, made: {} }
+  work: Work = { here: null, made: {}, findings: {} }
 ) => {
   const { entries } = recordOf(bodies)
   return statusText({
@@ -45,13 +48,13 @@ describe('statusText', () => {
 
   it('says what is locked, since when, and where it comes from', () => {
     expect(status(LOCKED)).toMatch(
-      /Locked.*2027-01-02.*entry 3.*in the chat[^]*Cut paper/
+      /Locked.*2027-01-02.*entry 4.*in the chat[^]*Cut paper/
     )
   })
 
   it('tells what is proposed from what is decided', () => {
     const text = status([
-      ...[...LOCKED, propose('mast'), decide('mast', 4), propose('mast')],
+      ...[...LOCKED, propose('mast'), decide('mast', 5), propose('mast')],
       propose('oars'),
     ])
     const waiting = text.slice(text.indexOf('Waiting'), text.indexOf('Decided'))
@@ -60,13 +63,14 @@ describe('statusText', () => {
     expect(text.slice(text.indexOf('Decided'))).toMatch(/mast.*Folded once/)
   })
 
-  it('says what is open again, and of nothing open that it is decided', () => {
+  it('says what was opened and why, and that nothing of it holds', () => {
     const text = status([
       ...[...LOCKED, decide('mast', null)],
-      { type: 'go-back', to: 'direction', opens: [4] },
+      { ...openOf('directions/Cut paper', 'directions/mast') },
     ])
-    expect(text).toMatch(/Open again[^]*entry 4.*mast/)
+    expect(text).toMatch(/Opened[^]*directions\/mast \(entry 6\): Yes, like/)
     expect(text).not.toContain('Decided')
+    expect(text).not.toContain('Locked since')
   })
 
   it('says which of the agreements are checked, and only of this stage', () => {
@@ -96,57 +100,81 @@ describe('statusText', () => {
     }
     const heading = 'Exceptions that still stand'
     expect(status([...LOCKED, exception])).toContain(heading)
-    const flag = { ...decide('flag', null), uses: [4] }
+    const flag = { ...decide('flag', null), uses: [5] }
     expect(status([...LOCKED, exception, flag])).not.toContain(heading)
     const other = { ...checked, title: 'Two at a time' }
     expect(status([...LOCKED, exception], [other])).not.toContain(heading)
   })
 
   it('shows the map, after the lock and without empty neighborhoods', () => {
-    const designs = ['Cut paper', 'Ink'].map(
-      (name) => ({ area: 'directions', name }) as const
-    )
     const beats = ['Intro', 'Verse 1', 'Chorus 1', 'Last chorus'].map(
       (name) => ({ area: 'story', name }) as const
     )
     const all = (area: string, ...names: string[]) =>
       names.map((name) => `${area}/${name}`)
-    const settles = [
-      ...all('directions', 'Cut paper', 'Ink'),
-      ...all('story', 'Intro', 'Verse 1', 'Chorus 1', 'Last chorus'),
-      ...all('storyboard', 'Intro', 'Verse 1', 'Chorus 1'),
-      'renders/Intro',
-    ]
+    const made = { file: 'v.mp4', after: 9 }
     const text = status(
       [
         ...LOCKED,
-        mapEntry({ adds: [...designs, ...beats], settles }),
+        mapEntry({ adds: beats }),
+        {
+          ...lockOf(
+            ...all('story', 'Intro', 'Verse 1', 'Chorus 1', 'Last chorus'),
+            ...all('storyboard', 'Intro', 'Verse 1', 'Chorus 1'),
+            'renders/Intro'
+          ),
+          holds: [],
+        },
         mapEntry({ adds: [{ area: 'directions', name: 'The storm' }] }),
       ],
       [checked],
       {
-        here: 'renders/Chorus 1',
-        made: {
-          'renders/Verse 1': 'v.mp4',
-          'storyboard/Last chorus': 'l.webp',
-        },
+        ...{ here: 'renders/Chorus 1', findings: {} },
+        made: { 'renders/Verse 1': made, 'storyboard/Last chorus': made },
       }
     )
     expect(text).toContain(`- Cut paper
 
 The map:
-- Design directions: 2 of 3 settled. To come: The storm (added later)
-- Story: settled
-- Storyboard: 3 of 4 settled. Made: Last chorus
-- Renders: 1 of 4 settled. Made: Verse 1. We are here: Chorus 1. To come: Last chorus
+- Design directions: 1 of 2 locked. To come: The storm (added later)
+- Story: locked
+- Storyboard: 3 of 4 locked. Made: Last chorus
+- Renders: 1 of 4 locked. We are here: Chorus 1. Made: Verse 1. To come: Last chorus
 `)
   })
 
-  it('says what an entry did to the map', () => {
-    const adds = [{ area: 'concept', name: 'Design brief' }] as const
-    const settles = ['concept/Design brief']
-    expect(status([mapEntry({ adds: [...adds], settles })])).toContain(
-      'entry 1, the map: added concept/Design brief; settled concept/Design brief'
+  it('says what is due for each stop that was opened', () => {
+    const names = ['A', 'B', 'C']
+    const stops = names.flatMap((name) => [
+      ...[`story/${name}`, `storyboard/${name}`, `renders/${name}`],
+    ])
+    const beats = names.map((name) => ({ area: 'story', name }) as const)
+    const text = status(
+      [
+        ...[...LOCKED, mapEntry({ adds: beats }), lockOf(...stops)],
+        ...[openOf('directions/Cut paper'), lock],
+      ],
+      [checked],
+      {
+        ...{ here: 'story/B', made: {} },
+        findings: {
+          'story/A': { about: 8, fits: true, why: 'No paper in it' },
+          'story/B': { about: 8, fits: false, why: 'It is all paper' },
+          'story/C': { about: 7, fits: true, why: 'As it was' },
+        },
+      }
+    )
+    expect(text).toContain(
+      '- Story: 0 of 3 locked. We are here: B, has to change. To examine: C. Still fits: A\n'
+    )
+  })
+
+  it('says what an entry did to the map, dropped before added', () => {
+    const adds = [{ area: 'concept', name: 'Design brief' } as const]
+    const first = mapEntry({ adds })
+    const again = mapEntry({ adds, drops: ['concept/Design brief'] })
+    expect(status([first, again])).toContain(
+      'entry 2, the map: dropped concept/Design brief; added concept/Design brief'
     )
   })
 

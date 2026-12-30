@@ -3,6 +3,7 @@ import { stat } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { ifThere, readIfThere, writeJson } from '@videocontrol/command'
 import { z } from 'zod'
+import { causeToExamine, lookAt, type Look } from '@/examine'
 import { agreementsIn, type Place } from '@/disk'
 import type { Entry } from '@/entries'
 import {
@@ -18,21 +19,36 @@ import { readJson, readShape } from '@/shape'
 const workShape = z.strictObject({
   /** The stop where the work is. */
   here: z.string().nullable(),
-  /** The path of what was made, for each stop that is made. */
-  made: z.record(z.string(), z.string()),
+  /** What was made for a stop, and the number of the newest entry at that time. */
+  made: z.record(
+    z.string(),
+    z.strictObject({ file: z.string(), after: z.int().nonnegative() })
+  ),
+  /** What we found when we examined a stop after the change in entry `about`. */
+  findings: z.record(
+    z.string(),
+    z.strictObject({
+      about: z.int().positive(),
+      fits: z.boolean(),
+      why: z.string().regex(/\S/),
+    })
+  ),
 })
 export type Work = z.output<typeof workShape>
 
-export type StopState = 'settled' | 'here' | 'made' | 'open'
+/** `opened` was locked and is to be changed, `open` is still to come. */
+export type StopState = 'locked' | 'opened' | Look | 'made' | 'open'
 
 export interface Stop {
   /** Such as "renders/Chorus 1". */
   id: string
   name: string
   state: StopState
+  /** Whether the work is there. A stop that is locked is behind us. */
+  here: boolean
   /** From the folder of the video, with "/" on every system. */
   made: string | undefined
-  /** It came after something there was settled, and is not settled itself. */
+  /** It came after something there was locked, and was never locked itself. */
   added: boolean
 }
 
@@ -60,33 +76,39 @@ export async function readWork(folder: string): Promise<Work> {
   const file = workPath(folder)
   const text = await readIfThere(file)
   return text === undefined
-    ? { here: null, made: {} }
+    ? { here: null, made: {}, findings: {} }
     : readShape(workShape, readJson(text, file), file)
 }
 
 /** All neighborhoods with their stops. */
 export const mapOf = (
   stops: readonly PlannedStop[],
-  { here, made }: Work
+  work: Work
 ): readonly Area[] =>
   AREAS.map((area) => ({
     id: area,
     title: TITLES[area],
     stops: stops
       .filter((stop) => stop.area === area)
-      .map(({ name, settled, added }) => {
-        const id = stopId({ area, name })
-        const path: string | undefined = made[id]
-        const state = settled
-          ? 'settled'
-          : here === id
-            ? 'here'
-            : path === undefined
-              ? 'open'
-              : 'made'
-        return { id, name, state, made: path, added: added && !settled }
+      .map((stop) => {
+        const id = stopId(stop)
+        const file = work.made[id]?.file
+        return {
+          ...{ id, name: stop.name, made: file },
+          state: stateOfStop(stop, work),
+          here: !stop.locked && work.here === id,
+          added: stop.added && stop.terms === undefined,
+        }
       }),
   }))
+
+function stateOfStop(stop: PlannedStop, work: Work): StopState {
+  if (stop.locked) return 'locked'
+  const look = lookAt(stop, work)
+  if (look) return look
+  if (work.made[stopId(stop)] && stop.openedBy === undefined) return 'made'
+  return stop.terms === undefined ? 'open' : 'opened'
+}
 
 /** The map of a video. A project of several videos has none. */
 export const mapIn = async ({
@@ -108,20 +130,37 @@ async function pathIn(folder: string, made: string): Promise<string> {
 
 /** Says where the work is, and with `made` that the thing is there to look at. */
 export async function writeWork(
-  folder: string,
-  stops: readonly PlannedStop[],
+  { folder, record, state }: Place,
   { stop: id, made }: { stop: string; made: string | undefined }
 ): Promise<void> {
-  if (findStop(stops, id).settled) {
+  if (findStop(state.stops, id).locked) {
     throw new Error(
-      `"${id}" is settled. Reopen it first, with an entry "map", if the director wants to`
+      `"${id}" is locked. Open it first, with an entry "open", if the director wants to`
     )
   }
-  const before = await readWork(folder)
-  const news = made === undefined ? {} : { [id]: await pathIn(folder, made) }
+  const work = await readWork(folder)
+  const after = record.entries.length
+  const news =
+    made === undefined
+      ? {}
+      : { [id]: { file: await pathIn(folder, made), after } }
   await writeJson(workPath(folder), {
+    ...work,
     here: id,
-    made: { ...before.made, ...news },
+    made: { ...work.made, ...news },
+  } satisfies Work)
+}
+
+/** Writes down whether a stop still fits after a change below it. */
+export async function writeFinding(
+  { folder, state }: Place,
+  { stop: id, fits, why }: { stop: string; fits: boolean; why: string }
+): Promise<void> {
+  const work = await readWork(folder)
+  const about = causeToExamine(state.stops, id, work)
+  await writeJson(workPath(folder), {
+    ...work,
+    findings: { ...work.findings, [id]: { about, fits, why } },
   } satisfies Work)
 }
 
@@ -131,10 +170,11 @@ export async function strayWork(
   entries: readonly Entry[]
 ): Promise<string[]> {
   const known = new Set(entries.flatMap(stopsAddedBy))
-  const { here, made } = await readWork(folder)
+  const { here, made, findings } = await readWork(folder)
   const named = new Set([
     ...(here === null ? [] : [here]),
     ...Object.keys(made),
+    ...Object.keys(findings),
   ])
   return [...named]
     .filter((id) => !known.has(id))

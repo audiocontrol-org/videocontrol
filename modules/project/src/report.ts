@@ -40,7 +40,7 @@ function gist(entry: Entry): string {
     case 'answer':
       return `${entry.agreement}, ${entry.asked} ${entry.answer}`
     case 'lock':
-      return `locked: ${entry.settled.join('; ')}`
+      return `locked ${entry.locks.join(', ')}${entry.unchanged ? ' as before' : ''}${entry.holds.length === 0 ? '' : `: ${entry.holds.join('; ')}`}`
     case 'proposal':
       return `proposed for ${entry.element}: ${entry.recommends}`
     case 'decision':
@@ -51,12 +51,10 @@ function gist(entry: Entry): string {
       return entry.after === null
         ? `${entry.agreement} is left out from now on`
         : `${entry.agreement} is ${entry.before === null ? 'new' : 'different from now on'}`
-    case 'go-back':
-      return `back to the stage "${entry.to}"`
+    case 'open':
+      return `opened ${entry.opens.join(', ')}`
     case 'map':
       return `the map: ${mapGist(entry)}`
-    case 'confirm':
-      return `entry ${entry.confirms} still holds`
     case 'approve':
       return `version ${entry.version} is approved`
     case 'response':
@@ -68,44 +66,46 @@ function gist(entry: Entry): string {
   }
 }
 
-/** What an entry does to the map. */
-function mapGist({
-  adds = [],
-  drops = [],
-  settles = [],
-  reopens = [],
-}: Entry<'map'>): string {
-  const all = [
-    ['added', adds.map(stopId)],
-    ['dropped', drops],
-    ['settled', settles],
-    ['opened again', reopens],
-  ] as const
-  return all
-    .flatMap(([what, ids]) =>
-      ids.length === 0 ? [] : `${what} ${ids.join(', ')}`
-    )
-    .join('; ')
-}
+/** What an entry does to the map, in the order in which it happens. */
+const mapGist = ({ adds = [], drops = [] }: Entry<'map'>): string =>
+  [
+    ...(drops.length === 0 ? [] : [`dropped ${drops.join(', ')}`]),
+    ...(adds.length === 0 ? [] : [`added ${adds.map(stopId).join(', ')}`]),
+  ].join('; ')
 
 const withNumber = (entry: Entry): string => `entry ${entry.id}, ${gist(entry)}`
 
-const NOT_SETTLED: readonly [StopState, string][] = [
-  ['made', 'Made'],
-  ['here', 'We are here'],
-  ['open', 'To come'],
-]
+const NOT_LOCKED = {
+  opened: 'open again',
+  examine: 'to examine',
+  change: 'has to change',
+  fits: 'still fits',
+  made: 'made',
+  open: 'to come',
+} as const satisfies Record<Exclude<StopState, 'locked'>, string>
+
+const capital = (text: string): string =>
+  text.slice(0, 1).toUpperCase() + text.slice(1)
 
 function areaLine({ title, stops }: Area): string {
-  const settled = stops.filter(({ state }) => state === 'settled').length
-  if (settled === stops.length) return `${title}: settled`
+  const locked = stops.filter(({ state }) => state === 'locked').length
+  if (locked === stops.length) return `${title}: locked`
   const named = ({ name, added }: Stop) =>
     added ? `${name} (added later)` : name
-  const rest = NOT_SETTLED.flatMap(([state, what]) => {
-    const names = stops.filter((stop) => stop.state === state).map(named)
-    return names.length === 0 ? [] : `${what}: ${names.join(', ')}`
+  const here = stops.flatMap((stop) =>
+    stop.here && stop.state !== 'locked'
+      ? `We are here: ${named(stop)}${stop.state === 'open' ? '' : `, ${NOT_LOCKED[stop.state]}`}`
+      : []
+  )
+  const rest = Object.entries(NOT_LOCKED).map(([state, what]) => {
+    const names = stops
+      .filter((stop) => stop.state === state && !stop.here)
+      .map(named)
+    return names.length === 0 ? '' : `${capital(what)}: ${names.join(', ')}`
   })
-  return [`${title}: ${settled} of ${stops.length} settled`, ...rest].join('. ')
+  return [`${title}: ${locked} of ${stops.length} locked`, ...here, ...rest]
+    .filter((part) => part !== '')
+    .join('. ')
 }
 
 const mapLines = (map: readonly Area[]): string[] =>
@@ -119,11 +119,15 @@ function stateLines(
   entries: readonly Entry[],
   map: readonly Area[]
 ): string[] {
-  const { stage, lock, approved, elements, open, proposals } = state
+  const { stage, approved, elements, proposals, stops } = state
+  /** The entries whose words hold, because what they are about is locked. */
+  const holding = new Set(
+    stops.flatMap(({ locked, terms }) => (locked ? (terms ?? []) : []))
+  )
   const approval = entries.filter(({ type }) => type === 'approve').at(-1)
   const all = [...elements]
-  const waiting = all.flatMap(([element, { proposal, decision }]) => {
-    if (!proposal || decision?.proposal === proposal.id) return []
+  const waiting = all.flatMap(([element, { proposal, answered }]) => {
+    if (!proposal || answered === proposal.id) return []
     const responses = proposals.get(proposal.id)?.responses ?? []
     return [
       `${element} (entry ${proposal.id}): ${proposal.recommends}. ${proposal.asks}`,
@@ -131,18 +135,20 @@ function stateLines(
     ]
   })
   const decided = all.flatMap(([element, { decision }]) =>
-    decision && !open.includes(decision.id)
+    decision && holding.has(decision.id)
       ? `${element} (entry ${decision.id}): ${decision.decided}`
       : []
   )
   return [
     `Stage: ${stage}`,
-    ...(lock
-      ? part(
-          `Locked since ${day(lock)} (entry ${lock.id}, ${FROM[lock.heard]}${lock.version === null ? '' : `, version ${lock.version}`})`,
-          lock.settled
-        )
-      : []),
+    ...entries.flatMap((entry) =>
+      entry.type === 'lock' && entry.holds.length > 0 && holding.has(entry.id)
+        ? part(
+            `Locked since ${day(entry)} (entry ${entry.id}, ${FROM[entry.heard]}${entry.version === null ? '' : `, version ${entry.version}`})`,
+            entry.holds
+          )
+        : []
+    ),
     ...(approval && approved !== undefined
       ? [
           '',
@@ -151,8 +157,13 @@ function stateLines(
       : []),
     ...mapLines(map),
     ...part(
-      'Open again since going back, to confirm or replace',
-      entries.filter(({ id }) => open.includes(id)).map(withNumber)
+      'Opened, and not locked again yet',
+      stops.flatMap((stop) => {
+        const entry = entries.find(({ id }) => id === stop.openedBy)
+        return entry
+          ? `${stopId(stop)} (entry ${entry.id}): ${entry.words}`
+          : []
+      })
     ),
     ...part('Waiting for a decision', waiting),
     ...part('Decided', decided),

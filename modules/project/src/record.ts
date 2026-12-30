@@ -7,11 +7,13 @@ import {
   type Opened,
   type Place,
 } from '@/disk'
+import { checkUntouched, fitsOf } from '@/examine'
 import { judge } from '@/guards'
 import { checkOrder, checkPlace } from '@/order'
 import { fingerprint, readPolicy, type Policy } from '@/policy'
 import type { StandardSet } from '@/standard'
 import { keptVideo, versionsIn } from '@/versions'
+import { readWork } from '@/work'
 
 function agreedOn(policies: readonly Policy[], name: string): Policy {
   const policy = policies.find((one) => one.name === name)
@@ -80,6 +82,21 @@ function fill(
   }
 }
 
+/** Has the lock of what was opened say why it still fits. */
+async function examined(
+  { folder, state }: Place,
+  entry: NewEntry
+): Promise<NewEntry> {
+  if (entry.type !== 'lock') return entry
+  const work = await readWork(folder)
+  if (entry.unchanged) {
+    checkUntouched(state.stops, entry.locks, work)
+    return entry
+  }
+  const fits = fitsOf(state.stops, entry.locks, work)
+  return Object.keys(fits).length === 0 ? entry : { ...entry, fits }
+}
+
 /** Throws if the entry names a version that is not there, or not as it was. */
 async function checkVersion(folder: string, entry: NewEntry): Promise<void> {
   if (entry.type === 'approve') await keptVideo(folder, entry.version)
@@ -112,7 +129,7 @@ export async function record(
   at: string
 ): Promise<number> {
   const target = targetOf(opened, entry)
-  const filled = fill(entry, target, opened, standard)
+  const filled = await examined(target, fill(entry, target, opened, standard))
   checkPlace(target.record.kind, filled)
   checkOrder(target.state, filled)
   const { refusals, uses } = judge(target.state, opened.policies, filled)
