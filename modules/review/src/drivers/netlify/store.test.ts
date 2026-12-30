@@ -17,7 +17,24 @@ afterAll(async () => {
   rmSync(directory, { recursive: true })
 })
 
+const never = () => Promise.reject(new Error('Not needed here'))
+
 // The server for tests lets several be the first, so "checkStore" asks the real one
+it('tells what is gone from what went wrong', async () => {
+  const failing = (there: boolean) =>
+    blobStore({
+      ...{ getWithMetadata: never, list: never, delete: never },
+      set: async () => {
+        throw new Error('internal error (404 status code)')
+      },
+      getMetadata: async () => (there ? { etag: 'x', metadata: {} } : null),
+    })
+  const value = Uint8Array.of(1)
+  expect(await failing(false).set('a', value, 'x')).toBe(false)
+  await expect(failing(true).set('a', value, 'x')).rejects.toThrow('404')
+  await expect(failing(false).set('a', value, null)).rejects.toThrow('404')
+})
+
 it('writes only what is new or was seen', async () => {
   const at = `http://localhost:${port}`
   const store = blobStore(

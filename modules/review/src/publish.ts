@@ -100,11 +100,33 @@ async function mustChange(
   return seen + 1
 }
 
+/** Closes the place if a stranger gets anything of the trial. */
+async function tryToGetIn(
+  { place, say }: Publishing,
+  trial: { edition: string; bytes: Uint8Array; isUsed: boolean }
+): Promise<void> {
+  const { edition, bytes, isUsed } = trial
+  const { store, address, closed, ask } = place
+  say('Trying to get in without an invitation')
+  const found = [
+    ...(await checkStore(store)),
+    ...(await checkPlace({
+      ...{ address, earlier: await place.earlier(), store, closed, ask },
+      ...{ edition, title: TRIAL.title },
+      files: new Map([['video.mp4', bytes]]),
+      // This also withdraws, which would log people out
+      isForTests: !isUsed,
+    })),
+  ]
+  await closeIf(found, place)
+}
+
 /** Shows something made up, and tries to get at it. */
 async function tryWithTrial(
-  { place, say }: Publishing,
+  publishing: Publishing,
   before: Now | undefined
 ): Promise<number> {
+  const { place } = publishing
   const { store, gate } = place
   const folder = await mkdtemp(join(tmpdir(), 'videocontrol-trial-'))
   try {
@@ -130,7 +152,9 @@ async function tryWithTrial(
     let missing: readonly string[]
     try {
       missing = await place.missingForLogin()
-      if (missing.length === 0) await tryToGetIn()
+      if (missing.length === 0) {
+        await tryToGetIn(publishing, { edition, bytes, isUsed: shown !== null })
+      }
     } catch (error) {
       // The first problem is the one to tell
       await putBack().catch(() => undefined)
@@ -139,22 +163,6 @@ async function tryWithTrial(
     await putBack()
     if (missing.length > 0) throw notReady(missing)
     return (await readNow(store))?.number ?? 0
-
-    async function tryToGetIn(): Promise<void> {
-      say('Trying to get in without an invitation')
-      const found = [
-        ...(await checkStore(store)),
-        ...(await checkPlace({
-          ...{ address: place.address, earlier: await place.earlier() },
-          ...{ store, closed: place.closed, edition, title: TRIAL.title },
-          files: new Map([['video.mp4', bytes]]),
-          // This also withdraws, which would log people out
-          isForTests: shown === null,
-          ask: place.ask,
-        })),
-      ]
-      await closeIf(found, place)
-    }
   } finally {
     await rm(folder, { recursive: true })
   }

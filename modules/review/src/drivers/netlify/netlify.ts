@@ -61,6 +61,9 @@ edge_functions = "netlify/edge-functions"
 /** Each deployment costs requests, and only the newest have not been tried. */
 const MOST_EARLIER = 3
 
+/** So many answers of the new gate mean that the old one is gone. */
+const IN_A_ROW = 10
+
 async function inBase64(
   files: ReadonlyMap<string, string>
 ): Promise<Record<string, string>> {
@@ -129,14 +132,17 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
             join(functions, 'review.js'),
             `globalThis.videocontrolReview = ${settings}\n${code}`
           )
-          const how = ['--prod', '--no-build', '--json', '--message', gate]
+          // With "--json" it does not say what is wrong
+          const how = ['--prod', '--no-build', '--message', gate]
           await run(['deploy', ...how, '--site', id], folder)
         } finally {
           await rm(folder, { recursive: true })
         }
-        for (let tries = 0; tries < 30; tries += 1) {
-          if ((await store.gateThere()) === gate) return
-          await wait(2000)
+        // Netlify's servers do not change at the same moment
+        for (let tries = 0, inARow = 0; tries < 120; tries += 1) {
+          inARow = (await store.gateThere()) === gate ? inARow + 1 : 0
+          if (inARow === IN_A_ROW) return
+          await wait(500)
         }
         throw new Error(`The new login does not answer at ${address}`)
       },

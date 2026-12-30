@@ -31,7 +31,8 @@ let deploys: Record<string, unknown>[]
 /** Everything that was deployed, by its path. */
 let deployed: Record<string, string>
 let commands: string[][]
-let isReached: boolean
+/** What changes when something is deployed. */
+let onDeploy: (gate: string) => void
 let answers: (request: Request) => Response
 beforeEach(() => {
   site = {
@@ -42,7 +43,9 @@ beforeEach(() => {
   deploys = []
   deployed = {}
   commands = []
-  isReached = true
+  onDeploy = (gate) => {
+    answers = () => new Response('[]', { headers: { 'X-Review-Gate': gate } })
+  }
   answers = () => new Response('Not found', { status: 404 })
 })
 
@@ -61,9 +64,7 @@ const driver = (from = program) =>
         if (/\.\w+$/.test(name))
           deployed[name] = readFileSync(join(cwd, name), 'utf8')
       const gate = args[args.indexOf('--message') + 1]
-      if (isReached)
-        answers = () =>
-          new Response('[]', { headers: { 'X-Review-Gate': gate } })
+      onDeploy(gate)
       return '{}'
     },
     ask: async (request) => answers(request),
@@ -112,9 +113,24 @@ it('has another gate as soon as anything of it changes', async () => {
   expect(new Set([gate, ...gates]).size).toBe(6)
 })
 
+it('waits until the old gate is gone everywhere', async () => {
+  const place = await connect()
+  let asked = 0
+  onDeploy = (gate) => {
+    const old = [2, 5]
+    answers = () => {
+      asked += 1
+      const id = old.includes(asked) ? 'old' : gate
+      return new Response('[]', { headers: { 'X-Review-Gate': id } })
+    }
+  }
+  await place.install()
+  expect(asked).toBe(15)
+})
+
 it('says when the new gate does not answer', async () => {
   const place = await connect()
-  isReached = false
+  onDeploy = () => undefined
   await expect(place.install()).rejects.toThrow('does not answer')
 })
 

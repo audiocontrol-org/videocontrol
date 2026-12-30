@@ -17,7 +17,7 @@ export const CLOSED: readonly string[] = [
     ...['/logout', '/invite', '/magiclink', '/otp', '/admin/users'],
     ...['/user/', '/authorize/', '/%75ser', '/.well-known/jwks.json'],
   ].map((path) => `${IDENTITY}${path}`),
-  ...['/.netlify/blobs', '/.netlify/functions/x', '/.netlify/scripts/x'],
+  ...['/.netlify/blobs', '/.netlify/functions/x'],
 ]
 
 const userShape = z.object({

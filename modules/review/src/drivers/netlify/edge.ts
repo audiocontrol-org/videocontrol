@@ -22,10 +22,6 @@ const { gate, keyHash, ways, door } = z
   })
   .parse(Reflect.get(globalThis, 'videocontrolReview'))
 
-const store = blobStore(getStore({ name: 'review', consistency: 'strong' }))
-const page = pagesIn(store, gate)
-const forStore = answerStore({ store, keyHash, gate })
-
 const doorFiles = new Map(
   Object.entries(door).map(([name, text]) => [
     name,
@@ -43,7 +39,9 @@ export default async function answer(
   context: Context
 ): Promise<Response> {
   const { origin, pathname } = new URL(request.url)
-  const stored = await forStore(request)
+  // Netlify also runs this file where there is no store, to read "config"
+  const store = blobStore(getStore({ name: 'review', consistency: 'strong' }))
+  const stored = await answerStore({ store, keyHash, gate })(request)
   if (stored) return stored
   // Only for the command that says what is still to be done
   if (pathname === SETTINGS_PATH && (await knowsKey(request, keyHash))) {
@@ -59,7 +57,7 @@ export default async function answer(
       store,
       service,
       gate,
-      page,
+      page: pagesIn(store, gate),
       door: async (name) => doorFiles.get(name),
     },
   })(request, '')

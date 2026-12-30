@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** The command "videocontrol-review". */
 import { readdirSync } from 'node:fs'
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net'
 import { setTimeout } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { openInBrowser, watchInterrupts } from '@videocontrol/command'
@@ -8,6 +9,7 @@ import { run } from '@/commands'
 import { netlifyDriver } from '@/drivers/netlify/netlify'
 import { runNetlify } from '@/drivers/netlify/outside'
 import { keysFolder } from '@/keys'
+import { patiently } from '@/patiently'
 
 /** What was built beside this file. */
 const built = (path: string): string =>
@@ -17,12 +19,17 @@ const filesIn = (folder: string): ReadonlyMap<string, string> =>
     readdirSync(built(folder)).map((name) => [name, built(`${folder}/${name}`)])
   )
 
+// Node waits a quarter of a second for a connection, which is too short for many
+setDefaultAutoSelectFamilyAttemptTimeout(5_000)
+
 const pages = filesIn('./page')
 const netlify = netlifyDriver({
   program: { gate: built('./gate/gate.js'), door: filesIn('./door'), pages },
   run: runNetlify,
   // Nothing takes longer, unless the line is dead
-  ask: (request) => fetch(request, { signal: AbortSignal.timeout(120_000) }),
+  ask: patiently((request) =>
+    fetch(request, { signal: AbortSignal.timeout(120_000) })
+  ),
   wait: (milliseconds) => setTimeout(milliseconds),
 })
 
