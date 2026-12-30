@@ -1,0 +1,29 @@
+{
+  "here": "renders/Open water",
+  "made": {
+    "renders/Dawn": {
+      "file": "crossing.mp4",
+      "after": 10
+    },
+    "storyboard/Dawn": {
+      "file": "crossing.mp4",
+      "after": 10
+    },
+    "storyboard/Gulls": {
+      "file": "crossing.mp4",
+      "after": 10
+    }
+  },
+  "findings": {
+    "story/Open water": {
+      "about": 10,
+      "fits": true,
+      "why": "The same happens, however big the lantern is"
+    },
+    "storyboard/Open water": {
+      "about": 10,
+      "fits": false,
+      "why": "The lantern is still the small one"
+    }
+  }
+}

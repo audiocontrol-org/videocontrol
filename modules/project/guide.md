@@ -82,6 +82,18 @@ The map shows what has to be made for the video, and how far it is. It is a line
 - Offer several directions that truly differ, and show them moving.
 - Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story, the still and the video of that part, in one entry. Otherwise they have to be examined again.
 
+## The page of the review
+
+`videocontrol-review open` shows the video in the director's browser, with its scenes, its stills, the map, and what is open again. Offer it as soon as there is something to look at. `videocontrol-review init --title "Kite Song"` starts it, and the README of `@videocontrol/review` shows its files in the folder `review`:
+
+| When                                            | What you write                                               |
+| ----------------------------------------------- | ------------------------------------------------------------ |
+| A document is agreed, or a design was looked at | `foundations.json`, also for the designs that nobody chose   |
+| The scenes are agreed, or change                | `acts.json`, with the same names as in the `story`           |
+| A part of the video is drawn                    | `shots.json`, and then `videocontrol-project keep` the video |
+
+It shows what is true now, so keep these files true. What is locked comes from the record by itself.
+
 ## Before a lock
 
 Sum up what is being locked, what will be hard to change later, and what builds on it. Then ask for a clear yes. "Whatever you think" and silence are not a yes. If you cannot tell, ask again in one short sentence.

@@ -29,7 +29,7 @@ pnpm install
 pnpm pack:modules "/path/to/my-video/packages"
 ```
 
-Your folder now has four files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder. The names of the files stay the same.
+Your folder now has five files in `packages`. Keep them together with your video, so that you can install it on another computer too. To get a newer version later, pack again and run `pnpm install` in your folder. The names of the files stay the same.
 
 ### 2. Save three files
 
@@ -45,6 +45,7 @@ Save these in your folder. The first one says what to install:
     "@fontsource/jost": "5.3.1",
     "@videocontrol/project": "file:packages/videocontrol-project.tgz",
     "@videocontrol/render": "file:packages/videocontrol-render.tgz",
+    "@videocontrol/review": "file:packages/videocontrol-review.tgz",
     "@videocontrol/animation": "file:packages/videocontrol-animation.tgz"
   },
   "pnpm": {
@@ -56,7 +57,7 @@ Save these in your folder. The first one says what to install:
 }
 ```
 
-[`@videocontrol/project`](../project/README.md) keeps what you decide about the video, and its versions. If you work with an agent, have it run `pnpm exec videocontrol-project guide` first, or copy the folder `skill` of that package to `.claude/skills/videocontrol-project`. The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
+[`@videocontrol/project`](../project/README.md) keeps what you decide about the video, and its versions. If you work with an agent, have it run `pnpm exec videocontrol-project guide` first, or copy the folder `skill` of that package to `.claude/skills/videocontrol-project`. [`@videocontrol/review`](../review/README.md) shows the video in your browser, with its scenes, its stills and all that was agreed. The part `overrides` tells pnpm to take the packages that these need from your files too. Jost is a font with an open license, which it brings with it.
 
 The second file holds the words and when they are sung:
 

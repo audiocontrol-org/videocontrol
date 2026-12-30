@@ -18,7 +18,7 @@ export interface FakeVideo {
   write(path: string, content: unknown): void
   record(...bodies: Body[]): void
   /** Keeps a video of this part of the song, in seconds. */
-  keep(from: number, to: number): Promise<void>
+  keep(from: number, to: number, content?: Uint8Array): Promise<void>
 }
 
 export function fakeVideo(): FakeVideo {
@@ -35,13 +35,16 @@ export function fakeVideo(): FakeVideo {
   return {
     ...{ folder, write },
     record: (...bodies) => write('agreements/decisions.json', recordOf(bodies)),
-    async keep(from, to) {
+    async keep(from, to, content) {
       const frameRate = 24
       const pictures = {
         first: from * frameRate,
         count: (to - from) * frameRate,
       }
-      await renderTo(video, `${from} to ${to}`, { ...pictures, frameRate })
+      await renderTo(video, content ?? `${from} to ${to}`, {
+        ...pictures,
+        frameRate,
+      })
       await keepVideo(folder, video, '2027-01-02T10:00:00.000Z')
     },
   }

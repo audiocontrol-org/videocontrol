@@ -110,12 +110,16 @@ export function openingsOf(
   const shown = map.flatMap(({ stops }) => stops)
   const sceneCount = state.stops.filter(({ area }) => area === 'story').length
   const causes = new Map<number, Stop[]>()
+  const wasLocked = ({ id }: Stop): boolean =>
+    entries.some((entry) => entry.type === 'lock' && entry.locks.includes(id))
   for (const stop of shown) {
     const planned = state.stops.find(
       ({ area, name }) => `${area}/${name}` === stop.id
     )
     const cause = causeOf(planned)
     if (cause === undefined || FOUND[stop.state] === undefined) continue
+    // Made for the first time, and not anew
+    if (stop.state === 'made' && !wasLocked(stop)) continue
     causes.set(cause, [...(causes.get(cause) ?? []), stop])
   }
   return [...causes]

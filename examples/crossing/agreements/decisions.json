@@ -1,0 +1,204 @@
+{
+  "kind": "video",
+  "open": false,
+  "agreements": {
+    "ask-before-publishing": "21fc50c19f1b2b4ce8c9b20bee25c666415c9ac2396c107fb07ebef92d4ebf36",
+    "change-fits-stage": "66a79348ca241d89bd7bfd6c6cf259443a96677492e2f4d816fffdbe99613dba",
+    "keep-the-page-quiet": "6463f513534e87b4a444873aa12057d1404e5f7f2b4fd74b7468aca35f91c12c",
+    "keep-what-was-approved": "371b9b744570f086c56ad31dc9cb5069301e2ef998e451fce6d228adf2045787",
+    "lock-after-first-part": "85242ca78a1d14b1229657aeaf8f1961bfb0861a07795a2684424c040a416890",
+    "propose-elements": "26023baf37089d8d85ab043bf4cdd6d6ce66157fc087a7448326a413f2408596",
+    "small-changes-go-ahead": "86ef6013683b06283faa6feced407b525e4a021da7e9bbd7b36a6f7bd1c31093",
+    "updates-worth-reading": "776f039ecba5160254b6a0a50982f10e4dcb8fea874218353db3213a70c3d94e",
+    "use-design-tools": "d17204d5182df6469672464cb15ba08c46a1600fd28c356b751732b8beb18761",
+    "work-goes-on": "9ce2dce611524741334d7b658e0c0fd83b550e7a9f3a054ac91e790457b310ea",
+    "write-before-doing": "be7bfcbc311a266cb0f88fb44bb51745b32cf898a322067a93c456eb16291b5a",
+    "yes-is-said": "ae59f4e042ffbc194ed085b1c61b63688c25585fbdc737ccd28c4c698ca72dc9"
+  },
+  "entries": [
+    {
+      "heard": "chat",
+      "words": "A boat at night, and then the sun. Go and look.",
+      "why": null,
+      "type": "stage",
+      "stage": "discovery",
+      "id": 1,
+      "at": "2026-12-30T06:14:15.172Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Paper it is. Show me one part of it, finished.",
+      "why": null,
+      "type": "stage",
+      "stage": "direction",
+      "id": 2,
+      "at": "2026-12-30T06:14:15.258Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes, these are the scenes.",
+      "why": null,
+      "type": "map",
+      "adds": [
+        {
+          "area": "kickoff",
+          "name": "The sound"
+        },
+        {
+          "area": "kickoff",
+          "name": "The words"
+        },
+        {
+          "area": "concept",
+          "name": "Brief"
+        },
+        {
+          "area": "discovery",
+          "name": "The boat"
+        },
+        {
+          "area": "directions",
+          "name": "Cut paper"
+        },
+        {
+          "area": "story",
+          "name": "Leaving"
+        },
+        {
+          "area": "story",
+          "name": "Open water"
+        },
+        {
+          "area": "story",
+          "name": "Dawn"
+        },
+        {
+          "area": "story",
+          "name": "Gulls"
+        },
+        {
+          "area": "story",
+          "name": "Harbor"
+        },
+        {
+          "area": "directions",
+          "name": "Lantern",
+          "scenes": [
+            "Open water"
+          ]
+        }
+      ],
+      "id": 3,
+      "at": "2026-12-30T06:14:15.345Z"
+    },
+    {
+      "heard": "chat",
+      "words": "The sound, the words and the brief are done, and I like the boat.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "kickoff/The sound",
+        "kickoff/The words",
+        "concept/Brief",
+        "discovery/The boat"
+      ],
+      "holds": [],
+      "version": null,
+      "id": 4,
+      "at": "2026-12-30T06:14:15.431Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes, this look. Keep the edges sharp.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "directions/Cut paper"
+      ],
+      "holds": [
+        "Everything is cut from paper, with sharp edges and soft shadows",
+        "The sky goes from blue over violet to rose",
+        "The words lie on the water and glow"
+      ],
+      "version": "45ae517a2e12",
+      "id": 5,
+      "at": "2026-12-30T06:14:15.520Z"
+    },
+    {
+      "heard": "chat",
+      "words": "A small light at the back, good.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "directions/Lantern"
+      ],
+      "holds": [
+        "A small lantern on a pole at the back of the boat"
+      ],
+      "version": "45ae517a2e12",
+      "id": 6,
+      "at": "2026-12-30T06:14:15.624Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes. That is the story.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "story/Leaving",
+        "story/Open water",
+        "story/Dawn",
+        "story/Gulls",
+        "story/Harbor"
+      ],
+      "holds": [
+        "One boat crosses from night into day, and nobody is seen on it"
+      ],
+      "version": null,
+      "id": 7,
+      "at": "2026-12-30T06:14:15.730Z"
+    },
+    {
+      "heard": "chat",
+      "words": "These two are done.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "storyboard/Leaving",
+        "storyboard/Open water",
+        "renders/Leaving",
+        "renders/Open water"
+      ],
+      "holds": [],
+      "version": "45ae517a2e12",
+      "id": 8,
+      "at": "2026-12-30T06:14:15.822Z"
+    },
+    {
+      "heard": "chat",
+      "words": "I can hardly see the lantern. Can it be bigger?",
+      "why": "It is the only warm thing on the boat",
+      "type": "open",
+      "opens": [
+        "directions/Lantern"
+      ],
+      "id": 9,
+      "at": "2026-12-30T06:14:15.928Z"
+    },
+    {
+      "heard": "chat",
+      "words": "Yes, twice as big. That is the one.",
+      "why": null,
+      "type": "lock",
+      "locks": [
+        "directions/Lantern"
+      ],
+      "holds": [
+        "The lantern is twice as big, and as warm as the words"
+      ],
+      "version": "45ae517a2e12",
+      "id": 10,
+      "at": "2026-12-30T06:14:16.022Z"
+    }
+  ]
+}

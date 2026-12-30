@@ -12,6 +12,7 @@ This repository holds the tools only. Each video lives in its own repository and
 | [`modules/animation`](modules/animation)           | What an animation is drawn with: sheets of lit paper, a printed page whose parts can turn to leaded glass, letters that light up as they are sung, film effects, and helpers for time and chance.                                                                                                   |
 | [`modules/render`](modules/render)                 | The command `videocontrol`. It shows an animation with its sound in your browser, and writes it to a picture or an MP4 file.                                                                                                                                                                        |
 | [`modules/project`](modules/project)               | The command `videocontrol-project`. It keeps what people have agreed about a video, knows at which stage it is, and keeps a copy of every version.                                                                                                                                                  |
+| [`modules/review`](modules/review)                 | The command `videocontrol-review`. It shows a video in your browser, with its scenes, its stills and all that was agreed about it.                                                                                                                                                                  |
 | [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a photographed oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as an MP4 file (H.264 and AAC). Page and recording show the same 24 pictures per second, like film.                                 |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video, WebM video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
@@ -69,6 +70,7 @@ Run the first group in the repository root, and the second in `modules/text-over
 | `pnpm check:consumer`        | Checks that other projects can install and use the packages                                                 |
 | `pnpm pack:modules <folder>` | Packs `video-core`, `animation`, `render` and `project` for another project. The folder needs its full path |
 | `pnpm preview:example`       | Shows the example animation in your browser, until Ctrl+C                                                   |
+| `pnpm review:example`        | Renders the example, and shows its review in your browser, until Ctrl+C                                     |
 | `pnpm render:example`        | Writes the example animation to `examples/crossing/crossing.mp4`                                            |
 | `pnpm check:isolation`       | Checks that the root install contains no Remotion package                                                   |
 
@@ -93,7 +95,7 @@ Run the first group in the repository root, and the second in `modules/text-over
 
 **`pnpm test:integration`** starts real browsers, renders and processes, and is slower.
 
-- At the root, it packs `video-core`, `animation`, `render` and `project`, installs them in temporary projects outside the repository and renders animations there, one of them from the text of the guide. It then runs the oscilloscope app in Chromium, compares what it draws for different signals, decodes the files it records, and compares them with what the page showed. Finally, it draws, previews and renders animations, and checks pictures, sound and errors.
+- At the root, it packs `video-core`, `animation`, `render`, `project` and `review`, installs them in temporary projects outside the repository and renders animations there, one of them from the text of the guide. It then runs the oscilloscope app in Chromium, compares what it draws for different signals, decodes the files it records, and compares them with what the page showed. Finally, it draws, previews and renders animations, and checks pictures, sound and errors.
 - In `text-overlay`, it runs the command-line tool, renders short videos and checks their length, text and transparency, then runs the editor in Chromium and compares its preview with a render.
 
 CI runs the static checks, builds and unit tests, but no integration tests. **Run both integration suites before merging a change to recording, rendering or packaging**, because CI cannot notice if one of these breaks.

@@ -10,6 +10,36 @@ const NEW_STAGE = {
   why: null,
 }
 
+/** Shows the page of a review, and prints what the page would get. */
+const SHOW_REVIEW = `
+import { openLocally } from '@videocontrol/review'
+const { url, close } = await openLocally('.')
+const get = async (path) => {
+  const response = await fetch(url + path)
+  if (!response.ok) throw new Error(path + ': ' + (await response.text()))
+  return response
+}
+for (const path of ['', 'page/page.js', 'page/page.css', 'page/archivo.woff2'])
+  await get(path)
+console.log(await (await get('review.json')).text())
+await close()
+`
+
+/** Starts a review in a project with a record and a version. */
+async function checkReview(project: string, version: string): Promise<void> {
+  await run(project, 'pnpm', [
+    ...['exec', 'videocontrol-review', 'init', '--title', 'A video'],
+  ])
+  const shown = await run(project, 'node', [
+    ...['--input-type=module', '--eval', SHOW_REVIEW],
+  ])
+  for (const part of ['"title":"A video"', `"version":"${version}"`]) {
+    if (!shown.includes(part)) {
+      throw new Error(`The review does not have ${part}:\n${shown}`)
+    }
+  }
+}
+
 /** Starts a record in a project, and keeps a video that was rendered there. */
 export async function checkAgreements(
   project: string,
@@ -51,4 +81,5 @@ export async function checkAgreements(
   }
   expectIn(await ask('check'), 'Nothing is wrong')
   expectIn(await ask('guide'), 'How to keep to what was agreed')
+  await checkReview(project, name)
 }

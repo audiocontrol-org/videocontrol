@@ -1,0 +1,73 @@
+{
+  "documents": [
+    {
+      "name": "Brief",
+      "note": "What the video is about, on half a page",
+      "file": "review/brief.md"
+    }
+  ],
+  "assets": [
+    {
+      "name": "The boat",
+      "what": "Two sails, a mast and a lantern. It is the same in every scene.",
+      "picture": "review/pictures/boat.svg",
+      "alt": "A dark boat with two white sails and a small lantern at its back"
+    }
+  ],
+  "designs": [
+    {
+      "about": "The look",
+      "why": "Cut paper has edges that catch the light, so the night does not get flat.",
+      "options": [
+        {
+          "name": "Cut paper",
+          "picture": "review/pictures/paper.svg",
+          "alt": "A white boat on layers of blue paper with soft shadows",
+          "fate": "chosen"
+        },
+        {
+          "name": "Ink lines",
+          "picture": "review/pictures/ink.svg",
+          "alt": "A boat drawn in thin black lines on white",
+          "fate": "not chosen"
+        }
+      ]
+    },
+    {
+      "about": "The lantern",
+      "why": "It is the only warm thing on the boat, so it has to be seen.",
+      "options": [
+        {
+          "name": "Small",
+          "picture": "review/pictures/lantern-small.svg",
+          "alt": "A boat with a tiny light on a pole at its back",
+          "fate": "not chosen"
+        },
+        {
+          "name": "Twice as big",
+          "picture": "review/pictures/lantern-big.svg",
+          "alt": "A boat with a light that is twice as big",
+          "fate": "chosen"
+        }
+      ]
+    },
+    {
+      "about": "The harbor",
+      "why": "We have not talked about the ending yet.",
+      "options": [
+        {
+          "name": "A lighthouse",
+          "picture": "review/pictures/lighthouse.svg",
+          "alt": "A boat beside a lighthouse in the morning",
+          "fate": "open"
+        },
+        {
+          "name": "A pier",
+          "picture": "review/pictures/pier.svg",
+          "alt": "A boat beside a wooden pier in the morning",
+          "fate": "open"
+        }
+      ]
+    }
+  ]
+}

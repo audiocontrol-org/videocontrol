@@ -8,7 +8,7 @@ import {
 
 export async function renderTo(
   video: string,
-  content: string,
+  content: string | Uint8Array,
   pictures = { first: 48, count: 24, frameRate: 24 }
 ): Promise<void> {
   writeFileSync(video, content)

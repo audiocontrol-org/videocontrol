@@ -204,6 +204,26 @@ group('what is open again', () => {
     ])
   })
 
+  it('has what was made anew, and not what was made for the first time', async () => {
+    const anew = (...stops: string[]) =>
+      work({
+        made: Object.fromEntries(
+          stops.map((stop) => [stop, { file: 'a.png', after: 99 }])
+        ),
+      })
+    begin(lockOf('story/Intro', 'story/Verse 1'))
+    anew('storyboard/Verse 1')
+    expect((await review()).openings).toEqual([])
+    begin(lockOf(...INTRO), openOf(PAPER), thinner)
+    anew('storyboard/Intro', 'storyboard/Verse 1')
+    const [{ done, all, findings }] = (await review()).openings
+    expect([done, all]).toEqual([1, 3])
+    expect(findings).toMatchObject([
+      { found: 'made', things: [{ name: 'Intro, still' }] },
+      { found: 'examine' },
+    ])
+  })
+
   it('is over when all is locked again', async () => {
     begin(openOf(PAPER), thinner)
     expect((await review()).openings).toEqual([])

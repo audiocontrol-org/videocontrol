@@ -437,6 +437,8 @@ blockquote {
     0 9px 0 var(--ink);
 }
 .playhead {
+  /* The scene below it can still be chosen */
+  pointer-events: none;
   position: absolute;
   top: 0;
   bottom: -6px;

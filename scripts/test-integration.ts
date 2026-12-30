@@ -12,6 +12,11 @@ const PARTS: Record<string, string[]> = {
     '@videocontrol/project',
     'test:integration',
   ],
+  'the review of a video (review)': [
+    '--filter',
+    '@videocontrol/review',
+    'test:integration',
+  ],
   'the scope app (phosphor-scope)': [
     '--filter',
     '@videocontrol/phosphor-scope',
