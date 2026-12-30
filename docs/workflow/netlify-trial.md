@@ -32,7 +32,20 @@ Measured with Safari's engine on a computer, over a line of about 1.5 MB/s. In m
 | 1 MB, whole      | 2459          | 2774, 2750, 1133      |
 | 4 MB, whole      | 1205          | over 8000, 6437, 4564 |
 
-The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the same time. One after the other it was about a second in all. Pieces of 1 MB, sent in one go, look best so far. The phone decides.
+The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the same time. One after the other it was about a second in all. On this line, pieces of 1 MB sent in one go looked best.
+
+On the owner's computer, with Chrome and a faster line, the picture is another one:
+
+| Way              | First picture | Three jumps      |
+| ---------------- | ------------- | ---------------- |
+| Without the gate | 681           | 699, 691, 533    |
+| 1 MB, piece      | 675           | 949, 590, 451    |
+| 4 MB, piece      | 572           | 702, 658, 600    |
+| 8 MB, piece      | 701           | 907, 749, 700    |
+| 1 MB, whole      | 589           | 1086, 982, 1424  |
+| 4 MB, whole      | 1695          | 1895, 1650, 1808 |
+
+Here "piece" is clearly better than "whole", and as quick as without the gate. What the slow line seemed to show does not hold.
 
 ## Logging in
 
@@ -40,6 +53,7 @@ The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the 
 - **`app_metadata.provider` says how an account came to be, not how somebody logged in.** An account that Netlify invited first says `email`, also after a login with Google. The gate refused it, because it takes only `google` and `github`.
 - With open registration, a first login with Google arrives as `google`, with a verified address (`confirmed_at`), and the gate let it in.
 - A made-up password account says `email`. It cannot make itself look like Google: `app_metadata` sent along when signing up was ignored. **`user_metadata`, with the name, was taken as sent,** so nothing may be decided by it. Before the address is confirmed, Netlify gives out no proof of login.
+- **One person with two logins is one account.** After a login with Google, a login with GitHub under the same address came in as the same account, still labelled `google`. For a list of invited addresses that is right. It also shows again that the label names the first way in, not the present one.
 - So the plan's rule needs registration to be open at Netlify, where our own list of invitations decides who gets in. Still to try: the same person with both logins, and a password account made in advance with the address of somebody else.
 
 ## Open
