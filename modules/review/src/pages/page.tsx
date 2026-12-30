@@ -3,80 +3,26 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { errorMessage } from '@videocontrol/video-core'
 import { Foundations } from '@/pages/Foundations'
-import { Menu, type MenuItem, type PagePath } from '@/pages/Menu'
-import {
-  openingCount,
-  openingId,
-  OpeningPart,
-  openingTitle,
-} from '@/pages/Openings'
+import { Archive } from '@/pages/Archive'
+import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
+import { Menu } from '@/pages/Menu'
+import { OpeningPart } from '@/pages/Openings'
 import { goTo, useNarrow } from '@/pages/parts'
 import { Player, type PlayerHandle } from '@/pages/Player'
 import { Storyboard } from '@/pages/Storyboard'
 import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
-import { hasWritten } from '@/talk'
-import {
-  aboutItem,
-  EarlierRound,
-  itemId,
-  roundId,
-  RoundPart,
-} from '@/pages/Round'
-import { sendComment, TalkingContext } from '@/pages/talking'
-import type { Review, Round, Answer, Shot, Shown, Talk } from '@/view'
-
-const FOUNDATIONS: readonly MenuItem[] = [
-  { id: 'locked', label: 'What is locked' },
-  { id: 'scenes', label: 'Acts and scenes' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'assets', label: 'Assets' },
-  { id: 'designs', label: 'Every design we looked at' },
-]
-
-/** A round and its items, and which of them one has answered. */
-function roundItems(round: Round, shown: Shown): MenuItem[] {
-  const { me } = shown
-  const items = round.items.map((item) => ({
-    ...{ id: itemId(round, item), label: item.name, isInner: true },
-    note: hasWritten(shown.comments, me, aboutItem(round, item))
-      ? 'Answered'
-      : undefined,
-  }))
-  const answered = items.filter(({ note }) => note !== undefined).length
-  const count = `${answered} of ${items.length} answered`
-  return [
-    {
-      ...{ id: roundId(round), label: `Round ${round.number}` },
-      note: me.mayWrite ? count : undefined,
-    },
-    ...items,
-  ]
-}
-
-/** The newest first. */
-const earlierRounds = ({ rounds }: Review): readonly Round[] =>
-  rounds.slice(0, -1).reverse()
-
-const itemsOf = (shown: Shown): MenuItem[] => [
-  { id: 'video', label: 'The video' },
-  ...shown.openings.map((opening) => ({
-    id: openingId(opening),
-    label: openingTitle(opening),
-    note: openingCount(opening),
-  })),
-  ...shown.rounds.slice(-1).flatMap((round) => roundItems(round, shown)),
-  { id: 'storyboard', label: 'Storyboard' },
-  ...earlierRounds(shown).map((round) => ({
-    ...{ id: roundId(round), label: `Round ${round.number}` },
-    note: 'Earlier',
-  })),
-]
+import { itemId } from '@/pages/places'
+import { Responses } from '@/pages/Responses'
+import { roundsOnPage } from '@/talk'
+import { EarlierRound, RoundPart } from '@/pages/Round'
+import { sendComment, sendPress, TalkingContext } from '@/pages/talking'
+import type { Answer, Press, Review, Shot, Shown } from '@/view'
 
 function ReviewPage({ review }: { review: Review }): JSX.Element {
   const player = useRef<PlayerHandle | null>(null)
   const [found, setFound] = useState<Shot>()
-  const newest = review.rounds.at(-1)
+  const [newest, ...earlier] = roundsOnPage(review.rounds)
   const items = (newest?.items ?? []).flatMap((item) =>
     newest ? [{ ...item, id: itemId(newest, item) }] : []
   )
@@ -96,11 +42,15 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
         }}
       />
       {review.openings.map((opening) => (
-        <OpeningPart key={opening.entry} opening={opening} />
+        <OpeningPart
+          key={opening.entry}
+          opening={opening}
+          lockable={review.lockable}
+        />
       ))}
       {newest && <RoundPart review={review} round={newest} watch={watch} />}
       <Storyboard review={review} found={found} items={items} watch={watch} />
-      {earlierRounds(review).map((round) => (
+      {earlier.map((round) => (
         <EarlierRound
           key={round.number}
           review={review}
@@ -112,42 +62,62 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
   )
 }
 
+const PATHS: readonly PagePath[] = ['/foundations', '/archive', '/responses']
+
+function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
+  switch (page) {
+    case '/':
+      return <ReviewPage review={shown} />
+    case '/foundations':
+      return <Foundations review={shown} />
+    case '/archive':
+      return <Archive review={shown} />
+    case '/responses':
+      return shown.me.isDirector ? (
+        <Responses shown={shown} />
+      ) : (
+        <p>Only the director sees this page.</p>
+      )
+  }
+}
+
 function App({ first }: { first: Shown }): JSX.Element {
-  const [talk, setTalk] = useState<Talk>(first)
-  const shown = useMemo(() => ({ ...first, ...talk }), [first, talk])
-  const review: Review = first
-  const page: PagePath =
-    location.pathname === '/foundations' ? '/foundations' : '/'
+  const [shown, setShown] = useState<Shown>(first)
+  const page = PATHS.find((path) => path === location.pathname) ?? '/'
   const narrow = useNarrow()
-  const items = useMemo(
-    () => (page === '/' ? itemsOf(shown) : FOUNDATIONS),
-    [page, shown]
-  )
+  const items = useMemo(() => itemsOf(page, shown), [page, shown])
   useEffect(() => {
-    document.title = review.title
+    document.title = shown.title
+  }, [shown.title])
+  useEffect(() => {
     // The browser has looked for it before it was there
     if (location.hash !== '') goTo(location.hash.slice(1))
-  }, [review])
+  }, [])
+  const version = shown.video?.version ?? null
   const talking = {
     ...shown,
     send: async (answer: Answer) => {
-      const version = review.video?.version ?? null
-      setTalk(await sendComment({ ...answer, version }))
+      const talk = await sendComment({ ...answer, version })
+      setShown((before) => ({ ...before, ...talk }))
+    },
+    press: async (press: Press) => {
+      setShown(await sendPress({ press, version, entry: shown.entry }))
     },
   }
   return (
     <TalkingContext.Provider value={talking}>
       <div className="top">
-        <WorkMap review={review} narrow={narrow} />
+        <WorkMap review={shown} narrow={narrow} />
       </div>
       <div className="frame">
-        <Menu review={review} page={page} items={items} />
+        <Menu
+          review={shown}
+          page={page}
+          pages={pagesFor(shown)}
+          items={items}
+        />
         <main>
-          {page === '/' ? (
-            <ReviewPage review={review} />
-          ) : (
-            <Foundations review={review} />
-          )}
+          <Page page={page} shown={shown} />
         </main>
       </div>
     </TalkingContext.Provider>

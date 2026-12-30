@@ -199,6 +199,20 @@
       "version": "45ae517a2e12",
       "id": 10,
       "at": "2026-12-30T06:14:16.022Z"
+    },
+    {
+      "heard": "chat",
+      "words": "I am not sure about the light at the end. Show me both.",
+      "why": null,
+      "type": "proposal",
+      "element": "Light at the harbor",
+      "scenes": [
+        "Harbor"
+      ],
+      "recommends": "The light goes out once the boat has arrived",
+      "asks": "Does the light go out or stay lit?",
+      "id": 11,
+      "at": "2026-12-30T06:14:16.110Z"
     }
   ]
 }

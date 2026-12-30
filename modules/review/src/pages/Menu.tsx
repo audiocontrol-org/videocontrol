@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { PageLink, PagePath } from '@/pages/contents'
 import type { Review } from '@/view'
 
 export interface MenuItem {
@@ -9,12 +10,6 @@ export interface MenuItem {
   isInner?: boolean
   note?: string
 }
-
-const PAGES = [
-  ['/', 'Review'],
-  ['/foundations', 'Foundations'],
-] as const
-export type PagePath = (typeof PAGES)[number][0]
 
 /** How far below the top a part counts as the one that is read. */
 const READING = 280
@@ -41,15 +36,17 @@ function useInView(items: readonly MenuItem[]): string | undefined {
 export function Menu({
   review,
   page,
+  pages,
   items,
 }: {
   review: Review
+  pages: readonly PageLink[]
   page: PagePath
   items: readonly MenuItem[]
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const inView = useInView(items)
-  // The other page has a main heading of its own
+  // The other pages have a main heading of its own
   const Title = page === '/' ? 'h1' : 'div'
   return (
     <div className="side">
@@ -72,7 +69,7 @@ export function Menu({
         className={`menu-list ${open ? 'open' : ''}`}
         onClick={() => setOpen(false)}
       >
-        {PAGES.map(([path, label]) => (
+        {pages.map(({ path, label, note }) => (
           <div key={path}>
             <a
               className="menu-page"
@@ -80,9 +77,10 @@ export function Menu({
               aria-current={path === page ? 'page' : undefined}
             >
               {label}
+              {note !== undefined && <span className="small">{note}</span>}
             </a>
             {path === page &&
-              items.map(({ id, label: name, note, isInner }) => (
+              items.map(({ id, label: name, note: about, isInner }) => (
                 <a
                   key={id}
                   className={isInner ? 'menu-inner' : undefined}
@@ -90,7 +88,9 @@ export function Menu({
                   aria-current={id === inView ? 'true' : undefined}
                 >
                   {name}
-                  {note !== undefined && <span className="small">{note}</span>}
+                  {about !== undefined && (
+                    <span className="small">{about}</span>
+                  )}
                 </a>
               ))}
           </div>

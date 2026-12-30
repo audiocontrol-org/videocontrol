@@ -147,7 +147,7 @@ The gate enforces the rule about the comments of others: it does not send the co
 
 - **Every still and every clip is taken from the video file of the version that is shown.** So they cannot differ from it. The builder also looks whether the sources have changed since that version was made, and says so.
 - **Only part of the song may be there.** The page says which part.
-- **Two rounds stay at the top.** Older ones move to the archive by themselves. The number is a setting.
+- **Two rounds stay on the review page.** Older ones move to the archive by themselves. Nobody answers there, so everybody can read what was said. The number may become a setting.
 - **All forms are closed until someone opens them.** What was typed is kept in the browser until it is sent.
 - **It needs no service of its own:** fonts and scripts come with the page, and nothing is loaded from elsewhere.
 - **Its look is plain by default.** A video can bring its own style sheet. The pages have no text that belongs to one video.
@@ -193,7 +193,7 @@ So having an account is never enough. The address of the review is not a secret,
 
 ### The director on the page
 
-The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw.
+The director invites themselves with `invite --me`, which tells the page which account is theirs. The director sees what others do not: comments that were held back, and the buttons for binding decisions. **What a collaborator presses is an answer. What the director presses is a decision.** Both are kept with the name, the time, the proposal and the version that the person saw. The director can lock again what still fits, lock what was made for a scene, and decide between the options of a proposal. What a press opens is said before it counts. Opening something, and the first lock of a design, stay in the chat, because they need words.
 
 ### The page for friends
 

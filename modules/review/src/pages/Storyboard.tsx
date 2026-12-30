@@ -1,3 +1,4 @@
+import { Lock } from '@/pages/Binding'
 import { clock, timeOf } from '@/pages/times'
 import { scenesOf } from '@/scenes'
 import {
@@ -11,7 +12,7 @@ import {
 import { Respond } from '@/pages/Respond'
 import { talkAbout, useTalking } from '@/pages/talking'
 import { actText, sceneId, shotId } from '@/pages/words'
-import type { About, Review, Scene, Shot } from '@/view'
+import type { About, Lockable, Review, Scene, Shot } from '@/view'
 
 interface Doing {
   /** A shot that somebody was led to. */
@@ -62,8 +63,13 @@ const ShotPicture = ({
 const SceneRow = ({
   scene,
   index,
+  lockable,
   ...doing
-}: Doing & { scene: Scene; index: number }): JSX.Element => (
+}: Doing & {
+  scene: Scene
+  index: number
+  lockable: readonly Lockable[]
+}): JSX.Element => (
   <div id={sceneId(index)} className="stop" tabIndex={-1}>
     <Row
       name={
@@ -85,6 +91,11 @@ const SceneRow = ({
           ))}
         </div>
       )}
+      {lockable
+        .filter((one) => one.scene === scene.name && !one.isAgain)
+        .map((one) => (
+          <Lock key={one.title} lockable={one} />
+        ))}
     </Row>
   </div>
 )
@@ -114,6 +125,7 @@ export function Storyboard({
                 key={scene.name}
                 scene={scene}
                 index={scenes.indexOf(scene)}
+                lockable={review.lockable}
                 {...doing}
               />
             ))}

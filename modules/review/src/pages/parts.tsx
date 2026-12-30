@@ -87,6 +87,9 @@ export function useNarrow(): boolean {
 export function goTo(id: string): void {
   const part = document.getElementById(id)
   if (!part) return
+  // It may be in a round that is folded away
+  const folded = part.closest('details')
+  if (folded) folded.open = true
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   part.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   part.focus({ preventScroll: true })

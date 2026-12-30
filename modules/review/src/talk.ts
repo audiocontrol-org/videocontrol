@@ -90,6 +90,14 @@ export function commentsFor(
   return { comments: all.filter(isShown), hidden: [...hidden.values()] }
 }
 
+/** The numbers of the comments that a round answers. */
+export const answeredIn = (rounds: readonly Round[]): ReadonlySet<number> =>
+  new Set(
+    rounds.flatMap(({ items }) =>
+      items.flatMap(({ answers }) => answers.map(({ id }) => id))
+    )
+  )
+
 /** Those that no answer names, and that say something. */
 export const waiting = (
   comments: readonly Comment[],

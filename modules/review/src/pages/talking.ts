@@ -7,8 +7,11 @@ import type {
   Account,
   Answer,
   Comment,
+  Press,
   Remark,
   Sent,
+  SentPress,
+  Shown,
   Talk,
 } from '@/view'
 
@@ -17,6 +20,8 @@ interface Talking extends Talk {
   /** Tells drafts for different videos apart. */
   title: string
   send(answer: Answer): Promise<void>
+  /** Decides something, if one is the director. */
+  press(press: Press): Promise<void>
 }
 
 export const TalkingContext = createContext<Talking | undefined>(undefined)
@@ -27,38 +32,47 @@ export function useTalking(): Talking {
   return talking
 }
 
-/** Sends a comment, and returns what one may read from then on. */
-export async function sendComment(sent: Sent): Promise<Talk> {
-  const response = await fetch('/comments', {
+async function post(path: string, body: object): Promise<Response> {
+  const response = await fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(sent),
+    body: JSON.stringify(body),
   })
   if (!response.ok) throw new Error(await response.text())
-  return response.json()
+  return response
 }
+
+/** Sends a comment, and returns what one may read from then on. */
+export const sendComment = async (sent: Sent): Promise<Talk> =>
+  (await post('/comments', sent)).json()
+
+/** Sends a decision, and returns the review as it is then. */
+export const sendPress = async (sent: SentPress): Promise<Shown> =>
+  (await post('/decisions', sent)).json()
 
 /** Sends, and says that it is on its way or why it did not work. */
 export function useSending() {
-  const { send } = useTalking()
+  const { send, press } = useTalking()
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string>()
+  /** Whether it has arrived. */
+  async function arrives(work: Promise<void>): Promise<boolean> {
+    setSending(true)
+    setProblem(undefined)
+    try {
+      await work
+      return true
+    } catch (error) {
+      setProblem(`It was not sent: ${errorMessage(error)}`)
+      return false
+    } finally {
+      setSending(false)
+    }
+  }
   return {
     ...{ sending, problem },
-    /** Whether it has arrived. */
-    async send(answer: Answer): Promise<boolean> {
-      setSending(true)
-      setProblem(undefined)
-      try {
-        await send(answer)
-        return true
-      } catch (error) {
-        setProblem(`It was not sent: ${errorMessage(error)}`)
-        return false
-      } finally {
-        setSending(false)
-      }
-    },
+    send: (answer: Answer) => arrives(send(answer)),
+    press: (one: Press) => arrives(press(one)),
   }
 }
 

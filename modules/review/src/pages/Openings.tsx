@@ -1,6 +1,7 @@
+import { Lock } from '@/pages/Binding'
 import { fileUrl, Row } from '@/pages/parts'
 import { dayText, foundText } from '@/pages/words'
-import type { Opening } from '@/view'
+import type { Lockable, Opening } from '@/view'
 
 export const openingId = ({ entry }: Opening): string => `opened-${entry}`
 export const openingTitle = ({ isNew, what }: Opening): string =>
@@ -25,7 +26,13 @@ const Holds = ({
   )
 
 /** One change, in the words of who wanted it, and what was found since. */
-export const OpeningPart = ({ opening }: { opening: Opening }): JSX.Element => (
+export const OpeningPart = ({
+  opening,
+  lockable,
+}: {
+  opening: Opening
+  lockable: readonly Lockable[]
+}): JSX.Element => (
   <section id={openingId(opening)} className="stop part">
     <div className="wrap">
       <div className="stack" style={{ flex: '2 1 420px' }}>
@@ -68,6 +75,10 @@ export const OpeningPart = ({ opening }: { opening: Opening }): JSX.Element => (
               </div>
             </div>
           ))}
+          {found === 'fits' &&
+            lockable
+              .filter(({ isAgain }) => isAgain)
+              .map((one) => <Lock key={one.title} lockable={one} />)}
         </Row>
       ))}
     </div>

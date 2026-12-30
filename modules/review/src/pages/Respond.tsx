@@ -10,7 +10,7 @@ import { KINDS, listText, saidText } from '@/pages/words'
 import { LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Account, Comment } from '@/view'
 
-const Said = ({
+export const Said = ({
   comment,
   me,
 }: {
@@ -102,12 +102,15 @@ export function Respond({
   about,
   title,
   label = 'Respond',
+  isOver = false,
   onWriting,
 }: {
   about: About
   /** What it is about, for the form. */
   title: string
   label?: string
+  /** Whether nobody writes here any more. What was said is folded away. */
+  isOver?: boolean
   /** Called when the form opens and closes. */
   onWriting?(writing: boolean): void
 }): JSX.Element | null {
@@ -121,15 +124,18 @@ export function Respond({
   }
   const { comments, hidden } = talkAbout(talking, about)
   const name = comments.length > 0 ? 'Add to this' : label
-  if (!me.mayWrite && comments.length + hidden.length === 0) return null
+  const mayWrite = me.mayWrite && !isOver
+  if (!mayWrite && comments.length + hidden.length === 0) return null
   return (
     <div className="stack respond">
       {comments.length > 0 && (
-        <details open className="comments">
+        <details open={!isOver} className="comments">
           <summary>
-            {comments.length === 1
-              ? '1 comment'
-              : `${comments.length} comments`}
+            {isOver
+              ? 'What people said'
+              : comments.length === 1
+                ? '1 comment'
+                : `${comments.length} comments`}
           </summary>
           <div className="stack">
             {comments.map((comment) => (
@@ -147,7 +153,7 @@ export function Respond({
         />
       ) : (
         <div className="controls">
-          {me.mayWrite && (
+          {mayWrite && (
             <button
               type="button"
               className="solid"
@@ -157,7 +163,9 @@ export function Respond({
               {name}
             </button>
           )}
-          {drafting.isBegun && <span className="small">Not sent yet</span>}
+          {mayWrite && drafting.isBegun && (
+            <span className="small">Not sent yet</span>
+          )}
           {hidden.length > 0 && (
             <span className="small">
               {listText(hidden)} {hidden.length === 1 ? 'has' : 'have'}{' '}

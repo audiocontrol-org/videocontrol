@@ -210,7 +210,6 @@ it('refuses a round with a proposal that is not there, or without options', asyn
 })
 
 it('locks again what still fits, whatever the video shows', async () => {
-  begin(lockOf(STORY), openOf('directions/Cut paper'))
   const again = lockOf('directions/Cut paper')
   begin(lockOf(STORY), openOf('directions/Cut paper'), again)
   video.write('agreements/work.json', {

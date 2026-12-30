@@ -69,5 +69,31 @@
         "answers": [3]
       }
     ]
+  },
+  {
+    "title": "The end of the light",
+    "at": "2026-12-29",
+    "says": "One decision, before the last scene is drawn.",
+    "items": [
+      {
+        "id": "light",
+        "name": "The lantern in the harbor",
+        "scenes": ["Harbor"],
+        "says": "If it goes out, the crossing is over. If it stays lit, somebody may still be on the way.",
+        "options": [
+          {
+            "name": "It goes out",
+            "picture": "review/pictures/light-out.svg",
+            "alt": "A boat beside a lighthouse, without a light of its own"
+          },
+          {
+            "name": "It stays lit",
+            "picture": "review/pictures/light-on.svg",
+            "alt": "A boat beside a lighthouse, with a glowing lantern"
+          }
+        ],
+        "proposal": 11
+      }
+    ]
   }
 ]

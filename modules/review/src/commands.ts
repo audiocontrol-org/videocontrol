@@ -16,7 +16,7 @@ import { openLocally } from '@/drivers/local'
 import { reviewIn } from '@/files'
 import { describe } from '@/review'
 import { STILLS } from '@/stills'
-import { waiting } from '@/talk'
+import { answeredIn, waiting } from '@/talk'
 
 /** What a command needs from the process that runs it. */
 export interface Surroundings extends Showing {
@@ -64,10 +64,7 @@ async function comments(
 ): Promise<void> {
   const folder = resolve(here, named)
   const { review } = await describe(folder)
-  const answered = review.rounds.flatMap(({ items }) =>
-    items.flatMap((item) => item.answers.map(({ id }) => id))
-  )
-  const found = waiting(await readComments(folder), new Set(answered))
+  const found = waiting(await readComments(folder), answeredIn(review.rounds))
   out.write(`${JSON.stringify({ note: NOTE, waiting: found }, undefined, 2)}\n`)
 }
 
