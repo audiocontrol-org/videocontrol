@@ -223,7 +223,7 @@ What the trial found decides the details. Settings in `review.json`: `{ "driver"
 ### Task 9: Try it for real
 
 - [x] the guide and the README explain setting it up, credits included
-- [ ] the example is published to a site for tests, and all starred tests pass from outside
+- [x] the example is published to a site for tests, and all starred tests pass from outside
 - [x] a fresh reviewer looks at part 2
 
 **Then the owner tries it:** they log in on a computer and a phone, look, and see that an account without an invitation gets nothing.
