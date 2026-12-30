@@ -138,6 +138,7 @@ describe('the gate and comments', () => {
       { version: null },
       { about: { type: 'video' }, kind: 'neither' },
       { about: { type: 'shot', shot: 'dawn' }, kind: 'neither' },
+      { about: { type: 'scene', scene: 'Intro' }, kind: 'neither' },
     ])
       await refused(409, { ...like, ...change })
     const unknown = await gateFor(undefined)(
