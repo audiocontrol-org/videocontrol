@@ -48,7 +48,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 ```
 project of the video                 modules/review                   where it runs
 --------------------                 --------------                   -------------
-animation, review/*.json ->   builder: stills, clips, pages    ->
+animation, review/*    ->   builder: stills, clips, pages    ->
                             gate: who may see and write what ->   driver: computer, Netlify, ...
 review/comments.json   <-   commands: invite, comments, ...  <-
 ```
