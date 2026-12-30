@@ -64,12 +64,13 @@ They live in a new package, `modules/review`, with its own command `videocontrol
 
 In a folder `review` beside the scene:
 
-| File            | What it holds                                                                                                                           | Who writes it         |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `review.json`   | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
-| `shots.json`    | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
-| `rounds.json`   | The rounds with their answers                                                                                                           | The agent             |
-| `comments.json` | All comments that were fetched or passed on                                                                                             | The command only      |
+| File               | What it holds                                                                                                                           | Who writes it         |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
+| `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
+| `rounds.json`      | The rounds with their answers                                                                                                           | The agent             |
+| `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent             |
+| `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only      |
 
 A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a part or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
 
@@ -81,15 +82,20 @@ Comments can hold private things. The guide says so, because some people keep th
 
 ## What is on the page
 
-The page made by hand is the model. From top to bottom: the stage, the newest round, the whole video with its parts, the storyboard and the round before. The archive is a page of its own, and the director has one more, with the responses.
+The page made by hand is the model. From top to bottom: the stage, the whole video with its parts, the newest round, the storyboard and the round before. The foundations and the archive are pages of their own, and the director has one more, with the responses.
 
 The owner looked at designs of these pages on 2026-12-29 and decided:
 
 - **The look stays out of the way:** a neutral grey, so that the video brings the color.
+- **The video always comes first,** right below the stage, with a button that says "Play the video". On the page made by hand a reviewer did not notice that there was a video at all.
 - **The stage is always clear.** Every page says it beside the title, which stays in view. The review shows all stages in a row, says what happens in this one, and what kind of change fits it: discovery, design direction, design review, approved. The tool calls the third one "making". Rounds are counted within a stage, as in "design review, round 2".
 - **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
 - **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
+
+- **It is easy to refer back.** The page "Foundations" holds, by subject and not by time: what is settled and in whose words, the documents (the brief, how the video builds, the words of the song, what may be used for what), the assets as they are now, and every design that was looked at. Designs stand under the question that they answer, as chosen, not chosen or not decided yet, with the reason and a link to the round. A finished stage and an answer that relies on something settled lead there.
+
+**Where the foundations come from:** what is settled, the proposals and the reasons come from the [record of decisions](2026-12-29-policies-design.md), so nobody writes them twice. The documents and assets are listed in a file `foundations.json` in the folder `review`, which the agent writes and the director can change. Each picture of a design is kept when it is shown for the first time, because the version that it came from may be gone later. Only what is listed is published. A clean vocal, for example, is named with what it may be used for and never uploaded.
 
 The gate enforces the rule about the comments of others: it does not send the comments of others about an item before the person has answered it. Hiding them on the page would not be enough. The director sees all of them at any time.
 
