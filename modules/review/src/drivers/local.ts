@@ -12,6 +12,7 @@ import {
   tailnetAddress,
   type Page,
 } from '@videocontrol/command'
+import { recordPressed } from '@videocontrol/project'
 import { streamOf } from '@/bytes'
 import { addComment, readComments } from '@/comments'
 import {
@@ -73,6 +74,8 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
       writing = written.catch(() => undefined)
       return written
     },
+    record: (pressed) =>
+      recordPressed(folder, pressed, new Date().toISOString()),
     async review() {
       // Two loads at the same moment share one reading, and its stills
       if (!reading) {

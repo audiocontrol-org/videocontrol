@@ -6,7 +6,7 @@ import type { Review } from '@/view'
 const REVIEW: Review = {
   ...{ title: 'Paper Boat', stage: 'Making', length: 30, video: undefined },
   ...{ acts: [], map: [], openings: [], agreed: [], documents: [] },
-  ...{ assets: [], questions: [], rounds: [] },
+  ...{ assets: [], questions: [], rounds: [], lockable: [], entry: 0 },
 }
 const BYTES = new TextEncoder().encode('0123456789')
 
@@ -19,6 +19,7 @@ const place: ReviewPlace = {
   review: async () => REVIEW,
   comments: async () => [],
   add: async () => undefined,
+  record: async () => undefined,
   file: async (id) =>
     ['video.mp4', 'notes.xyz'].includes(id) ? file() : undefined,
   page: async (name) =>
@@ -35,7 +36,14 @@ const ask = (path: string, init: RequestInit = {}, login = director) =>
     '127.0.0.1:50000'
   )
 const EVERYTHING = [
-  ...['/', '/foundations', '/page/page.js', '/review.json'],
+  ...[
+    '/',
+    '/foundations',
+    '/archive',
+    '/responses',
+    '/page/page.js',
+    '/review.json',
+  ],
   ...['/file/video.mp4', '/nothing'],
 ]
 

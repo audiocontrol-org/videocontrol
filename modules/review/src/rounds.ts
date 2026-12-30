@@ -2,7 +2,7 @@
 import { z } from 'zod'
 import { repeated } from '@videocontrol/project'
 import { readFrom, seen, text } from '@/files'
-import type { Comment, Item, Round, Scene, Shot } from '@/view'
+import type { Comment, Decision, Item, Round, Scene, Shot } from '@/view'
 
 const itemShape = z.strictObject({
   /** Stays the same, because comments name it. */
@@ -26,6 +26,8 @@ const itemShape = z.strictObject({
     .array(z.strictObject({ name: text, ...seen }))
     .min(2)
     .optional(),
+  /** The number of the proposal that the options belong to. */
+  proposal: z.int().positive().optional(),
 })
 
 const roundsShape = z.array(
@@ -45,6 +47,10 @@ interface Known {
   shotNames: readonly string[]
   shots: readonly Shot[]
   comments: readonly Comment[]
+  /** What became of a proposal, by its number. */
+  decisionOn(
+    proposal: number
+  ): { element: string; decision: Decision } | undefined
   /** Makes a picture available to the page, and returns its id. */
   picture(path: string, file: string): Promise<string>
 }
@@ -53,7 +59,7 @@ const FILE = 'rounds.json'
 
 async function readItem(
   item: WrittenItem,
-  { scenes, shotNames, shots, comments, picture }: Known
+  { scenes, shotNames, shots, comments, decisionOn, picture }: Known
 ): Promise<Item> {
   const wrong = (what: string) =>
     new Error(`review/${FILE}: "${item.id}" ${what}`)
@@ -80,6 +86,14 @@ async function readItem(
   const options = item.options ?? []
   const twice = repeated(options.map(({ name }) => name))
   if (twice !== undefined) throw wrong(`has two options "${twice}"`)
+  const { proposal } = item
+  if (proposal !== undefined && options.length === 0) {
+    throw wrong('names a proposal, and has no options to decide between')
+  }
+  const found = proposal === undefined ? undefined : decisionOn(proposal)
+  if (proposal !== undefined && !found) {
+    throw wrong(`names entry ${proposal}, which is no proposal`)
+  }
   const pictureOf = async <Named extends { picture: string }>(
     named: Named
   ) => ({
@@ -98,6 +112,8 @@ async function readItem(
     now: item.sketch ? await pictureOf(item.sketch) : shown,
     before: before && (await pictureOf(before)),
     options: await Promise.all(options.map(pictureOf)),
+    element: found?.element,
+    decision: found?.decision,
   }
 }
 

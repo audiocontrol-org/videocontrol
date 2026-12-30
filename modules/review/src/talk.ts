@@ -1,5 +1,5 @@
 /** Who may read which comments, and which of them wait for an answer. */
-import type { About, Account, Comment, Talk } from '@/view'
+import type { About, Account, Comment, Round, Talk } from '@/view'
 
 export const LONGEST_TEXT = 4000
 
@@ -41,6 +41,20 @@ export const standing = (comments: readonly Comment[]): readonly Comment[] =>
       )
   )
 
+/** So many of the newest rounds are on the page. The others are in the archive. */
+const ON_THE_PAGE = 2
+
+/** The newest first. */
+export const roundsOnPage = (rounds: readonly Round[]): readonly Round[] =>
+  rounds.slice(-ON_THE_PAGE).reverse()
+export const roundsInArchive = (rounds: readonly Round[]): readonly Round[] =>
+  rounds.slice(0, -ON_THE_PAGE).reverse()
+
+/** Whether something belongs to a round in the archive. */
+export const isOver = (about: About, rounds: readonly Round[]): boolean =>
+  about.type === 'item' &&
+  roundsInArchive(rounds).some(({ number }) => number === about.round)
+
 /** Whether somebody has written about it. */
 export const hasWritten = (
   comments: readonly Comment[],
@@ -54,11 +68,16 @@ export const hasWritten = (
 /**
  * What somebody may read. Others' words about something are kept back until
  * they have written about it themselves, so that nobody follows the others.
+ * In the archive nobody answers any more.
  */
-export function commentsFor(me: Account, comments: readonly Comment[]): Talk {
+export function commentsFor(
+  me: Account,
+  comments: readonly Comment[],
+  rounds: readonly Round[]
+): Talk {
   const all = standing(comments)
   const isShown = ({ about }: Comment) =>
-    me.isDirector || hasWritten(all, me, about)
+    me.isDirector || isOver(about, rounds) || hasWritten(all, me, about)
   const hidden = new Map<string, Talk['hidden'][number]>()
   for (const one of all.filter((comment) => !isShown(comment))) {
     const key = aboutKey(one.about)

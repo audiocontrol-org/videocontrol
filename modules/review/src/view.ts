@@ -105,6 +105,45 @@ export interface Review {
   questions: readonly Question[]
   /** The oldest first. */
   rounds: readonly Round[]
+  /** What the director can lock on the page now. */
+  lockable: readonly Lockable[]
+  /** The number of the last entry in the record. */
+  entry: number
+}
+
+/** Something that one press locks. */
+export interface Lockable {
+  /** Names of stops, such as "renders/Chorus 1". */
+  locks: readonly string[]
+  /** Such as "Chorus 1, still and video". */
+  title: string
+  /** What has to be looked at again then, in the same way. May be empty. */
+  opens: string
+  /** It was locked before, and still fits as it is. */
+  isAgain: boolean
+  /** Undefined if it is about several scenes, or none. */
+  scene: string | undefined
+}
+
+/** A decision that belongs to the options of an item. */
+export interface Decision {
+  /** The number of the proposal. */
+  proposal: number
+  /** As above. Undefined if it cannot be decided any more. */
+  opens: string | undefined
+  decided: { what: string; at: string } | undefined
+}
+
+/** What the director can press. */
+export type Press =
+  | { type: 'lock'; locks: string[] }
+  | { type: 'decide'; proposal: number; option: string }
+
+/** With what the person has seen when they pressed. */
+export interface SentPress {
+  press: Press
+  version: string | null
+  entry: number
 }
 
 /** Who sends a request, as far as a login service vouches for it. */
@@ -170,6 +209,9 @@ export interface Item {
   now: Seen | undefined
   before: Seen | undefined
   options: readonly (Seen & { name: string })[]
+  /** What the options are about, if one of them can be locked. */
+  element: string | undefined
+  decision: Decision | undefined
 }
 
 export interface Round {

@@ -4,7 +4,7 @@ import { commentsFor, waiting } from '@/talk'
 import type { Account, Comment } from '@/view'
 
 const idsFor = (who: Account, all: readonly Comment[]) =>
-  commentsFor(who, all).comments.map(({ id }) => id)
+  commentsFor(who, all, []).comments.map(({ id }) => id)
 const chooses = (option: string | null) =>
   ({ kind: option === null ? 'neither' : 'choice', option }) as const
 
@@ -16,7 +16,7 @@ describe('who sees what', () => {
   ]
 
   it('keeps back what others wrote until one has written about it, too', () => {
-    expect(commentsFor(SAM, all)).toEqual({
+    expect(commentsFor(SAM, all, [])).toEqual({
       comments: [],
       hidden: [
         { about: OARS, names: ['Mika'] },
@@ -26,7 +26,7 @@ describe('who sees what', () => {
     // Even who has nothing to say has answered
     const answered = [...all, comment(4, SAM, OARS, { kind: 'nothing' })]
     expect(idsFor(SAM, answered)).toEqual([1, 2, 4])
-    expect(commentsFor(SAM, answered).hidden).toEqual([
+    expect(commentsFor(SAM, answered, []).hidden).toEqual([
       { about: STORM, names: ['Robin'] },
     ])
   })
@@ -37,7 +37,7 @@ describe('who sees what', () => {
   })
 
   it('shows the director everything', () => {
-    expect(commentsFor(ROBIN, all)).toEqual({ comments: all, hidden: [] })
+    expect(commentsFor(ROBIN, all, [])).toEqual({ comments: all, hidden: [] })
   })
 })
 

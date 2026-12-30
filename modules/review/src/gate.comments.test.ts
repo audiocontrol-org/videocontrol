@@ -7,12 +7,13 @@ const item = (id: string, options: string[] = []): Item => ({
   ...{ id, name: id, scenes: [], says: '', asks: undefined, answers: [] },
   ...{ shot: undefined, now: undefined, before: undefined },
   options: options.map((name) => ({ name, picture: '', alt: '' })),
+  ...{ element: undefined, decision: undefined },
 })
 const REVIEW: Review = {
   ...{ title: 'Paper Boat', stage: 'Making', length: 30 },
   video: { from: 0, to: 30, version: 'version-3' },
   ...{ map: [], openings: [], agreed: [], documents: [], assets: [] },
-  questions: [],
+  ...{ questions: [], lockable: [], entry: 0 },
   acts: [
     {
       name: null,
@@ -48,6 +49,7 @@ const place: ReviewPlace = {
   add: async (one) => {
     kept = [...kept, { id: kept.length + 1, ...one }]
   },
+  record: async () => undefined,
   file: async () => undefined,
   page: async () => undefined,
 }

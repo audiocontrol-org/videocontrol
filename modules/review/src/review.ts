@@ -1,7 +1,11 @@
 /** Reads a video and all that was agreed about it into one review. */
+import { join } from 'node:path'
+import { readIfThere, renderedPath } from '@videocontrol/command'
 import {
   keptVideo,
   openProject,
+  readJson,
+  readShape,
   repeated,
   shotsIn,
   spanOf,
@@ -9,9 +13,12 @@ import {
   versionsIn,
   type PlannedShot,
   type ProjectView,
+  type Stop,
   type Version,
 } from '@videocontrol/project'
+import { z } from 'zod'
 import { readComments } from '@/comments'
+import { decisionOn, lockableOf, isShown } from '@/decisions'
 import {
   FOUNDATIONS,
   placeOf,
@@ -26,7 +33,7 @@ import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
 import { stillPath } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
-import type { Agreed, Review, Scene, Shot } from '@/view'
+import type { Agreed, Lockable, Review, Scene, Shot } from '@/view'
 
 export interface Described {
   review: Review
@@ -37,6 +44,9 @@ export interface Described {
     | { version: Version; video: string; times: readonly number[] }
     | undefined
 }
+
+/** What "videocontrol render" writes beside a video, as far as needed here. */
+const renderedShape = z.looseObject({ video: z.string() })
 
 const SCENE_AREAS = ['story', 'storyboard', 'renders']
 
@@ -119,6 +129,39 @@ async function shownIn(folder: string, shots: readonly PlannedShot[]) {
       .map(({ still }) => still)
       .filter((still) => still >= from && still < to),
   }
+}
+
+/** Whether what was made for a stop is in the version that the page shows. */
+async function isInVersion(
+  folder: string,
+  { made }: Stop,
+  version: Version | undefined
+): Promise<boolean> {
+  if (made === undefined || endingOf(made) !== 'mp4') return true
+  const text = await readIfThere(renderedPath(join(folder, made)))
+  if (text === undefined) return false
+  const { video } = readShape(renderedShape, readJson(text, made), made)
+  return video === version?.video
+}
+
+/** What the director can lock here, without what they cannot see here. */
+async function lockableIn(
+  folder: string,
+  { offers, map }: ProjectView,
+  acts: Review['acts'],
+  version: Version | undefined
+): Promise<readonly Lockable[]> {
+  const stops = map.flatMap((area) => area.stops)
+  const shown: Lockable[] = []
+  for (const lockable of offers.map(lockableOf)) {
+    const own = stops.filter(({ id }) => lockable.locks.includes(id))
+    const seen = await Promise.all(
+      own.map((stop) => isInVersion(folder, stop, version))
+    )
+    const isSeen = lockable.isAgain || seen.every(Boolean)
+    if (isSeen && isShown(lockable, { acts })) shown.push(lockable)
+  }
+  return shown
 }
 
 export async function describe(folder: string): Promise<Described> {
@@ -226,7 +269,10 @@ export async function describe(folder: string): Promise<Described> {
         scenes: scenesOf({ acts: finished }),
         shotNames: shots.map(({ name }) => name),
         ...{ shots: drawn, comments, picture },
+        decisionOn: (proposal) => decisionOn(project, proposal),
       }),
+      lockable: await lockableIn(folder, project, finished, shown?.version),
+      entry: project.entries.length,
     },
     files,
     shown,

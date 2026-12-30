@@ -36,7 +36,7 @@ export function listed(names: readonly string[]): string {
 const partOf = (id: string): string | undefined => PARTS[areaOf(id)]
 
 /** Names each scene once, with its parts, such as "Intro, story and still". */
-function titleOf(ids: readonly string[]): string {
+export function titleOf(ids: readonly string[]): string {
   const parts = new Map<string, string[]>()
   for (const id of ids) {
     const part = partOf(id)
