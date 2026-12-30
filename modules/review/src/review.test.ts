@@ -1,10 +1,12 @@
 import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { openProject } from '@videocontrol/project'
 import { afterEach, beforeEach, describe as group, expect, it } from 'vitest'
 import {
   decide,
   lockOf,
+  mapEntry,
   openOf,
   type Body,
 } from '../../project/src/entries.fakes'
@@ -126,6 +128,15 @@ group('scenes and shots', () => {
     expect(files.get(words.picture)).toMatch(/21\.jpg$/)
   })
 
+  it('shows the newest video, and knows how long the song is without it', async () => {
+    begin()
+    await video.keep(0, 10)
+    await video.keep(0, 20)
+    expect(await review()).toMatchObject({
+      ...{ video: { from: 0, to: 20 }, length: 30 },
+    })
+  })
+
   it('refuses a still outside of its shot, and a shot without a scene', async () => {
     begin()
     video.write('review/shots.json', [{ ...shot('dawn', 0, 10), still: 10 }])
@@ -222,6 +233,31 @@ group('what is open again', () => {
       { found: 'made', things: [{ name: 'Intro, still' }] },
       { found: 'examine' },
     ])
+  })
+
+  it('names only what is new in a lock that also takes what still fits', async () => {
+    begin(...[lockOf(...INTRO, 'story/Verse 1'), openOf(PAPER), thinner], {
+      ...lockOf('story/Intro', 'story/Verse 1'),
+      ...{ holds: ['The boat sinks'], fits: { 'story/Verse 1': 'The same' } },
+    })
+    const [opening] = (await review()).openings
+    expect(opening).toMatchObject({ what: 'Intro', now: ['The boat sinks'] })
+  })
+
+  it('does not repeat what was said about an earlier change', async () => {
+    const brief = 'concept/Brief'
+    begin(
+      mapEntry({ adds: [{ area: 'concept', name: 'Brief' }] }),
+      ...[lockOf(brief), lockOf(PAPER), lockOf(...INTRO)],
+      ...[openOf(PAPER), thinner, openOf(brief), lockOf(brief)],
+      { ...thinner, holds: ['Torn twice'] }
+    )
+    const { openings } = await review()
+    const { entries } = await openProject(video.folder)
+    expect(openings.at(-1)).toMatchObject({
+      ...{ what: 'Cut paper', at: entries.at(-1)?.at },
+      ...{ before: ['Torn paper'], now: ['Torn twice'] },
+    })
   })
 
   it('is over when all is locked again', async () => {

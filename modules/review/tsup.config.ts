@@ -1,7 +1,7 @@
 import { copyFile, mkdir } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import { defineConfig } from 'tsup'
+import type { Options } from 'tsup'
 
 const FONT = dirname(
   createRequire(import.meta.url).resolve(
@@ -18,7 +18,7 @@ const FILES: Readonly<Record<string, string>> = {
   'archivo-LICENSE': join(FONT, 'LICENSE'),
 }
 
-export default defineConfig([
+const builds: Options[] = [
   {
     // What Node runs
     entry: { index: 'src/index.ts', cli: 'src/cli.ts' },
@@ -46,4 +46,6 @@ export default defineConfig([
         await copyFile(from, join('dist/page', name))
     },
   },
-])
+]
+
+export default builds

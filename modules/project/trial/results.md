@@ -27,7 +27,7 @@ On 2026-12-29, after each stop on the map got a lock of its own, three fresh age
 - **The opening taken back:** all three recorded one lock with `unchanged`, and examined nothing.
 - **We ran what they wrote** in copies of their folders. All seven entries were taken: three proposals, one opening and three locks. Of four commands that we tried, one was refused, because it named the folder without `--in`.
 - **We also played one opening to its end** ourselves: a new look, eleven stops with it that still fit, one still and one video made anew. Everything out of order was refused, and at the end everything was locked again that was before. No agent has done this yet.
-- **The guide got three more sentences after these runs,** about elements, about a second list, and about locking the first look together with its finished part. The trial has not been repeated with them.
+- **The guide got three more sentences after these runs,** about elements, about a second list, and about locking the first look together with its finished part. The trial has not been repeated with them, nor with the section about the page of the review that came later.
 - **What this does not show:** how an agent examines a real still or video, how it behaves late in a long conversation or on another model. The one who judged the runs also wrote the guide.
 
 ## The runs

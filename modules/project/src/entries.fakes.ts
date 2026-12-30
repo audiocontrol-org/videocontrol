@@ -16,7 +16,8 @@ export const said = (body: Body): NewEntry => ({ ...SAID, ...body })
 const saved = (body: Body, index: number): Entry => ({
   ...said(body),
   id: index + 1,
-  at: '2027-01-02T10:00:00.000Z',
+  // One minute after the other
+  at: `2027-01-02T10:${String(index).padStart(2, '0')}:00.000Z`,
 })
 
 export const recordOf = (
