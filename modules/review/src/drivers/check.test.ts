@@ -143,11 +143,17 @@ describe('finds a place that', () => {
 
   it('shows something else than what was built', async () => {
     const check = 'An invited person gets what was built'
-    const other = Uint8Array.from(bytes)
-    other[PIECE + 3] += 1
-    expect(await failed({ files: new Map([['video.mp4', other]]) })).toEqual([
-      check,
-    ])
+    const otherAt = (index: number) => {
+      const other = Uint8Array.from(bytes)
+      other[index] += 1
+      return new Map([['video.mp4', other]])
+    }
+    const middle = Math.floor(bytes.length / 2)
+    expect(await failed({ files: otherAt(middle) })).toEqual([check])
+    // A whole video is only read where that costs nobody anything
+    const end = otherAt(PIECE + 3)
+    expect(await failed({ files: end })).toEqual([])
+    expect(await failed({ files: end, isForTests: true })).toEqual([check])
     expect(await failed({ title: 'Another' })).toEqual([check])
   })
 

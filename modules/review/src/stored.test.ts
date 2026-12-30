@@ -138,7 +138,7 @@ describe('what is shown', () => {
       let count = 0
       store.beforeWrite = () => {
         count += 1
-        if (count === last) throw new Error('The line is dead')
+        if (count >= last) throw new Error('The line is dead')
       }
       await expect(putReview(store, described('Second'))).rejects.toThrow()
       expect(await titleNow()).toBe('First')

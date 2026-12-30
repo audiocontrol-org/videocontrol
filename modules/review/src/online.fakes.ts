@@ -19,7 +19,7 @@ export const fileOf = (text: string): StoredFile => {
 
 type Pages = Pick<OnlineSite, 'page' | 'door'>
 
-const PAGES: Pages = {
+export const fakePages: Pages = {
   page: async (name) =>
     name === 'index.html' ? fileOf('the review page') : undefined,
   door: async (name) =>
@@ -27,7 +27,7 @@ const PAGES: Pages = {
 }
 
 /** A gate with a store and a login service. Nothing is published yet. */
-export function fakeSite(pages = PAGES, service = fakeLogin()) {
+export function fakeSite(pages = fakePages, service = fakeLogin()) {
   const store = fakeStore()
   const gate = createOnlineGate({ store, service, gate: GATE, ...pages })
   const ask = (path: string, init: RequestInit = {}) =>

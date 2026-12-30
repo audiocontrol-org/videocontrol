@@ -27,6 +27,7 @@ export const KEYS = {
   people: 'people/',
   sessions: 'sessions/',
   editions: 'editions/',
+  gates: 'gates/',
 } as const
 
 export const encode = (value: unknown): Uint8Array =>

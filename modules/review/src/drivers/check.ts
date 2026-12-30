@@ -160,13 +160,15 @@ function checksOf(place: CheckedPlace) {
           const headers = { cookie, range: `bytes=${middle}-${middle + 9}` }
           const part = await ask(fileAt(id), { headers })
           must(part.status === 206, `${id} cannot begin in the middle`)
+          // It may end with the piece that it begins in
+          const got = new Uint8Array(await part.arrayBuffer())
           must(
-            same(
-              new Uint8Array(await part.arrayBuffer()),
-              built.subarray(middle, middle + 10)
-            ),
+            got.length > 0 &&
+              same(got, built.subarray(middle, middle + got.length)),
             `${id} is another one in the middle`
           )
+          // A video is large, and somebody pays for what is sent
+          if (!place.isForTests) continue
           const whole = await ask(fileAt(id), { headers: { cookie } })
           must(
             same(new Uint8Array(await whole.arrayBuffer()), built),
