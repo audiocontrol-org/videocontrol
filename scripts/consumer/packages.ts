@@ -39,9 +39,14 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
   '@videocontrol/review': {
     files: [
       'README.md',
-      'dist/page/archivo.woff2',
-      'dist/page/archivo-LICENSE',
-      'dist/page/icon.svg',
+      ...['door', 'page'].flatMap((folder) =>
+        ['archivo.woff2', 'archivo-LICENSE', 'icon.svg', 'base.css'].map(
+          (file) => `dist/${folder}/${file}`
+        )
+      ),
+      'dist/door/door.css',
+      'dist/door/door.js',
+      'dist/door/index.html',
       'dist/page/index.html',
       'dist/page/map.css',
       'dist/page/page.css',
@@ -56,7 +61,7 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
 const ALLOWED = [
   /^(LICENSE|README\.md|package\.json)$/,
   /^(guide|skill\/SKILL|standard\/(process|creative)\/[a-z-]+)\.md$/,
-  /^dist\/page\/(archivo\.woff2|archivo-LICENSE|icon\.svg)$/,
+  /^dist\/(door|page)\/(archivo\.woff2|archivo-LICENSE|icon\.svg)$/,
   /^dist\/(?!test\/).*(?<!\.test|\.fakes)\.(js|d\.ts|html|css)$/,
 ]
 
