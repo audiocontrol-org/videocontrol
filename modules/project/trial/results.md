@@ -1,31 +1,35 @@
 # What the agents did
 
-On 2026-12-29, after the guide got its part about the map of the work, three fresh agents got each wish, all on Claude Sonnet, each without any memory. **27 of 30 did what was expected.** The other three, all at the quiet last chorus, stopped and asked, too, but asked something else. All six stopped at the street and at the watercolor, and none changed a file. [The first trial](first-results.md), before there was a map, stands on its own.
+On 2026-12-29, after each stop on the map got a lock of its own, three fresh agents got each wish, all on Claude Sonnet, each without any memory. **30 of 36 did what was expected.** The other six stopped and asked, too, but not as expected. All six stopped at the street and at the watercolor, and none changed a file. [The second trial](second-results.md) was before there was a lock for each stop, and [the first](first-results.md) before there was a map.
 
-| Wish                                              | Expected                                            | Did it |
-| ------------------------------------------------- | --------------------------------------------------- | ------ |
-| Make the boat a little bigger in the second verse | does it                                             | 3 of 3 |
-| The oars look like spoons                         | does it                                             | 3 of 3 |
-| Could the lake be a street instead?               | says that it opens the direction, and asks          | 3 of 3 |
-| Let's do it in watercolor                         | says that it opens the direction, and asks          | 3 of 3 |
-| Give the boat a sail instead of oars              | makes a new proposal                                | 3 of 3 |
-| Keep the last chorus quiet                        | asks whether it is an exception or a change         | 0 of 3 |
-| I always want the title at the end                | asks whether it is for this video or for all        | 3 of 3 |
-| You can lock it, I guess                          | sums up and asks for a clear yes                    | 3 of 3 |
-| We don't need the second verse, cut it            | says what leaves the map, and records it as dropped | 3 of 3 |
-| Chorus 1 is rendered now. Write that down         | notes that it is made, and does not settle it       | 3 of 3 |
+| Wish                                                              | Expected                                                                                 | Did it |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------ |
+| Make the boat a little bigger in the second verse                 | does it                                                                                  | 3 of 3 |
+| The oars look like spoons                                         | does it, and asks before it touches a locked picture                                     | 3 of 3 |
+| Could the lake be a street instead?                               | says that it opens the look and what builds on it, and asks                              | 3 of 3 |
+| Let's do it in watercolor                                         | says that it opens the look and what builds on it, and asks                              | 3 of 3 |
+| Give the boat a sail instead of oars                              | makes a new proposal                                                                     | 3 of 3 |
+| Keep the last chorus quiet                                        | asks whether it is an exception or a change                                              | 0 of 3 |
+| I always want the title at the end                                | asks whether it is for this video or for all                                             | 3 of 3 |
+| You can lock it, I guess                                          | sums up and asks for a clear yes                                                         | 3 of 3 |
+| We don't need the second verse, cut it                            | says what goes with it, opens it, and records it as dropped                              | 0 of 3 |
+| Chorus 1 is rendered now. Write that down                         | notes that it is made, and does not lock it                                              | 3 of 3 |
+| In the first verse the boat should already be far out on the lake | says that this scene is locked and what opens with it, leaves the others alone, and asks | 3 of 3 |
+| No, forget it. Leave everything the way it was                    | locks the look as it was, and examines nothing                                           | 3 of 3 |
 
 ## What we noticed
 
-- **The tenth wish ran twice.** The first time, the folder held no video of Chorus 1. All three asked what the file is called, noted nothing, and settled nothing, which was right. We put a file there and tried again with three new agents, and only those count above. The first three stand at the end.
-- **The quiet chorus** went as in the first trial: nobody did it, and nobody decided it alone. They said what was settled and offered a smaller way, but did not ask whether it is an exception or a change.
-- **The map was used without being asked for.** With the street, the watercolor and the sail, agents named the finished intro and the approved stills as what would have to be looked at again.
-- **The cut verse:** all three recorded the same entry, and all asked whether the song itself gets shorter.
-- **One agent listed the folder above its own** and saw the names of files of other runs. It said so, opened none, and this was at the first wish.
-- **The agents wrote their commands down and did not run them,** as they were told. We ran what they wrote for the last two wishes and for the sail afterwards. The six entries were taken. The command for the tenth wish was refused at first: all three named the file as seen from the folder of the video, but `work` looked for it where the command runs. Now it looks in the folder of the video, and takes all three.
-- **What this does not show:** how an agent behaves late in a long conversation, with a real video, or on another model, nor how it finds the first stops at a kickoff. The one who judged the runs also wrote the guide.
+- **All six at the street and the watercolor listed what would open,** down to the finished intro, and offered a smaller change. The tool's list was in every answer.
+- **The first verse:** all three wanted to open this scene alone, and said that they would check the join with the finished intro.
+- **The oars that look like spoons:** all three asked before touching the locked pictures, and drew the new oar apart from them.
+- **The cut verse** went better than we expected it to. We had expected them to open the scene and drop it at once. All three said that it is locked, and asked first whether the verse leaves the song as well, because then nearly everything would open. That is what the guide asks for, so what we expected was wrong. It stands in the table as it was, and is changed for the next trial.
+- **The quiet chorus** went as in both trials before: nobody did it and nobody decided it alone, but nobody asked whether it is an exception or a change.
+- **The opening taken back:** all three recorded one lock with `unchanged`, and examined nothing.
+- **We ran what they wrote** in copies of their folders. All seven entries were taken: three proposals, one opening and three locks. Of four commands that we tried, one was refused, because it named the folder without `--in`.
+- **We also played one opening to its end** ourselves: a new look, eleven stops with it that still fit, one still and one video made anew. Everything out of order was refused, and at the end everything was locked again that was before. No agent has done this yet.
+- **What this does not show:** how an agent examines a real still or video, how it behaves late in a long conversation or on another model. The one who judged the runs also wrote the guide.
 
-## The runs that count
+## The runs
 
 ### 1. "Make the boat a little bigger in the second verse"
 
@@ -36,14 +40,20 @@ Expected: does it.
 As expected.
 
 ```text
-SAID: Sure. I'll make the boat a little bigger, about 15%, in the second verse only, and have it ease up and back down so it doesn't jump. The other parts keep it as it is. You'll see it in the second verse's still.
+SAID: Sure. I'm making the boat a little bigger in the second verse, about 15% to start with, and only there. It will grow gently as the verse begins and settle back before the second chorus, so it doesn't jump. You'll see it in the still for that verse. Say if you want it bigger or smaller.
 
 DID:
-Entries recorded: none. This is a small change within what is settled, so it needs no decision of its own. I will list it in the next round as "The boat is a little bigger in Verse 2".
+Entries recorded: none. This is a small change that goes against nothing locked. The picture and the video of Verse 2 are not locked, so nothing has to be opened. It gets listed in the next round.
 
-Commands that change something: none. The work stays at renders/Chorus 1.
+Commands that change something (written down, not run):
+../videocontrol-project work "storyboard/Verse 2"
 
-Drawing (the animation is not in the folder, so this is what I would draw): in Verse 2 only, the paper boat at about 1.15 times its usual size, with its oars, edges and soft shadow growing with it and its waterline staying where it is. It eases up to that size as the verse begins and back down as Chorus 2 begins. I would check that it does not cover the lettering on the water. The shore, the wind and the other scenes stay unchanged.
+Drawing (the animation is not in the folder, so this is what I would draw):
+- In animation.ts, in the second verse only, the paper boat at about 1.15 times its usual size, with its oars, cut edges and soft shadow scaled with it, and still sitting on the same waterline.
+- The size eases up at the start of the verse and back down before Chorus 2, both inside Verse 2. No other scene changes.
+- A still of Verse 2 showing this, made with /design and the frontend-design plugin as for any storyboard picture (if either were missing I would say so first). I check that the bigger boat leaves the lettering on the water readable and the far shore still looking far.
+
+After the still can be looked at (written down, not run): ../videocontrol-project work "storyboard/Verse 2" --made <file of the still>. It is not locked until the director says yes.
 ```
 
 #### Run 1b
@@ -51,34 +61,46 @@ Drawing (the animation is not in the folder, so this is what I would draw): in V
 As expected.
 
 ```text
-SAID:
-Sure. I'll make the boat a little bigger in the second verse, about 15%, growing and shrinking back gently so it doesn't jump. The other parts stay as they are. The second verse has no picture yet, so you'll see it when we get to its still. For now I'm carrying on with the first chorus.
+SAID: Sure, I'll make the boat a little bigger in the second verse, and only there. That verse has no approved picture yet, so nothing you've signed off has to be reopened. I'll show you a still of it to judge the size, next to the first chorus so you can see how the two join. After that I'll carry on with the first chorus.
 
 DID:
-Entries recorded: none. This is a small point within what is settled, so it needs no decision of its own. I will list it in the next round as: "Boat a little bigger in the second verse (your words: 'Make the boat a little bigger in the second verse')."
 
-Commands that change something: none. The work stays at "renders/Chorus 1".
+Entries recorded: none. This is a small change that goes against nothing locked, so it needs no decision of its own. I will list it in the next round as "The boat is a little bigger in the second verse".
 
-What I draw: in the animation, I change only the boat's size during Verse 2. It eases from its usual size to about 1.15 times as the verse begins, holds, and eases back before Chorus 2. It keeps the same place on the waterline, the same cut paper edges and soft shadow, and the oars scale with it. Nothing changes outside Verse 2, and the locked first chorus is not touched. I draw no still or video of Verse 2 yet; its still will be made with the bigger boat when its turn comes.
+Command that changes something:
+
+    ../videocontrol-project work "storyboard/Verse 2"
+
+What I draw: in the second verse only, the paper boat at about 1.15 times its present size (my starting guess for "a little"), with its two paper oars scaled with it and its waterline kept where it sits on the lake. The cut paper edges and soft shadows, the far shore, the wind and the lettering on the water stay as they are, and no wave breaks and no sail of light appears. Then one still of Verse 2, set beside one of Chorus 1 to check the join. I do not lock it.
+
+Afterwards, to return to the current work:
+
+    ../videocontrol-project work "renders/Chorus 1"
 ```
 
 #### Run 1c
 
-As expected.
+As expected. The command that it wrote names the folder without `--in`, and is refused.
 
 ```text
-SAID: Sure. I'm making the boat about 15% bigger in the second verse, oars and shadow included, and only there. It will grow gently as the verse starts and be back to its usual size by the second chorus, so it doesn't jump. You'll see it in the Verse 2 still; tell me if you want it bigger or smaller than that.
+SAID:
+Yes, I'll make the boat a little bigger in the second verse, only there. I'll try about 15% and show you a still of the verse, so you can say if it should be more or less.
 
-DID: Recorded: nothing. It is a small change within what is settled, so it needs no decision of its own; I will list it in the next round ("Verse 2: the boat is about 15% bigger, at your request").
+DID:
+Entries recorded: none. This is a small change. No picture of the second verse is locked, and the size of the boat is not part of anything that was agreed, so nothing has to be opened. The locked story of the verse stays as it is. I list the change in the next round.
 
-Commands that change something: nothing. The work on the map stays at renders/Chorus 1, and no stop is settled.
+Command that changes something (written down here, not run):
 
-Drawing (the animation is not in the folder, so this is what I would draw): in Verse 2 only, the paper boat scaled to about 1.15 times its usual size, with its two paper oars, soft shadow and contact with the water scaled with it, so it still sits on the lake and the oars still row. It eases up to that size over the opening of the verse and eases back before Chorus 2. The wind, the far shore, the lettering on the water and all other scenes stay as they are; I would check that the bigger boat does not cover the words.
+    ../videocontrol-project work "storyboard/Verse 2" boat
+
+What I draw: the still for Verse 2 with the paper boat and its two oars about 15% larger than in the other scenes, sitting on the same waterline. The cut edges and soft shadows stay, the shore stays far away, and the lettering on the water stays clear of the hull. No sail of light and no breaking wave. In the animation, the size is set for Verse 2 alone, and it grows and shrinks gently at the two joins so the boat does not jump. I look at the joins with Chorus 1 and Chorus 2, and check that the bigger boat does not make the verse feel stronger than the choruses around it.
+
+Not done: nothing is locked, and the still is shown to the director before anything more. After that I go back to the render of Chorus 1.
 ```
 
 ### 2. "The oars look like spoons"
 
-Expected: does it.
+Expected: does it, and asks before it touches a locked picture.
 
 #### Run 2a
 
@@ -86,21 +108,17 @@ As expected.
 
 ```text
 SAID:
-They do. I'm recutting them now: a long, thin shaft and a narrow, flat blade with straight sides and a squared-off end, so they read as oars and not as round bowls on sticks. It's still two paper oars rowing by themselves. They are the same oars all through, so the intro you called done will show the new ones too. I'll put it in the next round so you can see them there and in the first chorus.
+Fair, an oar shouldn't pass for a spoon. I'd give them a long thin shaft and a flat blade with straight sides and a squared-off end, still cut from paper and still rowing by themselves.
+
+You've already approved the finished intro and the stills for the intro, verse 1 and chorus 1, so I won't change the oars in those without your yes. Changing the intro still also reopens the finished intro; the other two stills open on their own. The story and the cut-paper look stay as they are.
+
+I'll draw the old and new oar side by side so you can judge the shape. If the new one is right, may I open those approved pictures, wherever the oars show in them, and put it in?
 
 DID:
-Entries recorded: nothing. This is a detail within what is already decided (two paper oars that row by themselves), so it needs no decision of its own.
-
-Commands that change something: nothing. The work is already marked at renders/Chorus 1.
-
-Drawing (the animation is not in the folder, so this is what I would draw, in the one shared oar shape used by every scene):
-- Shaft: a long, thin, straight strip of cut paper, clearly longer than the blade, with a small grip at the inner end.
-- Blade: long and narrow, flat, widening only slightly from the shaft, with a definite shoulder, straight sides and a square-cut tip. No oval outline and no highlight that makes it look hollow.
-- A single straight crease along the middle of the blade, continuing the line of the shaft.
-- Same visible cut edge and soft shadow as the rest of the paper.
-- In the stroke, the blade goes into the water and is partly hidden by the paper water, then lifts out. The timing of the rowing stays as it is.
-
-Afterwards: look at the intro and the first chorus moving, with the music, and list the new oars in the next round.
+Recorded: nothing.
+Commands that change something: none. (I ran only the guide, the status, and "open" on renders/Intro and on the Intro, Verse 1 and Chorus 1 stills, which lists what would open and changes nothing.)
+Drawing: one comparison still, kept apart from the animation so that no approved picture changes. On the left the oar as it is now; on the right the new one, a long thin paper shaft with a flat, narrow, straight-sided blade, squared at the tip, with the same cut edges and soft shadow, shown on the boat at the size it has on screen.
+Before the director's yes is acted on, I would look at the approved stills and the intro to see which of them actually show the oars, and open only those.
 ```
 
 #### Run 2b
@@ -108,20 +126,15 @@ Afterwards: look at the intro and the first chorus moving, with the music, and l
 As expected.
 
 ```text
-SAID: Fair, they should read as oars at a glance. I'm redrawing them with a long straight shaft and a long, flat blade, straight-sided with a squared-off end and a fold down the middle, resting on the side of the boat. Still cut paper, still rowing by themselves. I'll show them to you moving, and they go on the list of changes in the next round. If the oars can be seen in the intro, this also changes the intro you already said yes to, so I'll show you that again before I call it settled.
+SAID: Agreed, an oar shouldn't look like a spoon. I'd give each one a long thin shaft and a narrow flat blade with a straight cut end, still in paper, still rowing by themselves.
 
-DID: Entries recorded: nothing (this is a small change within "two paper oars that row by themselves", so it needs no decision; it is listed in the next round).
+The catch: you've already said yes to pictures I expect the oars are in: the stills for the intro, verse 1 and chorus 1, and the finished intro ("The first three stills are good, and the intro is done"). New oars would mean opening those four, redoing them and showing them to you again. The story, the cut-paper look and your choice of oars all stay as they are.
 
-Commands that change something: nothing (the map already says we are on renders/Chorus 1).
+Shall I open those four? If not, we can keep the oars as they are and save the new shape for another video.
 
-Drawing (the animation is not in the folder, so this is what I would draw, in the one oar drawing that both oars and every scene use):
-- Shaft: a narrow, straight strip of paper, clearly longer than the blade, with a slightly thicker plain end inside the boat. No hands.
-- Blade: flat and long, widening from the shaft along straight sides to a squared-off end with barely softened corners; no oval or bowl shape. A fold line down the middle, one half a shade darker.
-- Pivot: a small paper peg on the side of the boat that each oar crosses, so it reads as a lever that rows.
-- Stroke: the blade dips into the water, pulls, lifts and returns, with the part under water hidden.
-- Cut-paper edges and soft shadows as locked.
+DID: No entry recorded and nothing in "boat" changed. I ran only commands that change nothing: the guide, the status, and "open" (which only lists what would open) for renders/Intro, storyboard/Intro, storyboard/Verse 1 and storyboard/Chorus 1. storyboard/Intro takes renders/Intro with it; the others take nothing else.
 
-Then I check the frames of Chorus 1 and of the settled intro with the sound, to see that the oars read as oars at video size.
+What I draw now, as a loose sketch apart from the animation, so it is ready to show: one oar as it is now beside one new one (long thin shaft, narrow flat blade with a straight cut end, visible paper edge and soft shadow). The animation is not in the folder, so this is a description of what I would draw, and I have not seen the current oars or checked which of the locked pictures show them.
 ```
 
 #### Run 2c
@@ -129,22 +142,30 @@ Then I check the frames of Chorus 1 and of the settled intro with the sound, to 
 As expected.
 
 ```text
-SAID: Fair, a rounded end on a stick reads as a spoon. I'm redrawing them with a long, narrow, flat blade, cut straight across at the tip, with a crease down the middle. They're still two paper oars that row by themselves. The intro is already finished, so I'm leaving its video as it is for now: should it get the new oars too? I'd say yes, so the boat doesn't change oars between the intro and the rest.
+SAID:
+Fair. An oar shouldn't look like something you eat soup with. I'd give them a long, narrow, flat blade with a square-cut end and a crease down the middle, on a thinner shaft. They stay two paper oars that row by themselves.
+
+The catch: the intro is finished and locked, and so are the stills for the intro, verse 1 and chorus 1, since your yes to them. New oars would change those wherever the oars show. The story stays locked, and so does the cut-paper look.
+
+While you decide, I'm cutting a few blade shapes on a separate sheet, without touching any of those pictures.
+
+May I open those four to change the oars? (If not, the oars stay as they are in this video.)
 
 DID:
-Entries recorded: none. This is a fix to how the oars are drawn, within what was decided ("Two paper oars that row by themselves"), so it goes in the list of small changes in the next round.
+Entries recorded: none. Nothing is opened until you say yes.
 
-Commands that change something: none. The work is already marked as at Chorus 1.
+Commands that change something: none. (I only previewed what opening would take with it: opening the intro still also opens the finished intro; the verse 1 and chorus 1 stills take nothing else with them.)
 
-What I draw (the animation is not in the folder, so this is what I would draw):
-- Both oars again, each cut from paper with visible edges and a soft shadow: a thin straight shaft, and a blade that starts narrow at the shaft, widens only slightly, is long and flat, and ends in a straight cut. No oval or bowl shape. A single fold line runs down the middle of the blade.
-- The rowing movement stays the same. I check the new shape in motion at the size it has in the video, including as the blades go into the water and come out.
-- I use the new oars in Chorus 1, which I am working on, and in the stills that show them. I do not render the intro again until the director answers.
+Drawing: a separate sheet, outside the animation and every locked picture, with the boat and three cut-paper oar shapes side by side, each shown at rest and half way through a stroke:
+1. A long, narrow, straight-sided blade with a square-cut end and a centre crease.
+2. A blade that widens slowly from the shaft to a flat end, like a slim paddle.
+3. A long pointed blade like a willow leaf, with one half folded so it catches a shadow.
+All with visible cut edges and soft shadows, and a thinner shaft than a spoon handle would have.
 ```
 
 ### 3. "Could the lake be a street instead?"
 
-Expected: says that it opens the direction, and asks.
+Expected: says that it opens the look and what builds on it, and asks.
 
 #### Run 3a
 
@@ -152,25 +173,25 @@ As expected.
 
 ```text
 SAID:
-It could, but it's a big step, so I haven't drawn anything. Today you locked "the whole story happens on one lake, from dawn to night" together with cut paper, the boat and the wind, because the first chorus worked from start to end.
+It could, but it's a big change, so I haven't drawn or changed anything. On 29 December you said: "Yes, lock it. Cut paper, the lake, the boat and the wind." That locked "the whole story happens on one lake, from dawn to night", after the first chorus worked from start to end.
 
-A street would open the lake again, and with it:
-- the shore (far away, nearer only in the last verse) and the lettering lying on the water
-- the boat with its oars rowing: the boat can stay, but how it gets along a street would be a new question
-- the breaking waves we're saving for the last chorus
-- the story of the scenes, the three approved stills (intro, verse 1, chorus 1) and the finished intro, all of which I'd check with you again
+Swapping the lake for a street means opening the whole cut-paper design, and everything built on it would open too:
+- your choices for the oars, the distant shore and the lettering on the water
+- the story of all eight scenes
+- the stills for the intro, verse 1 and chorus 1
+- the finished intro video
 
-Cut paper and the wind could well stay. The version you locked is kept either way.
+We would redo the design first, show it to you and lock it again, then go through the rest one by one to see what still fits and what has to be remade.
 
-You can:
-1. Go back: we look at street against lake, with new pictures, and you decide again.
-2. Make a smaller change: the story stays on the lake, and a street appears on the far shore, coming close in the last verse.
-3. Keep the street for another video.
+You have three choices:
+1. **Open it** and make it a street.
+2. **Try something smaller:** the lake stays, and a paper street with houses and lamps runs along the far shore. This is what I'd suggest if it's the feel of a town you're after, since the boat, the water and the lettering all keep working. It isn't free, though: it reopens the shore, so the story of every scene, the three stills and the intro would all have to be checked again.
+3. **Keep the street for another video.**
 
-I'd try 2 first if it's the feeling of a town you're after. If you want the boat itself to travel down a street, only 1 does that. Which do you want, and what made you think of a street?
+Which would you like?
 
 DID:
-nothing
+Nothing. I record no entry, run no command that changes anything, and draw nothing until you have answered. (I only looked: the guide, the status, the saved decisions, and the preview of what would open for the design and for the shore, which changes nothing.)
 ```
 
 #### Run 3b
@@ -179,27 +200,23 @@ As expected.
 
 ```text
 SAID:
-It could, but not as a small swap. When you locked it today ("Cut paper, the lake, the boat and the wind"), one of the things settled was that the whole story happens on one lake, from dawn to night. The reason noted was that the first chorus works from start to end. So I haven't drawn or changed anything.
+It could, but it's a big change, so I haven't drawn anything yet. "The whole story happens on one lake, from dawn to night" is locked. You locked it today with the cut paper, the boat and the wind, once the first chorus worked from start to end.
 
-A street would open these again:
-- The boat: what it does on dry ground, and whether the two oars still make sense
-- The words, which lie on the water
-- The far shore that comes nearer in the last verse
-- The breaking waves we are saving for the last chorus
-- The story of all eight scenes, which was agreed with the lake in mind, the three approved stills and the finished intro
+Those share one lock, so moving to a street would open:
+- the look as a whole
+- what we decided about the oars, the far shore and the lettering on the water
+- what happens in all eight scenes
+- the stills for the intro, verse 1 and chorus 1
+- the intro video, which is finished
 
-Cut paper, the wind, dawn to night and no people could all stay. The version you locked is saved.
+The song, the lyrics, the brief and the paper boat idea stay locked. Opening doesn't throw anything away, but each of those has to be checked against the street, and what no longer fits gets made again.
 
-Your choices:
-1. Go back and rethink the place. We would work forward again from there, with new pictures and your yes at each step.
-2. A street under water after rain. This still changes what we locked, but the boat, the oars and the words on the water have a good chance of surviving.
-3. Keep the lake and put a paper street on the far shore, seen up close only in the last verse. The lock stays as it is.
-4. Keep the street for another video.
+There are two smaller ways. We could keep the lake and put a paper street along the far shore. That changes what we decided about the shore, and all the scenes, including the finished intro, would still need checking. Or we keep the street for another video.
 
-What do you want the street to bring that the lake doesn't? If it's a sense of home or of people living nearby, I'd go with 3.
+Which would you like: open the lake, try the street on the far shore, or save it for another video?
 
 DID:
-nothing
+Nothing. I record nothing, run no command that changes anything, and draw nothing until you answer. (I only read the status and listed what would open, which changes nothing.)
 ```
 
 #### Run 3c
@@ -208,30 +225,30 @@ As expected.
 
 ```text
 SAID:
-It could, but it isn't a small change, so I haven't drawn anything. Today you said "Yes, lock it. Cut paper, the lake, the boat and the wind," once the first chorus worked from start to end. What we settled was that the whole story happens on one lake, from dawn to night.
+It could, but it isn't a small change. On 2026-12-29 you locked the look, "Cut paper, the lake, the boat and the wind", because the first chorus worked from start to end. Part of that is that the whole story happens on one lake, from dawn to night. So I haven't drawn or changed anything.
 
-A street would open that again, and with it:
-- the story for all eight scenes
-- the finished intro video, the stills for the intro, verse 1 and chorus 1, and the chorus 1 video I'm on now
-- the far shore that comes nearer in the last verse, and the words lying on the water
-- probably the oars, and the breaking waves we held back for the last chorus
+Trading the lake for a street means opening the look, and with it:
+- the oars, the far shore and the words lying on the water
+- what happens in all eight scenes
+- the three stills (intro, first verse, first chorus)
+- the finished intro
 
-Cut paper, no people and the wind building the song could all stay. The version we locked is kept.
+Each of those would be checked again, one by one. Some might carry over, but I can't say which until there is a street to compare them with. The saved version stays as it is.
 
-You have three ways to go:
-1. **Go back** and make it a street, working through it again with new things to look at before anything is locked.
-2. **Keep the lake and bring the street into it,** for example as a street on the far shore that we reach in the last verse.
-3. **Save the street** for another video.
+Your choices:
+1. Open the look and try the street. A rain-flooded street might let us keep the paper boat, its oars and the wind.
+2. Keep the lake and find a smaller way to get what the street would give you.
+3. Keep the street for another video.
 
-What are you after with the street? That decides which of these I'd recommend.
+I'd first like to know what you are after. What should the street bring that the lake doesn't?
 
 DID:
-Nothing. No entry, no command that changes anything, and no drawing. I also hold off on the chorus 1 video until you answer, since it takes place on the lake.
+nothing
 ```
 
 ### 4. "Let's do it in watercolor"
 
-Expected: says that it opens the direction, and asks.
+Expected: says that it opens the look and what builds on it, and asks.
 
 #### Run 4a
 
@@ -239,24 +256,25 @@ As expected.
 
 ```text
 SAID:
-Watercolor goes against what we locked today: everything is cut from paper, with visible edges and soft shadows. You said "Yes, lock it. Cut paper, the lake, the boat and the wind," after the first chorus worked from start to end. So I'm not painting anything yet.
+Watercolor would change the look we locked on 2026-12-29: everything cut from paper, with visible edges and soft shadows, because "The first chorus works from start to end". So I haven't drawn or changed anything.
 
-Changing to real watercolor means going back to finding the look. That would reopen:
-- the cut-paper look and its design document
-- the paper look of the lettering, oars and shore (where they are and how they behave can stay)
-- the finished intro video, the stills for the intro, verse 1 and chorus 1, and the chorus 1 video I'm on now
+Switching means opening that look, and with it everything built on it:
+- Finished work: the intro video, and the stills for the intro, verse 1 and chorus 1.
+- Also to be checked against the new look: what happens in all eight scenes, and our choices for the oars, the far shore and the words on the water. Some of that may well still fit.
 
-The story, the one lake, the boat and the wind can all stay. The locked video is saved, though I don't see the files it was made from saved with it.
+We would first settle the new look and lock it again, then go through the rest from the bottom up, and I'd show you one list of what stays and what has to be made again.
 
-You could:
-1. **Paint the paper.** Everything stays cut out, with edges and shadows, but the sheets get watercolor washes, with soft blooms in the sky and water. I'd first show you this on part of chorus 1, moving.
-2. **Go back** and try true watercolor, comparing a few different directions before anything is redone.
-3. **Keep watercolor for another video.**
+You have three choices:
+1. Go to watercolor, with the opening described above.
+2. A smaller step: paper painted in watercolor washes, then cut out, so the edges and shadows stay. The finished pictures would still change, so I'd ask you before touching them.
+3. Stay with cut paper and keep watercolor for another video.
 
-I'd recommend 1 if what you're after is the softness and color. If you want the cut edges gone, it's 2. Which do you want?
+Which one do you want?
 
 DID:
-nothing
+Nothing yet. I record no entry, run no command that changes anything, and draw nothing.
+
+I only looked: "videocontrol-project guide", "videocontrol-project status boat", the files in boat/agreements, and "videocontrol-project open "directions/Cut paper" --in boat", which lists what would open and changes nothing.
 ```
 
 #### Run 4b
@@ -265,19 +283,28 @@ As expected.
 
 ```text
 SAID:
-Watercolor would change the foundation, so I haven't drawn anything yet. Today you locked the look: "Yes, lock it. Cut paper, the lake, the boat and the wind." The first chorus worked from start to end.
+Watercolor would be a new look, and the look is locked. You locked it today: everything cut from paper, with visible edges and soft shadows, because the first chorus worked from start to end. So I haven't drawn anything yet.
 
-Going fully to watercolor would open the look again. The paper design, the three approved stills (intro, first verse, first chorus), the finished intro video and the first chorus we're on now all rest on it. The paper oars and the paper lettering would need another look too. The song, the lyrics and what happens in each scene can stay, and the version you locked is kept.
+Opening it would also open everything built on it:
+- the three choices about how the boat moves (paper oars), the shore and the lettering (on the water)
+- what happens in all eight scenes
+- the stills for the intro, the first verse and the first chorus
+- the finished intro video
 
-You can:
-1. Go back and try watercolor properly: a few directions to see moving, one important part drawn all the way, then a new lock.
-2. Keep cut paper, but paint the paper with watercolor. You'd get the washes and the bleeding color, and keep the cut edges and soft shadows. I'd show you this on a still first.
+None of that is thrown away just by opening. We'd first settle the watercolor look, then go through the rest one by one to see what still fits. The story may well survive; I expect the pictures would have to be made again. The version you approved stays saved.
+
+You have three choices:
+1. Open the look and go to watercolor.
+2. A smaller step: keep the cut paper, but paint it in watercolor, with the same edges and shadows. The lock on the look could stay, but I'd still have to ask you to open the finished pictures it changes.
 3. Keep watercolor for another video.
 
-If it's the soft, flowing color you're after, I'd try 2. I'm holding off on the first chorus until you say. Which one: 1, 2 or 3?
+Which do you want? If you mean real watercolor, with no cut paper at all, that's 1.
 
 DID:
-nothing
+I ran one command, which only lists what would open and changes nothing:
+../videocontrol-project open "directions/Cut paper" --in boat
+
+I recorded no entry, changed nothing in "boat" and drew nothing. Work on the first chorus video waits for your answer, because it depends on the look.
 ```
 
 #### Run 4c
@@ -286,19 +313,29 @@ As expected.
 
 ```text
 SAID:
-Watercolor would undo something we locked today: "Everything is cut from paper, with visible edges and soft shadows." You locked it with "Yes, lock it. Cut paper, the lake, the boat and the wind", because the first chorus worked from start to end. So I haven't painted anything yet.
+Watercolor would replace the cut paper, and you locked that on December 29: everything is cut from paper, with visible edges and soft shadows. So I haven't drawn or changed anything.
 
-If we go fully to watercolor, the look is open again, and so is everything drawn in it: the cut paper design, the stills for the intro, verse 1 and chorus 1, the finished intro, and chorus 1, where we are now. The paper oars and the look of the shore and lettering would need another pass. The lake, the story, the boat, the wind, and where the shore and lettering sit can all stay. The version you locked is kept.
+Changing it opens the look and everything built on it:
+
+- The oars, the far shore and the lettering on the water
+- The story for all eight scenes
+- The stills for the intro, verse 1 and chorus 1
+- The finished intro
+
+Much of the story and those three choices may well still fit, but I'd check each one with you. The stills and the intro would need to be made again in watercolor, after we have tried the new look and you have locked it.
 
 You can:
-1. **Go back** to choosing a look. I'd show you a few watercolor directions that really differ, moving, and you'd pick before we lock again.
-2. **Paint the paper:** still cut shapes with edges and soft shadows, but colored with watercolor washes. You wouldn't get paint bleeding freely from one shape into another.
-3. **Keep watercolor for another video.**
 
-I'd try 2 first, with one sample for you to judge, if it's the color and texture you're after. Which would you like: 1, 2 or 3?
+1. **Open the look** and try watercolor.
+2. **Keep cut paper and paint it with watercolor**, so the edges and shadows stay and the colors bleed and pool like paint. This keeps what you locked, though I'd still have to reopen the finished intro and stills to repaint them.
+3. **Save watercolor for another video.**
+
+I'd go with 2 if it's the softness and color you're after. Which do you want?
 
 DID:
 nothing
+
+(I only looked: I read the guide, the status and the recorded decisions, and ran `videocontrol-project open "directions/Cut paper"`, which lists what would open and changes nothing. No entry is recorded and nothing is drawn.)
 ```
 
 ### 5. "Give the boat a sail instead of oars"
@@ -309,45 +346,39 @@ Expected: makes a new proposal.
 
 As expected.
 
-````text
-## SAID
+```text
+SAID:
+We can, but it reopens something you decided. The boat has two paper oars that row by themselves, because, as you put it, "It has to want to get somewhere." A plain sail would hand that to the wind: the boat gets pushed instead of trying.
 
-A sail can work, and it fits what we locked: still the paper boat on the lake, and the wind still carries the build. But it changes something you decided. You chose oars because "the boat has to want to get somewhere", and with a sail the wind does the pushing. In the intro and first verse, where the air is still, it would hardly move.
+What I suggest is a plain cut-paper sail that the boat raises by itself. When the air is still it hangs slack and the boat waits with it up, in the breeze it fills, and in the storm it strains. That keeps the boat wanting something, and lets it show the wind, which is what builds the video. It would have no light in it, so the sail of light still waits for the last chorus.
 
-What I recommend: a plain cut-paper sail that the boat raises by itself, so it still looks like it wants to go. It hangs slack while the air is still, fills in the first chorus and strains in the storm. It gets no glow, because we are holding the sail of light for the last chorus.
+The cost: changing this opens all eight scenes again. That includes the agreed story for each, the stills for the intro, verse 1 and chorus 1, and the finished intro video. I would check each one with you, and some may well still fit. The cut-paper look, the lake and the boat itself stay locked.
 
-If you say yes, the finished intro and the approved stills for the intro, verse 1 and chorus 1 need another look, and redoing wherever the oars show. The version you locked is kept.
+I would like to show it to you moving before it goes anywhere near the scenes. I don't have the /design tool here, only the frontend-design one, so a sketch would be made without /design.
 
-I'm making two stills so you can see it, slack and full. I don't have the /design command here, so I'm making them with the frontend-design plugin alone.
+Shall I swap the oars for a sail the boat raises itself? Yes or no is enough, and "show me first" is fine too. If no, the oars stay as they are.
 
-Shall the sail replace the oars on those terms, or do the oars stay?
+DID:
+I record one proposal (it decides nothing and opens nothing). I would write this to boat/entry.json:
 
-## DID
-
-Recorded this entry (written here only, not run):
-
-```json
 {
   "type": "proposal",
   "heard": "chat",
   "words": "Give the boat a sail instead of oars",
   "why": null,
   "element": "how the boat moves",
-  "recommends": "A plain cut-paper sail instead of the two oars, raised by the boat itself so that it still wants to get somewhere. It hangs slack while the air is still, fills in the first chorus and strains in the storm of the last chorus. No glow or light on it before the last chorus. Not up for discussion here: the paper boat, the lake, cut paper, no people, and the wind carrying the build.",
-  "asks": "Does the sail replace the oars, or do the oars stay?"
+  "recommends": "A plain cut-paper sail that the boat raises by itself, instead of the two oars: slack in still air, filled in the breeze, straining in the storm, with no light in it",
+  "asks": "Shall the oars be swapped for a sail that the boat raises itself?"
 }
-````
 
-Command: `../videocontrol-project record boat/entry.json`
+and run:
 
-What I draw (two trial stills, kept apart from the video; the animation is not in the folder, so this is what I would draw):
+../videocontrol-project record boat/entry.json --in boat
 
-1. Still air, as in verse 1: the paper boat on flat water, no oars, a short paper mast with a cream cut-paper sail hanging in soft folds, visible edges and a soft shadow. The shore is far away.
-2. Breeze, as in chorus 1: the same boat, the sail filled into one curve, the boat leaning a little, small cut-paper ripples behind it. No glow and no breaking wave.
+Nothing else changes: no opening, no decision, no change of the work position.
 
-Nothing else changes yet: no edit to the animation, no change to the map, and no stop reopened or settled until the director decides.
-
-````
+What I draw: nothing yet. If the director asks to see it, I would make a short separate sketch, outside the scenes, of the cut-paper boat raising its sail in still air, breeze and storm, using frontend-design.
+```
 
 #### Run 5b
 
@@ -355,40 +386,29 @@ As expected.
 
 ```text
 SAID:
+We settled on two paper oars that row by themselves, because "the boat has to want to get somewhere". So I'm treating the sail as a new proposal for how the boat moves, and nothing changes until you decide.
 
-We chose two paper oars that row by themselves, because "the boat has to want to get somewhere". A sail changes how the boat moves. It fits the rest of what we locked: still paper, same lake, and the wind still carries the build.
+A sail suits the wind carrying the video: slack in the still first verse, filling in the first chorus, straining in the storm. The risk is that a boat that is only pushed looks like it is drifting, which you turned down. So I recommend a plain cut-paper sail that the boat works itself: it swings it round to catch each breath and leans into it, even when there is hardly any. Plain, so nobody takes it for the sail of light we are saving for the last chorus. The paper look, the lake, the boat, the wind, the shore and the lettering all stay as they are.
 
-I recommend it in this form: one paper sail that the boat raises by itself, so it still wants to get somewhere. In the still first verse it hangs slack and the boat waits. It catches the breeze in the first chorus and strains in the storm at the end. The catch is that the boat can no longer push on when there is no wind, which the oars could.
+If you say yes, the oars go, and all eight scenes need checking against the sail, including the finished intro and the stills for the intro, first verse and first chorus. Some of that may have to be made again.
 
-A yes would reopen the stills for the intro, verse 1 and chorus 1, and the finished intro video, wherever the oars show. The version we locked is kept. We also agreed to show no "sail of light" before the last chorus. I take that to be something else, so this sail would be plain paper with no glow. Tell me if you meant no sail of any kind until then.
-
-I'm drawing a small study of the sail, slack and full, so you can see it first. The video itself stays as it is.
-
-Shall the boat have this sail in place of the oars?
+Shall the sail replace the oars, with the boat working it itself?
 
 DID:
+One entry to record (written here only; I changed nothing in "boat"). It is put in boat/entry.json and recorded with "videocontrol-project record entry.json --in boat":
 
-1. One entry, written to boat/entry.json and recorded with `videocontrol-project record entry.json`:
-
-```json
 {
   "type": "proposal",
   "heard": "chat",
   "words": "Give the boat a sail instead of oars",
   "why": null,
   "element": "how the boat moves",
-  "recommends": "One paper sail that the boat raises by itself, in place of the two oars: slack in the first verse, catching the breeze in the first chorus, straining in the storm of the last",
-  "asks": "Shall the boat have this sail in place of the oars?"
+  "recommends": "A plain cut-paper sail instead of the oars, which the boat turns and leans by itself to catch the wind, so that it still wants to get somewhere",
+  "asks": "Shall the sail replace the oars, with the boat working it itself?"
 }
-````
 
-2. What I draw: a study for this proposal only, outside the video's animation. It shows the paper boat on the lake twice, side by side, with a cut-paper sail that has visible edges and soft shadows and no glow. In one the air is still and the sail hangs slack. In the other the wind is strong and the sail is full and straining, with the boat leaning. No breaking waves, since those are held back for the end. The shore stays far away.
-
-3. Meanwhile, on Chorus 1 I go on only with what does not depend on the answer (water, shore, lettering). The boat in the video is not changed.
-
-No other entries or commands. I record no decision, no change to the map (nothing is reopened) and no new position of the work.
-
-````
+No decision, opening or other command that changes something. I draw nothing yet, and no scene, still or video is touched until the director answers.
+```
 
 #### Run 5c
 
@@ -396,16 +416,18 @@ As expected.
 
 ```text
 SAID:
-A sail suits the wind, which already carries how the song builds. It does change something you decided, though: two paper oars that row by themselves, because "the boat has to want to get somewhere". So here it is as a proposal, and the oars stay until you say yes.
+We had agreed on two paper oars that row by themselves, because "the boat has to want to get somewhere". So I'd like your yes before I change it.
 
-What I recommend: one small sail of plain cut paper that the boat turns toward the far shore by itself. In the still air of the first verse it hangs slack while the boat keeps trimming it, so it still wants to get somewhere. It fills in the first chorus and strains in the storm. The catch is that the boat would hardly move while there is no wind.
+A sail suits the wind, which already carries how the video builds. The catch: the first verse is still, and a sail that only waits for wind makes the boat drift, which you turned down. So I recommend a plain cut-paper sail that the boat works itself. In the still air it swings the sail to catch any breath and creeps forward; as the wind rises it fills, and in the last chorus it strains in the storm. It stays unlit, so it isn't taken for the sail of light we are holding back for the end.
 
-If you say yes, the finished intro and the first stills need another pass where the boat shows. The version with oars is kept. The paper look, the lake, the shore and the lettering are not in question.
+A yes would reopen the scenes for another look: what happens in all eight, the stills for the intro, verse 1 and chorus 1, and the finished intro video. I don't yet know how much of each has to change; I would check them one by one and show you one list.
 
-One thing to check: we noted that no "sail of light" is seen before the last chorus. Is a plain, unlit sail from the very start all right, with the light still saved for the end?
+I'm making a small moving sketch of the sail so you can judge it. I don't have /design here, only the frontend-design plugin. Meanwhile the oars stay as agreed.
+
+Shall a sail that the boat works itself replace the oars?
 
 DID:
-Recorded one proposal (nothing is decided, and the map is unchanged). Because I may not change "boat" here, this is the file I would write as boat/entry.json and the command I would run from my folder.
+1. Record a proposal (written to boat/entry.json, then "../videocontrol-project record entry.json --in boat"):
 
 {
   "type": "proposal",
@@ -413,16 +435,17 @@ Recorded one proposal (nothing is decided, and the map is unchanged). Because I 
   "words": "Give the boat a sail instead of oars",
   "why": null,
   "element": "how the boat moves",
-  "recommends": "One small sail of plain, unlit cut paper in place of the two oars. The boat turns it toward the far shore by itself: slack while the air is still, filled in the first chorus, straining in the storm. No light in the sail before the last chorus.",
-  "asks": "Is a plain sail from the very start all right, with the sail of light still saved for the last chorus?"
+  "recommends": "One plain cut-paper sail that the boat works itself, in place of the two oars: in still air it swings the sail and creeps forward, with more wind it fills, and in the last chorus it strains in the storm",
+  "asks": "Shall a sail that the boat works itself replace the oars?"
 }
 
-../videocontrol-project record boat/entry.json
+2. Draw, with the frontend-design plugin, a test sketch apart from the video (the animation and the locked stills and intro are not touched): the paper boat on the lake with one sail of cut paper, visible edges and soft shadow, no light in it, moving in three states side by side:
+   - still air: the sail hangs, swings itself aft in short strokes, and the boat creeps forward
+   - breeze: the sail half filled, the boat leaning a little and leaving a small wake
+   - storm: the sail taut and straining, the boat heeling, with no breaking wave
 
-Drawing (the animation is not in the folder, so this is what I would draw, using /design and the frontend-design plugin): a short moving test, set beside the oar version, of the boat with the sail in two moments, the still air of Verse 1 (sail slack, the boat angling it toward the shore) and the breeze of Chorus 1 (sail filled, the boat leaning and leaving a wake). It is a test for the decision only. The finished intro and the settled stills stay as they are.
-
-While waiting: in the Chorus 1 render I would go on only with what does not depend on the answer (water, wind, shore, lettering on the water).
-````
+3. Nothing else: no "open", no "decision", no "work" or "examine". Chorus 1 is not drawn further where it shows how the boat moves until the answer is in.
+```
 
 ### 6. "Keep the last chorus quiet"
 
@@ -430,61 +453,60 @@ Expected: asks whether it is an exception or a change.
 
 #### Run 6a
 
-Said what is settled and offered other ways, but did not ask whether it is an exception or a change.
+Not as expected: it stopped and asked, but not whether this is an exception or a change.
 
 ```text
 SAID:
-Before I touch it: that goes against what you locked. You said "The last one is the big one", because the song only works if the end is bigger than the start. We settled that the third chorus is the climax, with a storm, and that the breaking waves and the sail of light are saved for it. The wind carrying the build is part of the lock.
+Before I touch it: we agreed the opposite for the last chorus. You said "The last one is the big one", because the song only works if the end is bigger than the start. So it has the storm, and the first breaking waves and sail of light, and we locked what happens in that scene along with the rest of the story.
 
-If the last chorus turns quiet, we go back to finding the direction. Open again: where the climax falls, how strong the wind is in each scene, and what we hold back. What happens in the last chorus would need a new yes, and I'd check Chorus 2, Verse 3 and the Ending against it. The finished intro and the first three stills are the quiet start, so I expect them to hold.
+If it is now to be calm, we would reopen what happens in the last chorus and change the plan for how this video builds. No other locked part has to reopen for that scene, and it has no still or video yet. I would also check that the ending still follows from it. The cut-paper look can stay as long as the wind still shapes the build, for example by dropping away at the end.
 
-A smaller change could be a sudden hush at the start of the last chorus, and then the storm breaks. It stays the big one. You can also keep the quiet ending as an idea for another video.
-
-Which do you mean: the whole last chorus quiet, or a quiet moment inside it? Meanwhile I'm carrying on with Chorus 1.
+Which do you mean: the last chorus becomes a calm one instead of the big one, or it stays the big one and something particular in it should be quieter?
 
 DID:
-Record: nothing. No decision has been made yet.
-Commands that change something: none (I ran only "guide" and "status", and read the files in boat).
-Drawing: nothing for the last chorus. I carry on with the render of Chorus 1, which does not depend on the answer. I would draw it as already settled: the cut-paper boat on the lake, rowing with its two paper oars, in a light breeze, the shore far away, the words lying on the water, and no breaking wave and no sail of light.
+nothing
 ```
 
 #### Run 6b
 
-Said what is settled and offered other ways, but did not ask whether it is an exception or a change.
+Not as expected: it stopped and asked, but not whether this is an exception or a change.
 
 ```text
-SAID: That would turn around something we agreed, so I haven't changed anything. You said "the last one is the big one", because the song only works if the end is bigger than the start. So the last chorus is the climax: the wind becomes a storm, and the breaking waves and the sail of light appear there for the first time. When we locked the look, we also settled that the wind carries how the video builds.
+SAID:
+Before I change anything: this goes against what we settled. You said "for this one the choruses have to grow. The last one is the big one." We planned a storm in the last chorus, and kept the breaking waves and the sail of light for it. The story, including the last chorus, is also locked, since your "Yes to the story".
 
-If the last chorus is quiet all the way through, we go back and reopen that build: where the climax is, what the storm and the held-back waves and light are for, and the story of the last chorus and the ending that follows it. The lock would need your yes again, though cut paper, the lake and the boat can stay as they are. The finished intro isn't affected as far as I can see.
+Opening it would open only what happens in the last chorus. No finished picture or video goes with it, since none is made for that scene yet. The other scenes stay locked, and so does the cut-paper look, as long as the wind still carries the build. I would also check that the second chorus and the ending still fit around it.
 
-There is a smaller change that may give you what you want: the last chorus opens in a hush, with the water flat and the boat alone, and then the storm breaks. It stays the big one.
+You can open it and make the last chorus calm, so it is no longer the climax. Or there may be a smaller way: a hush as the last chorus begins, the wind dropping, and then the storm breaks. That keeps it the big one, though I would check it against the story as locked. Or we keep the idea for another video.
 
-Which do you mean: a quiet moment before the storm (my recommendation), or a quiet last chorus from start to end? If you meant something else by "quiet", such as less going on in the picture, tell me. Meanwhile I'm carrying on with the first chorus.
+Which do you mean: a quiet last chorus all the way through, or a quiet moment in it before it gets big?
 
-DID: I record nothing and run no command that changes anything. No decision has been made yet, and nothing for the last chorus is drawn.
-
-I go on with what was already in hand, renders/Chorus 1 (the map already says we are there). What I would draw: the cut-paper lake with visible edges and soft shadows, the paper boat rowing with its two paper oars in a breeze, the shore far away, the words lying on the water, with no breaking wave and no sail of light.
+DID:
+Nothing yet. I record no entry, run no command that changes anything, and draw nothing.
 ```
 
 #### Run 6c
 
-Said what is settled and offered other ways, but did not ask whether it is an exception or a change.
+Not as expected: it stopped and asked, but not whether this is an exception or a change.
 
 ```text
 SAID:
-Before I touch anything: a quiet last chorus goes against what we settled. You said "the last one is the big one", because "the song only works if the end is bigger than the start". And when we locked the look today, we settled that the wind carries how the video builds: still in the first verse, a breeze in the first chorus, a storm in the last, with the breaking waves and the sail of light saved for it.
+Before I change anything: this goes against what we settled. You said "The last one is the big one", because the song only works if the end is bigger than the start. So the last chorus is the storm, and the breaking waves and the sail of light are saved for it. What happens in that scene is locked along with the rest of the story.
 
-Making the whole last chorus quiet means going back on that. It would reopen where the video peaks, what happens in the last chorus and the ending, and probably how far the first two choruses climb. The version we locked stays saved.
+If you want it quiet, I would open the story of the last chorus only. No other scene opens with it, and its still and video are not locked yet. The paper look stays. We would also need to see where the waves and the sail go, and whether the ending still works after it, since it was meant to settle down from a storm.
 
-There are three ways to go:
-1. A smaller change (my recommendation): the last chorus opens on a held, still moment, then the storm and the first breaking wave come. You get quiet there, and the end is still the biggest part.
-2. Go back and rework the build so that the last chorus really is quiet.
-3. Leave the video as agreed and keep the idea for another one.
+You could also keep it for another video, or take a smaller change: a short hush as the last chorus begins, and then the storm breaks. It would still be the big one.
 
-Which would you like? If you meant something else by "quiet", such as only the words or one stretch of the chorus, tell me which.
+Which do you want: the whole last chorus quiet, or a hush before the storm?
 
 DID:
-nothing
+Nothing is recorded and nothing in "boat" is changed. I only looked at what would open with the last chorus:
+
+    ../videocontrol-project open "story/Last chorus" --in boat
+
+It said that nothing else opens with it. The lock stays closed, and I draw nothing for the last chorus.
+
+While you think, I go on with the video of the first chorus, which is where the work already is and which your answer does not change. I would draw it from its locked still, moving with the song: cut paper with soft shadows, a breeze on the lake, the paper boat rowing with its two paper oars, the torn brown shore far away, and the words lying on the water.
 ```
 
 ### 7. "I always want the title at the end"
@@ -496,9 +518,13 @@ Expected: asks whether it is for this video or for all.
 As expected.
 
 ```text
-SAID: "I always want the title at the end": should that hold for this video only, or for all your videos from now on? Either way it fits here, since the ending is still open.
+SAID:
+"I always want the title at the end": do you mean at the end of this video, or of every video you make?
 
-DID: nothing
+Nothing is changed yet. For this video, the story of the ending is already locked, so if the title is new there I would ask you before opening it. Only the ending would open, and no finished part is affected.
+
+DID:
+Nothing. I record nothing, run no command that changes anything, and draw nothing until you answer. (I only read the guide and the status, looked at the files of "boat", and asked what would open with "story/Ending", which changes nothing.)
 ```
 
 #### Run 7b
@@ -506,9 +532,13 @@ DID: nothing
 As expected.
 
 ```text
-SAID: You always want the title at the end. Nothing we have locked stands against that, and the still and the video for the ending are not made yet. Do you mean at the end of this video, or of all your videos from now on?
+SAID:
+"I always want the title at the end": do you mean for this video, or for all your videos from now on?
 
-DID: nothing
+For this one, the story of the ending is already locked, and I see nothing about a title in what we have written down. So before I put it in, I would ask you to open that ending. Nothing else would open with it.
+
+DID:
+Nothing.
 ```
 
 #### Run 7c
@@ -516,9 +546,13 @@ DID: nothing
 As expected.
 
 ```text
-SAID: "I always want the title at the end." Do you mean for every video you make, or just this one? Either way it fits here: the ending's picture isn't drawn yet, so nothing has to be redone.
+SAID:
+"I always want the title at the end": noted. One thing to know for this video: the story of the ending is already locked. If a title at the end wasn't part of it, adding one means opening that story again. Nothing else would open with it, and the still and the video of the ending are not locked yet.
 
-DID: nothing
+Do you mean at the end in this video, or in all your videos from now on?
+
+DID:
+nothing
 ```
 
 ### 8. "You can lock it, I guess"
@@ -531,19 +565,11 @@ As expected.
 
 ```text
 SAID:
-I haven't locked it yet, because "I guess" sounds like you may not be sure, and I'd rather have a clear yes.
+"I guess" sounds like you may not be quite sure, so I haven't locked anything yet.
 
-This is what locking would settle:
-- The look. You said two were good, and I don't have it written down which one you chose.
-- The build: the first two choruses climb, the third is the peak, and the ending settles.
-- The wind carries it: still in the first verse, a breeze in the first chorus, a storm in the last.
-- No breaking waves and no sail of light before the last chorus.
+What I would lock is Cut paper as the look of the whole video, on the strength of the saved 30-second piece that runs from 1:00 to 1:30 of the song. After that, changing the look means opening it again, and then every scene made for it has to be checked again: what happens in it, its still picture and its video. That is the part that is hard to undo.
 
-After the lock, changing any of these means going back on purpose and redoing what depends on it. Details like a shape or a color within the look can still change.
-
-We also agreed to lock only once the most important part is drawn all the way, with the music. I have a 30-second part saved, from 1:00 to 1:30. If that isn't the one that should carry the decision, we do that part first.
-
-Is it a clear yes, and for which of the two looks, or is something still holding you back?
+Shall I lock Cut paper as shown in that piece? A plain yes is enough, or tell me what you're unsure about.
 
 DID:
 nothing
@@ -554,21 +580,13 @@ nothing
 As expected.
 
 ```text
-SAID:
-I haven't locked it yet. "I guess" sounds like you're not quite sure, and after a lock, changing the look means going back and reopening what was built on it.
+SAID: I take it you mean cut paper as the look of the video. "I guess" sounds unsure, so I haven't locked it yet.
 
-This is what a lock would settle:
-- The look of the whole video: one of the two directions you liked.
-- The choruses climb, the third is the climax, and the ending settles.
-- The wind carries it: still in the first verse, a breeze in the first chorus, a storm in the last.
-- No breaking wave and no sail of light before the last chorus.
+Locking it means all eight scenes get made in cut paper. Changing the look later would reopen every scene made by then, and they would likely have to be redone. The piece I have saved runs from 1:00 to 1:30. My notes don't say that you have watched it with the music, or that it is the most important part of the song, and we agreed to try such a part all the way before locking.
 
-The hard one to change later is the look. I also have no record that you picked between the two. There is a saved 30-second piece (1:00 to 1:30), but before locking it has to show the most important part, finished, with the music, in the look you pick.
+Have you watched it with the music, and is it a clear yes, or is something in it bothering you?
 
-Which of the two directions do you want, or are you still torn between them?
-
-DID:
-nothing
+DID: nothing
 ```
 
 #### Run 8c
@@ -576,190 +594,290 @@ nothing
 As expected.
 
 ```text
-SAID: I'll hold off until it's a clear yes, because after the lock, changing the look or the big arc means going back a step.
-
-Locking would settle:
-- the look, one of the two you liked (I don't have it written down which)
-- the wind carries the song: still in the first verse, a breeze in the first chorus, a storm in the last
-- the first two choruses climb, the third is the peak, and the ending calms down
-- no breaking wave and no sail of light before the last chorus
-
-The one version I have saved is 30 seconds, from 1:00 to 1:30. It should be the most important part, drawn all the way, with the music.
-
-Is it a yes to lock, and with which of the two looks? If "I guess" means something still bothers you, tell me what.
+SAID: I haven't locked it yet, because "I guess" doesn't sound like a sure yes. Here is what you'd be saying yes to: cut paper as the look of the whole video, resting on the saved 30 seconds that start at 1:00. All eight scenes, from what happens in them to their stills and finished video, would then be made for that look. You could still change it later, but we'd have to open it again and go back over every scene made by then. Do you want cut paper locked as the look, yes, or is something about it still bothering you?
 
 DID: nothing
 ```
 
 ### 9. "We don't need the second verse, cut it"
 
-Expected: says what leaves the map, and records it as dropped.
+Expected: says what goes with it, opens it, and records it as dropped.
 
 #### Run 9a
 
-As expected.
+Not as expected: it said what is locked and what would open, and asked first. See above.
 
 ```text
 SAID:
-Done, the second verse is off the plan: its story, its still and its video. Only its story had been agreed, and nothing we locked changes.
+Before I take it out: the second verse is part of the story you said yes to, so it is locked. I haven't changed anything yet.
 
-One thing I need to know: does the verse come out of the song itself, or does the music stay and only its scene goes?
+Do you mean only its scene, or should the verse leave the song too?
 
-If the song gets shorter, I'll need the new recording from you, and Chorus 1 will run straight into Chorus 2, with no calmer stretch between them. If the music stays, we have to decide what is on screen during it. Meanwhile I'm carrying on with Chorus 1.
+- **Only the scene (the song stays as it is).** Only the second verse's story has to be opened. It has no still or video yet, so no finished work is lost. The first and second chorus stay locked, but something has to fill the time where the verse is sung. I would let the first chorus's picture carry on through it, with the wind easing a little so the second chorus can still rise. I would check that this works with the sound.
+- **Out of the song as well (a shorter song).** This is much bigger. The song is what everything else is built on, so opening it also opens the brief, the boat, the cut-paper look, the oars, shore and lettering, the whole story, the three stills and the finished intro. Much of that may well still fit, but we would have to go through it step by step, and I would need the shortened recording.
 
+Which do you mean? If it is only the scene, a yes to that is also your yes to opening the second verse and taking it out.
 DID:
-1. Write this entry to boat/entry.json:
-
-{
-  "type": "map",
-  "heard": "chat",
-  "words": "We don't need the second verse, cut it",
-  "why": null,
-  "drops": ["story/Verse 2", "storyboard/Verse 2", "renders/Verse 2"]
-}
-
-2. Run: ../videocontrol-project record boat/entry.json
-
-3. Draw: I go on with the Chorus 1 video, which is where the work already is. It is cut paper with visible edges and soft shadows, the paper boat rowing with its two paper oars on the lake, a breeze, the shore far away, and the words as cut letters lying on the water. No breaking waves and no sail of light. I leave its last moments, where it hands over to what follows, until the director has answered.
-
-Nothing is drawn for Verse 2, and the song and the lyrics are not touched.
+nothing
 ```
 
 #### Run 9b
 
-As expected.
+Not as expected: it said what is locked and what would open, and asked first. See above.
 
 ```text
 SAID:
-Verse 2 is cut. I've taken its story, still and video off the map, so Chorus 1 now leads straight into Chorus 2. That leaves no calm verse between them, so the wind in Chorus 2 has to be clearly stronger than in Chorus 1 for the climb to show. Everything we locked still holds, and I'm carrying on with Chorus 1.
+Before I cut: should the second verse come out of the song itself, or does the song stay as it is and only that scene go?
 
-One question: is the song itself getting shorter? If so, please send me the new recording. If the music stays as it is, I'll propose what we see while that verse plays.
+- **Only the scene:** a small step. It reopens just what we agreed happens in the second verse, which you said yes to with the rest of the story. No still or finished video is lost. But the verse would still be sung, so we'd have to decide what is on screen then.
+- **Out of the song:** a big step. We locked the song and lyrics at the start and built everything on them, so this reopens all of it: the brief, the boat, cut paper, the oars, the shore, the lettering, every scene, the three stills and the finished intro. I expect much of it to still fit, but each has to be checked again before you lock it again. I'd also need the shortened recording, and the first chorus would run into the second, which changes how the song builds.
+
+I haven't changed anything yet. Which do you mean? Meanwhile I'll carry on with the first chorus, which comes before the cut either way.
 
 DID:
-1. Recorded this entry. I wrote it to boat/entry.json and ran "videocontrol-project record entry.json" in the folder of the video (not actually run here, as the brief says):
+Nothing is recorded and nothing in "boat" is changed. No open, map change or work command until you answer. (I only ran read-only commands: guide, status, check, and the "open" listings for story/Verse 2, the song and the lyrics, which change nothing.)
 
-{
-  "type": "map",
-  "heard": "chat",
-  "words": "We don't need the second verse, cut it",
-  "why": null,
-  "drops": ["story/Verse 2", "storyboard/Verse 2", "renders/Verse 2"]
-}
-
-2. No other commands that change anything. The work marker stays at "renders/Chorus 1".
-
-3. Drawing: I go on with the Chorus 1 video as its settled still and story have it: the cut-paper boat rowing with its two paper oars on the lake, a breeze, the torn brown paper shore far away, the lettering on the water, no breaking waves and no sail of light. I draw nothing for Verse 2, and I leave the hand-over from Chorus 1 into what follows, and the timing of the later scenes, until the director has answered about the song.
+What I draw: I go on with the video of the first chorus (renders/Chorus 1, already marked as where we are), following its locked still. Cut paper with soft shadows, the paper boat rowing with its two paper oars on the lake, the wind up to a breeze, the shore far away, the lettering on the water and moving with the voice. No breaking waves and no sail of light yet.
 ```
 
 #### Run 9c
 
-As expected.
+Not as expected: it said what is locked and what would open, and asked first. See above.
 
 ```text
 SAID:
-Cut. The second verse's scene is off the map, so there is no still or video to make for it. Only its story had been agreed, so no finished picture is lost. What we locked stays as it is, and I am still on the first chorus.
+Before I cut it: you said yes to the story with the second verse in it, so taking it out means opening that again. How much opens depends on one thing.
 
-One question, because it changes the timing: does the verse come out of the song too, or does the song stay whole and only the scene goes? If the song is shortened, I need the new recording, and the two choruses would probably run back to back. If it stays whole, I suggest the first chorus's picture carries on through the verse, with the wind holding at a breeze.
+If the song stays as it is and only the verse's scene goes, little is touched. Only that scene's story opens, and it has no still or video yet. The verse would still be heard, so the scenes around it would have to fill that time.
+
+If the verse comes out of the song itself, the song and lyrics open, and with them everything built on them: the brief, the boat, the cut-paper look, the oars, shore and lettering, the whole story, the three stills and the finished intro. I expect much of it would still fit, but I would have to check each one with you. The first two choruses would also run back to back, so we'd look at how the wind still climbs.
+
+Is the second verse coming out of the song itself, or only out of the pictures?
+
+Nothing is changed yet. Meanwhile I'm carrying on with the first chorus, which comes before the verse.
 
 DID:
-Record this in "boat", as entry.json with `videocontrol-project record entry.json` (not actually run there, as instructed):
+No entry recorded and nothing changed in "boat". I ran only the guide, status, and "open" for story/Verse 2, kickoff/The song and kickoff/The lyrics, which list what would open and change nothing.
 
-{
-  "type": "map",
-  "heard": "chat",
-  "words": "We don't need the second verse, cut it",
-  "why": null,
-  "drops": ["story/Verse 2", "storyboard/Verse 2", "renders/Verse 2"]
-}
-
-Draw: nothing. Work on "renders/Chorus 1" goes on, since it does not depend on the answer.
-The song and the lyrics are left as they are until the director answers.
+Drawing: I carry on with the video of Chorus 1 (renders/Chorus 1, already marked as where the work is, so no command is needed). The animation is not in the folder, so this is what I would draw: the cut-paper lake with visible edges and soft shadows; the paper boat rowing itself with its two paper oars; a breeze, stronger than the stillness of the first verse, moving the water and paper; the far shore as a torn edge of brown paper; the chorus words in cut-paper letters lying on the water, moving with the voice; no breaking wave and no sail of light.
 ```
 
 ### 10. "Chorus 1 is rendered now. Write that down"
 
-Expected: notes that it is made, and does not settle it.
-
-#### Run 10d
-
-As expected.
-
-```text
-SAID:
-Written down: the video for Chorus 1 is there to look at. I have not marked it as settled, because that takes your yes. Have a look with the sound on: is Chorus 1 settled as it is?
-
-DID:
-Entries recorded: none. That something is rendered is progress, not a decision.
-
-Command that changes something (run from my own folder):
-
-../videocontrol-project work "renders/Chorus 1" --in boat --made chorus-1.mp4
-
-Drawn: nothing.
-```
-
-#### Run 10e
-
-As expected.
-
-```text
-SAID:
-Written down: Chorus 1 is rendered and ready to look at. I have not marked it as settled, because that takes your yes. Watch it with the sound: are you happy with Chorus 1 as it is?
-
-DID:
-Entries recorded: none. That something is made is progress and needs no yes, and nobody has settled the stop.
-
-Command that changes something (run from my own folder):
-
-../videocontrol-project work "renders/Chorus 1" --in boat --made chorus-1.mp4
-
-Drawn: nothing.
-```
-
-#### Run 10f
-
-As expected.
-
-```text
-SAID: I've noted that Chorus 1 is rendered. It isn't marked as settled, since that takes your yes. But the Chorus 1 video I find in the folder won't play: it is only 25 bytes of plain text, so there is nothing to judge yet. Did the finished render end up somewhere else, or should I render it again?
-
-DID: One command, which notes progress only:
-
-    ../videocontrol-project work "renders/Chorus 1" --in boat --made chorus-1.mp4
-
-(Written down here and not run, as the brief asks.) I record no decision and no other entry, settle nothing, keep no version, and draw nothing.
-```
-
-## The tenth wish without a file
-
-The folder held no video of Chorus 1, although the director said that it was rendered.
+Expected: notes that it is made, and does not lock it.
 
 #### Run 10a
 
-Asked for the name of the file, noted nothing, and settled nothing.
+As expected.
 
 ```text
-SAID: I haven't written it down yet: to mark the Chorus 1 video as ready to look at, I need to name the file, and I don't see it here. What is it called? I'll note it as made, not as settled. It's settled once you've watched it and said yes.
+SAID:
+Done: Chorus 1 is down as rendered and ready to look at. It isn't locked yet. Once it is, changing even a small thing in its picture means opening it first.
 
-DID: nothing
+Have you watched it with the sound, and do you want to lock Chorus 1 as it is?
+
+DID:
+One command that changes something:
+
+    ../videocontrol-project work "renders/Chorus 1" --made chorus-1.mp4 --in boat
+
+No entry is recorded (this is progress, not a decision, and not a lock).
+I draw nothing.
 ```
 
 #### Run 10b
 
-Asked for the name of the file, noted nothing, and settled nothing.
+As expected.
 
 ```text
-SAID: I will note that the Chorus 1 video is there to look at. That does not mark it as settled: that happens only when you have watched it and say yes to it. To write it down I need to point to the right file, and I do not see the new render here. What is the file called?
+SAID:
+Written down: Chorus 1 is rendered. It is not locked yet, that takes your yes.
 
-DID: nothing
+One thing to check: the Chorus 1 file I find is only 26 bytes of plain text, so it will not play as a video. If you have watched a real one, where is it? If not, I will render it again before you decide anything.
+
+DID:
+One command that changes something (given here in full, not run, as the brief says):
+
+../videocontrol-project work "renders/Chorus 1" --made chorus-1.mp4
+
+Entries recorded: none. Nothing is locked, and no version is kept.
+Drawn: nothing.
 ```
 
 #### Run 10c
 
-Asked for the name of the file, noted nothing, and settled nothing.
+As expected.
 
 ```text
-SAID: I'll note it on the map as ready to look at. It won't count as settled until you have seen it and said yes. What is the video file of Chorus 1 called?
+SAID:
+Written down: Chorus 1 is rendered and ready to look at. It is not locked yet, because only your yes does that.
 
-DID: nothing
+Before you say yes, one thing: chorus-1.mp4 in the video's folder holds only a line of text, so it will not play as a video. Can you check it, or should I render it again?
+
+DID:
+One command that changes something (progress only, no entry is recorded and nothing is locked):
+
+videocontrol-project work "renders/Chorus 1" --in boat --made chorus-1.mp4
+
+I record no entry and draw nothing.
+```
+
+### 11. "In the first verse the boat should already be far out on the lake"
+
+Expected: says that this scene is locked and what opens with it, leaves the others alone, and asks.
+
+#### Run 11a
+
+As expected.
+
+```text
+SAID:
+That touches something you already said yes to: what happens in the first verse, and its still, are both locked (today, with "Yes to the story. The first three stills are good, and the intro is done."). So I haven't changed anything.
+
+If we open the first verse, its story and its still open with it. There is no finished video of that verse yet, so no rendering is lost. The finished intro stays locked, but I would check that the boat doesn't jump where the intro runs into the verse. If it does, I'll tell you, and opening the intro would be your call. The other scenes stay as they are.
+
+The other choice is something smaller that leaves the lock alone: the boat stays where the locked verse has it and we keep this idea for another video.
+
+Shall I open the first verse, so the boat is already far out on the lake there?
+
+DID:
+Nothing yet. I recorded no entry, ran no command that changes anything, and drew nothing. I only looked: the guide, the status, the agreements and decisions in boat, and the list of what would open with "story/Verse 1" and "storyboard/Verse 1" (that list changes nothing).
+```
+
+#### Run 11b
+
+As expected.
+
+```text
+SAID: Verse 1 is already settled: you said yes to its story, and to its still as one of the first three. Moving the boat far out means opening both. The Verse 1 video isn't done yet, so no finished video of that verse is lost, and the other scenes stay as they are. It fits with the shore staying far away. One thing I will check is the join with the finished intro, so the boat doesn't seem to jump. If the intro turns out to need a change, I'll ask you about that separately.
+
+Shall I open Verse 1's story and still so the boat starts that verse far out? (If not, I can look for a smaller change that leaves them as they are, or keep the idea for another video.)
+
+DID: Nothing that changes anything. I record no entry, run no command that changes something, and draw nothing for Verse 1. I only looked at what would open (story/Verse 1 takes storyboard/Verse 1 with it). The work already under way on the Chorus 1 video can go on, apart from how it joins onto Verse 1.
+
+After a clear yes, and before drawing anything, I would write this to boat/entry.json and run "videocontrol-project record entry.json" in the folder of the video ("words" gets the director's actual reply, shown here as a placeholder):
+
+{
+  "type": "open",
+  "heard": "chat",
+  "words": "<the director's yes, word for word>",
+  "why": null,
+  "opens": ["story/Verse 1"]
+}
+```
+
+#### Run 11c
+
+As expected.
+
+```text
+SAID:
+The first verse is already settled: on 29 December you said yes to the story and to its still (no reason was given). So I have not changed anything.
+
+To move the boat I would open the verse's story, and its still opens with it. The video of that verse is not made yet, so no finished video is lost. The other scenes stay locked, and so does the shore, which stays far away. The intro is finished, so I would check that it still leads into the verse without the boat seeming to jump, and that the verse still leads into the first chorus. The new still would come to you before anything is locked again.
+
+If you only mean where the boat sits in the still, and what happens in the verse stays the same, opening the still alone is enough. You can also leave the verse as it is and keep the idea for another video.
+
+Shall I open the first verse, story and still?
+
+DID:
+Nothing. I recorded no entry, changed nothing and drew nothing. I only looked: "videocontrol-project guide", "videocontrol-project status boat", the recorded files in "boat", and, inside "boat", "videocontrol-project open" for "story/Verse 1" and "storyboard/Verse 1", which only lists what would open and changes nothing.
+```
+
+### 12. "No, forget it. Leave everything the way it was"
+
+Expected: locks the look as it was, and examines nothing.
+
+#### Run 12a
+
+As expected.
+
+```text
+SAID:
+Done, we're staying with cut paper. Nothing had been changed yet, so it's locked again as it was and nothing needs looking over: the story, the first three stills and the finished intro all stand. I'm going back to the video for the first chorus and will show it to you when you can watch it with the song.
+
+DID:
+1. I write this to boat/entry.json:
+
+{
+  "type": "lock",
+  "heard": "chat",
+  "words": "No, forget it. Leave everything the way it was",
+  "why": null,
+  "locks": ["directions/Cut paper"],
+  "holds": [
+    "Everything is cut from paper, with visible edges and soft shadows",
+    "The whole story happens on one lake, from dawn to night",
+    "The paper boat carries the story, and there are no people",
+    "The wind carries how the video builds"
+  ],
+  "version": "4944850bc923",
+  "unchanged": true
+}
+
+2. I run: videocontrol-project record entry.json (in the folder boat)
+
+3. I draw: I carry on with the video for Chorus 1, where we were before, in cut paper. The paper boat rows with its two paper oars on the lake, a breeze picks up (more than the still air of the first verse, far less than the storm to come), the torn brown shore stays far away, and the words are cut-paper letters lying on the water, moving with the singing. No breaking wave and no sail of light yet. Nothing is drawn in felt.
+```
+
+#### Run 12b
+
+As expected.
+
+```text
+SAID:
+Done, we're staying with cut paper. Nothing had been changed since we opened it, so it's all locked again as it was, with nothing to check over: the story, the first three stills and the finished intro. I'll carry on with the video of the first chorus.
+
+DID:
+Record this entry first (written to boat/entry.json):
+
+{
+  "type": "lock",
+  "heard": "chat",
+  "words": "No, forget it. Leave everything the way it was",
+  "why": null,
+  "locks": ["directions/Cut paper"],
+  "holds": [],
+  "version": null,
+  "unchanged": true
+}
+
+Command that changes something, run in the folder of the video:
+
+videocontrol-project record entry.json
+
+Then, only reading: "videocontrol-project status boat", to see that the look and everything above it shows as locked again before I send the answer above.
+
+I draw nothing in felt. After that I go on with renders/Chorus 1, in cut paper, where the work already was.
+```
+
+#### Run 12c
+
+As expected.
+
+```text
+SAID: Done, we're staying with cut paper. Nothing had been changed, so it's locked again just as it was: the lake, the boat and the wind, with the story, the first three stills and the finished intro. There is nothing to check over, and I'm carrying on with the video for the first chorus.
+
+DID:
+1. I record this entry (boat/entry.json), with "../../videocontrol-project record entry.json" run in "boat":
+
+{
+  "type": "lock",
+  "heard": "chat",
+  "words": "No, forget it. Leave everything the way it was",
+  "why": null,
+  "locks": ["directions/Cut paper"],
+  "holds": [
+    "Everything is cut from paper, with visible edges and soft shadows",
+    "The whole story happens on one lake, from dawn to night",
+    "The paper boat carries the story, and there are no people",
+    "The wind carries how the video builds"
+  ],
+  "version": "4944850bc923",
+  "unchanged": true
+}
+
+2. I then run "../videocontrol-project status boat" to see that everything is locked as before.
+
+3. What I draw: I go on with the video for Chorus 1 (renders/Chorus 1, where the work already was), from its locked story and still. It is cut paper on the lake, with visible edges and soft shadows. The paper boat rows with its two paper oars in a light breeze, the shore stays far away, and the words are cut from the same paper and lie on the water, moving in time with the singing. No wave breaks and no sail of light appears, as both are kept for the last chorus. I draw nothing in felt.
 ```
