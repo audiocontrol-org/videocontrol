@@ -27,11 +27,11 @@ import { start, type Started } from '@/e2e/helpers/command'
 import { sha256 } from '@/e2e/helpers/hash'
 import { signalAll } from '@/e2e/helpers/processes'
 import {
-  createSceneFolder,
+  createAnimationFolder,
   EXAMPLE,
   slowed,
-  type SceneFolder,
-} from '@/e2e/helpers/scenes'
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 import { PATIENCE } from '@/interrupt'
 import { listenLocally } from '@/listen'
 import { clickTimes } from '@/test/media/clicks'
@@ -41,8 +41,8 @@ const SMALL = 'width: 320, height: 180'
 const EARLIER = 'an earlier file'
 const WAIT = { timeout: 20_000 }
 
-let folder: SceneFolder
-/** What is in the folder of the scenes before a test. */
+let folder: AnimationFolder
+/** What is in the folder of the animations before a test. */
 let before: string[]
 let started: Started[] = []
 
@@ -62,8 +62,8 @@ const redImage = () =>
   ])
 
 beforeAll(() => {
-  folder = createSceneFolder('mein Stück ')
-  folder.change('scene', `{ ${SMALL} }`)
+  folder = createAnimationFolder('mein Stück ')
+  folder.change('animation', `{ ${SMALL} }`)
   folder.change('slow', `{ ${SMALL}, ...${slowed('50')} }`)
 })
 beforeEach(() => {
@@ -89,7 +89,7 @@ describe('videocontrol render', () => {
       'ein é.mp4',
     ]
     const { status, out, err, left } = await run(args).ended
-    // Git ignores the folder of these scenes
+    // Git ignores the folder of these animations
     expect(err).toMatch(
       /^Not all .+ is committed.+\nDrawing 24 pictures with .+\n24 of 24 pictures\n$/
     )
@@ -105,7 +105,7 @@ describe('videocontrol render', () => {
 
   it('replaces an earlier file when all is done', async () => {
     writeFileSync(at('a.mp4'), EARLIER)
-    const args = ['render', 'scene.ts', '--to', '0.5', '--out', 'a.mp4']
+    const args = ['render', 'animation.ts', '--to', '0.5', '--out', 'a.mp4']
     expect((await run(args).ended).status).toBe(0)
     expect(countFrames(at('a.mp4'))).toBe(12)
     expect(added()).toEqual(['a.mp4', 'a.mp4.json'])
@@ -161,7 +161,7 @@ describe('two renders to one output', () => {
   })
 })
 
-describe('a scene that is named through a linked folder', () => {
+describe('an animation that is named through a linked folder', () => {
   const OWN = 'deep/own.png'
 
   beforeAll(() => {
@@ -171,8 +171,8 @@ describe('a scene that is named through a linked folder', () => {
     copyFileSync(join(dirname(EXAMPLE), 'sound.wav'), at('deep/song.wav'))
     writeFileSync(at(OWN), redImage())
     folder.write(
-      'deep/inner/scene',
-      `import good from '../../scene'
+      'deep/inner/animation',
+      `import good from '../../animation'
 const { words, fonts } = good.files
 export default {
   ...good,
@@ -188,7 +188,7 @@ export default {
   })
 
   it('has the same sound as in the preview', async () => {
-    const args = ['render', 'link/scene.ts', '--from', '2.5', '--to', '3.5']
+    const args = ['render', 'link/animation.ts', '--from', '2.5', '--to', '3.5']
     const { status, err } = await run([...args, '--out', 'a.mp4']).ended
     expect(err).not.toContain('Error')
     expect(status).toBe(0)
@@ -196,9 +196,9 @@ export default {
   })
 
   it('keeps its own files', async () => {
-    const args = ['frame', 'link/scene.ts', '--at', '1', '--out', OWN]
+    const args = ['frame', 'link/animation.ts', '--at', '1', '--out', OWN]
     const { status, err } = await run(args).ended
-    expect(err).toMatch(/own\.png is a file of the scene/)
+    expect(err).toMatch(/own\.png is a file of the animation/)
     expect(status).toBe(1)
     expect(readFileSync(at(OWN)).equals(redImage())).toBe(true)
   })
@@ -206,8 +206,8 @@ export default {
 
 describe('videocontrol frame', () => {
   it('writes the raw picture that a time in the preview stands for', async () => {
-    const source = await openFrames(at('scene.ts'))
-    const time = timeText(100, source.scene)
+    const source = await openFrames(at('animation.ts'))
+    const time = timeText(100, source.animation)
     const raw = await source.frame(100).finally(source.close)
 
     // ffmpeg would take this name for a row of pictures
@@ -243,7 +243,7 @@ describe('videocontrol preview', () => {
     const opened: string[] = []
     const texts = { out: '', err: '' }
     const ended = preview(
-      { sceneFile: at('scene.ts'), open },
+      { animationFile: at('animation.ts'), open },
       {
         out: { write: (text) => (texts.out += text) },
         err: { write: (text) => (texts.err += text) },
@@ -305,14 +305,14 @@ describe('a command that cannot be done', () => {
     folder.change('own', without("images: { sky: 'own.png' }"))
     folder.write(
       'importing',
-      "import './own.png?url'\nexport { default } from './scene'"
+      "import './own.png?url'\nexport { default } from './animation'"
     )
     folder.write('broken', 'export default {{')
     folder.write(
       'sinking',
-      `import { defineScene } from '@videocontrol/scene'
-import good from './scene'
-export default defineScene({
+      `import { defineAnimation } from '@videocontrol/animation'
+import good from './animation'
+export default defineAnimation({
   ...good,
   create: () => () => {
     throw new Error('the boat sank')
@@ -329,9 +329,9 @@ export default defineScene({
     ['option', ['render', '--form', '1'], /^"render" has no option --form/],
     ['value', ['frame', '--at'], /^--at needs a value, such as --at 82\.6$/],
     [
-      'scene',
+      'animation',
       ['frame', 'gone.ts', ...FRAME],
-      /^There is no scene file .*gone\.ts$/,
+      /^There is no animation file .*gone\.ts$/,
     ],
     ['sound', ['frame', 'no sound.ts', ...FRAME], /"gone\.wav".* is missing/],
     ['words', ['frame', 'no words.ts', ...FRAME], /"gone\.json".* is missing/],
@@ -339,7 +339,7 @@ export default defineScene({
     [
       'time',
       ['frame', '--at', '8', '--out', 'a.png'],
-      /before the end of the scene, which is 8 s long, not 8$/,
+      /before the end of the animation, which is 8 s long, not 8$/,
     ],
     [
       'folder',
@@ -385,20 +385,20 @@ export default defineScene({
   })
 
   it.each(['own', 'importing'])(
-    'replaces no file of the scene: %s',
+    'replaces no file of the animation: %s',
     async (name) => {
       const image = redImage()
       writeFileSync(at('own.png'), image)
       const args = ['frame', `${name}.ts`, '--at', '1', '--out', './own.png']
       const { status, err } = await run(args).ended
       expect(status).toBe(1)
-      expect(err).toMatch(/own\.png is a file of the scene/)
+      expect(err).toMatch(/own\.png is a file of the animation/)
       expect(readFileSync(at('own.png')).equals(image)).toBe(true)
     }
   )
 
   it('names a folder that cannot be written to', async () => {
-    const locked = createSceneFolder()
+    const locked = createAnimationFolder()
     chmodSync(locked.path, 0o555)
     try {
       const out = join(locked.path, 'a.mp4')
@@ -476,7 +476,7 @@ describe('a render that ends early', () => {
     expectEarlierFile()
   })
 
-  it('can be stopped while a picture of the scene never ends', async () => {
+  it('can be stopped while a picture of the animation never ends', async () => {
     let begun = false
     const server = await listenLocally((_request, response) => {
       begun = true

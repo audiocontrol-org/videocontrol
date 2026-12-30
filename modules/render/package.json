@@ -34,12 +34,12 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "preview:example": "tsx src/cli.ts preview ../../examples/crossing/scene.ts",
-    "render:example": "tsx src/cli.ts render ../../examples/crossing/scene.ts --out ../../examples/crossing/crossing.mp4",
+    "preview:example": "tsx src/cli.ts preview ../../examples/crossing/animation.ts",
+    "render:example": "tsx src/cli.ts render ../../examples/crossing/animation.ts --out ../../examples/crossing/crossing.mp4",
     "clean": "rm -rf dist"
   },
   "dependencies": {
-    "@videocontrol/scene": "workspace:*",
+    "@videocontrol/animation": "workspace:*",
     "@videocontrol/video-core": "workspace:*",
     "playwright": "1.66.1",
     "vite": "^5.0.12"

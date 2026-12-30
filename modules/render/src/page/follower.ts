@@ -53,7 +53,7 @@ export function createFollower(parts: FollowerParts): Follower {
       busy = true
       drawUntilDue().then(
         () => (busy = false),
-        // It stays busy: a scene that has failed may draw anything
+        // It stays busy: an animation that has failed may draw anything
         (error: unknown) => parts.onError(error)
       )
     },

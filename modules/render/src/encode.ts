@@ -1,11 +1,11 @@
 /** Writes pictures to a file with ffmpeg: a video with its sound, or one. */
 import { resolve } from 'node:path'
-import { checkPicture, stepTime } from '@videocontrol/scene'
+import { checkPicture, stepTime } from '@videocontrol/animation'
 import type { FrameSource } from '@/browser'
 import { startFfmpeg } from '@/ffmpeg'
 
 interface Pictures {
-  source: Pick<FrameSource, 'scene' | 'frame'>
+  source: Pick<FrameSource, 'animation' | 'frame'>
   /** The number of the first picture, and how many there are. */
   first: number
   count: number
@@ -32,15 +32,15 @@ async function sendPictures(
   { source, first, count, onPicture, stop }: Pictures,
   options: string[]
 ): Promise<void> {
-  const { scene } = source
+  const { animation } = source
   if (!(count > 0)) throw new Error(`Cannot write ${count} pictures`)
-  checkPicture(scene, first)
-  checkPicture(scene, first + count - 1)
+  checkPicture(animation, first)
+  checkPicture(animation, first + count - 1)
   stop?.throwIfAborted()
   const ffmpeg = startFfmpeg([
     ...['-f', 'rawvideo', '-pixel_format', 'rgba'],
-    ...['-video_size', `${scene.width}x${scene.height}`],
-    ...['-framerate', String(scene.frameRate), '-i', 'pipe:0'],
+    ...['-video_size', `${animation.width}x${animation.height}`],
+    ...['-framerate', String(animation.frameRate), '-i', 'pipe:0'],
     ...options,
   ])
   stop?.addEventListener('abort', ffmpeg.stop)
@@ -60,7 +60,7 @@ async function sendPictures(
 
 export function encode(options: EncodeOptions): Promise<void> {
   const { source, soundFile, first, count, output } = options
-  const { frameRate } = source.scene
+  const { frameRate } = source.animation
   return sendPictures(options, [
     ...['-ss', String(stepTime(first, frameRate))],
     ...['-t', String(stepTime(count, frameRate))],

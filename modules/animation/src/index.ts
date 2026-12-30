@@ -30,14 +30,14 @@ export type {
 export { seededRandom, type Random } from './random'
 export {
   checkPicture,
-  defineScene,
+  defineAnimation,
   lastPicture,
   nearestPicture,
   pictureCount,
-  type Scene,
-  type SceneFiles,
+  type Animation,
+  type AnimationFiles,
   type Stage,
-} from './scene'
+} from './animation'
 export { SPACE_WIDTH } from './space'
 export { between, stepNumber, stepped, stepsUntil, stepTime } from './time'
 export { edgeGlow, glowAt, letterLight } from './words/glow'

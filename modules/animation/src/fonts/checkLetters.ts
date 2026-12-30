@@ -57,7 +57,7 @@ function loadedFace(family: string): FontFace {
     if (name === family && face.status === 'loaded') return face
   }
   throw new Error(
-    `The font "${family}" is not loaded. It must be in the files of the scene`
+    `The font "${family}" is not loaded. It must be in the files of the animation`
   )
 }
 

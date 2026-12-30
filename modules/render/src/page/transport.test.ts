@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import type { Player } from '@/page/player'
 import { createTransport, type Transport } from '@/page/transport'
 
-const SCENE = { frameRate: 24, seconds: 8 }
+const ANIMATION = { frameRate: 24, seconds: 8 }
 
 /** A sound that a test moves on by hand. */
 function fakePlayer() {
@@ -27,7 +27,7 @@ describe('createTransport', () => {
   let transport: Transport
   beforeEach(() => {
     fake = fakePlayer()
-    transport = createTransport(SCENE, fake.player)
+    transport = createTransport(ANIMATION, fake.player)
   })
 
   it('shows the picture that is due in the sound', async () => {
@@ -59,7 +59,7 @@ describe('createTransport', () => {
     expect(fake.starts).toEqual([0, 2.51])
   })
 
-  it('moves by one picture, and stays inside the scene', () => {
+  it('moves by one picture, and stays inside the animation', () => {
     transport.step(-1)
     expect(transport.picture()).toBe(0)
     transport.step(1)

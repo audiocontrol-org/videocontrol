@@ -8,7 +8,7 @@ import { isAbsolute, join } from 'node:path'
  * files have no version, so that a project need not change with each one.
  */
 
-const MODULES = './modules/{video-core,scene,render,project}'
+const MODULES = './modules/{video-core,animation,render,project}'
 
 const [, , folder] = process.argv
 if (folder === undefined || !isAbsolute(folder)) {

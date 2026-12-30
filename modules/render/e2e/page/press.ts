@@ -7,7 +7,7 @@ import {
   type PictureLook,
   type Press,
   type Shape,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 import { hash, LARGE, pixelsOf, SEED, SMALL, thrownBy } from './pictures'
 
 const NEWS = { color: '#cccccc', light: 1, touch: 3 }

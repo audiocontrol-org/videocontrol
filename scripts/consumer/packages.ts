@@ -2,7 +2,7 @@
 import { readdirSync } from 'node:fs'
 import { access, readdir, realpath } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { isObject } from '@/modules/scene/src/check'
+import { isObject } from '@/modules/animation/src/check'
 import { isInRepository, REPOSITORY, run } from '@/scripts/consumer/run'
 
 interface Expected {
@@ -20,7 +20,7 @@ const STANDARD = ['process', 'creative'].flatMap((kind) =>
 
 const PACKAGES: Readonly<Record<string, Expected>> = {
   '@videocontrol/video-core': { files: [], commands: [] },
-  '@videocontrol/scene': { files: [], commands: [] },
+  '@videocontrol/animation': { files: [], commands: [] },
   '@videocontrol/render': {
     files: [
       'README.md',

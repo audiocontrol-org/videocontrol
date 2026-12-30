@@ -1,10 +1,10 @@
-/** Where the preview is in the scene. While it plays, the sound decides. */
+/** Where the preview is in the animation. While it plays, the sound decides. */
 import {
   lastPicture,
   nearestPicture,
   stepTime,
-  type Scene,
-} from '@videocontrol/scene'
+  type Animation,
+} from '@videocontrol/animation'
 import { frameDueAt } from '@/clock'
 import type { Player } from '@/page/player'
 
@@ -32,17 +32,17 @@ export interface Transport {
 }
 
 export function createTransport(
-  scene: Pick<Scene, 'frameRate' | 'seconds'>,
+  animation: Pick<Animation, 'frameRate' | 'seconds'>,
   player: Player
 ): Transport {
-  const last = lastPicture(scene)
+  const last = lastPicture(animation)
   let at = 0
   let playing = false
   let starts = 0
 
   const seconds = () => (playing ? player.heard() : at)
   const picture = (later = 0) =>
-    frameDueAt(seconds() + (playing ? later : 0), scene)
+    frameDueAt(seconds() + (playing ? later : 0), animation)
 
   async function playFrom(from: number): Promise<Start> {
     const mine = ++starts
@@ -62,7 +62,7 @@ export function createTransport(
   }
 
   async function showPicture(frame: number): Promise<Start> {
-    const time = stepTime(nearestPicture(scene, frame), scene.frameRate)
+    const time = stepTime(nearestPicture(animation, frame), animation.frameRate)
     if (playing) return playFrom(time)
     at = time
     return 'paused'
@@ -82,7 +82,7 @@ export function createTransport(
     check() {
       if (!playing) return 'paused'
       const stuck = player.isStuck()
-      const ended = player.heard() >= scene.seconds
+      const ended = player.heard() >= animation.seconds
       if (stuck || ended) pause()
       return ended ? 'ended' : stuck ? 'stuck' : 'playing'
     },

@@ -1,4 +1,4 @@
-/** Knows the scene's own modules, and explains errors by their lines. */
+/** Knows the animation's own modules, and explains errors by their lines. */
 import { dirname, resolve, sep } from 'node:path'
 import type { Plugin, ViteDevServer } from 'vite'
 import { placeOf } from '@/place'
@@ -9,7 +9,7 @@ export interface Sources {
   readonly plugin: Plugin
   /** The files of these modules, so far. */
   readonly files: ReadonlySet<string>
-  /** Adds what Vite could not load, and the place in the scene's own code. */
+  /** Adds what Vite could not load, and the place in the animation's own code. */
   explain(error: ThrownError): Promise<ErrorInfo>
   /** Calls back with each place where a module was looked for in vain. */
   onMissing(listener: (place: string) => void): void
@@ -33,12 +33,12 @@ function withProblems(message: string, problems: readonly string[]): string {
 }
 
 export function createSources(
-  sceneFile: string,
+  animationFile: string,
   problems: readonly string[]
 ): Sources {
-  const folder = dirname(sceneFile)
-  // The scene's own modules: its file, and all that it imports by a path
-  const files = new Set([sceneFile])
+  const folder = dirname(animationFile)
+  // The animation's own modules: its file, and all that it imports by a path
+  const files = new Set([animationFile])
   const listeners: ((place: string) => void)[] = []
   let vite: ViteDevServer | undefined
 
@@ -68,7 +68,7 @@ export function createSources(
     },
 
     async explain({ message, stack, problemsBefore }) {
-      if (!vite) throw new Error('The server of the scene has not started')
+      if (!vite) throw new Error('The server of the animation has not started')
       return {
         message: withProblems(
           message,

@@ -9,19 +9,19 @@ This repository holds the tools only. Each video lives in its own repository and
 | Module                                             | What it does today                                                                                                                                                                                                                                                                                  |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | [`modules/video-core`](modules/video-core)         | A browser library. `AudioEngine` loads, plays and analyzes audio. `VideoRecorder` records a canvas and audio to an MP4 file, or to WebM if the browser cannot record MP4. Other projects can install it.                                                                                            |
-| [`modules/scene`](modules/scene)                   | What an animated scene is drawn with: sheets of lit paper, a printed page whose parts can turn to leaded glass, letters that light up as they are sung, film effects, and helpers for time and chance.                                                                                              |
-| [`modules/render`](modules/render)                 | The command `videocontrol`. It shows a scene with its sound in your browser, and writes it to a picture or an MP4 file.                                                                                                                                                                             |
+| [`modules/animation`](modules/animation)           | What an animation is drawn with: sheets of lit paper, a printed page whose parts can turn to leaded glass, letters that light up as they are sung, film effects, and helpers for time and chance.                                                                                                   |
+| [`modules/render`](modules/render)                 | The command `videocontrol`. It shows an animation with its sound in your browser, and writes it to a picture or an MP4 file.                                                                                                                                                                        |
 | [`modules/project`](modules/project)               | The command `videocontrol-project`. It keeps what people have agreed about a video, knows at which stage it is, and keeps a copy of every version.                                                                                                                                                  |
 | [`modules/phosphor-scope`](modules/phosphor-scope) | A browser app that shows an audio file on a photographed oscilloscope, as a waveform, a Lissajous figure or a spectrum. It can record the result, in real time, as an MP4 file (H.264 and AAC). Page and recording show the same 24 pictures per second, like film.                                 |
 | [`modules/text-overlay`](modules/text-overlay)     | A command-line tool and a browser editor that turn a YAML file into titles, lower-thirds, callouts, code and parameter labels. It renders ProRes 4444 video, WebM video or PNG images with a transparent background, to place over other footage. It depends on Remotion, which is not open source. |
 
-With `scene` and `render`, you can write an animated music video in code and render all of it in time with its sound. Each picture is drawn by itself, not recorded in real time, so none is missed. You write the scenes yourself: there are no templates and no visual editor for them. No package is published to npm.
+With `animation` and `render`, you can write an animated music video in code and render all of it in time with its sound. Each picture is drawn by itself, not recorded in real time, so none is missed. You write the animations yourself: there are no templates and no visual editor for them. No package is published to npm.
 
 ## Requirements
 
 - Node 22.
 - pnpm 8.15.1. Each install root names this version in the `packageManager` field of its `package.json`, and Corepack selects it from there. Corepack comes with Node 22 but is off by default. Turn it on once with `corepack enable`.
-- For rendering scenes and for the integration tests: `ffmpeg` and `ffprobe` on your `PATH` (`brew install ffmpeg` installs both on macOS) and Playwright's Chromium, installed below.
+- For rendering animations and for the integration tests: `ffmpeg` and `ffprobe` on your `PATH` (`brew install ffmpeg` installs both on macOS) and Playwright's Chromium, installed below.
 
 CI checks the code on Linux. The integration tests are run by hand on macOS. Other systems have not been tried.
 
@@ -48,29 +48,29 @@ pnpm dev:editor
 
 It opens http://localhost:3001/editor.html. The [text-overlay README](modules/text-overlay/README.md) describes the YAML format and the rendering commands.
 
-## Write an animated scene
+## Write an animation
 
-A scene is a TypeScript file that draws the picture for any time in a song. The example in [`examples/crossing`](examples/crossing) is a small boat on paper water. After `pnpm install`, watch it with `pnpm preview:example`, one of the commands below.
+An animation is a TypeScript file that draws the picture for any time in a song. The example in [`examples/crossing`](examples/crossing) is a small boat on paper water. After `pnpm install`, watch it with `pnpm preview:example`, one of the commands below.
 
-Your own video belongs in a repository of its own. [The guide](modules/render/README.md) explains how to install the packages there, with a complete small scene to start from.
+Your own video belongs in a repository of its own. [The guide](modules/render/README.md) explains how to install the packages there, with a complete small animation to start from.
 
 ## Commands
 
 Run the first group in the repository root, and the second in `modules/text-overlay`.
 
-| At the root                  | What it does                                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                   | Starts the oscilloscope app                                                                             |
-| `pnpm lint`                  | Lints everything except `text-overlay`                                                                  |
-| `pnpm typecheck`             | Checks types                                                                                            |
-| `pnpm build`                 | Builds all modules except `text-overlay`                                                                |
-| `pnpm test`                  | Runs the unit tests                                                                                     |
-| `pnpm test:integration`      | Runs the integration tests                                                                              |
-| `pnpm check:consumer`        | Checks that other projects can install and use the packages                                             |
-| `pnpm pack:modules <folder>` | Packs `video-core`, `scene`, `render` and `project` for another project. The folder needs its full path |
-| `pnpm preview:example`       | Shows the example scene in your browser, until Ctrl+C                                                   |
-| `pnpm render:example`        | Writes the example scene to `examples/crossing/crossing.mp4`                                            |
-| `pnpm check:isolation`       | Checks that the root install contains no Remotion package                                               |
+| At the root                  | What it does                                                                                                |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                   | Starts the oscilloscope app                                                                                 |
+| `pnpm lint`                  | Lints everything except `text-overlay`                                                                      |
+| `pnpm typecheck`             | Checks types                                                                                                |
+| `pnpm build`                 | Builds all modules except `text-overlay`                                                                    |
+| `pnpm test`                  | Runs the unit tests                                                                                         |
+| `pnpm test:integration`      | Runs the integration tests                                                                                  |
+| `pnpm check:consumer`        | Checks that other projects can install and use the packages                                                 |
+| `pnpm pack:modules <folder>` | Packs `video-core`, `animation`, `render` and `project` for another project. The folder needs its full path |
+| `pnpm preview:example`       | Shows the example animation in your browser, until Ctrl+C                                                   |
+| `pnpm render:example`        | Writes the example animation to `examples/crossing/crossing.mp4`                                            |
+| `pnpm check:isolation`       | Checks that the root install contains no Remotion package                                                   |
 
 | In `modules/text-overlay` | What it does                                               |
 | ------------------------- | ---------------------------------------------------------- |
@@ -88,12 +88,12 @@ Run the first group in the repository root, and the second in `modules/text-over
 
 **`pnpm test`** runs unit tests only. It never starts a browser or a render. Run it while you work.
 
-- At the root, it covers audio playback and analysis, recording sessions, the recording controls, keyboard shortcuts, the layout of the scope, and the parts of scenes and of their commands that need no browser.
+- At the root, it covers audio playback and analysis, recording sessions, the recording controls, keyboard shortcuts, the layout of the scope, and the parts of animations and of their commands that need no browser.
 - In `text-overlay`, it covers reading and checking YAML, frame ranges, transitions, error positions and syntax highlighting.
 
 **`pnpm test:integration`** starts real browsers, renders and processes, and is slower.
 
-- At the root, it packs `video-core`, `scene`, `render` and `project`, installs them in temporary projects outside the repository and renders scenes there, one of them from the text of the guide. It then runs the oscilloscope app in Chromium, compares what it draws for different signals, decodes the files it records, and compares them with what the page showed. Finally, it draws, previews and renders scenes, and checks pictures, sound and errors.
+- At the root, it packs `video-core`, `animation`, `render` and `project`, installs them in temporary projects outside the repository and renders animations there, one of them from the text of the guide. It then runs the oscilloscope app in Chromium, compares what it draws for different signals, decodes the files it records, and compares them with what the page showed. Finally, it draws, previews and renders animations, and checks pictures, sound and errors.
 - In `text-overlay`, it runs the command-line tool, renders short videos and checks their length, text and transparency, then runs the editor in Chromium and compares its preview with a render.
 
 CI runs the static checks, builds and unit tests, but no integration tests. **Run both integration suites before merging a change to recording, rendering or packaging**, because CI cannot notice if one of these breaks.

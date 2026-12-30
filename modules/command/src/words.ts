@@ -7,7 +7,7 @@ export interface Option {
   needed?: boolean
 }
 
-/** What can be named without an option, such as a scene. */
+/** What can be named without an option, such as an animation. */
 export interface Named {
   what: string
   example: string

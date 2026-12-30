@@ -1,4 +1,4 @@
-import { pictureCount } from '@videocontrol/scene'
+import { pictureCount } from '@videocontrol/animation'
 import {
   AudioEngine,
   DEFAULT_VIDEO_FORMAT,
@@ -17,7 +17,7 @@ import {
 import { AudioEngine as SubpathAudioEngine } from '@videocontrol/video-core/audio'
 import { VideoRecorder as SubpathVideoRecorder } from '@videocontrol/video-core/recording'
 import { VIDEO_FORMATS as SUBPATH_VIDEO_FORMATS } from '@videocontrol/video-core/types'
-import scene from '../scene/scene.ts'
+import animation from '../animation/animation.ts'
 
 // The root and subpath imports must name the same declarations
 const engine: AudioEngine = new SubpathAudioEngine()
@@ -57,7 +57,7 @@ document.body.textContent = JSON.stringify({
   subpathConfig,
   durations,
   formats,
-  pictures: pictureCount(scene),
+  pictures: pictureCount(animation),
   pictureSeconds: 1 / FILM_FRAME_RATE,
   recording,
   messages,

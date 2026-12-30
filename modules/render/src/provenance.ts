@@ -7,8 +7,8 @@ import {
   ifThere,
   type Rendered,
 } from '@videocontrol/command'
-import type { SceneFiles } from '@videocontrol/scene'
-import { listedPaths, sceneFilePath } from '@/files'
+import type { AnimationFiles } from '@videocontrol/animation'
+import { listedPaths, animationFilePath } from '@/files'
 
 const LOCKFILES = [
   'pnpm-lock.yaml',
@@ -63,14 +63,14 @@ async function sourcesOf(
 
 /** Looks up the commit, and the fingerprints of what Git may not have. */
 export async function provenanceOf(
-  sceneFile: string,
-  files: SceneFiles,
+  animationFile: string,
+  files: AnimationFiles,
   ownFiles: readonly string[]
 ): Promise<Pick<Rendered, 'sources' | 'files'>> {
-  const folder = dirname(sceneFile)
+  const folder = dirname(animationFile)
   const lockfile = await findLockfile(folder)
   const listed = new Set(
-    listedPaths(files).map((path) => sceneFilePath(sceneFile, path))
+    listedPaths(files).map((path) => animationFilePath(animationFile, path))
   )
   const others = [...listed, ...(lockfile === undefined ? [] : [lockfile])]
   const [sources, ...prints] = await Promise.all([
@@ -93,7 +93,7 @@ export async function provenanceOf(
 export function warningFor(sources: Rendered['sources']): string | undefined {
   if (sources?.changed === false) return undefined
   const why = sources
-    ? 'Not all that this scene is made of is committed'
-    : 'This scene is not in a commit of Git'
+    ? 'Not all that this animation is made of is committed'
+    : 'This animation is not in a commit of Git'
   return `${why}, so nobody could make exactly this video again from its sources.\n`
 }

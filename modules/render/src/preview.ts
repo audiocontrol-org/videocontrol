@@ -1,4 +1,4 @@
-/** Shows a scene with its sound in the user's own browser. */
+/** Shows an animation with its sound in the user's own browser. */
 import { resolve } from 'node:path'
 import { PREVIEW_PAGE } from '@/previewPage'
 import { startServer } from '@/server'
@@ -9,8 +9,11 @@ export interface Preview {
   close(): Promise<void>
 }
 
-/** Serves the preview of a scene. It follows the files of the scene. */
-export async function openPreview(sceneFile: string): Promise<Preview> {
-  const { origin, close } = await startServer(resolve(sceneFile), PREVIEW_PAGE)
+/** Serves the preview of an animation. It follows the files of the animation. */
+export async function openPreview(animationFile: string): Promise<Preview> {
+  const { origin, close } = await startServer(
+    resolve(animationFile),
+    PREVIEW_PAGE
+  )
   return { url: `${origin}/`, close }
 }

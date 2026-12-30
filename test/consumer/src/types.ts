@@ -1,4 +1,4 @@
-/** Every type of the scene package has to be there for an author to use. */
+/** Every type of the animation package has to be there for an author to use. */
 import type {
   ApplyChosen,
   ApplyEffect,
@@ -17,8 +17,8 @@ import type {
   Random,
   Rect,
   Rgb,
-  Scene,
-  SceneFiles,
+  Animation,
+  AnimationFiles,
   Shape,
   SheetLook,
   Stage,
@@ -26,7 +26,7 @@ import type {
   TrackOptions,
   WarmPrintSettings,
   Word,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 
 export interface Used {
   effects: [
@@ -38,6 +38,6 @@ export interface Used {
     Rect,
   ]
   paper: [Lamp, Letter, LetterLook, Limb, Paper, Point, Rgb, Shape, SheetLook]
-  scene: [Layer, Random, Scene, SceneFiles, Stage]
+  animation: [Layer, Random, Animation, AnimationFiles, Stage]
   words: [PlacedLetter, Track, TrackOptions, Word]
 }

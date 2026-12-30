@@ -1,6 +1,6 @@
 /**
- * The example scene: a small boat crosses the water while night turns to day.
- * A scene is loaded as it is, so it finds its own files by relative imports.
+ * The example animation: a small boat crosses the water while night turns to day.
+ * An animation is loaded as it is, so it finds its own files by relative imports.
  */
 import {
   below,
@@ -8,7 +8,7 @@ import {
   choose,
   createMeasure,
   createTrack,
-  defineScene,
+  defineAnimation,
   disc,
   letterLight,
   mixColors,
@@ -22,7 +22,7 @@ import {
   type Limb,
   type Rgb,
   type Stage,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 import {
   afloat,
   BOAT,
@@ -246,7 +246,7 @@ function create({
   }
 }
 
-export default defineScene({
+export default defineAnimation({
   width: 1920,
   height: 1080,
   frameRate: FRAME_RATE,

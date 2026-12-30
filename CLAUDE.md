@@ -13,10 +13,18 @@ Video Control is a collection of tools for generating music videos that respond 
 - **Modules** live in `modules/` directory
 - **Shared code** in `modules/video-core/` for audio analysis, recording infrastructure
 - **Visualizers** are separate modules (e.g., `modules/phosphor-scope/`)
-- **`modules/scene`** is what an authored scene draws with: paper, a printed page with glass, words in time, effects, time and seeded randomness. It knows nothing about files or commands
+- **`modules/animation`** is what an authored animation draws with: paper, a printed page with glass, words in time, effects, time and seeded randomness. It knows nothing about files or commands
 - **`modules/render`** is the command `videocontrol` with `preview`, `frame` and `render`. Its [README](modules/render/README.md) is the guide for authors. `pnpm check:consumer` runs the guide's files and commands, so keep the words after its code fences
 - **`modules/project`** is the command `videocontrol-project`: what was agreed about a video, its stage and its versions. Its output never says "policy", which is our word in code and documents. Its [guide](modules/project/guide.md) tells an agent how to work on a video. After changing the guide, repeat the [trial](modules/project/trial/README.md)
 - **`modules/command`** is what both commands share: reading command lines, and writing files as a whole. It has no build, is bundled into both, and uses relative imports
+
+## Words
+
+Use these the same way in code, documents and on pages:
+
+- **Animation:** the TypeScript file that draws a whole video, made with `defineAnimation`. It is usually called `animation.ts`. Never call it a scene
+- **Act, scene, shot:** as in film. A video has acts, an act has scenes, a scene has shots. A scene is a stretch of the video in which one thing happens, often one part of the song. Acts are optional
+- **Video:** what is rendered and watched
 
 ## Technical Standards
 
@@ -36,13 +44,13 @@ Video Control is a collection of tools for generating music videos that respond 
 - Use composition over inheritance
 - Interface-first design for cross-boundary contracts
 - **Never write the same logic twice.** Find the existing code and share it, or extract it first. Similar code that must stay in step counts as duplicate, even if it is not identical.
-- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`. For authored scenes, `createHost` in `modules/render/src/page/host.ts` is the only place that finishes a picture.
-- **No unseeded randomness in a picture.** A picture depends only on the scene, its files, its seed and its time. Use `seededRandom`, never `Math.random`, `Date.now` or `performance.now`.
+- **One renderer for preview and output.** What a tool shows and what it records or exports must come from the same drawing function. Neither side may add, skip or adjust anything. In `phosphor-scope` that function is `createPictureDrawer`. For authored animations, `createHost` in `modules/render/src/page/host.ts` is the only place that finishes a picture.
+- **No unseeded randomness in a picture.** A picture depends only on the animation, its files, its seed and its time. Use `seededRandom`, never `Math.random`, `Date.now` or `performance.now`.
 - **Always use `/design` and the `frontend-design` plugin in creative work, where they apply:** looks and directions for a video, storyboards, lettering, title pictures, and the design of pages. If one of them is not available, say so before going on without it. How a video is made is described in [principles and practices](docs/workflow/principles-and-practices.md).
 - **Every code review must look for duplicated logic**, including between the change and the code around it, and in recovered or imported code. It must be fixed before merging. Never defer it as cosmetic or list its effects as known limitations.
 - **Judge problems by realistic use:** one person making a video on one computer. Do not chase rare edge cases, such as many instances at once or several computers.
 
-## Commands for scenes
+## Commands for animations
 
 - `pnpm preview:example` and `pnpm render:example` show and write `examples/crossing`
 - `pnpm pack:modules <full path>` packs the packages for a video's own repository

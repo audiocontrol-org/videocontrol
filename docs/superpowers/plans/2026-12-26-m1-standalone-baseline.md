@@ -21,7 +21,7 @@
 - No silent fallbacks: throw or show an error that says what is missing.
 - Use `@/` imports in `phosphor-scope` and `text-overlay`. `video-core` keeps its existing relative imports.
 - Files stay under 500 lines. Run scripts with `tsx`.
-- Nothing from canvas-video or Audiocontrol is imported. No renderer, scene API, project format or `videocontrol` CLI.
+- Nothing from canvas-video or Audiocontrol is imported. No renderer, animation API, project format or `videocontrol` CLI.
 - `oscilloscope.png` must never enter this branch's history.
 - Commit after each task and push.
 
@@ -37,17 +37,17 @@
 
 Each suite has its own command and an explicit `include` or `testDir`, because Vitest's defaults also match `*.spec.ts` and nested folders. No suite may pick up another's files.
 
-| Suite | Runner and discovery | Command, run in the module |
-| --- | --- | --- |
-| **Unit (CI and local)** | | |
-| video-core unit | Vitest, `src/**/*.test.ts` (already configured) | `pnpm test` |
-| Scope unit | Vitest, `src/**/*.test.ts` | `pnpm test` |
-| Overlay unit | Vitest, `test/*.test.ts` | `pnpm test` |
-| **Integration (local only)** | | |
-| Scope browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
-| Outside consumer | `scripts/check-consumer.ts` | `pnpm check:consumer`, at the root |
-| Overlay CLI and rendering | Vitest, `test/integration/**/*.test.ts`, in `vitest.integration.config.ts` | `pnpm test:cli`, `pnpm test:render` |
-| Overlay browser | Playwright, `testDir: e2e`, `*.spec.ts` | `pnpm test:e2e` |
+| Suite                        | Runner and discovery                                                       | Command, run in the module          |
+| ---------------------------- | -------------------------------------------------------------------------- | ----------------------------------- |
+| **Unit (CI and local)**      |                                                                            |                                     |
+| video-core unit              | Vitest, `src/**/*.test.ts` (already configured)                            | `pnpm test`                         |
+| Scope unit                   | Vitest, `src/**/*.test.ts`                                                 | `pnpm test`                         |
+| Overlay unit                 | Vitest, `test/*.test.ts`                                                   | `pnpm test`                         |
+| **Integration (local only)** |                                                                            |                                     |
+| Scope browser                | Playwright, `testDir: e2e`, `*.spec.ts`                                    | `pnpm test:e2e`                     |
+| Outside consumer             | `scripts/check-consumer.ts`                                                | `pnpm check:consumer`, at the root  |
+| Overlay CLI and rendering    | Vitest, `test/integration/**/*.test.ts`, in `vitest.integration.config.ts` | `pnpm test:cli`, `pnpm test:render` |
+| Overlay browser              | Playwright, `testDir: e2e`, `*.spec.ts`                                    | `pnpm test:e2e`                     |
 
 `pnpm test:integration` runs a whole integration suite: at the root, the consumer check and the scope browser tests; in `modules/text-overlay`, its CLI, rendering and browser tests.
 
@@ -71,11 +71,13 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 ### Task 1: Recover the overlay branch and split the workspace
 
 **Files:**
+
 - Merge: `923d191`
 - Create: `modules/text-overlay/pnpm-workspace.yaml`, `modules/text-overlay/pnpm-lock.yaml`, `.nvmrc`, `scripts/assert-isolation.ts`
 - Modify: `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `package.json`, `.eslintrc.cjs`, `modules/text-overlay/package.json`, `modules/text-overlay/.gitignore`, `modules/text-overlay/src/templates/Code.tsx`, `modules/text-overlay/src/templates/LowerThird.tsx`
 
 **Interfaces:**
+
 - Produces: root script `check:isolation` = `tsx scripts/assert-isolation.ts root`; `tsx scripts/assert-isolation.ts overlay` for the overlay job.
 
 - [ ] **Step 1: Write `scripts/assert-isolation.ts`.** It inspects the current checkout and exits 1 listing every violation.
@@ -101,6 +103,7 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
 ### Task 2: Continuous integration
 
 **Files:**
+
 - Create: `.github/workflows/ci.yml`
 
 - [ ] **Step 1: Write the workflow.** Triggers: `pull_request`, and `push` to `main`. `permissions: contents: read`. Two independent jobs on `ubuntu-latest`, each using `actions/checkout`, `pnpm/action-setup` and `actions/setup-node` with `node-version-file: .nvmrc`:
@@ -108,31 +111,57 @@ Run on this branch in a throwaway clone (macOS, Node 22, pnpm 8.15.1):
   - `text-overlay` (working directory `modules/text-overlay`, no root install): frozen install, `typecheck`, `exec eslint src`, `build`, then the overlay isolation assertion as the last step.
 
   Later tasks add their own checks to the matching job.
+
 - [ ] **Step 2: Commit** `ci: verify the workspace and text-overlay separately`, push, and open a **draft** pull request to `main` titled `M1: standalone, installable baseline`, linking the spec.
 - [ ] **Step 3: Run `gh pr checks --watch`.** Expected: both jobs pass.
 
 ### Task 3: Bring in the scope work with an original bezel
 
 **Files:**
+
 - Create: `modules/phosphor-scope/src/lib/bezel/geometry.ts`, `drawBezel.ts`, `index.ts` and `geometry.test.ts` in that folder; `modules/phosphor-scope/vitest.config.ts`
 - Modify: `modules/phosphor-scope/src/components/ScopeDisplay.tsx`, `src/hooks/useRecording.ts`, `package.json`
 
 **Interfaces:**
+
 - Produces:
+
 ```ts
-export const BEZEL: { width: 800; height: 960; crt: { cx: 400; cy: 360; r: 280 } }
-export interface BezelLayout { x: number; y: number; width: number; height: number; crt: { x: number; y: number; size: number } }
-export function layoutBezel(areaWidth: number, areaHeight: number, fill: number): BezelLayout
-export function drawBezel(ctx: CanvasRenderingContext2D, layout: BezelLayout): void
+export const BEZEL: {
+  width: 800
+  height: 960
+  crt: { cx: 400; cy: 360; r: 280 }
+}
+export interface BezelLayout {
+  x: number
+  y: number
+  width: number
+  height: number
+  crt: { x: number; y: number; size: number }
+}
+export function layoutBezel(
+  areaWidth: number,
+  areaHeight: number,
+  fill: number
+): BezelLayout
+export function drawBezel(
+  ctx: CanvasRenderingContext2D,
+  layout: BezelLayout
+): void
 ```
 
 - [ ] **Step 1: Apply `148bbfa` without the photo.** `git cherry-pick -n 148bbfa`, then `git rm -f modules/phosphor-scope/public/oscilloscope.png`. Commit as `feat(phosphor-scope): bring in scope display and recording work`, with a body naming `148bbfa` and saying the photo was left out because its origin is unknown.
 - [ ] **Step 2: Verify the photo is absent.** `git log HEAD --oneline -- modules/phosphor-scope/public/oscilloscope.png` prints nothing.
 - [ ] **Step 3: Write the failing geometry tests.** Add Vitest to the module at the version video-core uses, with a `test` script, the `@` alias and `include: ['src/**/*.test.ts']`.
+
 ```ts
 it('fits to height in a wide area and centers', () => {
   expect(layoutBezel(1920, 960, 1)).toEqual({
-    x: 560, y: 0, width: 800, height: 960, crt: { x: 680, y: 80, size: 560 },
+    x: 560,
+    y: 0,
+    width: 800,
+    height: 960,
+    crt: { x: 680, y: 80, size: 560 },
   })
 })
 it('fits to width in a narrow area', () => {
@@ -143,6 +172,7 @@ it('applies the fill factor', () => {
   expect(layoutBezel(1920, 960, 0.5).height).toBe(480)
 })
 ```
+
 - [ ] **Step 4: Run them.** Expected: FAIL, module not found.
 - [ ] **Step 5: Implement `layoutBezel` and `drawBezel`.** Draw with Canvas 2D paths only, so there is no image to load: a dark rounded panel with the CRT circle left transparent, a ring around it, four corner screws, and one row of four plain knobs below it. No text, brand or trace of the photo's layout.
 - [ ] **Step 6: Use it in both places.** `ScopeDisplay` and `useRecording` drop their own `PHOTO` constants and call `layoutBezel` (fill `1` on screen, `0.95` when recording). `ScopeDisplay` replaces the `<img>` with a canvas drawn by `drawBezel`. Remove the image loading from `useRecording`. Add `data-testid="scope-trace"` to the main trace canvas.
@@ -152,11 +182,14 @@ it('applies the fill factor', () => {
 ### Task 4: Fix the audio engine and recorder
 
 **Files:**
+
 - Modify: `modules/video-core/src/audio/AudioEngine.ts`, `src/recording/VideoRecorder.ts`
 - Test: `modules/video-core/src/audio/AudioEngine.playback.test.ts` (new), `src/recording/VideoRecorder.test.ts`
 
 **Interfaces:**
+
 - Produces:
+
 ```ts
 // AudioEngine
 resume(): Promise<void> // rejects unless the AudioContext ends up 'running'
@@ -168,6 +201,7 @@ cancel(): void              // discards the recording: no 'complete', tracks sto
 ```
 
 - [ ] **Step 1: Write failing engine tests.** Reuse the existing mock style; read each source from `createBufferSource.mock.results`.
+
 ```ts
 it('ignores a late end event from a source replaced by seeking', async () => {
   // load, play(), keep the first source's onended callback, then seek(1)
@@ -185,8 +219,11 @@ it('playForRecording throws when the audio context is not running', ...)
 it('resume() rejects when the context refuses to resume', ...)
 it('play() reports a refused resume through the error event', ...) // no unhandled rejection; isPlaying false
 ```
-  Capture `onended` *before* seeking and also read it afterwards from the old source: the old source's `onended` must be `null`, and calling the captured callback must do nothing.
+
+Capture `onended` _before_ seeking and also read it afterwards from the old source: the old source's `onended` must be `null`, and calling the captured callback must do nothing.
+
 - [ ] **Step 2: Write failing recorder tests.** Give mock tracks a `stop: vi.fn()` and make the `MediaRecorder` mock return a new object per call.
+
 ```ts
 it('refuses to start while the previous recording is being finalized', () => {
   recorder.start(); recorder.stop()
@@ -200,6 +237,7 @@ it('emits error once and stops tracks when MediaRecorder fails', ...) // error t
 it('cancel() discards the recording and stops tracks', ...)          // no 'complete' event; start() works again
 it('releases tracks if MediaRecorder.start() throws', ...)           // isRecording false afterwards
 ```
+
 - [ ] **Step 3: Run both files.** Expected: the new tests FAIL and the 43 existing tests pass.
 - [ ] **Step 4: Implement the engine changes.** `disconnectSource()` clears `onended` before stopping, and each handler does nothing unless its source is still `this.source`. Merge `playForRecording` with `createAndStartSource(offset, recordingDestination?)` so the graph is built in one place. `play()` keeps its signature but handles a rejected resume by stopping and emitting `error`.
 - [ ] **Step 5: Implement the recorder changes.** Each recording has its own chunk array and tracks, held in the `start()` closure rather than on the instance.
@@ -209,18 +247,31 @@ it('releases tracks if MediaRecorder.start() throws', ...)           // isRecord
 ### Task 5: One owner for recording
 
 **Files:**
+
 - Create in `modules/phosphor-scope/src/lib/recording/`: `recordingController.ts`, `recordingController.test.ts`, `drawRecordingFrame.ts`, `instance.ts`, `index.ts`
 - Rewrite: `src/hooks/useRecording.ts`
 - Modify: `src/stores/recordingStore.ts`, `src/stores/audioStore.ts`, `src/components/RecordButton.tsx`, `src/components/TopBar.tsx`
 
 **Interfaces:**
+
 - Consumes: Task 3's `layoutBezel` and `drawBezel`; Task 4's `playForRecording`, `isFinalizing` and `cancel`.
 - Produces:
+
 ```ts
 export type RecordingPhase = 'idle' | 'starting' | 'recording' | 'finalizing'
 export interface RecordingDeps {
-  engine: Pick<AudioEngine, 'resume' | 'createMediaStreamDestination' | 'playForRecording' | 'on' | 'off'>
-  recorder: Pick<VideoRecorder, 'setFormat' | 'start' | 'stop' | 'cancel' | 'on'>
+  engine: Pick<
+    AudioEngine,
+    | 'resume'
+    | 'createMediaStreamDestination'
+    | 'playForRecording'
+    | 'on'
+    | 'off'
+  >
+  recorder: Pick<
+    VideoRecorder,
+    'setFormat' | 'start' | 'stop' | 'cancel' | 'on'
+  >
   createFrameDrawer: () => (timestamp: number) => void // new effect state for each recording
   getFormat: () => VideoFormat
   requestFrame: (cb: (timestamp: number) => void) => number
@@ -232,7 +283,11 @@ export interface RecordingDeps {
   onError: (message: string) => void
   onNotice: (message: string) => void // the file was saved, but something needs saying
 }
-export function createRecordingController(deps: RecordingDeps): { start(): Promise<void>; stop(): void; toggle(): void }
+export function createRecordingController(deps: RecordingDeps): {
+  start(): Promise<void>
+  stop(): void
+  toggle(): void
+}
 // start() never rejects: failures go to onError
 // recordingStore: phase: RecordingPhase, error: string | null (replaces isRecording)
 // audioStore: error: string | null
@@ -263,6 +318,7 @@ export function createRecordingController(deps: RecordingDeps): { start(): Promi
   2. In one synchronous block: `setFormat`, create the destination, `recorder.start(stream)`, `playForRecording`, subscribe to `statechange`, request the first frame. Subscribe after `playForRecording`, which itself emits a stopped state first.
 
   Teardown runs at most once per recording and unsubscribes from the engine **before** calling the playback cleanup, because that cleanup emits `statechange` synchronously. If the block throws after `recorder.start`, call `recorder.cancel()`. On `complete`, await `checkPlayable`: `empty` reports an error and saves nothing; `playable` and `unverified` save, the latter with a notice. Then go idle. A drawing failure after the start stops the recorder normally, so the recording so far is kept.
+
 - [ ] **Step 4: Move drawing into `drawRecordingFrame.ts`** as `createFrameDrawer(engine, recorder)`. It reads `useScopeStore.getState()` and `useFilmStore.getState()` **on every frame**, so control changes reach the video.
 - [ ] **Step 5: Wire a single instance.** `instance.ts` exports `getRecordingController()`, created on first use and shared by the button and the R key. It implements `checkPlayable` with a detached `<video>`: `playable` on `loadeddata` when `videoWidth > 0`, otherwise `empty`; `empty` on `error`; `unverified` after 5 seconds, because a slow check must not discard a valid recording; always revoke the object URL. `useRecording` becomes a thin wrapper that creates no recorder.
 - [ ] **Step 6: Update the interface.** While starting, the record button reads `Starting` and cancels when pressed, because a blocked audio context can stay pending. While finalizing, it is disabled and reads `Saving`. `TopBar` shows recording and audio errors in one `role="alert"` element; a successful start or load clears them. `audioStore.loadFile` catches a decode failure and sets `error` to `Could not read <file name> as audio`.
@@ -272,16 +328,27 @@ export function createRecordingController(deps: RecordingDeps): { start(): Promi
 ### Task 6: Browser tests for the scope
 
 **Files:**
+
 - Create in `modules/phosphor-scope/`: `playwright.config.ts`, `e2e/helpers/wav.ts`, `e2e/helpers/media.ts`, `e2e/helpers/app.ts`, `e2e/display.spec.ts`, `e2e/recording.spec.ts`
 - Modify: `modules/phosphor-scope/package.json`, `src/components/ui/Slider.tsx`, `.gitignore`
 
 **Interfaces:**
+
 - Produces:
+
 ```ts
-export function makeWav(o: { seconds: number; leftHz: number; rightHz: number; amplitude: number }): Buffer // 48 kHz, 16-bit stereo
+export function makeWav(o: {
+  seconds: number
+  leftHz: number
+  rightHz: number
+  amplitude: number
+}): Buffer // 48 kHz, 16-bit stereo
 export function decodeAudio(file: string): Float32Array // ffmpeg, mono, 48 kHz
 export function toneShare(samples: Float32Array, hz: number): number // share of energy near hz, 0 to 1
-export function decodeFrame(file: string, atSeconds: number): { width: number; height: number; rgb: Buffer }
+export function decodeFrame(
+  file: string,
+  atSeconds: number
+): { width: number; height: number; rgb: Buffer }
 export async function loadTone(page: Page, wav: Buffer): Promise<void>
 export async function disableRandomEffects(page: Page): Promise<void>
 ```
@@ -304,10 +371,12 @@ export async function disableRandomEffects(page: Page): Promise<void>
 ### Task 7: Make video-core installable
 
 **Files:**
+
 - Create: `modules/video-core/tsup.config.ts`, `LICENSE`, `modules/video-core/LICENSE`, `scripts/check-consumer.ts`, `test/consumer/{package.json,tsconfig.json,tsconfig.nodenext.json,index.html,src/main.ts,import-all.mjs}`
 - Modify: `modules/video-core/package.json`, root `package.json`
 
 **Interfaces:**
+
 - Produces: root scripts `check:consumer` = `tsx scripts/check-consumer.ts`, and `test:integration`, which runs `check:consumer` and then the scope's `test:e2e`.
 
 - [ ] **Step 1: Write the consumer project.** `main.ts` imports `AudioEngine`, `VideoRecorder` and `VIDEO_FORMATS` from the package root and from their subpaths, and uses each with an explicit type annotation. `import-all.mjs` imports all four entry points in plain Node and throws if an expected export is missing. Development dependencies: `typescript` and `vite`, at the repository's versions.
@@ -316,6 +385,7 @@ export async function disableRandomEffects(page: Page): Promise<void>
   - the tarball contains `package/LICENSE` and `package/dist/`, and nothing under `package/src/` or matching `.test.`.
 
   Remove the temporary directories at the end, including on failure.
+
 - [ ] **Step 3: Run `pnpm check:consumer`.** Expected: FAIL, because the tarball contains `src/`.
 - [ ] **Step 4: Package it.** Use tsup, with four entries (`index`, `audio/index`, `recording/index`, `types/index`), ESM, `splitting: true`, `clean: true`, and declaration options `composite: false`, `incremental: false`, `allowImportingTsExtensions: false`. In `package.json`: `files: ["dist"]`, `license: "Apache-2.0"`, scripts `build` and `prepack` = `tsup`, and a `publishConfig` that points `main`, `types` and all four `exports` at `dist`. The top-level fields keep pointing at `src`. This exact setup was prototyped and imports correctly in Node.
 - [ ] **Step 5: Add the license.** `LICENSE` is the unmodified Apache-2.0 text from `https://www.apache.org/licenses/LICENSE-2.0.txt`; `modules/video-core/LICENSE` is a copy. Set `"license": "Apache-2.0"` in every `package.json`.
@@ -325,17 +395,25 @@ export async function disableRandomEffects(page: Page): Promise<void>
 ### Task 8: Make the overlay format and CLI consistent
 
 **Files:**
+
 - Create in `modules/text-overlay/`: `vitest.config.ts`, `vitest.integration.config.ts`, `test/parse.test.ts`, `test/integration/cli.test.ts`, `src/utils/range.ts`
 - Modify: `src/parser/schema.ts`, `src/parser/parse.ts`, `src/utils/timing.ts`, `src/Root.tsx`, `src/cli/commands/{init,render,templates}.ts`, `src/cli/index.ts`, `docs/sample.yaml`, `README.md`, `package.json`
 - Delete: `scripts/test-cli.ts`, `tsconfig.cli.json`
 
 **Interfaces:**
+
 - Produces:
+
 ```ts
 // src/utils/range.ts. Returns inclusive frames with 0 <= startFrame <= endFrame < durationInFrames.
-export function parseRange(range: string, fps: number, durationInFrames: number): { startFrame: number; endFrame: number }
+export function parseRange(
+  range: string,
+  fps: number,
+  durationInFrames: number
+): { startFrame: number; endFrame: number }
 export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ```
+
 - Scripts: `test` = `vitest run` (unit tests only); `test:cli` = `vitest run -c vitest.integration.config.ts cli`, replacing the crashing script.
 
 - [ ] **Step 1: Write failing parser tests:**
@@ -369,10 +447,12 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ### Task 9: Verify rendered overlays
 
 **Files:**
+
 - Create in `modules/text-overlay/`: `test/integration/render.test.ts`, `test/integration/media.ts`, `test/fixtures/tiny.yaml`
 - Modify: `package.json`
 
 **Interfaces:**
+
 - Consumes: Task 8's CLI and `SAMPLE_PROJECT`.
 - Produces: script `test:render` = `vitest run -c vitest.integration.config.ts render`; `readRgba(file: string, frame: number): { width: number; height: number; data: Buffer }` in `media.ts`.
 
@@ -389,6 +469,7 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ### Task 10: Fix the overlay editor
 
 **Files:**
+
 - Create in `modules/text-overlay/`: `src/editor/lib/setup-monaco.ts`, `playwright.config.ts`, `e2e/editor.spec.ts`
 - Modify: `vite.config.ts`, `src/editor/main.tsx`, `package.json`, `.github/workflows/ci.yml` (editor build only)
 
@@ -404,6 +485,7 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
 ### Task 11: Documentation, migration record and final verification
 
 **Files:**
+
 - Create: `docs/migration/README.md`, `docs/migration/reference/{waveform,lissajous,spectrum,overlay}.png`
 - Rewrite: `README.md`
 - Modify: `CLAUDE.md`
@@ -417,4 +499,4 @@ export const SAMPLE_PROJECT: string // exported from src/cli/commands/init.ts
   - `git log origin/main..HEAD --oneline -- '*oscilloscope.png'` prints nothing;
   - every command in both READMEs has been run as written.
 - [ ] **Step 6: Commit** `docs: describe the standalone baseline`, push, and mark the pull request ready.
-- [ ] **Step 7: Hand to the owner for the macOS check.** They try the scope app and the overlay editor before merging. The pull request states the next step: the M2 renderer comparison, using a scene with waves and a floating object.
+- [ ] **Step 7: Hand to the owner for the macOS check.** They try the scope app and the overlay editor before merging. The pull request states the next step: the M2 renderer comparison, using an animation with waves and a floating object.

@@ -61,7 +61,7 @@ describe('refuseOwnFiles', () => {
     writeFileSync(at('free.png'), 'own')
     const own = [at('gone.png'), at('own.png')]
     await expect(refuseOwnFiles(at('disk/other.png'), own)).rejects.toThrow(
-      'is a file of the scene'
+      'is a file of the animation'
     )
     await refuseOwnFiles(at('free.png'), own)
     await refuseOwnFiles(at('new.png'), own)

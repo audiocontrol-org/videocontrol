@@ -1,11 +1,11 @@
 /** What the server of a preview does more than that of an export. */
 import type { RequestListener, ServerResponse } from 'node:http'
 import { basename, dirname, join } from 'node:path'
-import { isObject } from '@videocontrol/scene'
+import { isObject } from '@videocontrol/animation'
 import { errorMessage } from '@videocontrol/video-core'
 import type { Plugin } from 'vite'
 import { readUpTo } from '@/body'
-import { listedPaths, parseFiles, sceneFilePath } from '@/files'
+import { listedPaths, parseFiles, animationFilePath } from '@/files'
 import { ownOrigin } from '@/listen'
 import {
   CHANGES_ROUTE,
@@ -13,7 +13,7 @@ import {
   FILES_ROUTE,
   type Change,
 } from '@/previewRoutes'
-import type { PageKind, SceneSite } from '@/server'
+import type { PageKind, AnimationSite } from '@/server'
 import type { ThrownError } from '@/thrown'
 
 /** More than any list of files or stack of an error needs. */
@@ -96,16 +96,16 @@ function createAnnouncer(name: string, problems: readonly string[]) {
 }
 
 function createPlugin({
-  sceneFile,
+  animationFile,
   page,
   problems,
   allowFiles,
   explain,
   onMissing,
-}: SceneSite): Plugin {
-  const folder = dirname(sceneFile)
+}: AnimationSite): Plugin {
+  const folder = dirname(animationFile)
   const announcer = createAnnouncer(
-    join(basename(folder), basename(sceneFile)),
+    join(basename(folder), basename(animationFile)),
     problems
   )
   let listed = new Set<string>()
@@ -135,7 +135,9 @@ function createPlugin({
         answerPost(async (text) => {
           const files = parseFiles(JSON.parse(text))
           listed = new Set(
-            listedPaths(files).map((path) => sceneFilePath(sceneFile, path))
+            listedPaths(files).map((path) =>
+              animationFilePath(animationFile, path)
+            )
           )
           watcher.add([...listed])
           allowFiles(files)

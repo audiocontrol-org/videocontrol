@@ -10,5 +10,5 @@
     "skipLibCheck": false,
     "types": []
   },
-  "include": ["src/**/*", "scene/**/*", "shared/**/*"]
+  "include": ["src/**/*", "animation/**/*", "shared/**/*"]
 }

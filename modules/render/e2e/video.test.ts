@@ -12,9 +12,9 @@ import {
 } from 'vitest'
 import { openFrames, type FrameSource } from '@/browser'
 import { childrenLike } from '@/e2e/helpers/processes'
-import { EXAMPLE } from '@/e2e/helpers/scenes'
+import { EXAMPLE } from '@/e2e/helpers/animations'
 import { encode } from '@/encode'
-import example, { CLICKS } from '@/examples/crossing/scene'
+import example, { CLICKS } from '@/examples/crossing/animation'
 import { clickTimes } from '@/test/media/clicks'
 import {
   countFrames,
@@ -81,7 +81,7 @@ describe('a finished video', () => {
     expectTogether(output, [...CLICKS])
   })
 
-  it('can be a part of the scene, with its own sound', async () => {
+  it('can be a part of the animation, with its own sound', async () => {
     const output = join(folder, 'part.mp4')
     await encode({ source, soundFile: SOUND, first: 60, count: 24, output })
     expect(countFrames(output)).toBe(24)
@@ -92,14 +92,14 @@ describe('a finished video', () => {
 describe('encode', () => {
   afterEach(() => void vi.unstubAllEnvs())
 
-  const scene = { ...example, width: 640, height: 360 }
-  const gray = Buffer.alloc(scene.width * scene.height * 4, 128)
+  const animation = { ...example, width: 640, height: 360 }
+  const gray = Buffer.alloc(animation.width * animation.height * 4, 128)
   const run = (
     changes: Partial<Parameters<typeof encode>[0]> = {},
     frame: FrameSource['frame'] = async () => gray
   ) =>
     encode({
-      source: { scene, frame },
+      source: { animation, frame },
       soundFile: SOUND,
       first: 0,
       count: 192,
@@ -134,7 +134,7 @@ describe('encode', () => {
     await expect(run()).rejects.toThrow('ffmpeg is not installed')
   })
 
-  it('refuses pictures that the scene does not have', async () => {
+  it('refuses pictures that the animation does not have', async () => {
     await expect(run({ first: 100 })).rejects.toThrow('no picture 291')
     await expect(run({ count: 0 })).rejects.toThrow('Cannot write 0 pictures')
   })

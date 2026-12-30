@@ -1,4 +1,4 @@
-import { resizeLayer } from '@videocontrol/scene'
+import { resizeLayer } from '@videocontrol/animation'
 import { get2dContext } from '@videocontrol/video-core'
 
 /**
