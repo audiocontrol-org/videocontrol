@@ -34,6 +34,12 @@ Measured with Safari's engine on a computer, over a line of about 1.5 MB/s. In m
 
 The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the same time. One after the other it was about a second in all. Pieces of 1 MB, sent in one go, look best so far. The phone decides.
 
+## Logging in
+
+- The login has to be switched on on Netlify's website, and Google and GitHub added there. A new site then let in only people invited through Netlify (`disable_signup` in `/.netlify/identity/settings`, which anybody can read).
+- **`app_metadata.provider` says how an account came to be, not how somebody logged in.** An account that Netlify invited first says `email`, also after a login with Google. The gate refused it, because it takes only `google` and `github`.
+- So the plan's rule needs registration to be open at Netlify, where our own list of invitations decides who gets in. Still to try: the same person with both logins, and a password account made in advance with the address of somebody else.
+
 ## Open
 
 - The logins with Google and GitHub, and an account with a password
