@@ -33,12 +33,12 @@ What the documentation says: a Slack webhook belongs to [a single channel, its a
 
 ## What is sent
 
-| Update         | When                                                                  | Example                                                                    |
-| -------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| **To review**  | A round is online                                                     | "Round 5 is ready: the bridge. Two questions for you."                     |
-| **Decided**    | A decision, a lock, an exception, a change or going back was recorded | "Decided: the direction is locked. The color builds through all choruses." |
-| **Progress**   | A stage begins, or a part is finished                                 | "The second chorus is drawn. Next: the bridge."                            |
-| **Still open** | A question has waited for some time                                   | "One question from round 4 is still open."                                 |
+| Update         | When                                                                      | Example                                                                          |
+| -------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **To review**  | A round is online                                                         | "Round 5 is ready: the bridge. Two questions for you."                           |
+| **Decided**    | A decision, a lock, an opened lock, an exception or a change was recorded | "Decided: the design language is locked. The color builds through all choruses." |
+| **Progress**   | A stage begins, or a part is finished                                     | "The second chorus is drawn. Next: the bridge."                                  |
+| **Still open** | A question has waited for some time                                       | "One question from round 4 is still open."                                       |
 
 - **Each says what it means for the reader,** and has one link, to the place in the review. Whoever follows it has to log in.
 - **Each ends the same way:** "Nobody reads answers here. Please answer on the review page."

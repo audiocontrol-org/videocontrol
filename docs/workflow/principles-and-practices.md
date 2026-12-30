@@ -33,7 +33,7 @@ What else follows from it (_proposed_):
 
 ## Who takes part
 
-- **The director** is whoever has access to the chat with the agent. Nobody is appointed. The director tells the agent what to pay attention to, settles what others disagree about, makes the judgements, and **has the final say**. Only the director locks a direction, makes a decision and calls a version approved or done. This is not something that a project can set differently. The owner of videocontrol decided it on 2026-12-29.
+- **The director** is whoever has access to the chat with the agent. Nobody is appointed. The director tells the agent what to pay attention to, settles what others disagree about, makes the judgements, and **has the final say**. Only the director locks and opens something, makes a decision and calls a version approved or done. This is not something that a project can set differently. The owner of videocontrol decided it on 2026-12-29.
 - **Nobody else talks with the agent directly.** Everybody else reaches the agent through the review page and in no other way. The owner of videocontrol decided this on 2026-12-29, too.
 - **Collaborators** know the work from inside, such as a cowriter. They judge the story, the pictures and the feeling. They use whatever device they have, and never need to know how the video is made.
 - **The agent** has two jobs, and keeps them apart. As the one who **guides the process**, it gathers what people say, points out where they disagree, leads them to a decision, writes the decision down, and keeps to the stages. As the one who **makes the video**, it proposes, draws, checks and writes the code, and it starts only from what was decided. It does not decide what the video means.
@@ -85,48 +85,60 @@ A video is a feeling, not a set of facts to get right. At some point more change
 
 ## The course of a video
 
-The owner decided on 2026-12-29 to follow the way a creative agency works: a kickoff, discovery, directions to react to, a direction that is locked, and then proposals for single elements. The names and the order below are a proposal for that.
+The owner decided on 2026-12-29 to follow the way a creative agency works: a kickoff, discovery, directions to react to, a design language that is locked, and then proposals for single elements. The names and the order below are a proposal for that.
 
-| Stage              | What happens                                                                                                                                                                   | Settled at the end                                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for                    | A short brief in the people's own words                                                                    |
-| **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Which acts and scenes the video has, and what happens in each. Everything is open | Several directions that truly differ, and a list of the scenes                                             |
-| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important scene is drawn all the way, with the music                                              | **The direction is locked:** the design language, the means of telling the story, and how the video builds |
-| **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                                       | A decision for each, written down before it is carried out                                                 |
-| **Making**         | Scene after scene, reviewed in rounds                                                                                                                                          | A video of the whole song                                                                                  |
-| **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                                        | What was approved, and how to make it again                                                                |
-| **Rest**           | No more changes, until someone wants to go on                                                                                                                                  | What is still open, written down                                                                           |
+| Stage              | What happens                                                                                                                                                                   | Settled at the end                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for                    | A short brief in the people's own words                                                         |
+| **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Which acts and scenes the video has, and what happens in each. Everything is open | Several directions that truly differ, and a list of the scenes                                  |
+| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important scene is drawn all the way, with the music                                              | **The design language is locked,** with the means of telling the story and how the video builds |
+| **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                                       | A decision for each, written down before it is carried out                                      |
+| **Making**         | Scene after scene, reviewed in rounds                                                                                                                                          | A video of the whole song                                                                       |
+| **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                                        | What was approved, and how to make it again                                                     |
+| **Rest**           | No more changes, until someone wants to go on                                                                                                                                  | What is still open, written down                                                                |
 
-**The lock comes after that first scene,** and not when a look is picked from short samples, because a look can win people over in five seconds and still not carry a whole chorus. The owner decided to start with this and see how it works.
+**The design language is locked after that first scene,** and not when a look is picked from short samples, because a look can win people over in five seconds and still not carry a whole chorus. The owner decided to start with this and see how it works.
 
-**The acts and scenes of the video are talked through in discovery.** A scene often covers one part of the song, but it does not have to, and not everybody thinks of a video in acts. From then on scenes are what everybody refers to: each round says which scenes it is about, and everybody can see which are planned, sketched, in review or settled. The list can change later, openly and with the reason.
+**The acts and scenes of the video are talked through in discovery.** A scene often covers one part of the song, but it does not have to, and not everybody thinks of a video in acts. From then on scenes are what everybody refers to: each round says which scenes it is about, and everybody can see which are planned, sketched, in review, locked or open again. The list can change later, openly and with the reason.
 
 ### Each stage has its own kind of change
 
-| Kind            | Example                                                                                   | Where it belongs                                                                 |
-| --------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Fundamental** | "It should look like a pencil drawing instead", "the story should be told by the weather" | Welcome in discovery and while the direction is found. Later it means going back |
-| **An element**  | "Could the boat have a sail instead of oars?"                                             | Proposals. Later it means a new proposal for that element                        |
-| **A point**     | "The oars look like spoons"                                                               | Expected all the way through making. It is what rounds are for                   |
+| Kind            | Example                                                                                   | Where it belongs                                                                                                                     |
+| --------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| **Fundamental** | "It should look like a pencil drawing instead", "the story should be told by the weather" | Welcome in discovery and while the direction is found. Later it means opening the lock of a foundation, and of all that builds on it |
+| **An element**  | "Could the boat have a sail instead of oars?"                                             | Proposals. Later it means opening the lock of that element, with a new proposal                                                      |
+| **A point**     | "The oars look like spoons"                                                               | Expected all the way through making. It is what rounds are for. In a locked scene, it opens that scene                               |
 
-What counts is what a change touches, and not how big the wish sounds. The test is whether it contradicts something that is settled.
+What counts is what a change touches, and not how big the wish sounds. The test is whether it contradicts something that is locked.
 
-### Going back
+### Locks
 
-A fundamental change after the lock is never just carried out, however politely it is asked for and whoever asks. Going back is allowed, but it is a step that people take on purpose:
+The owner decided on 2026-12-29: **each deliverable has a lock of its own.** A deliverable is whatever the work produces: the design brief, a document of the design language, and the story, the still and the render of each scene. When the director is happy with one, it is locked.
 
-1. **The agent says so.** It names what was settled, when and why, and which stage the wish belongs to.
-2. **It says what would be open again,** and which finished scenes depend on it.
-3. **The director decides:** go back, find a smaller change that serves the same wish, or keep the idea for another video.
-4. **Going back means working through the stages again** from there, with directions or proposals and a new decision. Nobody jumps straight to new drawings.
-5. **What still holds is confirmed, not assumed.** Nothing is lost: the version so far is kept, and so is the old decision with the reason why it was opened.
+**Deliverables build on each other.** The brief carries the design language. The design language carries the story, the stills and the renders. The still of a scene builds on its story, and its render on its still.
 
-The point is not to make changes hard. It is that people take each stage seriously because it settles something, and that nobody undoes a decision without noticing.
+**To change something, we open its lock, and the locks of everything that builds on it.**
+
+- To change one scene, we open that scene. The others stay locked.
+- To change the design language, we open it and everything downstream of it. Otherwise the video becomes inconsistent in ways that nobody is looking for, least of all an agent.
+
+A locked deliverable is never just changed, however politely it is asked for and whoever asks. Opening is allowed, but it is a step that people take on purpose:
+
+1. **The agent says so.** It names what is locked, when it was locked and why.
+2. **It lists what else would open,** before anything is opened.
+3. **The director decides:** open it, find a smaller change that serves the same wish, or keep the idea for another video.
+4. **What was asked for is changed first, and locked again.** After a change of the foundations there are directions or proposals to look at, and a new decision. Nobody jumps straight to new drawings.
+5. **Then everything downstream is examined, one by one,** against what is different now. Open does not mean that it has to be made again. For each deliverable the agent writes down either "it still fits, because…" or "it has to change, because…". Nothing is assumed, and nothing is left out in silence.
+6. **The locks close in order,** each only when everything that it builds on is locked. The director gets one list. What still fits can be locked with a single yes. What had to change is looked at piece by piece.
+
+Nothing is lost: the version so far is kept, and so is the old decision with the reason why it was opened.
+
+The point is not to make changes hard. It is that a change is carried through to the end, and that nobody undoes a decision without noticing.
 
 This asks something of the agent too:
 
 - **It makes sure people know when something is about to be locked.** It sums up what they are settling and what will be hard to change later, and asks for a clear yes. Silence is not a yes.
-- **It listens for a deeper problem.** When many small changes circle around the same thing, the direction itself may be wrong. Then the agent says so and proposes to go back.
+- **It listens for a deeper problem.** When many small changes circle around the same thing, the design language itself may be wrong. Then the agent says so and proposes to open it.
 
 ## Policies
 

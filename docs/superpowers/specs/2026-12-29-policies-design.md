@@ -5,8 +5,9 @@ status: draft, for the owner to approve
 
 # Policies
 
-- **Based on:** [how we make a video together](../../workflow/principles-and-practices.md), above all its parts on policies, on the stages and on going back.
+- **Based on:** [how we make a video together](../../workflow/principles-and-practices.md), above all its parts on policies, on the stages and on locks.
 - **Decided by the owner on 2026-12-29:** a policy captures an intent. Every project sets its own, and we recommend a standard set. Exceptions, changes and updates are always explicit. Some policies are about the process and some are creative. Creative ones are discovered in conversation, chosen from ready-made ones, or made to measure. The word "policy" is ours and is not used with the people who make a video.
+- **Decided by the owner on 2026-12-29, after the first version was built:** there is not one lock but one for each deliverable, and opening one opens all that build on it. The parts about stages, entries and locks below describe this. The code still has the single lock.
 - Everything else in this document is a proposal.
 
 ## What it is for
@@ -94,7 +95,7 @@ All choruses, the climax and the ending are looked at side by side.
 - **`Intent` is the one part that every policy needs.** The others are there when they help.
 - **The agent never makes up an intent.** If nobody said why, it asks. If the person has no reason to give, the file says so. That is fine too.
 - **`stages`** says when it matters, so that the agent reads what it needs now and not everything at once.
-- **`questions`** are answered anew for each video, before the direction is locked. The answers stand in the record of the video.
+- **`questions`** are answered anew for each video, before the design language is locked. The answers stand in the record of the video.
 - **`guard`** can name one of the few checks that the tool has, and `settings` its values, such as how many rounds stay at the top. A check belongs to its policy: a project that leaves out the policy does not have the check either, and an exception lets the one case through.
 
 ## Versions
@@ -119,15 +120,17 @@ Comments, locks, approvals and the page for friends all speak of a version. So t
 
 ## The stages
 
-| Stage     | Begins with | Ends with                                                     |
-| --------- | ----------- | ------------------------------------------------------------- |
-| Kickoff   | `init`      | An entry `stage`, when the brief is agreed                    |
-| Discovery | `stage`     | An entry `stage`, when there are directions to show           |
-| Direction | `stage`     | `lock`                                                        |
-| Making    | `lock`      | `approve`, which names a version                              |
-| Rest      | `approve`   | An entry `stage` or `go-back`, when someone takes it up again |
+| Stage     | Begins with | Ends with                                                  |
+| --------- | ----------- | ---------------------------------------------------------- |
+| Kickoff   | `init`      | An entry `stage`, when the brief is agreed                 |
+| Discovery | `stage`     | An entry `stage`, when there are directions to show        |
+| Direction | `stage`     | The first `lock` of the design language                    |
+| Making    | that `lock` | `approve`, which names a version                           |
+| Rest      | `approve`   | An entry `stage` or `open`, when someone takes it up again |
 
-**Proposals and making are one stage of the video,** because elements overlap: one is being drawn while the next is only an idea. Each element has a state of its own instead: proposed, decided, and proposed again if somebody wants it different.
+**Stages only lead forward.** They say what kind of conversation is due. Opening a lock does not set the stage back, because the map shows where the work is.
+
+**Proposals and making are one stage of the video,** because elements overlap: one is being drawn while the next is only an idea. Each element is a deliverable of its own in the design language, such as `directions/How the boat moves`, and has its own lock.
 
 ## The record of decisions
 
@@ -137,17 +140,17 @@ Entries are added and never changed. If something was wrong, a new entry says so
 | ----------- | -------------------------------------------------------------------------------------- |
 | `stage`     | Which stage begins                                                                     |
 | `answer`    | The answer to a question of a policy                                                   |
-| `lock`      | What is settled from now on, and in which version it was looked at                     |
+| `map`       | Which deliverables are added or dropped, and what they build on                        |
+| `lock`      | Which deliverables are locked, what holds from now on, and what was looked at          |
+| `open`      | Which deliverable is opened, and why. The tool adds all that open with it              |
 | `proposal`  | An element, what is recommended, and the one decision that is needed                   |
-| `decision`  | What was decided, about which element, on which proposal, and what was turned down     |
+| `decision`  | What was decided on which proposal, and what was turned down. It locks the element     |
 | `exception` | Which policy does not hold, and for which case                                         |
 | `change`    | Which policy is new, different or left out from now on, with its text before and after |
-| `go-back`   | To which stage, and which decisions are open again                                     |
-| `confirm`   | Which of those still holds                                                             |
 | `approve`   | Which version is good                                                                  |
 | `response`  | What a collaborator answered to one proposal or one version. It binds nobody           |
 
-**The stage and the state of each element follow from the record.** They are not kept anywhere else, so nothing can disagree.
+**The stage and all locks follow from the record.** They are not kept anywhere else, so nothing can disagree.
 
 **The record of the project** has only `change`, for what holds for all videos. If someone changes such a policy while working on one video, it stands there, and `status` shows it in every video. An exception always belongs to one video, so no other video can use it up. A video that leaves out a policy of the project says so with a `change` in its own record.
 
@@ -157,7 +160,7 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **Answers and exceptions belong to what they were about.** They keep the fingerprint of the policy as it was. If the policy changes later, an exception that was not used is void, and an answer is asked for again if its question changed. What was locked or decided stays so, because it does not depend on the policy any more.
 
-**The whole record is played through each time that it is read.** Every entry has to be possible at its place: no approval before a lock, nothing confirmed that was not open. A record that was edited by hand into something impossible is an error that names the entry. Policies are not applied to the past, because they may have been different then.
+**The whole record is played through each time that it is read.** Every entry has to be possible at its place: no approval before the design language was locked, and nothing opened that was not locked. A record that was edited by hand into something impossible is an error that names the entry. Policies are not applied to the past, because they may have been different then.
 
 **Two sessions at once:** while `record` or `keep` works, a small lock file keeps others out. After a merge in Git, numbers that are there twice are an error.
 
@@ -165,9 +168,9 @@ People may edit the files of policies by hand, too. The record keeps a fingerpri
 
 **An exception can name the one entry that it lets through,** such as the next `lock`. The entry that it lets through keeps its number, and with that the exception is used up. It stays in the record. An entry that nothing refuses uses no exception.
 
-**At rest, only four entries are possible:** `stage`, `go-back`, `change` and `exception`. Whoever wants to go on says so first.
+**At rest, only four entries are possible:** `stage`, `open`, `change` and `exception`. Whoever wants to go on says so first.
 
-**The director decides,** and the director is whoever has access to the chat with the agent. So the tool does not ask for a name and does not check one. Everything that binds comes from there: a lock, a decision, an exception, a change, going back, confirming and approving. This is no policy, so a project cannot leave it out. What others say is a `response`, the only entry that names a person. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
+**The director decides,** and the director is whoever has access to the chat with the agent. So the tool does not ask for a name and does not check one. Everything that binds comes from there: a lock, a decision, an exception, a change, opening and approving. This is no policy, so a project cannot leave it out. What others say is a `response`, the only entry that names a person. It stands beside the proposal, also when two people contradict each other, and becomes a decision only when the director makes it one. Silence makes no entry.
 
 **Each entry says how it came here:** `chat` or `review`. The agent writes it down in the director's own words. `review` means that the director pressed a button on the review page while logged in, and carries the mark of the gate. When the director tells in the chat what somebody else said, it is a `response` of that person.
 
@@ -187,33 +190,58 @@ Rendered videos are left out in both cases. `check` finds private files that Git
 An exception or a change is about a **policy**. It is never a way around something that was **decided**:
 
 - **No policy is behind this.** Leaving out all policies does not open anything that was locked.
-- **The locked direction** opens only with `go-back`. The other two ways are a smaller wish that fits the direction, or keeping the idea for another video.
-- **A decided element** opens with a new `proposal`. The earlier decision holds until there is a new one, and the rest of the video stays as it is.
-- **After `go-back`,** the decisions that it names bind nobody. Each has to be confirmed or replaced before the next lock.
+- **Only an entry `open` opens a lock.** The other two ways are a smaller wish that fits what is locked, or keeping the idea for another video.
+
+**What builds on what.** The tool knows it from the map, so nobody has to remember it:
+
+| A deliverable in  | Builds on                                                                     |
+| ----------------- | ----------------------------------------------------------------------------- |
+| Kickoff           | Nothing                                                                       |
+| Concept           | All of the kickoff                                                            |
+| Discovery         | The concept. Nothing builds on the boards themselves, because they hold ideas |
+| Design directions | The concept. What is added later also builds on what was locked there by then |
+| Story             | The concept, and the design directions that are for this scene                |
+| Storyboard        | The story of the same scene, and with it everything that the story builds on  |
+| Renders           | The still of the same scene, and with it everything that the still builds on  |
+
+- **A design is for all scenes unless it names some.** The storm that is only for the last chorus says so. Then opening it opens the last chorus, and not the first verse. If nobody wrote it down, too much is examined and never too little.
+- **A scene does not build on its neighbors.** When one changes, the others stay locked. The agent looks at the joins and at how the video builds, and says so if a neighbor does not fit any more.
+- **The answers to the questions of the creative policies belong to the brief.** A different answer opens it.
+
+**Opening.** `open` names one deliverable or several, with the reason in the director's words. The tool opens everything that builds on them. What was made already but not locked yet has to be examined, too. `videocontrol-project open "directions/Cut paper"` only shows what would open and changes nothing, so that the director can decide with the list in view.
+
+**Examining.** Once everything that a deliverable builds on is locked again, the agent looks at it: at the document, the still, or the render with its sound. It writes down with `videocontrol-project examine` either that it still fits or that it has to change, and why. This is the word of the agent and not of the director, so it stands in `agreements/work.json`. A finding holds for the change that it was about, and is void if a foundation is opened again.
+
+**Locking again.** What still fits can be locked together, in one entry and with one yes. The entry takes the findings with it, so that the record says why each was good enough. What has to change is made anew first.
+
+**Taking it back.** If the director thinks better of it before anything was changed, one `lock` closes everything as it was, and nothing has to be examined. The entry says that nothing was changed.
 
 ## What a tool does
 
 A new package, `modules/project`, with the command `videocontrol-project`. The review website uses it as well.
 
-| Command   | What it does                                                                                                                              |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `init`    | Starts a project or a video                                                                                                               |
-| `status`  | Shows the stage, what is locked, the state of the elements, what holds at this stage, the exceptions, and the questions without an answer |
-| `record`  | Adds an entry, after checking that it is complete and fits the stage                                                                      |
-| `check`   | Finds broken files, exceptions to policies that do not exist, and policies that were changed without an entry                             |
-| `keep`    | Makes a version of a rendered video                                                                                                       |
-| `compare` | Shows what a newer standard set would change                                                                                              |
-| `guide`   | Prints the instructions for the agent                                                                                                     |
+| Command   | What it does                                                                                                                                  |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `init`    | Starts a project or a video                                                                                                                   |
+| `status`  | Shows the stage, what is locked, what is open and why, the map, what holds at this stage, the exceptions, and the questions without an answer |
+| `record`  | Adds an entry, after checking that it is complete and fits the stage                                                                          |
+| `open`    | Shows what would open with a deliverable. Changes nothing                                                                                     |
+| `examine` | Writes down whether something that was opened still fits, and why                                                                             |
+| `work`    | Says where the work is, and what is made                                                                                                      |
+| `check`   | Finds broken files, exceptions to policies that do not exist, and policies that were changed without an entry                                 |
+| `keep`    | Makes a version of a rendered video                                                                                                           |
+| `compare` | Shows what a newer standard set would change                                                                                                  |
+| `guide`   | Prints the instructions for the agent                                                                                                         |
 
-**What it always refuses:** an entry that is not possible at this stage, a second `lock` without `go-back`, a `lock` while a decision is still open after going back, and a decision on a proposal that is not the newest one.
+**What it always refuses:** an entry that is not possible at this stage, dropping or changing something that is locked, a `lock` on something while a deliverable that it builds on is open, a `lock` on something that was opened and not examined yet, and a decision on a proposal that is not the newest one.
 
 **What it refuses as long as the policy behind it holds:**
 
 | Policy                  | Refused                                                                                                                                                   |
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lock-after-first-part` | A `lock` without a version, or with a question unanswered                                                                                                 |
+| `lock-after-first-part` | The first `lock` of the design language without a version, or with a question unanswered                                                                  |
 | `propose-elements`      | A `decision` about an element that was never proposed                                                                                                     |
-| `change-fits-stage`     | A `proposal` before the lock                                                                                                                              |
+| `change-fits-stage`     | A `proposal` before the design language is locked                                                                                                         |
 | `write-before-doing`    | On the review website: a round, while the record has entries newer than the last round that this one does not list. Without a review, `status` lists them |
 
 **What it cannot see,** and what the agent and the people have to watch:
@@ -228,9 +256,9 @@ A new package, `modules/project`, with the command `videocontrol-project`. The r
 ## How the agent uses it
 
 1. **At the start of every session** it runs `status`.
-2. **Before it acts on a wish,** it asks itself which kind of change it is, and whether it contradicts something that is settled. If so, it says so and asks. This is the most important step, because no tool does it. The agent never decides by itself that something is an exception.
+2. **Before it acts on a wish,** it asks itself which kind of change it is, and whether it contradicts something that is locked. If so, it says so and asks. This is the most important step, because no tool does it. The agent never decides by itself that something is an exception.
 3. **When people say something that sounds lasting,** it says it back in their words and asks whether it is meant for this video or for all of them. A yes becomes a policy.
-4. **Before a lock** it sums up what is being settled, and asks for a clear yes.
+4. **Before a lock** it sums up what is being locked, and asks for a clear yes. **Before it opens one,** it lists what else opens, and asks.
 5. **When the same exception comes up again,** it proposes to change the policy.
 6. **It takes its direction from the director:** what to pay attention to, what to leave, and how a conflict is settled. When comments contradict each other, or one of them would change more than a detail, it lays them out, says what it recommends, and waits for the director's word.
 
@@ -277,7 +305,7 @@ Reading the files, which place wins, the stage and the elements that follow from
 ## Steps
 
 1. **Files and `status`,** with the first standard set.
-2. **The record,** with `record` and `check`, the stages, locks and going back.
+2. **The record,** with `record` and `check`, the stages and locks.
 3. **The instructions for the agent,** and the trial.
 4. **The review website** shows new entries in each round, and takes its settings from here.
 5. **A new video** is started this way from its first conversation. This is the real test.

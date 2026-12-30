@@ -77,14 +77,15 @@ A comment has an id, its time, who wrote it, the text, what it is about (a shot,
 
 **The state of a scene** is worked out from [the map](#where-the-map-comes-from) and not typed in, so it cannot be forgotten:
 
-| State     | When                                                                    |
-| --------- | ----------------------------------------------------------------------- |
-| Planned   | The scene is on the map, and neither a still nor a render of it is made |
-| Sketched  | Its still is made, and its render is not                                |
-| In review | Its render is made, and the director has not settled it                 |
-| Settled   | The director has settled its render                                     |
+| State      | When                                                                                                                  |
+| ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| Planned    | The scene is on the map, and neither a still nor a render of it is made                                               |
+| Sketched   | Its still is made, and its render is not                                                                              |
+| In review  | Its render is made, and the director has not locked it                                                                |
+| Locked     | The director has locked its render                                                                                    |
+| Open again | It was locked, and something that it builds on was opened. The page says what, and whether the scene was examined yet |
 
-If a new version changes a settled scene, the command says so before it publishes. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
+If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
 
 An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
@@ -107,12 +108,12 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
   - **Neighborhoods** are the phases of the work: kickoff, concept, discovery, design directions, story, storyboard, renders. All seven are there from the start.
   - **Stops** are what is made in each: the design brief in concept, art boards with ideas in discovery, documents of the design language in design directions. In story, storyboard and renders there is one stop for each beat of the song, as text, as stills and as rendered video. A stop leads to what was made there.
   - **The map grows with what we know.** A stop appears when it is known that something has to be made, in any neighborhood, also one we have been through. The map then says what was added. A neighborhood without stops yet is only a dotted stretch. A stop that is no longer needed leaves the map, and what was made for it stays in the archive. The agent proposes such changes, and the director decides.
-  - **A stop is** settled, made but not settled yet, the one where we are, or still to come. There is one "we are here".
+  - **A stop is** locked, open again, made but not locked yet, the one where we are, or still to come. When a foundation is opened, everybody sees on the map how far that reaches. There is one "we are here".
   - **Rounds are not on the map.** Nobody knows beforehand how many there will be. A stop takes as many as it needs.
   - **On a phone** the neighborhood where we are is open, and each of the others is one stop that opens it. The map is at the top of the page there, and does not stay in view.
   - **It comes from `videocontrol-project`,** as [said below](#where-the-map-comes-from).
 - **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
-- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: settled is solid, in review is yellow, sketched is white, and planned is dotted. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
+- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: locked is solid, in review is yellow, sketched is white, and planned is dotted. Open again is not designed yet. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
 - **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
 - **One lane, until work is done in parallel.** The map has a second lane only when the director decides to work on two things at the same time. It joins the main line again when that work is done. How that looks is not designed yet.
 - **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
@@ -125,19 +126,19 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 
 `videocontrol-project` keeps it, because it already keeps what was decided. Two kinds of facts are kept apart:
 
-| What                                                 | Whose word it is | Where it is kept                                               |
-| ---------------------------------------------------- | ---------------- | -------------------------------------------------------------- |
-| Which stops there are, and which of them are settled | The director's   | In the record, as an entry `map` with the words that were said |
-| Where we are, and what is made                       | The agent's      | In `agreements/work.json`, written by the command `work`       |
+| What                                                                | Whose word it is | Where it is kept                                                                 |
+| ------------------------------------------------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| Which stops there are, and which of them are locked                 | The director's   | In the record, as entries `map`, `lock` and `open` with the words that were said |
+| Where we are, what is made, and what was found when it was examined | The agent's      | In `agreements/work.json`, written by the command `work`                         |
 
 So the record never claims that the director said something that was only progress.
 
 - **The seven neighborhoods are fixed.** The map starts without stops. The agent proposes the first ones.
-- **An entry `map` adds, drops, settles or reopens stops.** A stop is named by its neighborhood and its name, such as `renders/Chorus 1`.
+- **Each stop is a deliverable with [a lock of its own](2026-12-29-policies-design.md#what-is-locked-and-how-it-opens).** An entry `map` adds and drops stops, `lock` locks them, and `open` opens them with all that build on them. A stop is named by its neighborhood and its name, such as `renders/Chorus 1`.
 - **A beat of the story brings its still and its render.** Adding a stop to the story adds one of the same name to storyboard and renders. Dropping it drops all three. A stop can also be added to the storyboard or the renders alone, such as a title picture.
-- **What was settled in concept, discovery or design directions stays settled after the lock.** Such a stop can be neither reopened nor dropped until the direction was opened by going back. New stops can be added there at any time.
-- **"Added" is shown** for a stop that came to a neighborhood where something was settled already, until it is settled itself.
-- **The stages stay as they are.** They say what may change, and the lock hangs on them. The neighborhoods say what is made. Making one from the other would mix up two questions.
+- **A locked stop cannot be dropped** until it is opened. New stops can be added at any time.
+- **"Added" is shown** for a stop that came to a neighborhood where something was locked already, until it is locked itself.
+- **The stages stay as they are.** They say what kind of conversation is due. The neighborhoods say what is made, and the locks what may change. Making one from the other would mix up two questions.
 
 **Where the foundations come from:** what is settled, the proposals and the reasons come from the [record of decisions](2026-12-29-policies-design.md), so nobody writes them twice. The documents and assets are listed in a file `foundations.json` in the folder `review`, which the agent writes and the director can change. Each picture of a design is kept when it is shown for the first time, because the version that it came from may be gone later. Only what is listed is published. A clean vocal, for example, is named with what it may be used for and never uploaded.
 
