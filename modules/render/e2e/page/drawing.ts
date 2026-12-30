@@ -6,7 +6,7 @@ import {
   warmPrint,
   type Paper,
   type Rect,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 import { fileUrl } from '../../src/fileUrl'
 import {
   hash,

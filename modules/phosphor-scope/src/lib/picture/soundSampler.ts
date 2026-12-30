@@ -1,5 +1,5 @@
 import type { AudioAnalysisData } from '@videocontrol/video-core'
-import { TICKS_PER_SECOND } from '@videocontrol/scene'
+import { TICKS_PER_SECOND } from '@videocontrol/animation'
 
 /** The sound at one moment, of which the screen shows one trace. */
 export interface Sound {

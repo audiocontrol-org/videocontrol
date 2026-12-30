@@ -1,5 +1,5 @@
-/** A module beside the folder of the scene, as several scenes would share it. */
-import { SPACE_WIDTH, type Shape } from '@videocontrol/scene'
+/** A module beside the folder of the animation, as several animations would share it. */
+import { SPACE_WIDTH, type Shape } from '@videocontrol/animation'
 
 export const strip = (y: number): Shape => ({
   poly: [

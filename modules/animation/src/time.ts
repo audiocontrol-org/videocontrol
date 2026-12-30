@@ -21,7 +21,7 @@ export function stepsUntil(seconds: number, perSecond: number): number {
   return Math.ceil(seconds * perSecond - TOLERANCE) + 0
 }
 
-/** When a step begins, in seconds. A picture of a scene is such a step. */
+/** When a step begins, in seconds. A picture of an animation is such a step. */
 export function stepTime(step: number, perSecond: number): number {
   return step / perSecond
 }

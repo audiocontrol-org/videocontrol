@@ -1,4 +1,4 @@
-# 1. What renders a scene
+# 1. What renders an animation
 
 - **Status:** accepted by the owner on 2026-12-27
 - **Decision:** we render with our own loop
@@ -6,7 +6,7 @@
 
 ## Context
 
-A scene is a function that draws one picture for a time. Something has to call it for every picture, show it in a preview with its sound, and write a video file. We compared two ways:
+An animation is a function that draws one picture for a time. Something has to call it for every picture, show it in a preview with its sound, and write a video file. We compared two ways:
 
 - **Our own loop:** `modules/render`. Playwright opens the page, and raw pictures go to ffmpeg. The export exists. The preview and the commands are still to be written.
 - **[HyperFrames](https://github.com/heygen-com/hyperframes):** an open-source tool (Apache-2.0) that steps a web page through time, with a preview and an export.
@@ -17,7 +17,7 @@ Both drew `examples/crossing` with the same `createHost`, in the same browser fi
 
 ## Measurements
 
-The scene has 192 pictures at 1920x1080 and lasts 8 s. Each time and memory value is the mean of three runs, six for our loop. The ways took turns. The load average before a run was between 3 and 13.
+The animation has 192 pictures at 1920x1080 and lasts 8 s. Each time and memory value is the mean of three runs, six for our loop. The ways took turns. The load average before a run was between 3 and 13.
 
 |                                         | Our loop | HyperFrames, exact (PNG files, then our ffmpeg settings) | HyperFrames, its usual MP4 |
 | --------------------------------------- | -------- | -------------------------------------------------------- | -------------------------- |
@@ -30,13 +30,13 @@ The scene has 192 pictures at 1920x1080 and lasts 8 s. Each time and memory valu
 | Clicks and flashes in the same picture  | all 4    | all 4                                                    | all 4                      |
 | Installed packages, without the browser | 37 MB    | 122 MB, and Playwright if we keep using it               | the same                   |
 
-Memory that processes share is counted more than once. The time of the exact way does not include bundling the page and reading the scene's size.
+Memory that processes share is counted more than once. The time of the exact way does not include bundling the page and reading the animation's size.
 
 **Pictures.** All 192 PNG files have the same pixels as our raw pictures. For picture 100 only, we also compared `snapshot --at` and the canvas in both previews, `play` and the Studio: the same again.
 
 **Its usual MP4 is not exact.** It captures JPEG at quality 100. In picture 100, 87 % of the pixels differ, by 0.5 of 255 levels on average and by 45 at most. It captures PNG only for 4:4:4 video (37.9 s), which many players cannot decode, as its own help says.
 
-**Its previews.** In `play`, at full size, it drew about 11 different pictures a second. The time that it asked for was within 3 ms of the sound's clock. That is not what the eye sees: at this rate, a picture can be about 90 ms old. The Studio shows a saved change and stays at the same time in the scene. We did not measure the Studio's speed.
+**Its previews.** In `play`, at full size, it drew about 11 different pictures a second. The time that it asked for was within 3 ms of the sound's clock. That is not what the eye sees: at this rate, a picture can be about 90 ms old. The Studio shows a saved change and stays at the same time in the animation. We did not measure the Studio's speed.
 
 ## Code
 
@@ -48,10 +48,10 @@ Lines without blanks and comments. `createHost` and the loading of files (168 li
 | Still to be written (**estimate**)    | 450 to 600     | 400 to 550                 |
 | To maintain in the end (**estimate**) | 1,100 to 1,250 | 400 to 550                 |
 
-The trial has a preview, single pictures and a video from a part of the scene. It would have to be written again with strict types. It also lacks what `modules/render` has or needs:
+The trial has a preview, single pictures and a video from a part of the animation. It would have to be written again with strict types. It also lacks what `modules/render` has or needs:
 
 - safe handling of paths outside the project folder
-- errors that the scene throws outside of drawing, such as in a timer
+- errors that the animation throws outside of drawing, such as in a timer
 - clear errors when encoding fails or ffmpeg is missing
 - clean-up in every case, and progress during a render
 
@@ -78,14 +78,14 @@ The owner accepted it.
 `createHost` knows neither way, so we can still switch later. The trial needed no change to it, only this around it:
 
 1. The page asks for files at an address that only our server answers. The trial replaced the module `fileUrl.ts`.
-2. HyperFrames does not compile TypeScript, so the page has to be bundled, and the scene's files copied to a folder.
-3. The size must be in the HTML before the page runs. Otherwise the 1920x1080 scene came out as 1080x1920.
-4. Without `data-no-timeline`, a render waits 45 s for an animation timeline that a drawn scene does not have.
+2. HyperFrames does not compile TypeScript, so the page has to be bundled, and the animation's files copied to a folder.
+3. The size must be in the HTML before the page runs. Otherwise the 1920x1080 animation came out as 1080x1920.
+4. Without `data-no-timeline`, a render waits 45 s for an animation timeline that a drawn animation does not have.
 
 ## Not tested
 
 - Linux and Windows
-- Scenes longer than 8 s, other sizes, and scenes with images
+- Animations longer than 8 s, other sizes, and animations with images
 - A preview at half size
 - Whether another web page can reach the servers that HyperFrames starts. Ours refuse that
 - What HyperFrames sends over the network. We turned its usage data off

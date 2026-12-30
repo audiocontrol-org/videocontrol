@@ -25,8 +25,8 @@ module.exports = {
   },
   overrides: [
     {
-      // A picture depends only on the scene, its files, its seed and the time
-      files: ['modules/scene/src/**/*.{ts,tsx}', 'examples/**/*.{ts,tsx}'],
+      // A picture depends only on the animation, its files, its seed and the time
+      files: ['modules/animation/src/**/*.{ts,tsx}', 'examples/**/*.{ts,tsx}'],
       rules: {
         'no-restricted-properties': [
           'error',
@@ -39,13 +39,13 @@ module.exports = {
             object: 'Date',
             property: 'now',
             message:
-              'A picture depends on its time in the scene, not the clock.',
+              'A picture depends on its time in the animation, not the clock.',
           },
           {
             object: 'performance',
             property: 'now',
             message:
-              'A picture depends on its time in the scene, not the clock.',
+              'A picture depends on its time in the animation, not the clock.',
           },
         ],
       },

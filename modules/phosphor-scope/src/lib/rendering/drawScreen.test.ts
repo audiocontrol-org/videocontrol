@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
+import { createFakeContext, createTarget } from '@videocontrol/animation/fakes'
 import { useScopeStore } from '@/stores'
 import { createScreenDrawer } from './drawScreen'
 

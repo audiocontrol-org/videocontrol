@@ -1,10 +1,10 @@
-import type { Paper, Press } from '@videocontrol/scene'
+import type { Paper, Press } from '@videocontrol/animation'
 
-/** What a scene draws with, which catches what would go wrong in silence. */
+/** What an animation draws with, which catches what would go wrong in silence. */
 export interface Materials {
   readonly paper: Paper
   readonly press: Press
-  /** Has the scene draw a whole picture, and returns it. */
+  /** Has the animation draw a whole picture, and returns it. */
   picture(draw: () => void): OffscreenCanvas
 }
 
@@ -14,7 +14,7 @@ function once<T>(make: () => T): () => T {
   return () => (made ??= { value: make() }).value
 }
 
-/** Each material is made only for a scene that uses it. */
+/** Each material is made only for an animation that uses it. */
 export function createMaterials(make: {
   paper(): Paper
   press(): Press
@@ -74,7 +74,7 @@ export function createMaterials(make: {
       // The picture before would show, and that depends on the order
       const material = current()
       if (!material) {
-        throw new Error('The scene drew nothing: it needs begin()')
+        throw new Error('The animation drew nothing: it needs begin()')
       }
       return material.canvas
     },

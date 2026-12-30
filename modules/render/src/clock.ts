@@ -4,25 +4,25 @@ import {
   stepNumber,
   stepsUntil,
   stepTime,
-  type Scene,
-} from '@videocontrol/scene'
+  type Animation,
+} from '@videocontrol/animation'
 
-/** The picture due at a time in the sound, kept inside the scene. */
+/** The picture due at a time in the sound, kept inside the animation. */
 export function frameDueAt(
   seconds: number,
-  scene: Pick<Scene, 'frameRate' | 'seconds'>
+  animation: Pick<Animation, 'frameRate' | 'seconds'>
 ): number {
-  return nearestPicture(scene, stepNumber(seconds, scene.frameRate))
+  return nearestPicture(animation, stepNumber(seconds, animation.frameRate))
 }
 
 /**
  * A time in seconds at which this picture is on screen. It is rounded up,
  * because a time rounded down belongs to the picture before. Two decimals are
- * enough below 100 pictures a second, and faster scenes get more.
+ * enough below 100 pictures a second, and faster animations get more.
  */
 export function timeText(
   frame: number,
-  { frameRate }: Pick<Scene, 'frameRate'>
+  { frameRate }: Pick<Animation, 'frameRate'>
 ): string {
   const decimals = Math.max(2, Math.floor(Math.log10(frameRate)) + 1)
   const unit = 10 ** decimals

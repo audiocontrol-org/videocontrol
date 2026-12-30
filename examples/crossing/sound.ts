@@ -1,5 +1,5 @@
-/** The sound of the scene: a quiet melody, and a click at known times. */
-import scene, { CLICKS } from '@/scene'
+/** The sound of the animation: a quiet melody, and a click at known times. */
+import animation, { CLICKS } from '@/animation'
 
 /** When each note starts, in seconds, and its pitch. */
 const NOTES: readonly (readonly [start: number, hz: number])[] = [
@@ -43,6 +43,6 @@ export function soundAt(time: number): number {
     0
   )
   const clicks = CLICKS.reduce((sum, at) => sum + click(time - at), 0)
-  const end = Math.min(1, (scene.seconds - time) / 0.8)
+  const end = Math.min(1, (animation.seconds - time) / 0.8)
   return (melody + clicks) * end
 }

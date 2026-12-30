@@ -1,4 +1,4 @@
-import type { Rect } from '@videocontrol/scene'
+import type { Rect } from '@videocontrol/animation'
 
 export type { Rect }
 

@@ -1,4 +1,4 @@
-/** Finds the place in a scene's own code that an error came from. */
+/** Finds the place in an animation's own code that an error came from. */
 import { SourceMap } from 'node:module'
 import { relative } from 'node:path'
 import type { ViteDevServer } from 'vite'
@@ -42,7 +42,7 @@ async function placeInFile(
 
 /**
  * The first place in a stack that is in one of these files, relative to a
- * folder. An error is often thrown by a library, for something in the scene.
+ * folder. An error is often thrown by a library, for something in the animation.
  */
 export async function placeOf(
   stack: string,

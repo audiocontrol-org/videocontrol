@@ -17,7 +17,7 @@ const PARTS: Record<string, string[]> = {
     '@videocontrol/phosphor-scope',
     'test:e2e',
   ],
-  'scenes and videos (render)': [
+  'animations and videos (render)': [
     '--filter',
     '@videocontrol/render',
     'test:integration',

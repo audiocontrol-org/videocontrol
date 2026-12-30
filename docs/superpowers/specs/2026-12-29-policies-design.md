@@ -107,7 +107,7 @@ Comments, locks, approvals and the page for friends all speak of a version. So t
 | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
 | The SHA-256 of the video file. Its first characters are the name of the version                              | Says exactly what people saw and heard, picture and sound                                                |
 | The commit of the sources, and whether anything was not committed, both from the moment when rendering began | Where it can be made again                                                                               |
-| The SHA-256 of the lockfile, of the sound and of the other files that the scene lists                        | Notices when something was exchanged that is not in Git, such as the song                                |
+| The SHA-256 of the lockfile, of the sound and of the other files that the animation lists                    | Notices when something was exchanged that is not in Git, such as the song                                |
 | The first picture, how many there are, and how many in a second. The list of shots with their times          | Which part of the song it shows. A comment about a shot finds its place, also after the shots have moved |
 
 - **The video file is what counts.** An approval holds for this file and no other. Another file is another version, even if it looks the same, and is approved anew.

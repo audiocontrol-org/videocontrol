@@ -3,8 +3,8 @@ import {
   createLayer,
   projector,
   resizeLayer,
-} from '@videocontrol/scene'
-import type { Moment, ProjectorSettings } from '@videocontrol/scene'
+} from '@videocontrol/animation'
+import type { Moment, ProjectorSettings } from '@videocontrol/animation'
 import { GLASS, GRID, drawFrame, layoutFrame, toPicture } from '@/lib/frame'
 import type { FrameLayout, Rect } from '@/lib/frame'
 import { createScreenDrawer } from '@/lib/rendering'

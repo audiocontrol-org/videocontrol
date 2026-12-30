@@ -49,7 +49,7 @@ interface Playing {
   source: AudioBufferSourceNode
 }
 
-/** The sound ends with the scene, also when its file is longer. */
+/** The sound ends with the animation, also when its file is longer. */
 export function createPlayer(sound: AudioBuffer, seconds: number): Player {
   // Only while it plays: a context that waits can lose its device in a sleep
   let context: AudioContext | undefined

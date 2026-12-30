@@ -1,5 +1,5 @@
 /** What the drawing tests share: sizes, and how to read a picture. */
-import { createLayer, resizeLayer } from '@videocontrol/scene'
+import { createLayer, resizeLayer } from '@videocontrol/animation'
 import { errorMessage } from '@videocontrol/video-core'
 import { createReader } from '../../src/page/reader'
 

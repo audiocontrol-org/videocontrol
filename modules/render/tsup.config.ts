@@ -27,11 +27,11 @@ export default defineConfig([
   },
   {
     // What the browser runs. Vite serves it, and finds the packages itself, so
-    // that the page and the scene share one copy of them
+    // that the page and the animation share one copy of them
     entry: { main: 'src/page/main.ts', preview: 'src/page/preview.ts' },
     outDir: 'dist/page',
     format: ['esm'],
-    // Vite provides the scene when it serves the page
+    // Vite provides the animation when it serves the page
     external: [/^virtual:/],
     async onSuccess() {
       await writePage('index.html', 'main')

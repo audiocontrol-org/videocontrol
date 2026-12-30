@@ -42,7 +42,7 @@ export type ApplyChosen = (
   moment: Moment
 ) => void
 
-/** An effect with its settings, ready to be listed in a scene. */
+/** An effect with its settings, ready to be listed in an animation. */
 export interface ChosenEffect {
   readonly name: string
   create(seed: number): ApplyChosen

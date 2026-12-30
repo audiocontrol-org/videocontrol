@@ -1,6 +1,6 @@
 /**
- * Opens the preview of the scene in a browser, and then saves a module beside
- * the scene's folder. The page has to load again and to use the new module.
+ * Opens the preview of the animation in a browser, and then saves a module beside
+ * the animation's folder. The page has to load again and to use the new module.
  */
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
@@ -17,7 +17,7 @@ const { chromium } = createRequire(render)('playwright')
 const browser = await chromium.launch()
 const command = spawn(
   'node_modules/.bin/videocontrol',
-  ['preview', 'scene/scene.ts', '--no-open'],
+  ['preview', 'animation/animation.ts', '--no-open'],
   { stdio: ['ignore', 'pipe', 'inherit'] }
 )
 const ended = once(command, 'close')

@@ -1,4 +1,4 @@
-/** The preview: shows a scene in time with its sound. */
+/** The preview: shows an animation in time with its sound. */
 import { errorMessage } from '@videocontrol/video-core'
 import { frameDueAt } from '@/clock'
 import { explain, listenForChanges, sendFiles } from '@/page/connection'
@@ -7,7 +7,7 @@ import { createFinishedCheck } from '@/page/finished'
 import { createFollower, type Follower } from '@/page/follower'
 import { createHost } from '@/page/host'
 import type { Command } from '@/page/keys'
-import { loadScene } from '@/page/loadScene'
+import { loadAnimation } from '@/page/loadAnimation'
 import { createPlayer } from '@/page/player'
 import { createRate } from '@/page/rate'
 import { FIRST_VIEW, readView, saveView } from '@/page/saved'
@@ -27,7 +27,7 @@ const controls = createControls({
   command,
   seek,
   resize(scale) {
-    // What draws a scene can be made only once in a page
+    // What draws an animation can be made only once in a page
     view = { ...view, scale }
     location.reload()
   },
@@ -156,12 +156,15 @@ async function open(): Promise<void> {
   const first = await connected
   document.title = first.name
   problemsBefore = first.problems
-  const scene = await loadScene()
-  await sendFiles(scene.files)
-  const host = await createHost(scene, view.scale)
+  const animation = await loadAnimation()
+  await sendFiles(animation.files)
+  const host = await createHost(animation, view.scale)
   const { canvas, sound } = host
-  const transport = createTransport(scene, createPlayer(sound, scene.seconds))
-  await transport.showPicture(frameDueAt(view.seconds, scene))
+  const transport = createTransport(
+    animation,
+    createPlayer(sound, animation.seconds)
+  )
+  await transport.showPicture(frameDueAt(view.seconds, animation))
   const chipIsDone = createFinishedCheck(canvas)
   const follower = createFollower({
     due: transport.picture,
@@ -177,10 +180,10 @@ async function open(): Promise<void> {
     },
     onError: fail,
   })
-  // Something in the scene may have failed on its own, such as a timer
+  // Something in the animation may have failed on its own, such as a timer
   if (failed) return
   opened = { transport, follower }
-  controls.open(scene, canvas)
+  controls.open(animation, canvas)
   refresh()
   if (view.playing) follow(transport.play())
 }

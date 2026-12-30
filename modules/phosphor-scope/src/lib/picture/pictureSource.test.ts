@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useFilmStore, useScopeStore } from '@/stores'
-import { createFakeContext, createTarget } from '@videocontrol/scene/fakes'
+import { createFakeContext, createTarget } from '@videocontrol/animation/fakes'
 import { createPictureSource } from './pictureSource'
 
 describe('createPictureSource', () => {

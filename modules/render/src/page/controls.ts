@@ -1,5 +1,5 @@
 /** The controls around the picture. They only show and ask, and draw nothing. */
-import { lastPicture, type Scene } from '@videocontrol/scene'
+import { lastPicture, type Animation } from '@videocontrol/animation'
 import { timeText } from '@/clock'
 import { commandFor, type Command } from '@/page/keys'
 import { SCALES, type Scale } from '@/page/saved'
@@ -15,8 +15,8 @@ export interface Requests {
 }
 
 export interface Controls {
-  /** Lets the controls be used, for this scene and picture. */
-  open(scene: Scene, canvas: HTMLCanvasElement): void
+  /** Lets the controls be used, for this animation and picture. */
+  open(animation: Animation, canvas: HTMLCanvasElement): void
   showView(scale: Scale, exact: boolean): void
   showTime(frame: number): void
   showPlaying(playing: boolean): void
@@ -65,7 +65,7 @@ export function createControls(requests: Requests): Controls {
     (scale) => [scale, button(`[data-scale="${scale}"]`)] as const
   )
   const notices = new Set<Notice>()
-  let scene: Scene | undefined
+  let animation: Animation | undefined
   let drawn = ''
 
   function listen(): void {
@@ -85,7 +85,7 @@ export function createControls(requests: Requests): Controls {
       if (!command) return
       // The focused button or slider would act on the same key
       event.preventDefault()
-      if (command !== 'nothing' && scene) requests.command(command)
+      if (command !== 'nothing' && animation) requests.command(command)
     })
     // Firefox presses a button only when the space bar comes up again
     addEventListener('keyup', (event) => {
@@ -123,9 +123,9 @@ export function createControls(requests: Requests): Controls {
 
   return {
     open(opened, canvas) {
-      scene = opened
-      slider.max = String(lastPicture(scene))
-      setText(part('length'), `of ${scene.seconds.toFixed(2)} s`)
+      animation = opened
+      slider.max = String(lastPicture(animation))
+      setText(part('length'), `of ${animation.seconds.toFixed(2)} s`)
       drawn = `${canvas.width} × ${canvas.height}`
       stage.style.setProperty('--width', String(canvas.width))
       stage.style.setProperty('--height', String(canvas.height))
@@ -146,8 +146,8 @@ export function createControls(requests: Requests): Controls {
     },
 
     showTime(frame) {
-      if (!scene) return
-      const text = timeText(frame, scene)
+      if (!animation) return
+      const text = timeText(frame, animation)
       setText(part('time'), text)
       slider.valueAsNumber = frame
       slider.ariaValueText = `${text} seconds`
@@ -160,9 +160,9 @@ export function createControls(requests: Requests): Controls {
 
     showRate(perSecond) {
       const rate =
-        perSecond === undefined || !scene
+        perSecond === undefined || !animation
           ? ''
-          : `, ${Math.round(perSecond)} of ${Number(scene.frameRate.toFixed(2))} pictures a second`
+          : `, ${Math.round(perSecond)} of ${Number(animation.frameRate.toFixed(2))} pictures a second`
       setText(part('drawn'), drawn + rate)
     },
 

@@ -1,5 +1,5 @@
 export { openFrames, type FrameSource } from '@/browser'
 export { encode, type EncodeOptions } from '@/encode'
-export { sceneFilePath } from '@/files'
+export { animationFilePath } from '@/files'
 export { openPreview, type Preview } from '@/preview'
-export type { SceneInfo } from '@/page/exportPage'
+export type { AnimationInfo } from '@/page/exportPage'

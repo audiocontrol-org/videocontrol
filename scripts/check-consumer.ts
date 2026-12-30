@@ -9,7 +9,7 @@ import {
 } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isObject } from '@/modules/scene/src/check'
+import { isObject } from '@/modules/animation/src/check'
 import { checkAgreements } from '@/scripts/consumer/agreements'
 import { readGuide, saveFiles, type Guide } from '@/scripts/consumer/guide'
 import { checkPlaces, checkTarballs, exists } from '@/scripts/consumer/packages'
@@ -125,9 +125,9 @@ async function followGuide(guide: Guide, project: string): Promise<void> {
 
 /** Uses all that the packages have, in a project of its own. */
 async function checkProject(guide: Guide, project: string): Promise<void> {
-  const scene = join(project, 'scene')
+  const animation = join(project, 'animation')
   await saveFiles(guide, join(project, 'shared'), ['fadeFromBlack.ts'])
-  makeMedia(scene)
+  makeMedia(animation)
   await run(project, 'pnpm', ['install'])
   assertNone(await checkPlaces(project))
 
@@ -146,7 +146,7 @@ async function checkProject(guide: Guide, project: string): Promise<void> {
   ])
 
   await run(project, 'pnpm', [
-    ...['exec', 'videocontrol', 'render', 'scene/scene.ts'],
+    ...['exec', 'videocontrol', 'render', 'animation/animation.ts'],
     ...['--from', '1', '--to', '2', '--out', 'part.mp4'],
   ])
   const part = join(project, 'part.mp4')
@@ -157,7 +157,7 @@ async function checkProject(guide: Guide, project: string): Promise<void> {
     ...checkRedFade(part, 24),
   ])
   await checkAgreements(project, 'part.mp4')
-  // Its default scene is in the root, and imports from outside of the project
+  // Its default animation is in the root, and imports from outside of the project
   await run(project, 'pnpm', [
     ...['exec', 'videocontrol', 'frame', '--at', '0', '--out', 'root.png'],
   ])

@@ -22,10 +22,10 @@ interface Look {
 
 export async function lookAt(
   browser: Browser,
-  sceneFile: string,
+  animationFile: string,
   { width = 1440, height = 900, view, saved, prepare }: Look = {}
 ): Promise<OpenPreview> {
-  const preview = await openPreview(sceneFile)
+  const preview = await openPreview(animationFile)
   const context = await browser.newContext({ viewport: { width, height } })
   await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const page = await context.newPage()

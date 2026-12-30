@@ -15,21 +15,21 @@ import {
   type OpenPreview,
 } from '@/e2e/helpers/previews'
 import {
-  createSceneFolder,
+  createAnimationFolder,
   EXAMPLE,
   slowed,
-  type SceneFolder,
-} from '@/e2e/helpers/scenes'
+  type AnimationFolder,
+} from '@/e2e/helpers/animations'
 import { launchBrowser } from '@/launch'
 
 const FULL = { seconds: 0, playing: false, scale: 1, exact: false }
 
 let browser: Browser
-let folder: SceneFolder
+let folder: AnimationFolder
 let preview: OpenPreview | undefined
 
 beforeAll(async () => {
-  folder = createSceneFolder()
+  folder = createAnimationFolder()
   browser = await launchBrowser()
 })
 afterEach(async () => {
@@ -152,7 +152,7 @@ const watchSound = (page: Page) =>
     }
   })
 
-/** Waits until so much of the scene is heard. */
+/** Waits until so much of the animation is heard. */
 const untilHeard = async (page: Page, seconds: number) => {
   await page.waitForFunction(
     (seconds) => 'heardNow' in window && window.heardNow() > seconds,
@@ -178,11 +178,11 @@ const moment = (page: Page) =>
     time: Number(document.querySelector('#time')?.textContent),
   }))
 
-const slowScene = () => folder.change('slow', slowed('150'))
+const slowAnimation = () => folder.change('slow', slowed('150'))
 
 describe('playing', () => {
   it('stays with the sound when drawing is slow', async () => {
-    const page = await look(slowScene(), { prepare: watchSound })
+    const page = await look(slowAnimation(), { prepare: watchSound })
     await untilShown(page)
     await page.locator('canvas').evaluate((canvas) => {
       const times: number[] = []
@@ -230,7 +230,7 @@ describe('playing', () => {
           const observer = new MutationObserver(([change]) => {
             if (change.target === canvas) done(performance.now())
             else if (toggle.ariaLabel === 'Pause') return
-            else fail(new Error('The scene ended before enough was drawn'))
+            else fail(new Error('The animation ended before enough was drawn'))
             observer.disconnect()
           })
           observer.observe(canvas, { attributes: true })
@@ -238,7 +238,7 @@ describe('playing', () => {
         })
       const shares: number[] = []
       for (let i = 0; i < 7; i++) {
-        // From the beginning, so that the scene does not end meanwhile
+        // From the beginning, so that the animation does not end meanwhile
         slider.value = '0'
         slider.dispatchEvent(new Event('input'))
         const first = await nextShown()
@@ -284,7 +284,7 @@ describe('playing', () => {
   })
 
   it('starts the sound once for each move of the slider, and only one', async () => {
-    const page = await look(slowScene(), { prepare: watchSound })
+    const page = await look(slowAnimation(), { prepare: watchSound })
     await untilShown(page)
     await page.locator('#toggle').click()
     await untilHeard(page, 0.2)

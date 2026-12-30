@@ -1,4 +1,4 @@
-import type { LetterLook, Paper, Press } from '@videocontrol/scene'
+import type { LetterLook, Paper, Press } from '@videocontrol/animation'
 import { describe, expect, it, vi } from 'vitest'
 import { createMaterials } from '@/page/materials'
 
@@ -37,7 +37,7 @@ function setup() {
 }
 
 describe('createMaterials', () => {
-  it('passes on what the scene draws', () => {
+  it('passes on what the animation draws', () => {
     const { inner, paper, picture } = setup()
     const draw = () => paper.begin('#000000', LAMP, 3)
     expect(() => picture(draw)).toThrow('the canvas of the paper was read')
@@ -46,7 +46,7 @@ describe('createMaterials', () => {
     expect(inner.paper.letters).toHaveBeenCalledWith({ poly: [] }, LOOK, [])
   })
 
-  it('shows the picture of the press when the scene used the press', () => {
+  it('shows the picture of the press when the animation used the press', () => {
     const { inner, press, picture } = setup()
     const draw = () => press.begin(NEWS)
     expect(() => picture(draw)).toThrow('the canvas of the press was read')

@@ -3,25 +3,25 @@ import {
   encode,
   openFrames,
   openPreview,
-  sceneFilePath,
+  animationFilePath,
   type EncodeOptions,
   type FrameSource,
   type Preview,
-  type SceneInfo,
+  type AnimationInfo,
 } from '@videocontrol/render'
 
-export async function makeVideo(sceneFile: string): Promise<number> {
-  const preview: Preview = await openPreview(sceneFile)
+export async function makeVideo(animationFile: string): Promise<number> {
+  const preview: Preview = await openPreview(animationFile)
   await preview.close()
 
-  const source: FrameSource = await openFrames(sceneFile)
-  const scene: SceneInfo = source.scene
+  const source: FrameSource = await openFrames(animationFile)
+  const animation: AnimationInfo = source.animation
   const options: EncodeOptions = {
     source,
-    soundFile: sceneFilePath(source.sceneFile, scene.files.sound),
+    soundFile: animationFilePath(source.animationFile, animation.files.sound),
     output: 'video.mp4',
     first: 0,
-    count: scene.frameRate * scene.seconds,
+    count: animation.frameRate * animation.seconds,
   }
   await encode(options)
   const picture = await source.frame(0)

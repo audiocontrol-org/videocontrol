@@ -1,10 +1,10 @@
-/** A small scene that uses each kind of file and part that a scene can have. */
+/** A small animation that uses each kind of file and part that an animation can have. */
 import {
   choose,
   createLayer,
   createMeasure,
   createTrack,
-  defineScene,
+  defineAnimation,
   disc,
   letterLight,
   projector,
@@ -12,7 +12,7 @@ import {
   SPACE_WIDTH,
   warmPrint,
   type Stage,
-} from '@videocontrol/scene'
+} from '@videocontrol/animation'
 // The check takes this effect from the guide for authors. It still fades in
 // during the part that is rendered
 import { fadeFromBlack } from '../shared/fadeFromBlack.ts'
@@ -62,7 +62,7 @@ function create(stage: Stage) {
   }
 }
 
-export default defineScene({
+export default defineAnimation({
   width: 640,
   height: 360,
   frameRate: FRAME_RATE,

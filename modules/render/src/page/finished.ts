@@ -1,5 +1,5 @@
 /** Waits until the graphics chip has really drawn a picture. */
-import { assertNotLost, createContext, made } from '@videocontrol/scene'
+import { assertNotLost, createContext, made } from '@videocontrol/animation'
 import { wait } from '@/page/wait'
 
 /** How often to ask, in milliseconds. Browsers make it 4 or more. */

@@ -1,4 +1,4 @@
-/** Puts the pictures of a scene together, for the preview and the export. */
+/** Puts the pictures of an animation together, for the preview and the export. */
 import {
   checkPicture,
   createLayer,
@@ -6,14 +6,14 @@ import {
   createPress,
   resizeLayer,
   stepTime,
-  type Scene,
-} from '@videocontrol/scene'
+  type Animation,
+} from '@videocontrol/animation'
 import { loadFiles } from '@/page/load'
 import { createMaterials } from '@/page/materials'
 
 export interface Host {
-  readonly scene: Scene
-  /** The sound of the scene, which may be longer than the scene. */
+  readonly animation: Animation
+  /** The sound of the animation, which may be longer than the animation. */
   readonly sound: AudioBuffer
   /** Holds the picture that was drawn last. */
   readonly canvas: HTMLCanvasElement
@@ -31,31 +31,34 @@ function scaled(side: number, scale: number, name: string): number {
 }
 
 /**
- * Loads the files of a scene and returns what draws it. This is the only place
+ * Loads the files of an animation and returns what draws it. This is the only place
  * that finishes a picture, and nothing may be added elsewhere. The scale
- * changes only the size in pixels: the scene cannot see it.
+ * changes only the size in pixels: the animation cannot see it.
  */
-export async function createHost(scene: Scene, scale: number): Promise<Host> {
-  const { frameRate, seed } = scene
-  const width = scaled(scene.width, scale, 'width')
-  const height = scaled(scene.height, scale, 'height')
-  const { sound, ...loaded } = await loadFiles(scene)
+export async function createHost(
+  animation: Animation,
+  scale: number
+): Promise<Host> {
+  const { frameRate, seed } = animation
+  const width = scaled(animation.width, scale, 'width')
+  const height = scaled(animation.height, scale, 'height')
+  const { sound, ...loaded } = await loadFiles(animation)
 
   const size = { width, height, seed }
   const materials = createMaterials({
     paper: () => createPaper(size),
     press: () => createPress(size),
   })
-  const drawScene = scene.create({
+  const drawAnimation = animation.create({
     ...loaded,
-    width: scene.width,
-    height: scene.height,
+    width: animation.width,
+    height: animation.height,
     frameRate,
     seed,
     paper: materials.paper,
     press: materials.press,
   })
-  const effects = scene.effects.map((effect) => effect.create(seed))
+  const effects = animation.effects.map((effect) => effect.create(seed))
   const area = { x: 0, y: 0, width, height }
 
   // Effects draw from one layer to the other, and the last one ends on this
@@ -65,13 +68,13 @@ export async function createHost(scene: Scene, scale: number): Promise<Host> {
   resizeLayer(other, width, height)
 
   return {
-    scene,
+    animation,
     sound,
     canvas: finished.canvas,
     draw(frame) {
-      checkPicture(scene, frame)
+      checkPicture(animation, frame)
       const moment = { frame, time: stepTime(frame, frameRate) }
-      const picture = materials.picture(() => drawScene(moment.time))
+      const picture = materials.picture(() => drawAnimation(moment.time))
 
       let [from, to] =
         effects.length % 2 === 0 ? [finished, other] : [other, finished]

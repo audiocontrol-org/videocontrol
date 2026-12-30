@@ -3,15 +3,15 @@ import {
   pictureCount,
   stepNumber,
   stepsUntil,
-  type Scene,
-} from '@videocontrol/scene'
+  type Animation,
+} from '@videocontrol/animation'
 import { frameDueAt } from '@/clock'
 
-type Length = Pick<Scene, 'frameRate' | 'seconds'>
+type Length = Pick<Animation, 'frameRate' | 'seconds'>
 
 const DECIMAL = /^-?(\d+(\.\d*)?|\.\d+)$/
 
-/** Reads the value of an option as a time that is not before the scene. */
+/** Reads the value of an option as a time that is not before the animation. */
 function timeOf(option: string, text: string): number {
   if (!DECIMAL.test(text)) {
     throw new Error(
@@ -24,39 +24,41 @@ function timeOf(option: string, text: string): number {
 }
 
 /** The picture that the preview shows at this time. */
-export function pictureAt(scene: Length, at: string): number {
+export function pictureAt(animation: Length, at: string): number {
   const seconds = timeOf('--at', at)
-  if (seconds >= scene.seconds) {
+  if (seconds >= animation.seconds) {
     throw new Error(
-      `--at must be before the end of the scene, which is ${scene.seconds} s long, not ${at}`
+      `--at must be before the end of the animation, which is ${animation.seconds} s long, not ${at}`
     )
   }
-  return frameDueAt(seconds, scene)
+  return frameDueAt(seconds, animation)
 }
 
 /**
- * The pictures between two times, or up to an end of the scene. A picture that
+ * The pictures between two times, or up to an end of the animation. A picture that
  * is only partly between them counts.
  */
 export function pictureRange(
-  scene: Length,
+  animation: Length,
   from?: string,
   to?: string
 ): { first: number; count: number } {
-  const { frameRate, seconds } = scene
+  const { frameRate, seconds } = animation
   const start = from === undefined ? 0 : timeOf('--from', from)
   const end = to === undefined ? seconds : timeOf('--to', to)
   const last =
-    to === undefined ? pictureCount(scene) : stepsUntil(end, frameRate)
-  if (last > pictureCount(scene)) {
-    throw new Error(`--to is ${to}, but the scene is only ${seconds} s long`)
+    to === undefined ? pictureCount(animation) : stepsUntil(end, frameRate)
+  if (last > pictureCount(animation)) {
+    throw new Error(
+      `--to is ${to}, but the animation is only ${seconds} s long`
+    )
   }
   const first = stepNumber(start, frameRate)
   const count = last - first
   if (start >= end || count < 1) {
     throw new Error(
       to === undefined
-        ? `--from is ${from}, but the scene is only ${seconds} s long`
+        ? `--from is ${from}, but the animation is only ${seconds} s long`
         : `--from must be before --to, not ${from ?? 0} and ${to}`
     )
   }

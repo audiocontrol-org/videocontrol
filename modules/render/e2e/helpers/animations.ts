@@ -3,13 +3,13 @@ import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const EXAMPLE = fileURLToPath(
-  new URL('../../../../examples/crossing/scene.ts', import.meta.url)
+  new URL('../../../../examples/crossing/animation.ts', import.meta.url)
 )
 
-/** In the package, so that the scenes find what they import. Git ignores it. */
+/** In the package, so that the animations find what they import. Git ignores it. */
 export const PARENT = fileURLToPath(new URL('../.tmp', import.meta.url))
 
-/** The changes for a scene that takes at least so many milliseconds for a picture. */
+/** The changes for an animation that takes at least so many milliseconds for a picture. */
 export const slowed = (milliseconds: string): string => `{
   create(stage) {
     const draw = crossing.create(stage)
@@ -21,20 +21,20 @@ export const slowed = (milliseconds: string): string => `{
   }
 }`
 
-export interface SceneFolder {
+export interface AnimationFolder {
   readonly path: string
-  /** Writes a scene file and returns its path. */
+  /** Writes an animation file and returns its path. */
   write(name: string, code: string): string
   /**
-   * A scene file with the example scene, apart from the given changes. They are
-   * the code of an object, and may use "crossing" and what the scene package
-   * exports as "scenes".
+   * An animation file with the example animation, apart from the given changes. They are
+   * the code of an object, and may use "crossing" and what the animation package
+   * exports as "animations".
    */
   change(name: string, changes: string): string
   remove(): void
 }
 
-export function createSceneFolder(name = 'scenes-'): SceneFolder {
+export function createAnimationFolder(name = 'animations-'): AnimationFolder {
   mkdirSync(PARENT, { recursive: true })
   const path = mkdtempSync(join(PARENT, name))
   const toExample = relative(path, dirname(EXAMPLE))
@@ -51,8 +51,8 @@ export function createSceneFolder(name = 'scenes-'): SceneFolder {
     change: (name, changes) =>
       write(
         name,
-        `import * as scenes from '@videocontrol/scene'
-import example from '${toExample}/scene'
+        `import * as animations from '@videocontrol/animation'
+import example from '${toExample}/animation'
 
 const there = (path: string) => '${toExample}/' + path
 const { sound, words, fonts, images } = example.files
@@ -66,7 +66,7 @@ const crossing = {
   },
 }
 export default { ...crossing, ...(${changes}) }
-void scenes
+void animations
 `
       ),
     remove: () => rmSync(path, { recursive: true, force: true }),
