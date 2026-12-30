@@ -99,11 +99,6 @@ describe('stages', () => {
       expect(adding(bodies, exception)).not.toThrow()
     }
   })
-
-  it('refuses what is said to come from the review website', () => {
-    const entry = { ...said(toDiscovery), heard: 'review' as const }
-    expect(() => checkOrder(after(), entry)).toThrow('review')
-  })
 })
 
 describe('elements', () => {

@@ -167,6 +167,11 @@ const recordShape = z.strictObject({
   entries: z.array(z.unknown()),
 })
 
+/** Each of several types without some of its fields. */
+export type Without<Whole, Keys extends PropertyKey> = Whole extends unknown
+  ? Omit<Whole, Keys>
+  : never
+
 export type WrittenEntry = z.output<typeof writtenShape>
 export type NewEntry = z.output<typeof newEntryShape>
 export type EntryType = NewEntry['type']
@@ -225,5 +230,11 @@ export function readNewEntry(content: string, file: string): WrittenEntry {
       `${file} has a "by". Only a "response" names a person: it keeps what somebody else said, and binds nobody`
     )
   }
-  return readShape(writtenShape, value, file)
+  const entry = readShape(writtenShape, value, file)
+  if (entry.heard === 'review') {
+    throw new Error(
+      `${file} says "heard": "review". Only the page of the review writes that, when the director presses a button there. Use "chat" for what was said in the chat`
+    )
+  }
+  return entry
 }

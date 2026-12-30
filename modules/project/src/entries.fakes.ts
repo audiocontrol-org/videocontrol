@@ -1,11 +1,7 @@
 /** Entries for tests, about a paper boat. */
-import type { Entry, NewEntry, RecordFile } from './entries'
+import type { Entry, NewEntry, RecordFile, Without } from './entries'
 
 const SAID = { heard: 'chat', words: 'Yes, like that.', why: null } as const
-
-type Without<Whole, Keys extends PropertyKey> = Whole extends unknown
-  ? Omit<Whole, Keys>
-  : never
 
 /** An entry without what all of them have. */
 export type Body = Without<NewEntry, keyof typeof SAID>

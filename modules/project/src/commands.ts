@@ -3,12 +3,12 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { attempt, leaveOut } from '@videocontrol/command'
+import { addTo } from './adding'
 import { HELP, readCommand, type Command } from './args'
 import { namedVersions, PRIVATE, problemsOf, type TrackedIn } from './check'
 import {
   agreementsIn,
   findProject,
-  finishChanges,
   open,
   readPlace,
   startPlace,
@@ -19,7 +19,6 @@ import { reachOf } from './examine'
 import { findStop, stopId } from './map'
 import { readNewEntry } from './entries'
 import { leftOut } from './holding'
-import { record, targetOf } from './record'
 import { statusText } from './report'
 import { compareWithStandard, readStandard } from './standard'
 import { isKept, keepVideo } from './versions'
@@ -118,22 +117,14 @@ async function add(
   { file, folder }: Options<'record'>,
   { here, out, err, now }: Surroundings
 ): Promise<void> {
-  const say = (text: string) => err.write(text)
   const entry = readNewEntry(await readFile(resolve(here, file), 'utf8'), file)
-  const opening = () => open(resolve(here, folder))
-  const { folder: place } = targetOf(await opening(), entry)
-  await whileWriting(agreementsIn(place), say, async () => {
-    // Read again, now that nobody else can write
-    const opened = await opening()
-    for (const name of await finishChanges(targetOf(opened, entry))) {
-      say(
-        `The last change of ${name} had not reached its file. The file says now what was recorded\n`
-      )
-    }
-    const standard = await readStandard()
-    const id = await record(opened, entry, standard, now().toISOString())
-    out.write(`Entry ${id} is in the record of ${place}\n`)
-  })
+  const { id, place } = await addTo(
+    resolve(here, folder),
+    entry,
+    (text) => err.write(text),
+    now().toISOString()
+  )
+  out.write(`Entry ${id} is in the record of ${place}\n`)
 }
 
 async function check(

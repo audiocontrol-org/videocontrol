@@ -165,11 +165,6 @@ export function checkOrder(state: State, entry: NewEntry): void {
 }
 
 function checkKind(state: State, entry: NewEntry): void {
-  if (entry.heard === 'review') {
-    throw new Error(
-      'It says "heard": "review", but nothing can prove yet that an entry comes from the review website. Use "chat" for what was said in the chat'
-    )
-  }
   if (state.stage === 'rest' && !AT_REST.includes(entry.type)) {
     throw new Error(
       'The video is at rest. Take it up again first, with an entry "stage" or "open"'
