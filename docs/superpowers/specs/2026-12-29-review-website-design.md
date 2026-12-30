@@ -37,7 +37,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 
 |                                    | How                                                                                                                                        | Good                                                     | Bad                                                                                                              |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| **A. A ready-made review service** | Upload the video to a service for video review                                                                                             | Nothing to build                                         | No rounds, no storyboard from the scene, not open, and the comments live elsewhere                               |
+| **A. A ready-made review service** | Upload the video to a service for video review                                                                                             | Nothing to build                                         | No rounds, no storyboard from the animation, not open, and the comments live elsewhere                           |
 | **B. Each driver does it all**     | A driver builds on what its service offers, such as its forms and its passwords                                                            | Little code for the first one                            | Every driver has to get safety right again. Ours did not, and a password for a whole site costs money on Netlify |
 | **C. One gate, thin drivers**      | videocontrol has the program that decides who may see and write what. A driver only runs it somewhere and gives it a place to store things | Safety is written and tested once. A new driver is small | The service must be able to run a small program                                                                  |
 
@@ -48,7 +48,7 @@ It is done well if someone who never met us can set it up from the guide, invite
 ```
 project of the video                 modules/review                   where it runs
 --------------------                 --------------                   -------------
-scene, review/*.json   ->   builder: stills, clips, pages    ->
+animation, review/*.json ->   builder: stills, clips, pages    ->
                             gate: who may see and write what ->   driver: computer, Netlify, ...
 review/comments.json   <-   commands: invite, comments, ...  <-
 ```
@@ -62,7 +62,7 @@ They live in a new package, `modules/review`, with its own command `videocontrol
 
 ## What is kept in the project
 
-In a folder `review` beside the scene:
+In a folder `review` beside the animation, which is the file that draws the video:
 
 | File               | What it holds                                                                                                                           | Who writes it         |
 | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
@@ -105,7 +105,6 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 - **Headings name things.** They never ask or tell people to do something, because that is out of date as soon as the project moves on. What waits for somebody is said below the heading and in the menu, and comes from the state of the project.
 - **The stage is always clear.** A map like that of a subway line stays at the top of every page. Its stages are discovery, design direction and design review, and each round is a stop. The line has no last stop, because nobody knows that a round is the last one while they are in it. "Approved" appears only once the director has approved the video. The finished part of the line is solid, the stop where we are is marked, and the rest is dotted. Below each stop stand the scenes that the round is about, like the part of town that a station is in. On a phone only the present stop says it. A finished stop leads to its round. When a stage has more rounds than fit, the older ones become one stop. On a phone the map is at the top of the page, and the stage stays in view beside the title. The newest round says what kind of change fits the stage. The tool calls the third one "making". Rounds are counted within a stage, as in "design review, round 2".
 - **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
-- **"Scene" has a second meaning in the code.** There it is the file that draws a whole video, as in `modules/scene`. Only people who write such a file meet that meaning. The pages, the guide and the commands of the review always mean the scene of a film.
 - **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: settled is solid, in review is yellow, sketched is white, and planned is dotted. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
 - **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
 - **Open, and not designed yet: lines side by side.** If several scenes are worked on at the same time, the map could split into parallel lines, one for each scene or group of scenes, that meet again later. Until then rounds follow one another on one line, and a round can be about several scenes.
