@@ -6,7 +6,9 @@ import { afterAll, beforeAll, describe as group, expect, it } from 'vitest'
 import { readComments } from '@/comments'
 import { MIKA, SAM } from '@/comments.fakes'
 import { COLORS, coloredVideo, START } from '@/e2e/colors'
+import { openLocally } from '@/drivers/local'
 import { open } from '@/e2e/open'
+import { describe } from '@/review'
 import type { FakeVideo } from '@/review.fakes'
 import type { Account } from '@/view'
 
@@ -159,6 +161,24 @@ group('an answer', () => {
   })
 })
 
+it('about a scene can be written while the video goes on', async () => {
+  const page = await look(sam)
+  const now = page.locator('#scene-now')
+  await press(now, /^Respond/)
+  await now.getByRole('textbox').fill('Slower')
+  // The video begins with this scene, and the one before is chosen by the time
+  await page.locator('video').evaluate((player: HTMLVideoElement) => {
+    Object.defineProperty(player, 'currentTime', { value: -30 })
+    player.dispatchEvent(new Event('timeupdate'))
+  })
+  await page.locator('.controls').getByText('0:30').waitFor()
+  expect(await now.locator('h3').innerText()).toBe('Verse 1')
+  expect(await now.getByRole('textbox').inputValue()).toBe('Slower')
+  await press(now, 'Close')
+  await now.getByRole('heading', { name: 'Intro' }).waitFor()
+  await page.close()
+})
+
 group('the round', () => {
   it('shows how it was, and leads to the video', async () => {
     const page = await look(sam)
@@ -192,6 +212,7 @@ it('takes nothing from another website, and nothing endless', async () => {
   const before = await readComments(video.folder)
   const like = JSON.stringify({
     ...{ about: { type: 'video' }, kind: 'like', option: null, text: '' },
+    version: (await describe(video.folder)).shown?.version.name,
   })
   const origin = new URL(sam).origin
   expect((await post(sam, like)).status).toBe(403)
@@ -202,4 +223,15 @@ it('takes nothing from another website, and nothing endless', async () => {
   expect(await readComments(video.folder)).toEqual(before)
   expect((await post(sam, like, { origin })).status).toBe(200)
   expect(await readComments(video.folder)).toHaveLength(before.length + 1)
+})
+
+it('has the same address each time, so that drafts are found again', async () => {
+  const first = await openLocally(video.folder)
+  await first.close()
+  const again = await openLocally(video.folder)
+  // Somebody else may have the port
+  const second = await openLocally(video.folder)
+  await Promise.all([again.close(), second.close()])
+  expect(again.url).toBe(first.url)
+  expect(second.url).not.toBe(first.url)
 })

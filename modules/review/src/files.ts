@@ -4,6 +4,7 @@ import { join, relative } from 'node:path'
 import { ifThere, pathInside, readIfThere } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
+import { scenesOf } from '@/scenes'
 
 export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
@@ -24,7 +25,8 @@ const actsShape = z.array(
 export type PlannedAct = z.output<typeof actsShape>[number]
 export type PlannedScene = z.output<typeof sceneShape>
 
-const pictured = { name: text, picture: text, alt: text }
+export const seen = { picture: text, alt: text }
+const pictured = { name: text, ...seen }
 const foundationsShape = z.strictObject({
   documents: z.array(
     z.strictObject({ name: text, note: text.optional(), file: text })
@@ -88,7 +90,7 @@ function checkTimes(scenes: readonly PlannedScene[]): void {
 /** The acts of the video. None are there before the scenes are agreed. */
 export async function readActs(folder: string): Promise<readonly PlannedAct[]> {
   const acts = (await readFrom(folder, 'acts.json', actsShape)) ?? []
-  checkTimes(acts.flatMap(({ scenes }) => scenes))
+  checkTimes(scenesOf({ acts }))
   return acts
 }
 

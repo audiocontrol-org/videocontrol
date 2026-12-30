@@ -1,9 +1,8 @@
 /** Rounds: what changed, why, and what people are asked about it. */
 import { z } from 'zod'
-import { readFrom, text } from '@/files'
+import { repeated } from '@videocontrol/project'
+import { readFrom, seen, text } from '@/files'
 import type { Comment, Item, Round, Scene, Shot } from '@/view'
-
-const pictured = { picture: text, alt: text }
 
 const itemShape = z.strictObject({
   /** Stays the same, because comments name it. */
@@ -20,11 +19,11 @@ const itemShape = z.strictObject({
   /** A shot of the video that shows it, by its name. */
   shot: text.optional(),
   /** Or a picture that is not from the video, such as a sketch. */
-  sketch: z.strictObject(pictured).optional(),
+  sketch: z.strictObject(seen).optional(),
   /** How it was. Keep the picture, because its version may be gone. */
-  before: z.strictObject(pictured).optional(),
+  before: z.strictObject(seen).optional(),
   options: z
-    .array(z.strictObject({ name: text, ...pictured }))
+    .array(z.strictObject({ name: text, ...seen }))
     .min(2)
     .optional(),
 })
@@ -51,10 +50,6 @@ interface Known {
 }
 
 const FILE = 'rounds.json'
-
-function repeated(names: readonly string[]): string | undefined {
-  return names.find((name, index) => names.indexOf(name) !== index)
-}
 
 async function readItem(
   item: WrittenItem,
@@ -112,6 +107,15 @@ export async function readRounds(
   known: Known
 ): Promise<readonly Round[]> {
   const rounds = (await readFrom(folder, FILE, roundsShape)) ?? []
+  for (const { id, about } of known.comments) {
+    if (about.type !== 'item') continue
+    const round = rounds.at(about.round - 1)
+    if (!round?.items.some((item) => item.id === about.item)) {
+      throw new Error(
+        `review/${FILE}: comment ${id} is about "${about.item}" in round ${about.round}, which is not there. Add new rounds at the end, and keep the ids of all items`
+      )
+    }
+  }
   return Promise.all(
     rounds.map(async ({ title, at, says, items }, index) => {
       const twice = repeated(items.map(({ id }) => id))

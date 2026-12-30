@@ -3,12 +3,11 @@ import {
   clock,
   latestAt,
   placeIn,
-  scenesOf,
-  shotsOf,
   startIn,
   timeOf,
   videoText,
 } from '@/pages/times'
+import { scenesOf, shotsOf } from '@/scenes'
 import {
   fileUrl,
   ItemLinks,
@@ -52,7 +51,9 @@ function SceneDetails({
   review: { acts },
   scene,
   items,
+  hold,
 }: {
+  hold(scene: Scene | undefined): void
   review: Review
   items: readonly ItemLink[]
   scene: Scene
@@ -81,6 +82,7 @@ function SceneDetails({
         about={{ type: 'scene', scene: scene.name }}
         title={scene.name}
         label={`Respond to ${scene.name}`}
+        onWriting={(writing) => hold(writing ? scene : undefined)}
       />
     </div>
   )
@@ -105,11 +107,13 @@ export function Player({
   const [begun, setBegun] = useState(false)
   /** A scene that somebody has chosen, until the video goes on. */
   const [chosen, setChosen] = useState<Scene>()
+  /** The one that somebody writes about. It stays while the video goes on. */
+  const [held, setHeld] = useState<Scene>()
   const [problem, setProblem] = useState<string>()
   const scenes = scenesOf(review)
   const shots = shotsOf(review)
   const shot = latestAt(shots, time)
-  const scene = chosen ?? latestAt(scenes, time)
+  const scene = held ?? chosen ?? latestAt(scenes, time)
 
   /** Goes to the beginning of a scene or shot, and says whether it is there. */
   function goToPart(part: Scene | Shot): boolean {
@@ -226,6 +230,7 @@ export function Player({
                 player.current?.pause()
                 goToPart(one)
                 setChosen(one)
+                setHeld(undefined)
               }}
             />
           </div>
@@ -252,7 +257,12 @@ export function Player({
       )}
       {scene && (
         <div className="wrap">
-          <SceneDetails review={review} scene={scene} items={items} />
+          <SceneDetails
+            review={review}
+            scene={scene}
+            items={items}
+            hold={setHeld}
+          />
           <Legend scenes={scenes} />
         </div>
       )}

@@ -2,6 +2,7 @@
 import {
   keptVideo,
   openProject,
+  repeated,
   shotsIn,
   spanOf,
   termsOf,
@@ -22,6 +23,7 @@ import {
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { readRounds } from '@/rounds'
+import { scenesOf } from '@/scenes'
 import { stillPath } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Review, Scene, Shot } from '@/view'
@@ -66,10 +68,21 @@ function checkScenes(
   }
 }
 
+/** Comments and rounds name scenes and shots, so each needs a name of its own. */
+function checkNames(file: string, named: readonly { name: string }[]): void {
+  const twice = repeated(named.map(({ name }) => name))
+  if (twice !== undefined) {
+    throw new Error(
+      `review/${file} has "${twice}" more than once. Give each a name of its own`
+    )
+  }
+}
+
 function checkShots(
   shots: readonly PlannedShot[],
   scenes: readonly PlannedScene[]
 ): void {
+  checkNames('shots.json', shots)
   for (const { name, from, to, still } of shots) {
     if (still < from || still >= to) {
       throw new Error(
@@ -117,7 +130,8 @@ export async function describe(folder: string): Promise<Described> {
     readFoundations(folder),
     readComments(folder),
   ])
-  const scenes = acts.flatMap((act) => act.scenes)
+  const scenes = scenesOf({ acts })
+  checkNames('acts.json', scenes)
   checkScenes(scenes, project)
   checkShots(shots, scenes)
   const shown = await shownIn(folder, shots)
@@ -197,9 +211,8 @@ export async function describe(folder: string): Promise<Described> {
       openings: openingsOf(
         project,
         (scene) =>
-          finished
-            .flatMap((act) => act.scenes)
-            .find(({ name }) => name === scene)?.shots[0]?.picture
+          scenesOf({ acts: finished }).find(({ name }) => name === scene)
+            ?.shots[0]?.picture
       ),
       agreed: agreedIn(project),
       documents: await Promise.all(
@@ -210,7 +223,7 @@ export async function describe(folder: string): Promise<Described> {
       ),
       ...{ assets, questions },
       rounds: await readRounds(folder, {
-        scenes: finished.flatMap((act) => act.scenes),
+        scenes: scenesOf({ acts: finished }),
         shotNames: shots.map(({ name }) => name),
         ...{ shots: drawn, comments, picture },
       }),

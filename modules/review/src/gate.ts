@@ -1,7 +1,8 @@
 /** Answers every request. It decides who may see what, wherever it runs. */
 import { errorMessage } from '@videocontrol/video-core'
 import { readSent } from '@/comments'
-import { commentsFor } from '@/talk'
+import { scenesOf, shotsOf } from '@/scenes'
+import { commentsFor, isChoice } from '@/talk'
 import { endingOf, FILE_TYPES, PAGE_TYPES } from '@/types'
 import type { Account, Comment, Review, Sent, Shown, Talk } from '@/view'
 
@@ -130,20 +131,22 @@ async function answer(
 }
 
 /** Whether the review has what a comment is about, and offers its option. */
-function isPossible({ about, kind, option }: Sent, review: Review): boolean {
-  const scenes = review.acts.flatMap((act) => act.scenes)
-  const isChoice = kind === 'choice' || kind === 'neither'
+function isPossible(sent: Sent, review: Review): boolean {
+  const { about, kind, option } = sent
+  // A page that was loaded before may show an earlier one
+  if (sent.version !== (review.video?.version ?? null)) return false
   switch (about.type) {
     case 'video':
-      return !isChoice
+      return !isChoice(sent)
     case 'scene':
-      return !isChoice && scenes.some(({ name }) => name === about.scene)
+      return (
+        !isChoice(sent) &&
+        scenesOf(review).some(({ name }) => name === about.scene)
+      )
     case 'shot':
       return (
-        !isChoice &&
-        scenes.some(({ shots }) =>
-          shots.some(({ name }) => name === about.shot)
-        )
+        !isChoice(sent) &&
+        shotsOf(review).some(({ name }) => name === about.shot)
       )
     case 'item': {
       const item = review.rounds
@@ -178,14 +181,13 @@ async function take(
   if (!isPossible(sent, review)) {
     return say(
       409,
-      'The review has changed, and this is not there any more. Load the page again'
+      'The review has changed since this page was loaded. Load it again'
     )
   }
   await place.add({
     ...sent,
     at: new Date().toISOString(),
     by: { id: me.id, name: me.name, isDirector: me.isDirector },
-    version: review.video?.version ?? null,
   })
   const talk: Talk = commentsFor(me, await place.comments())
   return Response.json(talk, { headers: HEADERS })

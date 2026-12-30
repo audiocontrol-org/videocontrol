@@ -1,7 +1,13 @@
 import { useState } from 'react'
-import { talkAbout, useDraft, useSending, useTalking } from '@/pages/talking'
-import { KINDS, listText, REMARKS, saidText } from '@/pages/words'
-import { LONGEST_TEXT } from '@/talk'
+import {
+  talkAbout,
+  useDraft,
+  useSending,
+  useTalking,
+  writerOf,
+} from '@/pages/talking'
+import { KINDS, listText, saidText } from '@/pages/words'
+import { LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Account, Comment } from '@/view'
 
 const Said = ({
@@ -12,8 +18,7 @@ const Said = ({
   me: Account
 }): JSX.Element => (
   <div className="text">
-    <b>{comment.by.id === me.id ? 'You' : comment.by.name}</b>{' '}
-    {saidText(comment)}
+    <b>{writerOf(comment, me)}</b> {saidText(comment)}
     {comment.text !== '' && (
       <>
         <br />“{comment.text}”
@@ -98,16 +103,23 @@ export function Respond({
   about,
   title,
   label = 'Respond',
+  onWriting,
 }: {
   about: About
   /** What it is about, for the form. */
   title: string
   label?: string
+  /** Called when the form opens and closes. */
+  onWriting?(writing: boolean): void
 }): JSX.Element | null {
   const talking = useTalking()
   const { me } = talking
   const [writing, setWriting] = useState(false)
   const drafting = useDraft(about)
+  const write = (now: boolean) => {
+    setWriting(now)
+    onWriting?.(now)
+  }
   const { comments, hidden } = talkAbout(talking, about)
   const name = comments.length > 0 ? 'Add to this' : label
   if (!me.mayWrite && comments.length + hidden.length === 0) return null
@@ -132,7 +144,7 @@ export function Respond({
           title={title}
           about={about}
           drafting={drafting}
-          close={() => setWriting(false)}
+          close={() => write(false)}
         />
       ) : (
         <div className="controls">
@@ -141,7 +153,7 @@ export function Respond({
               type="button"
               className="solid"
               aria-label={`${name}: ${title}`}
-              onClick={() => setWriting(true)}
+              onClick={() => write(true)}
             >
               {name}
             </button>

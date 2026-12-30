@@ -4,7 +4,9 @@ import {
   createServer,
   type IncomingMessage,
   type RequestListener,
+  type Server,
 } from 'node:http'
+import { hasCode } from './files'
 
 const LOCAL = '127.0.0.1'
 
@@ -19,14 +21,26 @@ export interface LocalServer {
 export const ownOrigin = ({ socket }: IncomingMessage): string =>
   `http://${socket.localAddress}:${socket.localPort}`
 
+async function begin(server: Server, at: string, port: number): Promise<void> {
+  server.listen(port, at)
+  try {
+    await once(server, 'listening')
+  } catch (error) {
+    if (port === 0 || !hasCode(error, 'EADDRINUSE')) throw error
+    await begin(server, at, 0)
+  }
+}
+
 /**
- * Starts a server on a free port. It refuses requests for any other host, since
+ * Starts a server on this port, or on a free one if none is named or if it is
+ * taken. It refuses requests for any other host, since
  * a page elsewhere can have its own host name lead to this computer. With another
  * address of this computer, those in its network can reach it instead.
  */
 export async function listenLocally(
   answer: RequestListener,
-  at = LOCAL
+  at = LOCAL,
+  port = 0
 ): Promise<LocalServer> {
   const server = createServer((request, response) => {
     if (`http://${request.headers.host}` === ownOrigin(request)) {
@@ -35,8 +49,7 @@ export async function listenLocally(
       response.writeHead(403).end('This host is not allowed')
     }
   })
-  server.listen(0, at)
-  await once(server, 'listening')
+  await begin(server, at, port)
   const address = server.address()
   if (address === null || typeof address === 'string') {
     throw new Error('The local server has no port')

@@ -4,6 +4,8 @@ import { comment, OARS, SAM } from '@/comments.fakes'
 import { describe } from '@/review'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
 
+const COMMENT = comment(1, SAM, { type: 'video' })
+
 let video: FakeVideo
 beforeEach(async () => {
   video = fakeVideo()
@@ -12,7 +14,7 @@ beforeEach(async () => {
   await video.keep(0, 20)
   for (const name of ['old', 'torn', 'folded'])
     video.write(`art/${name}.png`, name)
-  video.write('review/comments.json', [comment(1, SAM, OARS)])
+  video.write('review/comments.json', [COMMENT])
 })
 afterEach(() => rmSync(video.folder, { recursive: true }))
 
@@ -52,7 +54,7 @@ it('shows shots, sketches, how it was and what can be chosen', async () => {
       items: [
         {
           ...{ shot: 'dawn', asks: 'Is it right?' },
-          answers: [comment(1, SAM, OARS)],
+          answers: [COMMENT],
           now: { picture: 'still-1.jpg', alt: 'A picture of dawn' },
           before: { alt: 'old' },
         },
@@ -71,6 +73,16 @@ it('shows shots, sketches, how it was and what can be chosen', async () => {
 it('has no picture of a shot that the video does not show', async () => {
   const { rounds } = await read(round(item('a', { shot: 'words' })))
   expect(rounds[0].items[0]).toMatchObject({ shot: 'words', now: undefined })
+})
+
+it('refuses to lose what a comment is about', async () => {
+  const oars = round(item('oars'))
+  video.write('review/comments.json', [comment(1, SAM, OARS)])
+  await expect(read(oars)).resolves.toBeDefined()
+  for (const changed of [[], [round(item('sail'))], [round(item('a')), oars]])
+    await expect(read(...changed)).rejects.toThrow(
+      'comment 1 is about "oars" in round 1'
+    )
 })
 
 it('refuses what is not there, by its name', async () => {

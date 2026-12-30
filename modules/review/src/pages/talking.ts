@@ -1,14 +1,22 @@
 /** What was written, for all parts of the page, and a way to write. */
 import { createContext, useContext, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
-import { aboutKey } from '@/talk'
-import type { About, Account, Comment, Kind, Sent, Talk } from '@/view'
+import { aboutKey, isChoice } from '@/talk'
+import type {
+  About,
+  Account,
+  Answer,
+  Comment,
+  Remark,
+  Sent,
+  Talk,
+} from '@/view'
 
 interface Talking extends Talk {
   me: Account
   /** Tells drafts for different videos apart. */
   title: string
-  send(sent: Sent): Promise<void>
+  send(answer: Answer): Promise<void>
 }
 
 export const TalkingContext = createContext<Talking | undefined>(undefined)
@@ -38,11 +46,11 @@ export function useSending() {
   return {
     ...{ sending, problem },
     /** Whether it has arrived. */
-    async send(sent: Sent): Promise<boolean> {
+    async send(answer: Answer): Promise<boolean> {
       setSending(true)
       setProblem(undefined)
       try {
-        await send(sent)
+        await send(answer)
         return true
       } catch (error) {
         setProblem(`It was not sent: ${errorMessage(error)}`)
@@ -63,19 +71,16 @@ export function talkAbout({ comments, hidden }: Talk, about: About) {
   }
 }
 
-export const hasAnswered = (talk: Talk, me: Account, about: About): boolean =>
-  talkAbout(talk, about).comments.some(({ by }) => by.id === me.id)
+/** Who wrote it, for the one who looks. */
+export const writerOf = ({ by }: Pick<Comment, 'by'>, me: Account): string =>
+  by.id === me.id ? 'You' : by.name
 
 /** The option that somebody has chosen, null for none of them. */
 export const choiceOf = (
   comments: readonly Comment[],
   me: Account
 ): string | null | undefined =>
-  comments.find(
-    ({ by, kind }) => by.id === me.id && ['choice', 'neither'].includes(kind)
-  )?.option
-
-export type Remark = Exclude<Kind, 'choice' | 'neither'>
+  comments.find((one) => one.by.id === me.id && isChoice(one))?.option
 
 export interface Draft {
   kind: Remark | undefined

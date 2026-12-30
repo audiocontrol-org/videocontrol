@@ -4,7 +4,7 @@ import { basename } from 'node:path'
 import { errorMessage } from '@videocontrol/video-core'
 import { parse } from 'yaml'
 import { z } from 'zod'
-import { readShape } from './shape'
+import { readShape, repeated } from './shape'
 
 export const STAGES = [
   'kickoff',
@@ -124,8 +124,7 @@ export function readPolicy(text: string, file: string): Policy {
       `${file} calls itself "${said.name}". Its name must be "${name}", like that of the file`
     )
   }
-  const ids = said.questions.map(({ id }) => id)
-  const twice = ids.find((id, index) => ids.indexOf(id) !== index)
+  const twice = repeated(said.questions.map(({ id }) => id))
   if (twice !== undefined) {
     throw new Error(`${file} has two questions with the id "${twice}"`)
   }

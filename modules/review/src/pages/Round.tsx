@@ -3,13 +3,15 @@ import { fileUrl, Ring } from '@/pages/parts'
 import { Respond } from '@/pages/Respond'
 import {
   choiceOf,
-  hasAnswered,
   talkAbout,
   useSending,
   useTalking,
+  writerOf,
 } from '@/pages/talking'
-import { clock, scenesOf, shotsOf } from '@/pages/times'
+import { clock } from '@/pages/times'
+import { scenesOf, shotsOf } from '@/scenes'
 import { dayText, listText, saidText } from '@/pages/words'
+import { hasWritten } from '@/talk'
 import type { About, Account, Comment, Item, Review, Round, Shot } from '@/view'
 
 export const roundId = ({ number }: Round): string => `round-${number}`
@@ -161,18 +163,18 @@ function Options({
 
 /** A comment that an item answers. */
 const Quote = ({
-  comment: { text, by, about, ...rest },
+  comment,
   me,
 }: {
   comment: Comment
   me: Account
 }): JSX.Element => (
   <blockquote>
-    “{text === '' ? saidText(rest) : text}”
+    “{comment.text === '' ? saidText(comment) : comment.text}”
     <br />
     <span className="small">
-      {by.id === me.id ? 'You' : by.name}
-      {about.type === 'item' && `, in round ${about.round}`}
+      {writerOf(comment, me)}
+      {comment.about.type === 'item' && `, in round ${comment.about.round}`}
     </span>
   </blockquote>
 )
@@ -195,7 +197,8 @@ function ItemPart({
         <Pictures
           item={item}
           ringed={
-            item.options.length === 0 && hasAnswered(talking, talking.me, about)
+            item.options.length === 0 &&
+            hasWritten(talking.comments, talking.me, about)
           }
           {...doing}
         />

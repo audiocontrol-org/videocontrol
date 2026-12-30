@@ -3,6 +3,13 @@ import type { About, Account, Comment, Talk } from '@/view'
 
 export const LONGEST_TEXT = 4000
 
+/** What people can say about anything, in the order of the form. */
+export const REMARKS = [
+  ...(['like', 'problem', 'idea', 'question', 'nothing'] as const),
+]
+/** What they can say where there are options: one of them, or none. */
+export const CHOICES = [...(['choice', 'neither'] as const)]
+
 /** Two are about the same if this is the same. */
 export const aboutKey = (about: About): string => {
   switch (about.type) {
@@ -17,8 +24,8 @@ export const aboutKey = (about: About): string => {
   }
 }
 
-const isChoice = ({ kind }: Comment): boolean =>
-  kind === 'choice' || kind === 'neither'
+export const isChoice = ({ kind }: Pick<Comment, 'kind'>): boolean =>
+  CHOICES.some((choice) => choice === kind)
 
 /** All but the choices that the same person has changed since. */
 export const standing = (comments: readonly Comment[]): readonly Comment[] =>
@@ -34,20 +41,24 @@ export const standing = (comments: readonly Comment[]): readonly Comment[] =>
       )
   )
 
+/** Whether somebody has written about it. */
+export const hasWritten = (
+  comments: readonly Comment[],
+  { id }: Account,
+  about: About
+): boolean =>
+  comments.some(
+    (one) => one.by.id === id && aboutKey(one.about) === aboutKey(about)
+  )
+
 /**
  * What somebody may read. Others' words about something are kept back until
  * they have written about it themselves, so that nobody follows the others.
  */
-export function commentsFor(
-  { id, isDirector }: Account,
-  comments: readonly Comment[]
-): Talk {
+export function commentsFor(me: Account, comments: readonly Comment[]): Talk {
   const all = standing(comments)
-  const answered = new Set(
-    all.filter(({ by }) => by.id === id).map(({ about }) => aboutKey(about))
-  )
   const isShown = ({ about }: Comment) =>
-    isDirector || answered.has(aboutKey(about))
+    me.isDirector || hasWritten(all, me, about)
   const hidden = new Map<string, Talk['hidden'][number]>()
   for (const one of all.filter((comment) => !isShown(comment))) {
     const key = aboutKey(one.about)

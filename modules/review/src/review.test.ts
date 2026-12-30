@@ -357,3 +357,30 @@ group('a review', () => {
     await expect(review()).rejects.toThrow('link that leads out')
   })
 })
+
+group('names', () => {
+  it('belong to one scene and one shot, because comments use them', async () => {
+    begin()
+    video.write('review/shots.json', [
+      shot('wide', 0, 10),
+      shot('wide', 10, 20),
+    ])
+    await expect(review()).rejects.toThrow(
+      'shots.json has "wide" more than once'
+    )
+    begin()
+    video.write('review/acts.json', [
+      {
+        name: null,
+        scenes: [
+          scene('Intro', 0, 10),
+          scene('Verse 1', 10, 20),
+          scene('Intro', 20, 30),
+        ],
+      },
+    ])
+    await expect(review()).rejects.toThrow(
+      'acts.json has "Intro" more than once'
+    )
+  })
+})

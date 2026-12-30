@@ -22,7 +22,7 @@ To look from your phone or another computer, connect both with [Tailscale](https
 pnpm exec videocontrol-review open --tailnet
 ```
 
-**There is no login yet, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
+**There is no login yet, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
 
@@ -56,7 +56,7 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`shots.json` has the shots. `still` is the time of the picture that stands for a shot, and `alt` says what is in it, for people who cannot see it. `words` are those that are sung, and can be left out. The pictures are taken from the video that is shown, so change the times together with `videocontrol-project keep`:
+`shots.json` has the shots. `still` is the time of the picture that stands for a shot, and `alt` says what is in it, for people who cannot see it. `words` are those that are sung, and can be left out. The pictures are taken from the video that is shown, so change the times together with `videocontrol-project keep`. Comments name a shot or a scene by its `name`, so each needs one of its own, and a new name leaves the comments behind:
 
 ```json shots.json
 [
@@ -72,7 +72,7 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`rounds.json` has the rounds, the oldest first. The page shows the newest one above the storyboard, and earlier ones folded away below it. An item says what changed and why, or what was not done:
+`rounds.json` has the rounds, the oldest first. Add new ones at the end and keep those before, because comments name them by their number. The page shows the newest one above the storyboard, and earlier ones folded away below it. An item says what changed and why, or what was not done:
 
 - `id` stays as it is, because comments name it.
 - `scenes` is empty if it is about the whole video.
@@ -160,7 +160,7 @@ What is locked, what is open again and what was found come from the record of `v
 
 ## What people wrote
 
-People respond to an item of a round, a shot, a scene or the whole video. They say what kind of response it is, and can add their own words. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. The director sees everything.
+People respond to an item of a round, a shot, a scene or the whole video. They say what kind of response it is, and can add their own words. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
 
 ```bash
 pnpm exec videocontrol-review comments

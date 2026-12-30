@@ -1,8 +1,9 @@
 /** Shows a review on this computer, to whoever sits at it. */
+import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import { networkInterfaces } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   forOwnPage,
@@ -89,6 +90,15 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   }
 }
 
+/**
+ * The same for a video each time. A browser keeps what was typed for an address,
+ * and a port that changes is another address.
+ */
+const portOf = (folder: string): number =>
+  20_000 +
+  (createHash('sha256').update(resolve(folder)).digest().readUInt32BE() %
+    20_000)
+
 /** Starts the review of the video in a folder, here or in the tailnet. */
 export async function openLocally(
   folder: string,
@@ -104,7 +114,8 @@ export async function openLocally(
   })
   const { origin, close } = await listenLocally(
     forOwnPage(listenerOf(gate)),
-    at
+    at,
+    portOf(folder)
   )
   return { url: `${origin}/`, close }
 }

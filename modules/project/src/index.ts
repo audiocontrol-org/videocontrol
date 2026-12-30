@@ -34,7 +34,7 @@ export {
 } from './versions'
 export { buildingOn, termsOf } from './locks'
 export { stopId, type PlannedStop } from './map'
-export { readJson, readShape } from './shape'
+export { readJson, readShape, repeated } from './shape'
 export type { Entry, NewEntry } from './entries'
 export type { AreaId } from './map'
 export type { State } from './order'

@@ -1,5 +1,5 @@
 /** Times of the song, and what is there at each. */
-import type { Review, Scene, Shot } from '@/view'
+import type { Review } from '@/view'
 
 type Span = { from: number; to: number }
 
@@ -50,9 +50,3 @@ export function videoText({ video, length }: Pick<Review, 'video' | 'length'>) {
     ? `The first ${clock(video.to)}, of ${clock(length)}.`
     : `All of it, ${clock(length)}.`
 }
-
-export const scenesOf = ({ acts }: Pick<Review, 'acts'>): readonly Scene[] =>
-  acts.flatMap(({ scenes }) => scenes)
-
-export const shotsOf = (review: Pick<Review, 'acts'>): readonly Shot[] =>
-  scenesOf(review).flatMap(({ shots }) => shots)

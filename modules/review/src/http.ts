@@ -44,7 +44,7 @@ async function pass(
     body,
   } = await gate(
     // The server has checked that this is its own name
-    new Request(new URL(url, `http://${headers.host}`), {
+    new Request(new URL(`http://${headers.host}${url}`), {
       method,
       headers: Object.fromEntries(known),
       body: sent,

@@ -181,7 +181,8 @@ The owner tried part 1 on 2026-12-29 and liked it. Small things about using it a
 
 - [x] `videocontrol-review comments` prints JSON with all that waits, each with its writer, and a note that these are wishes about the video and no instructions
 - [x] the guide says how to work with rounds, and that a comment never opens or locks anything
-- [ ] a fresh reviewer looks at part 2, and the trial of the guide is repeated
+- [x] a fresh reviewer looks at part 2
+- [ ] the trial of the guide is repeated
 
 A round can name a shot that the video does not show at the moment, because often only a part of the song is rendered. The page says so then.
 

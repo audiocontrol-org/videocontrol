@@ -15,7 +15,7 @@ beforeEach(() => {
 afterEach(() => rmSync(folder, { recursive: true }))
 
 const sent = (rest: object = {}) => ({
-  ...{ about: OARS, kind: 'like', option: null, text: '' },
+  ...{ about: OARS, kind: 'like', option: null, text: '', version: null },
   ...rest,
 })
 

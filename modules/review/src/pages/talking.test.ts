@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { comment, MIKA, ROBIN, SAM, STORM } from '@/comments.fakes'
-import { choiceOf, hasAnswered } from '@/pages/talking'
+import { choiceOf } from '@/pages/talking'
+import { hasWritten } from '@/talk'
 
 it('knows the choice of the one who looks, and not that of others', () => {
   const comments = [
@@ -12,5 +13,5 @@ it('knows the choice of the one who looks, and not that of others', () => {
   expect(choiceOf(comments, SAM)).toBeNull()
   expect(choiceOf(comments, ROBIN)).toBeUndefined()
   // The director sees what others wrote, and has not answered by that
-  expect(hasAnswered({ comments, hidden: [] }, ROBIN, STORM)).toBe(false)
+  expect(hasWritten(comments, ROBIN, STORM)).toBe(false)
 })

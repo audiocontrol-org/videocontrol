@@ -15,6 +15,7 @@ import { Player, type PlayerHandle } from '@/pages/Player'
 import { Storyboard } from '@/pages/Storyboard'
 import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
+import { hasWritten } from '@/talk'
 import {
   aboutItem,
   EarlierRound,
@@ -22,8 +23,8 @@ import {
   roundId,
   RoundPart,
 } from '@/pages/Round'
-import { hasAnswered, sendComment, TalkingContext } from '@/pages/talking'
-import type { Review, Round, Sent, Shot, Shown, Talk } from '@/view'
+import { sendComment, TalkingContext } from '@/pages/talking'
+import type { Review, Round, Answer, Shot, Shown, Talk } from '@/view'
 
 const FOUNDATIONS: readonly MenuItem[] = [
   { id: 'locked', label: 'What is locked' },
@@ -38,7 +39,7 @@ function roundItems(round: Round, shown: Shown): MenuItem[] {
   const { me } = shown
   const items = round.items.map((item) => ({
     ...{ id: itemId(round, item), label: item.name, isInner: true },
-    note: hasAnswered(shown, me, aboutItem(round, item))
+    note: hasWritten(shown.comments, me, aboutItem(round, item))
       ? 'Answered'
       : undefined,
   }))
@@ -129,7 +130,10 @@ function App({ first }: { first: Shown }): JSX.Element {
   }, [review])
   const talking = {
     ...shown,
-    send: async (sent: Sent) => setTalk(await sendComment(sent)),
+    send: async (answer: Answer) => {
+      const version = review.video?.version ?? null
+      setTalk(await sendComment({ ...answer, version }))
+    },
   }
   return (
     <TalkingContext.Provider value={talking}>

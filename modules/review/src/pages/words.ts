@@ -1,6 +1,7 @@
 /** What the pages say about states, and about each neighborhood of the map. */
 import type { Area, Stop } from '@videocontrol/project'
 import { isOpenAgain, stateText, WORDS } from '@/states'
+import { scenesOf } from '@/scenes'
 import type { Comment, Fate, Found, Kind, Review, SceneState } from '@/view'
 
 export const STATES: Record<SceneState, { label: string; means: string }> = {
@@ -93,7 +94,7 @@ export function placeOfStop({ acts }: Review, area: Area, stop: Stop): string {
       return '/foundations#scenes'
     case 'storyboard':
     case 'renders': {
-      const names = acts.flatMap(({ scenes }) => scenes.map(({ name }) => name))
+      const names = scenesOf({ acts }).map(({ name }) => name)
       const index = names.indexOf(stop.name)
       return index === -1 ? '/#storyboard' : `/#${sceneId(index)}`
     }
@@ -134,11 +135,6 @@ export function blocksOf(text: string): Block[] {
       return [{ kind: 'list', items: [items[0].slice(2), ...items.slice(1)] }]
     })
 }
-
-/** What the form offers, in this order. */
-export const REMARKS = [
-  ...(['like', 'problem', 'idea', 'question', 'nothing'] as const),
-]
 
 export const KINDS: Record<Kind, string> = {
   like: 'I like this',

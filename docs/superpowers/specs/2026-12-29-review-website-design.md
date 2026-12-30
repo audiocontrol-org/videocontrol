@@ -143,7 +143,7 @@ So the record never claims that the director said something that was only progre
 
 **Where the foundations come from:** what is settled, the proposals and the reasons come from the [record of decisions](2026-12-29-policies-design.md), so nobody writes them twice. The documents and assets are listed in a file `foundations.json` in the folder `review`, which the agent writes and the director can change. Each picture of a design is kept when it is shown for the first time, because the version that it came from may be gone later. Only what is listed is published. A clean vocal, for example, is named with what it may be used for and never uploaded.
 
-The gate enforces the rule about the comments of others: it does not send the comments of others about an item before the person has answered it. Hiding them on the page would not be enough. The director sees all of them at any time.
+The gate enforces the rule about the comments of others: it does not send the comments of others about an item before the person has answered it. Hiding them on the page would not be enough. The director sees all of them at any time. Once a round answers a comment, it quotes it for everybody, because an answer makes no sense without it.
 
 - **Every still and every clip is taken from the video file of the version that is shown.** So they cannot differ from it. The builder also looks whether the sources have changed since that version was made, and says so.
 - **Only part of the song may be there.** The page says which part.

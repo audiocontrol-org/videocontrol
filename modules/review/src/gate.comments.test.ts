@@ -67,7 +67,10 @@ const send = (
     }),
     ''
   )
-const like = { about: OARS, kind: 'like', option: null, text: '' }
+const like = {
+  ...{ about: OARS, kind: 'like', option: null, text: '' },
+  version: 'version-3',
+}
 
 describe('the gate and comments', () => {
   it('keeps what was sent, and adds who, when and which version', async () => {
@@ -131,7 +134,10 @@ describe('the gate and comments', () => {
       { about: { type: 'scene', scene: 'Bridge' } },
       { about: STORM, kind: 'choice', option: 'Flat' },
       { kind: 'neither' },
+      { version: 'version-2' },
+      { version: null },
       { about: { type: 'video' }, kind: 'neither' },
+      { about: { type: 'shot', shot: 'dawn' }, kind: 'neither' },
     ])
       await refused(409, { ...like, ...change })
     const unknown = await gateFor(undefined)(

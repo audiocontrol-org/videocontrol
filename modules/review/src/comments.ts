@@ -4,7 +4,7 @@ import { readIfThere, writeJson } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
 import { reviewIn } from '@/files'
-import { LONGEST_TEXT } from '@/talk'
+import { CHOICES, LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Comment, Sent } from '@/view'
 
 const aboutShape = z.discriminatedUnion('type', [
@@ -22,13 +22,11 @@ const aboutShape = z.discriminatedUnion('type', [
 /** What the page sends. All else comes from the gate. */
 const sentShape = z.strictObject({
   about: aboutShape,
-  kind: z.enum([
-    ...(['like', 'problem', 'idea', 'question', 'nothing'] as const),
-    ...(['choice', 'neither'] as const),
-  ]),
+  kind: z.enum([...REMARKS, ...CHOICES]),
   /** The name of the option, if the kind is "choice". */
   option: z.string().nullable(),
   text: z.string().max(LONGEST_TEXT),
+  version: z.string().nullable(),
 }) satisfies z.ZodType<Sent>
 
 const commentsShape = z.array(
@@ -40,8 +38,6 @@ const commentsShape = z.array(
       name: z.string(),
       isDirector: z.boolean(),
     }),
-    /** The one that the person saw. */
-    version: z.string().nullable(),
   })
 ) satisfies z.ZodType<Comment[]>
 

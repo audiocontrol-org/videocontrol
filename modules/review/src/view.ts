@@ -1,4 +1,5 @@
 /** What a review is made of, as the pages get it. */
+import type { CHOICES, REMARKS } from '@/talk'
 import type { Area } from '@videocontrol/project'
 
 export type SceneState = 'planned' | 'sketched' | 'review' | 'locked' | 'opened'
@@ -122,23 +123,26 @@ export type About =
   | { type: 'scene'; scene: string }
   | { type: 'video' }
 
-export type Kind =
-  | ('like' | 'problem' | 'idea' | 'question' | 'nothing')
-  /** One of the options of an item, or none of them. */
-  | ('choice' | 'neither')
+export type Remark = (typeof REMARKS)[number]
+export type Kind = Remark | (typeof CHOICES)[number]
 
-export interface Sent {
+export interface Answer {
   about: About
   kind: Kind
   option: string | null
   text: string
 }
 
+/** What the page sends. */
+export interface Sent extends Answer {
+  /** The one that the person sees. */
+  version: string | null
+}
+
 export interface Comment extends Sent {
   id: number
   at: string
   by: { id: string; name: string; isDirector: boolean }
-  version: string | null
 }
 
 /** Comments that somebody does not see yet. */

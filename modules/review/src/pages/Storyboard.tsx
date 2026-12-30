@@ -1,4 +1,5 @@
-import { clock, scenesOf, timeOf } from '@/pages/times'
+import { clock, timeOf } from '@/pages/times'
+import { scenesOf } from '@/scenes'
 import {
   fileUrl,
   ItemLinks,
