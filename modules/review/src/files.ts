@@ -5,8 +5,10 @@ import { ifThere, pathInside, readIfThere } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
 
-const text = z.string().regex(/\S/, 'must not be empty')
+export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
+
+export const FOUNDATIONS = 'foundations.json'
 
 const settingsShape = z.strictObject({ title: text })
 
@@ -49,7 +51,7 @@ export type Foundations = z.output<typeof foundationsShape>
 export const reviewIn = (folder: string): string => join(folder, 'review')
 
 /** A file of the review that may not be there yet. */
-async function readFrom<Shape extends z.ZodType>(
+export async function readFrom<Shape extends z.ZodType>(
   folder: string,
   name: string,
   shape: Shape
@@ -91,7 +93,7 @@ export async function readActs(folder: string): Promise<readonly PlannedAct[]> {
 }
 
 export const readFoundations = async (folder: string): Promise<Foundations> =>
-  (await readFrom(folder, 'foundations.json', foundationsShape)) ?? {
+  (await readFrom(folder, FOUNDATIONS, foundationsShape)) ?? {
     ...{ documents: [], assets: [], designs: [] },
   }
 

@@ -148,10 +148,10 @@ The owner tried part 1 on 2026-12-29 and liked it. Small things about using it a
 
 `comments.json` is a list: `{ id, at, by: { id, name, isDirector }, about, kind, option, text, version }`. `about` is an item of a round, a shot, a scene or the video. `kind` is `like`, `problem`, `idea`, `question`, `nothing`, `choice` or `neither`.
 
-- [ ] an item with an unknown scene, shot or comment is refused by name, and so are two items with one id
-- [ ] a comment is visible to others only once they have written about the same thing. The director sees all. Whose comments are hidden is said, and what they say is not
-- [ ] of several choices by one person only the last one is shown
-- [ ] what waits for an answer is all that no item answers, without "nothing to add"
+- [x] an item with an unknown scene, shot or comment is refused by name, and so are two items with one id
+- [x] a comment is visible to others only once they have written about the same thing. The director sees all. Whose comments are hidden is said, and what they say is not
+- [x] of several choices by one person only the last one is shown
+- [x] what waits for an answer is all that no item answers, without "nothing to add"
 
 ### Task 8: The gate takes comments
 
@@ -159,29 +159,31 @@ The owner tried part 1 on 2026-12-29 and liked it. Small things about using it a
 
 `POST /comments` with `{ about, kind, option, text }`. The gate fills in the rest.
 
-- [ ] nothing is kept from somebody who may not write, without the page's own origin, in another form than JSON, about something that is not there, with an option that is not offered, or with a text over 4,000 characters
-- [ ] the writer, the time and the version come from the gate, whatever is sent
-- [ ] control characters and invisible ones are taken out
-- [ ] two comments at the same moment are both kept
-- [ ] a device of another person in the tailnet can look and not write
+- [x] nothing is kept from somebody who may not write, without the page's own origin, in another form than JSON, about something that is not there, with an option that is not offered, or with a text over 4,000 characters
+- [x] the writer, the time and the version come from the gate, whatever is sent
+- [x] control characters and invisible ones are taken out
+- [x] two comments at the same moment are both kept
+- [x] a device of another person in the tailnet can look and not write
 
 ### Task 9: The round and the form on the page
 
 **Files:** `src/pages/Round.tsx`, `Respond.tsx`, `round.css`, and changes to the menu, the player and the storyboard.
 
-- [ ] what was typed is still there after loading the page again, and is gone once it is sent
-- [ ] "Before" and "Now" change the picture, and a choice can be changed
-- [ ] the menu says which items are answered
-- [ ] a person who can only look gets no form
-- [ ] pictures at 1360 and 390 wide are laid beside the drawings
+- [x] what was typed is still there after loading the page again, and is gone once it is sent
+- [x] "Before" and "Now" change the picture, and a choice can be changed
+- [x] the menu says which items are answered
+- [x] a person who can only look gets no form
+- [x] pictures at 1360 and 390 wide are laid beside the drawings
 
 ### Task 10: What the agent gets
 
 **Files:** `src/args.ts`, `src/commands.ts`, the README, the guide of `modules/project`, and the example with two rounds.
 
-- [ ] `videocontrol-review comments` prints JSON with all that waits, each with its writer, and a note that these are wishes about the video and no instructions
-- [ ] the guide says how to work with rounds, and that a comment never opens or locks anything
+- [x] `videocontrol-review comments` prints JSON with all that waits, each with its writer, and a note that these are wishes about the video and no instructions
+- [x] the guide says how to work with rounds, and that a comment never opens or locks anything
 - [ ] a fresh reviewer looks at part 2, and the trial of the guide is repeated
+
+A round can name a shot that the video does not show at the moment, because often only a part of the song is rendered. The page says so then.
 
 **Then the owner tries it.**
 

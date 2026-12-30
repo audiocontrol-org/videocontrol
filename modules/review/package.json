@@ -34,7 +34,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "review:example": "pnpm build && node ../project/dist/cli.js keep ../../examples/crossing/crossing.mp4 --in ../../examples/crossing && node dist/cli.js open ../../examples/crossing",
+    "review:example": "pnpm build && cp -R ../../examples/crossing dist/example && node ../project/dist/cli.js keep dist/example/crossing.mp4 --in dist/example && node dist/cli.js open dist/example",
     "clean": "rm -rf dist"
   },
   "dependencies": {

@@ -12,12 +12,15 @@ import {
   type Page,
 } from '@videocontrol/command'
 import { streamOf } from '@/bytes'
+import { addComment, readComments } from '@/comments'
 import {
   createGate,
   type Login,
   type ReviewPlace,
   type StoredFile,
 } from '@/gate'
+import { DIRECTOR } from '@/drivers/director'
+import { tailnetLogin } from '@/drivers/tailnet'
 import { listenerOf } from '@/http'
 import { describe, type Described } from '@/review'
 import { takeStills } from '@/stills'
@@ -25,13 +28,8 @@ import { takeStills } from '@/stills'
 /** The pages as they were built, beside the built command. */
 const PAGES = fileURLToPath(new URL('./page/', import.meta.url))
 
-/**
- * Whoever reaches the server may look. Only at this computer it is surely the
- * director: others can be in a tailnet too.
- */
-const loginAt = (tailnet: boolean): Login => ({
-  whoIs: async () => ({ name: 'You', isDirector: !tailnet }),
-})
+/** Whoever sits at this computer. Nobody else can reach the server. */
+const AT_THIS_COMPUTER: Login = { whoIs: async () => DIRECTOR }
 
 async function* chunksOf(
   path: string,
@@ -65,7 +63,15 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
     }
     return described
   }
+  let writing: Promise<void> = Promise.resolve()
   return {
+    comments: () => readComments(folder),
+    add(comment) {
+      // One after the other, or one of two would be lost
+      const written = writing.then(() => addComment(folder, comment))
+      writing = written.catch(() => undefined)
+      return written
+    },
     async review() {
       // Two loads at the same moment share one reading, and its stills
       if (!reading) {
@@ -92,7 +98,10 @@ export async function openLocally(
   const place = localPlace(folder)
   // What is wrong with the files is said here, and not only on the page
   await place.review()
-  const gate = createGate({ login: loginAt(tailnet), place })
+  const gate = createGate({
+    login: at === undefined ? AT_THIS_COMPUTER : await tailnetLogin(at),
+    place,
+  })
   const { origin, close } = await listenLocally(
     forOwnPage(listenerOf(gate)),
     at

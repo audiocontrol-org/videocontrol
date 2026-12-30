@@ -5,25 +5,12 @@ import type { Page as OpenReview } from '@videocontrol/command'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe as group, expect, it, vi } from 'vitest'
 import { COLORS, colorOf, coloredVideo, START } from '@/e2e/colors'
-import { localPlace } from '@/drivers/local'
-import { createGate } from '@/gate'
-import { listenerOf } from '@/http'
-import { forOwnPage, listenLocally } from '@videocontrol/command'
+import { open } from '@/e2e/open'
 import { describe } from '@/review'
 import { fakeVideo, scene, shot, type FakeVideo } from '@/review.fakes'
 import { takeStills } from '@/stills'
 
 const from = (path: string) => fileURLToPath(new URL(path, import.meta.url))
-
-/** The same as openLocally, with the pages as they were built. */
-async function open(folder: string): Promise<OpenReview> {
-  const gate = createGate({
-    login: { whoIs: async () => ({ name: 'You', isDirector: true }) },
-    place: localPlace(folder, from('../dist/page/')),
-  })
-  const { origin, close } = await listenLocally(forOwnPage(listenerOf(gate)))
-  return { url: `${origin}/`, close }
-}
 
 let video: FakeVideo
 let review: OpenReview

@@ -5,6 +5,29 @@ import type { SceneState } from '@/view'
 
 export const fileUrl = (id: string): string => `/file/${encodeURIComponent(id)}`
 
+/** A way to an item of the newest round. */
+export interface ItemLink {
+  /** Of the part of the page. */
+  id: string
+  name: string
+  scenes: readonly string[]
+  shot: string | undefined
+}
+
+export const ItemLinks = ({
+  items,
+}: {
+  items: readonly ItemLink[]
+}): JSX.Element => (
+  <>
+    {items.map(({ id, name }) => (
+      <button key={id} type="button" className="jump" onClick={() => goTo(id)}>
+        In this round: {name}
+      </button>
+    ))}
+  </>
+)
+
 export const Swatch = ({ state }: { state: SceneState }): JSX.Element => (
   <span aria-hidden="true" className={`swatch is-${state}`} />
 )
@@ -28,6 +51,23 @@ export const Row = ({
     <div className="row-name stack close">{name}</div>
     <div className="row-rest stack">{children}</div>
   </div>
+)
+
+const LOOP =
+  'M118 9C78 1 20 9 10 40C3 72 56 87 102 82C146 77 157 49 143 25C131 7 92 3 52 13'
+
+/** A wax pencil's mark around what was chosen. */
+export const Ring = (): JSX.Element => (
+  <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="none">
+    <path
+      d={LOOP}
+      fill="none"
+      stroke="#1b1d20"
+      strokeWidth="2.6"
+      opacity=".55"
+    />
+    <path d={LOOP} fill="none" stroke="#ffd22e" strokeWidth="1.7" />
+  </svg>
 )
 
 const NARROW = '(max-width: 900px)'

@@ -10,7 +10,9 @@ import {
   type ProjectView,
   type Version,
 } from '@videocontrol/project'
+import { readComments } from '@/comments'
 import {
+  FOUNDATIONS,
   placeOf,
   readActs,
   readDocument,
@@ -19,6 +21,7 @@ import {
   type PlannedScene,
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
+import { readRounds } from '@/rounds'
 import { stillPath } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Review, Scene, Shot } from '@/view'
@@ -107,11 +110,12 @@ async function shownIn(folder: string, shots: readonly PlannedShot[]) {
 
 export async function describe(folder: string): Promise<Described> {
   const title = await readTitle(folder)
-  const [project, acts, shots, foundations] = await Promise.all([
+  const [project, acts, shots, foundations, comments] = await Promise.all([
     openProject(folder),
     readActs(folder),
     shotsIn(folder),
     readFoundations(folder),
+    readComments(folder),
   ])
   const scenes = acts.flatMap((act) => act.scenes)
   checkScenes(scenes, project)
@@ -137,13 +141,13 @@ export async function describe(folder: string): Promise<Described> {
         }
       : []
   )
-  const picture = async (path: string): Promise<string> => {
+  const picture = async (path: string, file: string): Promise<string> => {
     const place = await placeOf(folder, path)
     const ending = endingOf(path)
     if (!Object.hasOwn(PICTURE_TYPES, ending)) {
       const endings = Object.keys(PICTURE_TYPES).map((one) => `.${one}`)
       throw new Error(
-        `review/foundations.json: the page cannot show ${path}. A picture ends in ${endings.join(', ')}`
+        `review/${file}: the page cannot show ${path}. A picture ends in ${endings.join(', ')}`
       )
     }
     return add(`picture-${files.size}.${ending}`, place)
@@ -169,12 +173,18 @@ export async function describe(folder: string): Promise<Described> {
 
   const assets = []
   for (const { name, what, alt, picture: path } of foundations.assets)
-    assets.push({ ...{ name, what, alt }, picture: await picture(path) })
+    assets.push({
+      ...{ name, what, alt },
+      picture: await picture(path, FOUNDATIONS),
+    })
   const questions = []
   for (const { about, why, options } of foundations.designs) {
     const designs = []
     for (const { name, alt, fate, picture: path } of options)
-      designs.push({ ...{ name, alt, fate }, picture: await picture(path) })
+      designs.push({
+        ...{ name, alt, fate },
+        picture: await picture(path, FOUNDATIONS),
+      })
     questions.push({ about, why, designs })
   }
   const span = shown && spanOf(shown.version.pictures)
@@ -199,6 +209,11 @@ export async function describe(folder: string): Promise<Described> {
         }))
       ),
       ...{ assets, questions },
+      rounds: await readRounds(folder, {
+        scenes: finished.flatMap((act) => act.scenes),
+        shotNames: shots.map(({ name }) => name),
+        ...{ shots: drawn, comments, picture },
+      }),
     },
     files,
     shown,

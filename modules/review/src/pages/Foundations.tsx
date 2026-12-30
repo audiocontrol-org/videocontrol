@@ -1,25 +1,8 @@
 import { Fragment, useState } from 'react'
 import { timeOf } from '@/pages/times'
-import { fileUrl, Row, StateName } from '@/pages/parts'
+import { fileUrl, Ring, Row, StateName } from '@/pages/parts'
 import { actText, blocksOf, dayText, FATES } from '@/pages/words'
 import type { Fate, Review } from '@/view'
-
-const LOOP =
-  'M118 9C78 1 20 9 10 40C3 72 56 87 102 82C146 77 157 49 143 25C131 7 92 3 52 13'
-
-/** A wax pencil's mark around what was chosen. */
-const Ring = (): JSX.Element => (
-  <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="none">
-    <path
-      d={LOOP}
-      fill="none"
-      stroke="#1b1d20"
-      strokeWidth="2.6"
-      opacity=".55"
-    />
-    <path d={LOOP} fill="none" stroke="#ffd22e" strokeWidth="1.7" />
-  </svg>
-)
 
 /** Text in which "**" marks what is important. */
 const Marked = ({ text }: { text: string }): JSX.Element => (

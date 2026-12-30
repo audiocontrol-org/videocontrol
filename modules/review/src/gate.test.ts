@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createGate, partOf, type Login, type ReviewPlace } from '@/gate'
+import { DIRECTOR } from '@/drivers/director'
 import type { Review } from '@/view'
 
 const REVIEW: Review = {
   ...{ title: 'Paper Boat', stage: 'Making', length: 30, video: undefined },
   ...{ acts: [], map: [], openings: [], agreed: [], documents: [] },
-  ...{ assets: [], questions: [] },
+  ...{ assets: [], questions: [], rounds: [] },
 }
 const BYTES = new TextEncoder().encode('0123456789')
 
@@ -16,18 +17,23 @@ const file = (bytes = BYTES) => ({
 })
 const place: ReviewPlace = {
   review: async () => REVIEW,
+  comments: async () => [],
+  add: async () => undefined,
   file: async (id) =>
     ['video.mp4', 'notes.xyz'].includes(id) ? file() : undefined,
   page: async (name) =>
     ['index.html', 'page.js'].includes(name) ? file() : undefined,
 }
 const director: Login = {
-  whoIs: async () => ({ name: 'Robin', isDirector: true }),
+  whoIs: async () => DIRECTOR,
 }
 const nobody: Login = { whoIs: async () => undefined }
 
 const ask = (path: string, init: RequestInit = {}, login = director) =>
-  createGate({ login, place })(new Request(`http://review.test${path}`, init))
+  createGate({ login, place })(
+    new Request(`http://review.test${path}`, init),
+    '127.0.0.1:50000'
+  )
 const EVERYTHING = [
   ...['/', '/foundations', '/page/page.js', '/review.json'],
   ...['/file/video.mp4', '/nothing'],
@@ -97,7 +103,12 @@ describe('the gate', () => {
     const gate = createGate({ login: director, place: found })
     for (const name of ['a.html', 'a.js', 'a.css'])
       expect(
-        (await gate(new Request(`http://review.test/file/${name}`))).status
+        (
+          await gate(
+            new Request(`http://review.test/file/${name}`),
+            '127.0.0.1:50000'
+          )
+        ).status
       ).toBe(500)
   })
 

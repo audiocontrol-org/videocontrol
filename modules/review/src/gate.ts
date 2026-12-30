@@ -1,17 +1,16 @@
 /** Answers every request. It decides who may see what, wherever it runs. */
 import { errorMessage } from '@videocontrol/video-core'
+import { readSent } from '@/comments'
+import { commentsFor } from '@/talk'
 import { endingOf, FILE_TYPES, PAGE_TYPES } from '@/types'
-import type { Review } from '@/view'
-
-/** Who sends a request, as far as a login service vouches for it. */
-export interface Account {
-  readonly name: string
-  readonly isDirector: boolean
-}
+import type { Account, Comment, Review, Sent, Shown, Talk } from '@/view'
 
 export interface Login {
-  /** Undefined if nobody is logged in. */
-  whoIs(request: Request): Promise<Account | undefined>
+  /**
+   * Undefined if nobody is logged in. `from` is the address and the port that
+   * the server itself has seen.
+   */
+  whoIs(request: Request, from: string): Promise<Account | undefined>
 }
 
 /** The first and the last byte of a part of a file. */
@@ -28,6 +27,9 @@ export interface StoredFile {
 /** Where a review is kept. */
 export interface ReviewPlace {
   review(): Promise<Review>
+  comments(): Promise<readonly Comment[]>
+  /** Keeps a comment, also if another one comes at the same moment. */
+  add(comment: Omit<Comment, 'id'>): Promise<void>
   /** A file that the review names. Undefined for all others. */
   file(id: string): Promise<StoredFile | undefined>
   /** A file of the pages themselves. */
@@ -103,10 +105,19 @@ const NOTHING = 'There is nothing here'
 /** The addresses that show a page. All of them are the same file. */
 const PAGES: readonly string[] = ['/', '/foundations']
 
-async function answer(request: Request, place: ReviewPlace): Promise<Response> {
+async function answer(
+  request: Request,
+  place: ReviewPlace,
+  me: Account
+): Promise<Response> {
   const path = decodeURIComponent(new URL(request.url).pathname)
   if (path === '/review.json') {
-    return Response.json(await place.review(), { headers: HEADERS })
+    const shown: Shown = {
+      ...(await place.review()),
+      ...commentsFor(me, await place.comments()),
+      me,
+    }
+    return Response.json(shown, { headers: HEADERS })
   }
   const [, kind, name] = /^\/(page|file)\/([^/]+)$/.exec(path) ?? []
   const isFile = kind === 'file'
@@ -118,25 +129,96 @@ async function answer(request: Request, place: ReviewPlace): Promise<Response> {
     : say(404, NOTHING)
 }
 
+/** Whether the review has what a comment is about, and offers its option. */
+function isPossible({ about, kind, option }: Sent, review: Review): boolean {
+  const scenes = review.acts.flatMap((act) => act.scenes)
+  const isChoice = kind === 'choice' || kind === 'neither'
+  switch (about.type) {
+    case 'video':
+      return !isChoice
+    case 'scene':
+      return !isChoice && scenes.some(({ name }) => name === about.scene)
+    case 'shot':
+      return (
+        !isChoice &&
+        scenes.some(({ shots }) =>
+          shots.some(({ name }) => name === about.shot)
+        )
+      )
+    case 'item': {
+      const item = review.rounds
+        .find(({ number }) => number === about.round)
+        ?.items.find(({ id }) => id === about.item)
+      if (!item) return false
+      if (kind === 'neither') return item.options.length > 0
+      return option === null || item.options.some(({ name }) => name === option)
+    }
+  }
+}
+
+/** Keeps what somebody has written, if they may and if it fits the review. */
+async function take(
+  request: Request,
+  place: ReviewPlace,
+  me: Account
+): Promise<Response> {
+  const { origin, pathname } = new URL(request.url)
+  if (pathname !== '/comments') return say(405, 'This can only be looked at')
+  if (request.headers.get('origin') !== origin) {
+    return say(403, 'Only the page of the review can send this')
+  }
+  if (!me.mayWrite) return say(403, 'You can look at this review, not write')
+  let sent: Sent
+  try {
+    sent = readSent(await request.json())
+  } catch (error) {
+    return say(400, errorMessage(error))
+  }
+  const review = await place.review()
+  if (!isPossible(sent, review)) {
+    return say(
+      409,
+      'The review has changed, and this is not there any more. Load the page again'
+    )
+  }
+  await place.add({
+    ...sent,
+    at: new Date().toISOString(),
+    by: { id: me.id, name: me.name, isDirector: me.isDirector },
+    version: review.video?.version ?? null,
+  })
+  const talk: Talk = commentsFor(me, await place.comments())
+  return Response.json(talk, { headers: HEADERS })
+}
+
+export type Gate = (request: Request, from: string) => Promise<Response>
+
 export function createGate({
   login,
   place,
 }: {
   login: Login
   place: ReviewPlace
-}): (request: Request) => Promise<Response> {
-  return async (request) => {
+}): Gate {
+  return async (request, from) => {
+    let me: Account | undefined
     try {
-      if (!(await login.whoIs(request))) return say(401, 'Log in first')
+      me = await login.whoIs(request, from)
     } catch {
       // Nobody gets in while it is not sure who they are
       return say(503, 'The login does not work at the moment')
     }
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return say(405, 'This can only be looked at')
-    }
+    if (!me) return say(401, 'Log in first')
     try {
-      return await answer(request, place)
+      switch (request.method) {
+        case 'GET':
+        case 'HEAD':
+          return await answer(request, place, me)
+        case 'POST':
+          return await take(request, place, me)
+        default:
+          return say(405, 'This can only be looked at')
+      }
     } catch (error) {
       return say(500, errorMessage(error))
     }

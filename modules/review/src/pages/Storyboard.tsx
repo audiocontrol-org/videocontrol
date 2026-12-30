@@ -1,39 +1,62 @@
 import { clock, scenesOf, timeOf } from '@/pages/times'
-import { fileUrl, Row, StateName } from '@/pages/parts'
+import {
+  fileUrl,
+  ItemLinks,
+  Ring,
+  Row,
+  StateName,
+  type ItemLink,
+} from '@/pages/parts'
+import { Respond } from '@/pages/Respond'
+import { talkAbout, useTalking } from '@/pages/talking'
 import { actText, sceneId, shotId } from '@/pages/words'
-import type { Review, Scene, Shot } from '@/view'
+import type { About, Review, Scene, Shot } from '@/view'
 
 interface Doing {
   /** A shot that somebody was led to. */
   found: Shot | undefined
   watch(shot: Shot): void
+  /** The items of the newest round. */
+  items: readonly ItemLink[]
 }
 
 const ShotPicture = ({
   shot,
   found,
   watch,
-}: Doing & { shot: Shot }): JSX.Element => (
-  <div
-    id={shotId(shot.picture)}
-    tabIndex={-1}
-    className={`stop stack close shot ${shot === found ? 'found' : ''}`}
-  >
-    <img src={fileUrl(shot.picture)} alt={shot.alt} loading="lazy" />
-    <div>
-      <b className="time">{clock(shot.from)}</b>&ensp;{shot.what}
-      {shot.words !== undefined && <div className="small">“{shot.words}”</div>}
-    </div>
-    <button
-      type="button"
-      className="jump"
-      aria-label={`Watch in video from ${clock(shot.from)}`}
-      onClick={() => watch(shot)}
+  items,
+}: Doing & { shot: Shot }): JSX.Element => {
+  const about: About = { type: 'shot', shot: shot.name }
+  const ringed = talkAbout(useTalking(), about).comments.length > 0
+  return (
+    <div
+      id={shotId(shot.picture)}
+      tabIndex={-1}
+      className={`stop stack close shot ${shot === found ? 'found' : ''}`}
     >
-      Watch in video
-    </button>
-  </div>
-)
+      <div className={ringed ? 'chosen' : ''}>
+        <img src={fileUrl(shot.picture)} alt={shot.alt} loading="lazy" />
+        {ringed && <Ring />}
+      </div>
+      <div>
+        <b className="time">{clock(shot.from)}</b>&ensp;{shot.what}
+        {shot.words !== undefined && (
+          <div className="small">“{shot.words}”</div>
+        )}
+      </div>
+      <button
+        type="button"
+        className="jump"
+        aria-label={`Watch in video from ${clock(shot.from)}`}
+        onClick={() => watch(shot)}
+      >
+        Watch in video
+      </button>
+      <ItemLinks items={items.filter((item) => item.shot === shot.name)} />
+      <Respond about={about} title={`Shot at ${clock(shot.from)}`} />
+    </div>
+  )
+}
 
 const SceneRow = ({
   scene,
@@ -77,7 +100,8 @@ export function Storyboard({
         <p>The scenes of the video are not agreed yet.</p>
       ) : (
         <p className="text">
-          Scene by scene. Every picture comes from the video.
+          Scene by scene. Every picture comes from the video. A yellow ring
+          means that somebody wrote about it.
         </p>
       )}
       {review.acts.map((act, index) => (

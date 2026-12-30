@@ -1,0 +1,161 @@
+import { useState } from 'react'
+import { talkAbout, useDraft, useSending, useTalking } from '@/pages/talking'
+import { KINDS, listText, REMARKS, saidText } from '@/pages/words'
+import { LONGEST_TEXT } from '@/talk'
+import type { About, Account, Comment } from '@/view'
+
+const Said = ({
+  comment,
+  me,
+}: {
+  comment: Comment
+  me: Account
+}): JSX.Element => (
+  <div className="text">
+    <b>{comment.by.id === me.id ? 'You' : comment.by.name}</b>{' '}
+    {saidText(comment)}
+    {comment.text !== '' && (
+      <>
+        <br />“{comment.text}”
+      </>
+    )}
+  </div>
+)
+
+function Form({
+  title,
+  about,
+  drafting: { draft, change, clear },
+  close,
+}: {
+  title: string
+  about: About
+  drafting: ReturnType<typeof useDraft>
+  close(): void
+}): JSX.Element {
+  const { sending, problem, send } = useSending()
+  const { kind, text } = draft
+  async function submit(): Promise<void> {
+    if (kind && (await send({ about, kind, option: null, text }))) {
+      clear()
+      close()
+    }
+  }
+  return (
+    <form
+      className="form"
+      aria-label={title}
+      onSubmit={(event) => {
+        event.preventDefault()
+        void submit()
+      }}
+    >
+      <b>{title}</b>
+      <div role="group" aria-label="What kind of response" className="kinds">
+        {REMARKS.map((one) => (
+          <button
+            key={one}
+            type="button"
+            className="solid"
+            aria-pressed={one === kind}
+            onClick={() => change({ kind: one })}
+          >
+            {KINDS[one]}
+          </button>
+        ))}
+      </div>
+      <label>
+        In your own words, if you like
+        <textarea
+          rows={3}
+          maxLength={LONGEST_TEXT}
+          value={text}
+          onChange={({ target }) => change({ text: target.value })}
+        />
+      </label>
+      {problem !== undefined && <p role="alert">{problem}</p>}
+      <div className="controls">
+        <button
+          type="submit"
+          className="solid dark"
+          disabled={!kind || sending}
+        >
+          Send
+        </button>
+        <button type="button" className="solid" onClick={close}>
+          Close
+        </button>
+        {!kind && text !== '' && (
+          <span className="small">Choose what kind of response it is.</span>
+        )}
+      </div>
+    </form>
+  )
+}
+
+/** What was written about one thing, and a form that is closed at first. */
+export function Respond({
+  about,
+  title,
+  label = 'Respond',
+}: {
+  about: About
+  /** What it is about, for the form. */
+  title: string
+  label?: string
+}): JSX.Element | null {
+  const talking = useTalking()
+  const { me } = talking
+  const [writing, setWriting] = useState(false)
+  const drafting = useDraft(about)
+  const { comments, hidden } = talkAbout(talking, about)
+  const name = comments.length > 0 ? 'Add to this' : label
+  if (!me.mayWrite && comments.length + hidden.length === 0) return null
+  return (
+    <div className="stack respond">
+      {comments.length > 0 && (
+        <details open className="comments">
+          <summary>
+            {comments.length === 1
+              ? '1 comment'
+              : `${comments.length} comments`}
+          </summary>
+          <div className="stack">
+            {comments.map((comment) => (
+              <Said key={comment.id} comment={comment} me={me} />
+            ))}
+          </div>
+        </details>
+      )}
+      {writing ? (
+        <Form
+          title={title}
+          about={about}
+          drafting={drafting}
+          close={() => setWriting(false)}
+        />
+      ) : (
+        <div className="controls">
+          {me.mayWrite && (
+            <button
+              type="button"
+              className="solid"
+              aria-label={`${name}: ${title}`}
+              onClick={() => setWriting(true)}
+            >
+              {name}
+            </button>
+          )}
+          {drafting.isBegun && <span className="small">Not sent yet</span>}
+          {hidden.length > 0 && (
+            <span className="small">
+              {listText(hidden)} {hidden.length === 1 ? 'has' : 'have'}{' '}
+              answered.
+              {me.mayWrite && ' You see it after your own answer.'}
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}

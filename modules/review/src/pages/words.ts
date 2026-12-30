@@ -1,7 +1,7 @@
 /** What the pages say about states, and about each neighborhood of the map. */
 import type { Area, Stop } from '@videocontrol/project'
 import { isOpenAgain, stateText, WORDS } from '@/states'
-import type { Fate, Found, Review, SceneState } from '@/view'
+import type { Comment, Fate, Found, Kind, Review, SceneState } from '@/view'
 
 export const STATES: Record<SceneState, { label: string; means: string }> = {
   locked: { label: 'Locked', means: 'The director has locked it' },
@@ -108,9 +108,12 @@ export const shotId = (picture: string): string =>
 export const actText = (name: string | null, index: number): string =>
   name === null ? '' : `Act ${index + 1}, ${name}`
 
-/** Such as "30 December". */
+/** Such as "30 December". A day without a time is the same day everywhere. */
 export const dayText = (at: string): string =>
-  new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
+  new Date(at.length > 10 ? at : `${at}T00:00`).toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'long',
+  })
 
 export type Block =
   | { kind: 'heading' | 'text'; text: string }
@@ -131,3 +134,30 @@ export function blocksOf(text: string): Block[] {
       return [{ kind: 'list', items: [items[0].slice(2), ...items.slice(1)] }]
     })
 }
+
+/** What the form offers, in this order. */
+export const REMARKS = [
+  ...(['like', 'problem', 'idea', 'question', 'nothing'] as const),
+]
+
+export const KINDS: Record<Kind, string> = {
+  like: 'I like this',
+  problem: 'This does not work for me',
+  idea: 'An idea',
+  question: 'A question',
+  nothing: 'Nothing to add',
+  choice: 'Chosen',
+  neither: 'None of them',
+}
+
+/** What kind of comment it is, or what was chosen. */
+export const saidText = ({
+  kind,
+  option,
+}: Pick<Comment, 'kind' | 'option'>): string => option ?? KINDS[kind]
+
+/** Such as "Sam, Mika and Robin". */
+export const listText = (names: readonly string[]): string =>
+  names.length < 2
+    ? names.join()
+    : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`

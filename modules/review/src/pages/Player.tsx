@@ -9,7 +9,14 @@ import {
   timeOf,
   videoText,
 } from '@/pages/times'
-import { fileUrl, StateName, Swatch } from '@/pages/parts'
+import {
+  fileUrl,
+  ItemLinks,
+  StateName,
+  Swatch,
+  type ItemLink,
+} from '@/pages/parts'
+import { Respond } from '@/pages/Respond'
 import { SceneBar } from '@/pages/SceneBar'
 import { actText, STATE_ORDER, STATES } from '@/pages/words'
 import type { Review, Scene, Shot } from '@/view'
@@ -44,8 +51,10 @@ const Legend = ({ scenes }: { scenes: readonly Scene[] }): JSX.Element => (
 function SceneDetails({
   review: { acts },
   scene,
+  items,
 }: {
   review: Review
+  items: readonly ItemLink[]
   scene: Scene
 }): JSX.Element {
   const act = acts.findIndex(({ scenes }) => scenes.includes(scene))
@@ -64,6 +73,15 @@ function SceneDetails({
         {STATES[scene.state].means}.
         {scene.finding !== undefined && ` ${scene.finding}.`}
       </p>
+      <ItemLinks
+        items={items.filter(({ scenes }) => scenes.includes(scene.name))}
+      />
+      <Respond
+        key={scene.name}
+        about={{ type: 'scene', scene: scene.name }}
+        title={scene.name}
+        label={`Respond to ${scene.name}`}
+      />
     </div>
   )
 }
@@ -73,8 +91,10 @@ export function Player({
   review,
   handle,
   showInStoryboard,
+  items,
 }: {
   review: Review
+  items: readonly ItemLink[]
   handle: RefObject<PlayerHandle | null> & { current: PlayerHandle | null }
   showInStoryboard(shot: Shot): void
 }): JSX.Element {
@@ -232,8 +252,18 @@ export function Player({
       )}
       {scene && (
         <div className="wrap">
-          <SceneDetails review={review} scene={scene} />
+          <SceneDetails review={review} scene={scene} items={items} />
           <Legend scenes={scenes} />
+        </div>
+      )}
+      {video && (
+        <div className="stack close">
+          <h4>The whole video</h4>
+          <Respond
+            about={{ type: 'video' }}
+            title="The whole video"
+            label="Respond"
+          />
         </div>
       )}
     </section>

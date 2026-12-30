@@ -102,4 +102,85 @@ export interface Review {
   documents: readonly { name: string; note: string | undefined; text: string }[]
   assets: readonly Picture[]
   questions: readonly Question[]
+  /** The oldest first. */
+  rounds: readonly Round[]
+}
+
+/** Who sends a request, as far as a login service vouches for it. */
+export interface Account {
+  /** Never changes. */
+  readonly id: string
+  readonly name: string
+  readonly isDirector: boolean
+  readonly mayWrite: boolean
+}
+
+/** What a comment is about. Names, because the numbers of scenes can change. */
+export type About =
+  | { type: 'item'; round: number; item: string }
+  | { type: 'shot'; shot: string }
+  | { type: 'scene'; scene: string }
+  | { type: 'video' }
+
+export type Kind =
+  | ('like' | 'problem' | 'idea' | 'question' | 'nothing')
+  /** One of the options of an item, or none of them. */
+  | ('choice' | 'neither')
+
+export interface Sent {
+  about: About
+  kind: Kind
+  option: string | null
+  text: string
+}
+
+export interface Comment extends Sent {
+  id: number
+  at: string
+  by: { id: string; name: string; isDirector: boolean }
+  version: string | null
+}
+
+/** Comments that somebody does not see yet. */
+export interface Hidden {
+  about: About
+  names: readonly string[]
+}
+
+interface Seen {
+  picture: string
+  alt: string
+}
+
+export interface Item {
+  id: string
+  name: string
+  scenes: readonly string[]
+  says: string
+  asks: string | undefined
+  answers: readonly Comment[]
+  /** The name of the shot that shows it. */
+  shot: string | undefined
+  /** Undefined also while the video does not show the shot. */
+  now: Seen | undefined
+  before: Seen | undefined
+  options: readonly (Seen & { name: string })[]
+}
+
+export interface Round {
+  number: number
+  title: string
+  at: string
+  says: string
+  items: readonly Item[]
+}
+
+export interface Talk {
+  comments: readonly Comment[]
+  hidden: readonly Hidden[]
+}
+
+/** What the pages get: the review, who looks at it, and what they may read. */
+export interface Shown extends Review, Talk {
+  me: Account
 }

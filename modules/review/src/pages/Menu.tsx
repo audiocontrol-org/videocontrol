@@ -5,6 +5,8 @@ export interface MenuItem {
   /** Of the part of the page. */
   id: string
   label: string
+  /** Whether it is a part of the one above it. */
+  isInner?: boolean
   note?: string
 }
 
@@ -80,9 +82,10 @@ export function Menu({
               {label}
             </a>
             {path === page &&
-              items.map(({ id, label: name, note }) => (
+              items.map(({ id, label: name, note, isInner }) => (
                 <a
                   key={id}
+                  className={isInner ? 'menu-inner' : undefined}
                   href={`#${id}`}
                   aria-current={id === inView ? 'true' : undefined}
                 >

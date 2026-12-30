@@ -15,6 +15,7 @@ const FILES: Readonly<Record<string, string>> = {
   'page.css': 'src/pages/page.css',
   'map.css': 'src/pages/map.css',
   'video.css': 'src/pages/video.css',
+  'round.css': 'src/pages/round.css',
   'icon.svg': 'src/pages/icon.svg',
   'archivo.woff2': join(FONT, 'files/archivo-latin-standard-normal.woff2'),
   'archivo-LICENSE': join(FONT, 'LICENSE'),

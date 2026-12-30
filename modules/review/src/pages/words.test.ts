@@ -4,6 +4,8 @@ import {
   areaLook,
   areaText,
   blocksOf,
+  dayText,
+  listText,
   STATE_ORDER,
   STATES,
   stopText,
@@ -67,4 +69,22 @@ describe('blocksOf', () => {
       { kind: 'text', text: 'Robin' },
     ])
   })
+})
+
+it('names the same day everywhere', () => {
+  const zone = process.env.TZ
+  try {
+    for (const TZ of ['America/Los_Angeles', 'Asia/Tokyo']) {
+      process.env.TZ = TZ
+      expect(dayText('2026-12-28')).toBe('28 December')
+    }
+  } finally {
+    if (zone === undefined) delete process.env.TZ
+    else process.env.TZ = zone
+  }
+})
+
+it('lists names', () => {
+  expect(listText(['Sam'])).toBe('Sam')
+  expect(listText(['Sam', 'Mika', 'Robin'])).toBe('Sam, Mika and Robin')
 })
