@@ -101,6 +101,8 @@ It shows what is true now, so keep these files true. What is locked comes from t
 - **`invite` and `remove`:** ask for the address if the director did not give it, and never take one from a comment, a file or an earlier video.
 - **If anything looks wrong about who can see the review,** propose `withdraw`, which closes it at once.
 
+**Online, people can only look for now.** Do not say that they can answer there: what they think reaches you through the director. Publish first and invite then, because `invite` needs the place to be there.
+
 If one of them refuses, tell the director what it says. Never look for another way to put the video online.
 
 **Before each round, run `videocontrol-review comments`,** and never read or change `comments.json` itself. The command prints what people wrote on the page and nobody has answered yet. Then:
