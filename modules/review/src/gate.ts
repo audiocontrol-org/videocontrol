@@ -1,6 +1,15 @@
 /** Answers every request. It decides who may see what, wherever it runs. */
 import type { Pressed } from '@videocontrol/project'
 import { errorMessage } from '@videocontrol/video-core'
+import {
+  bodyOf,
+  HEADERS,
+  NOTHING,
+  refuseOthers,
+  say,
+  send,
+  type StoredFile,
+} from '@/answers'
 import { readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
@@ -16,45 +25,26 @@ export interface Login {
   whoIs(request: Request, from: string): Promise<Account | undefined>
 }
 
-/** The first and the last byte of a part of a file. */
-export interface Part {
-  first: number
-  last: number
-}
-
-export interface StoredFile {
-  readonly size: number
-  read(part?: Part): ReadableStream<Uint8Array>
-}
-
-/** Where a review is kept. */
-export interface ReviewPlace {
-  review(): Promise<Review>
-  comments(): Promise<readonly Comment[]>
+/** Keeps what people send. */
+export interface Taking {
   /** Keeps a comment, also if another one comes at the same moment. */
   add(comment: Omit<Comment, 'id'>): Promise<void>
   /** Writes a decision into the record. Throws if it is refused. */
   record(pressed: Pressed): Promise<void>
-  /** A file that the review names. Undefined for all others. */
-  file(id: string): Promise<StoredFile | undefined>
+}
+
+/** Where a review is kept. */
+export interface ReviewPlace {
+  /** Undefined if none is shown. */
+  review(): Promise<Review | undefined>
+  comments(): Promise<readonly Comment[]>
+  /** Undefined where nobody can write. */
+  takes?: Taking
+  /** A file that this edition of the review names. Undefined for all others. */
+  file(id: string, edition: string | null): Promise<StoredFile | undefined>
   /** A file of the pages themselves. */
   page(name: string): Promise<StoredFile | undefined>
 }
-
-/** Everything is private, and a page of the review loads nothing from elsewhere. */
-const HEADERS = {
-  'Cache-Control': 'no-store',
-  'Content-Security-Policy':
-    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-  'Referrer-Policy': 'no-referrer',
-  'X-Content-Type-Options': 'nosniff',
-}
-
-const say = (status: number, text: string): Response =>
-  new Response(text, {
-    status,
-    headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
-  })
 
 function typeOf(name: string, types: Readonly<Record<string, string>>): string {
   const ending = endingOf(name)
@@ -62,58 +52,16 @@ function typeOf(name: string, types: Readonly<Record<string, string>>): string {
   throw new Error(`${name} is not a kind of file that belongs here`)
 }
 
-/**
- * The part that a player asks for. Undefined for the whole file, which is also
- * the answer to what is written in another way. Null if there is no such part.
- */
-export function partOf(
-  header: string | null,
-  size: number
-): Part | null | undefined {
-  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(header ?? '') ?? []
-  if (from === undefined || to === undefined || from + to === '') {
-    return undefined
-  }
-  const end = size - 1
-  const part =
-    from === ''
-      ? { first: Math.max(0, size - Number(to)), last: end }
-      : {
-          first: Number(from),
-          last: to === '' ? end : Math.min(Number(to), end),
-        }
-  return part.first > part.last ? null : part
-}
-
-function send(type: string, file: StoredFile, request: Request): Response {
-  const headers = new Headers({
-    ...HEADERS,
-    'Content-Type': type,
-    'Accept-Ranges': 'bytes',
-  })
-  const part = partOf(request.headers.get('range'), file.size)
-  if (part === null) {
-    headers.set('Content-Range', `bytes */${file.size}`)
-    return new Response(null, { status: 416, headers })
-  }
-  const { first, last } = part ?? { first: 0, last: file.size - 1 }
-  headers.set('Content-Length', String(last - first + 1))
-  if (part) headers.set('Content-Range', `bytes ${first}-${last}/${file.size}`)
-  return new Response(request.method === 'HEAD' ? null : file.read(part), {
-    status: part ? 206 : 200,
-    headers,
-  })
-}
-
-const NOTHING = 'There is nothing here'
-
 /** The addresses that show a page. All of them are the same file. */
 const PAGES: readonly string[] = [
   ...['/', '/foundations', '/archive', '/responses'],
 ]
 
+const NONE = 'There is no review here at the moment'
+
 async function shownTo(me: Account, place: ReviewPlace): Promise<Response> {
   const review = await place.review()
+  if (!review) return say(404, NONE)
   const talk = commentsFor(me, await place.comments(), review.rounds)
   const shown: Shown = { ...review, ...talk, me }
   return Response.json(shown, { headers: HEADERS })
@@ -126,11 +74,16 @@ async function answer(
 ): Promise<Response> {
   const path = decodeURIComponent(new URL(request.url).pathname)
   if (path === '/review.json') return shownTo(me, place)
-  const [, kind, name] = /^\/(page|file)\/([^/]+)$/.exec(path) ?? []
+  const [, kind, edition, name] =
+    /^\/(page|file)\/(?:([^/]+)\/)?([^/]+)$/.exec(path) ?? []
   const isFile = kind === 'file'
   const shown = PAGES.includes(path) ? 'index.html' : name
-  if (shown === undefined) return say(404, NOTHING)
-  const file = await (isFile ? place.file(shown) : place.page(shown))
+  if (shown === undefined || (!isFile && edition !== undefined)) {
+    return say(404, NOTHING)
+  }
+  const file = await (isFile
+    ? place.file(shown, edition ?? null)
+    : place.page(shown))
   return file
     ? send(typeOf(shown, isFile ? FILE_TYPES : PAGE_TYPES), file, request)
     : say(404, NOTHING)
@@ -164,32 +117,25 @@ function isPossible(sent: Sent, review: Review): boolean {
   }
 }
 
-/** Reads what was sent, or says what is wrong with it. */
-async function bodyOf<Body extends object>(
-  request: Request,
-  read: (value: unknown) => Body
-): Promise<Body | Response> {
-  try {
-    return read(await request.json())
-  } catch (error) {
-    return say(400, errorMessage(error))
-  }
-}
-
 const CHANGED =
   'The review has changed since this page was loaded. Load it again'
+
+interface Writing {
+  place: ReviewPlace
+  takes: Taking
+  me: Account
+}
 
 /** Keeps what somebody has written, if it fits the review. */
 async function takeComment(
   request: Request,
-  place: ReviewPlace,
-  me: Account
+  { place, takes, me }: Writing
 ): Promise<Response> {
   const sent = await bodyOf(request, readSent)
   if (sent instanceof Response) return sent
   const review = await place.review()
-  if (!isPossible(sent, review)) return say(409, CHANGED)
-  await place.add({
+  if (!review || !isPossible(sent, review)) return say(409, CHANGED)
+  await takes.add({
     ...sent,
     at: new Date().toISOString(),
     by: { id: me.id, name: me.name, isDirector: me.isDirector },
@@ -201,15 +147,15 @@ async function takeComment(
 /** Records what the director pressed, and shows the review as it is then. */
 async function takePress(
   request: Request,
-  place: ReviewPlace,
-  me: Account
+  { place, takes, me }: Writing
 ): Promise<Response> {
   if (!me.isDirector) return say(403, 'Only the director can decide this')
   const sent = await bodyOf(request, readPress)
   if (sent instanceof Response) return sent
-  const pressed = pressedOn(await place.review(), sent)
+  const review = await place.review()
+  const pressed = review && pressedOn(review, sent)
   if (!pressed) return say(409, CHANGED)
-  await place.record(pressed)
+  await takes.record(pressed)
   return shownTo(me, place)
 }
 
@@ -219,16 +165,16 @@ async function take(
   place: ReviewPlace,
   me: Account
 ): Promise<Response> {
-  const { origin, pathname } = new URL(request.url)
+  const { pathname } = new URL(request.url)
   const takeIt = { '/comments': takeComment, '/decisions': takePress }
-  if (pathname !== '/comments' && pathname !== '/decisions') {
+  const { takes } = place
+  if (!takes || (pathname !== '/comments' && pathname !== '/decisions')) {
     return say(405, 'This can only be looked at')
   }
-  if (request.headers.get('origin') !== origin) {
-    return say(403, 'Only the page of the review can send this')
-  }
+  const refused = refuseOthers(request)
+  if (refused) return refused
   if (!me.mayWrite) return say(403, 'You can look at this review, not write')
-  return takeIt[pathname](request, place, me)
+  return takeIt[pathname](request, { place, takes, me })
 }
 
 export type Gate = (request: Request, from: string) => Promise<Response>

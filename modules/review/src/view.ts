@@ -90,6 +90,8 @@ export interface Question {
 }
 
 export interface Review {
+  /** The id of what was published. Null on the computer where it is made. */
+  edition: string | null
   title: string
   stage: string
   /** The length of the song, as far as the scenes say. */

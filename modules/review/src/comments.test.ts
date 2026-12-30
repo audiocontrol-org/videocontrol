@@ -27,7 +27,7 @@ it('keeps all comments that come at the same moment', async () => {
   await Promise.all(
     texts.map((text) => {
       const { id: _, ...rest } = comment(9, SAM, OARS, { text })
-      return place.add(rest)
+      return place.takes?.add(rest)
     })
   )
   expect(await readComments(folder)).toEqual(

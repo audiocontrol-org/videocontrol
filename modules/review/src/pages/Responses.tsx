@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Lock } from '@/pages/Binding'
 import { Options } from '@/pages/Options'
-import { fileUrl } from '@/pages/parts'
+import { Picture } from '@/pages/parts'
 import { aboutItem, itemId, placeOfAbout, type Place } from '@/pages/places'
 import { Said } from '@/pages/Respond'
 import { Scenes } from '@/pages/Round'
@@ -48,7 +48,7 @@ const PlaceRow = ({
   children: ReactNode
 }): JSX.Element => (
   <div className="came">
-    {picture === undefined ? <span /> : <img src={fileUrl(picture)} alt="" />}
+    {picture === undefined ? <span /> : <Picture id={picture} alt="" />}
     {children}
     <div>
       {name}

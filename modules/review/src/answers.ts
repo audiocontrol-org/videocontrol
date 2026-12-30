@@ -1,0 +1,105 @@
+/** How every answer looks, wherever the gate runs. */
+import { errorMessage } from '@videocontrol/video-core'
+
+/** The first and the last byte of a part of a file. */
+export interface Part {
+  first: number
+  last: number
+}
+
+export interface StoredFile {
+  readonly size: number
+  /** If it is kept in pieces, the size of one. */
+  readonly piece?: number
+  read(part?: Part): ReadableStream<Uint8Array>
+}
+
+/** Everything is private, and a page of the review loads nothing from elsewhere. */
+export const HEADERS = {
+  'Cache-Control': 'no-store',
+  'Content-Security-Policy':
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+}
+
+export const say = (status: number, text: string): Response =>
+  new Response(text, {
+    status,
+    headers: { ...HEADERS, 'Content-Type': 'text/plain; charset=utf-8' },
+  })
+
+export const NOTHING = 'There is nothing here'
+
+/**
+ * The part that a player asks for. Undefined for the whole file, which is also
+ * the answer to what is written in another way. Null if there is no such part.
+ */
+export function partOf(
+  header: string | null,
+  size: number
+): Part | null | undefined {
+  const [, from, to] = /^bytes=(\d*)-(\d*)$/.exec(header ?? '') ?? []
+  if (from === undefined || to === undefined || from + to === '') {
+    return undefined
+  }
+  const end = size - 1
+  const part =
+    from === ''
+      ? { first: Math.max(0, size - Number(to)), last: end }
+      : {
+          first: Number(from),
+          last: to === '' ? end : Math.min(Number(to), end),
+        }
+  return part.first > part.last ? null : part
+}
+
+/** Ends with the piece in which it begins. The player then asks for more. */
+const within = ({ first, last }: Part, piece: number): Part => ({
+  first,
+  last: Math.min(last, (Math.floor(first / piece) + 1) * piece - 1),
+})
+
+export function send(
+  type: string,
+  file: StoredFile,
+  request: Request,
+  status = 200
+): Response {
+  const headers = new Headers({
+    ...HEADERS,
+    'Content-Type': type,
+    'Accept-Ranges': 'bytes',
+  })
+  const asked = partOf(request.headers.get('range'), file.size)
+  if (asked === null) {
+    headers.set('Content-Range', `bytes */${file.size}`)
+    return new Response(null, { status: 416, headers })
+  }
+  const part = asked && file.piece ? within(asked, file.piece) : asked
+  const { first, last } = part ?? { first: 0, last: file.size - 1 }
+  headers.set('Content-Length', String(last - first + 1))
+  if (part) headers.set('Content-Range', `bytes ${first}-${last}/${file.size}`)
+  return new Response(request.method === 'HEAD' ? null : file.read(part), {
+    status: part ? 206 : status,
+    headers,
+  })
+}
+
+/** Reads what was sent, or says what is wrong with it. */
+export async function bodyOf<Body extends object>(
+  request: Request,
+  read: (value: unknown) => Body
+): Promise<Body | Response> {
+  try {
+    return read(await request.json())
+  } catch (error) {
+    return say(400, errorMessage(error))
+  }
+}
+
+/** Refuses what the page of another website sends. */
+export const refuseOthers = (request: Request): Response | undefined =>
+  request.headers.get('origin') === new URL(request.url).origin
+    ? undefined
+    : say(403, 'Only the page of the review can send this')

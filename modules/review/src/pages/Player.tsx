@@ -9,11 +9,12 @@ import {
 } from '@/pages/times'
 import { scenesOf, shotsOf } from '@/scenes'
 import {
-  fileUrl,
+  Picture,
   ItemLinks,
   StateName,
   Swatch,
   type ItemLink,
+  useFileUrl,
 } from '@/pages/parts'
 import { Respond } from '@/pages/Respond'
 import { SceneBar } from '@/pages/SceneBar'
@@ -100,6 +101,7 @@ export function Player({
   handle: RefObject<PlayerHandle | null> & { current: PlayerHandle | null }
   showInStoryboard(shot: Shot): void
 }): JSX.Element {
+  const urlOf = useFileUrl()
   const { video, title } = review
   const player = useRef<HTMLVideoElement>(null)
   const [time, setTime] = useState(video?.from ?? 0)
@@ -151,7 +153,7 @@ export function Player({
           <div className="screen">
             <video
               ref={player}
-              src={fileUrl('video.mp4')}
+              src={urlOf('video.mp4')}
               aria-label={title}
               preload="auto"
               playsInline
@@ -249,7 +251,7 @@ export function Player({
                 goToPart(one)
               }}
             >
-              <img src={fileUrl(one.picture)} alt="" />
+              <Picture id={one.picture} alt="" />
               <span className="time">{clock(one.from)}</span>
             </button>
           ))}

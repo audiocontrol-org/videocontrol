@@ -59,9 +59,11 @@ const ask = (who: Account, init?: RequestInit, path = '/review.json') =>
     place: {
       review,
       comments: () => readComments(video.folder),
-      add: (one) => addComment(video.folder, one),
-      record: (pressed) =>
-        recordPressed(video.folder, pressed, '2027-01-02T12:00:00.000Z'),
+      takes: {
+        add: (one) => addComment(video.folder, one),
+        record: (pressed) =>
+          recordPressed(video.folder, pressed, '2027-01-02T12:00:00.000Z'),
+      },
       file: async () => undefined,
       page: async () => undefined,
     },

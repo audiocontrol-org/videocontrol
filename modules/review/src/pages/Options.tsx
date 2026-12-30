@@ -1,6 +1,6 @@
 import { decideLabel } from '@/labels'
 import { Binding } from '@/pages/Binding'
-import { fileUrl, Ring } from '@/pages/parts'
+import { Picture, Ring } from '@/pages/parts'
 import { choiceOf, talkAbout, useSending, useTalking } from '@/pages/talking'
 import { dayText, listText } from '@/pages/words'
 import type { About, Comment, Item } from '@/view'
@@ -97,7 +97,7 @@ export function Options({
         {options.map((option) => (
           <div key={option.name} className="stack close">
             <div className={option.name === choice ? 'chosen' : ''}>
-              <img src={fileUrl(option.picture)} alt={option.alt} />
+              <Picture id={option.picture} alt={option.alt} />
               {option.name === choice && <Ring />}
             </div>
             {binds && whoChose(comments, option.name) !== '' && (

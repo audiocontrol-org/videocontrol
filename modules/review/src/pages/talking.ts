@@ -17,6 +17,7 @@ import type {
 
 interface Talking extends Talk {
   me: Account
+  edition: string | null
   /** Tells drafts for different videos apart. */
   title: string
   send(answer: Answer): Promise<void>

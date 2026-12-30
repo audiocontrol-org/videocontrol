@@ -1,13 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { createGate, partOf, type Login, type ReviewPlace } from '@/gate'
+import { partOf } from '@/answers'
+import { createGate, type Login, type ReviewPlace } from '@/gate'
 import { DIRECTOR } from '@/drivers/director'
-import type { Review } from '@/view'
+import { EMPTY } from '@/view.fakes'
 
-const REVIEW: Review = {
-  ...{ title: 'Paper Boat', stage: 'Making', length: 30, video: undefined },
-  ...{ acts: [], map: [], openings: [], agreed: [], documents: [] },
-  ...{ assets: [], questions: [], rounds: [], lockable: [], entry: 0 },
-}
 const BYTES = new TextEncoder().encode('0123456789')
 
 const file = (bytes = BYTES) => ({
@@ -16,12 +12,13 @@ const file = (bytes = BYTES) => ({
     new Blob([bytes.slice(part.first, part.last + 1)]).stream(),
 })
 const place: ReviewPlace = {
-  review: async () => REVIEW,
+  review: async () => EMPTY,
   comments: async () => [],
-  add: async () => undefined,
-  record: async () => undefined,
-  file: async (id) =>
-    ['video.mp4', 'notes.xyz'].includes(id) ? file() : undefined,
+  takes: { add: async () => undefined, record: async () => undefined },
+  file: async (id, edition) =>
+    edition === null && ['video.mp4', 'notes.xyz'].includes(id)
+      ? file()
+      : undefined,
   page: async (name) =>
     ['index.html', 'page.js'].includes(name) ? file() : undefined,
 }
@@ -120,6 +117,23 @@ describe('the gate', () => {
       ).toBe(500)
   })
 
+  it('takes nothing where nobody can write, and says if nothing is shown', async () => {
+    const { takes: _, ...rest } = place
+    const gate = createGate({
+      login: director,
+      place: { ...rest, review: async () => undefined },
+    })
+    for (const path of ['/comments', '/decisions']) {
+      const headers = { origin: 'http://review.test' }
+      const sent = new Request(`http://review.test${path}`, {
+        ...{ method: 'POST', headers, body: '{}' },
+      })
+      expect((await gate(sent, '')).status).toBe(405)
+    }
+    const shown = await gate(new Request('http://review.test/review.json'), '')
+    expect(shown.status).toBe(404)
+  })
+
   it('says what is wrong with the files of the review', async () => {
     const response = await ask('/file/notes.xyz')
     expect(response.status).toBe(500)
@@ -159,6 +173,22 @@ describe('a part of a file', () => {
       ...{ status: 416, range: 'bytes */10', text: '' },
     })
     expect(partOf('bytes=-0', 10)).toBeNull()
+  })
+
+  it('ends with the piece in which it begins, if there are pieces', async () => {
+    const inPieces = { ...place, file: async () => ({ ...file(), piece: 4 }) }
+    const gate = createGate({ login: director, place: inPieces })
+    const text = async (range?: string) => {
+      const headers = range === undefined ? undefined : { range }
+      const url = 'http://review.test/file/video.mp4'
+      const answer = await gate(new Request(url, { headers }), '')
+      return [answer.headers.get('content-range'), await answer.text()]
+    }
+    expect(await text('bytes=0-')).toEqual(['bytes 0-3/10', '0123'])
+    expect(await text('bytes=2-9')).toEqual(['bytes 2-3/10', '23'])
+    expect(await text('bytes=4-5')).toEqual(['bytes 4-5/10', '45'])
+    expect(await text('bytes=8-')).toEqual(['bytes 8-9/10', '89'])
+    expect(await text()).toEqual([null, '0123456789'])
   })
 
   it('is the whole file if it is asked for in another way', async () => {

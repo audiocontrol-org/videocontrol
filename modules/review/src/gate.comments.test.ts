@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { comment, MIKA, OARS, ROBIN, SAM, STORM } from '@/comments.fakes'
 import { createGate, type ReviewPlace } from '@/gate'
 import type { Account, Comment, Item, Review } from '@/view'
+import { EMPTY } from '@/view.fakes'
 
 const item = (id: string, options: string[] = []): Item => ({
   ...{ id, name: id, scenes: [], says: '', asks: undefined, answers: [] },
@@ -10,10 +11,8 @@ const item = (id: string, options: string[] = []): Item => ({
   ...{ element: undefined, decision: undefined },
 })
 const REVIEW: Review = {
-  ...{ title: 'Paper Boat', stage: 'Making', length: 30 },
+  ...EMPTY,
   video: { from: 0, to: 30, version: 'version-3' },
-  ...{ map: [], openings: [], agreed: [], documents: [], assets: [] },
-  ...{ questions: [], lockable: [], entry: 0 },
   acts: [
     {
       name: null,
@@ -46,10 +45,12 @@ beforeEach(() => {
 const place: ReviewPlace = {
   review: async () => REVIEW,
   comments: async () => kept,
-  add: async (one) => {
-    kept = [...kept, { id: kept.length + 1, ...one }]
+  takes: {
+    add: async (one) => {
+      kept = [...kept, { id: kept.length + 1, ...one }]
+    },
+    record: async () => undefined,
   },
-  record: async () => undefined,
   file: async () => undefined,
   page: async () => undefined,
 }

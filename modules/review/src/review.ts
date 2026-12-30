@@ -246,6 +246,7 @@ export async function describe(folder: string): Promise<Described> {
   const span = shown && spanOf(shown.version.pictures)
   return {
     review: {
+      edition: null,
       ...{ title, stage: STAGES[project.state.stage], map: project.map },
       length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
       video: span && { ...span, version: shown.version.name },

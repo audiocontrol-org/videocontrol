@@ -1,9 +1,28 @@
 /** Small parts that several pages show. */
 import { useEffect, useState, type ReactNode } from 'react'
+import { useTalking } from '@/pages/talking'
 import { STATES } from '@/pages/words'
 import type { SceneState } from '@/view'
 
-export const fileUrl = (id: string): string => `/file/${encodeURIComponent(id)}`
+/** Gives the address of a file of the review, in the edition that is shown. */
+export function useFileUrl(): (id: string) => string {
+  const { edition } = useTalking()
+  const from = edition === null ? '/file' : `/file/${edition}`
+  return (id) => `${from}/${encodeURIComponent(id)}`
+}
+
+/** A picture of the review, by the id of its file. */
+export function Picture({
+  id,
+  ...rest
+}: {
+  id: string
+  alt: string
+  loading?: 'lazy'
+}): JSX.Element {
+  const urlOf = useFileUrl()
+  return <img src={urlOf(id)} {...rest} />
+}
 
 /** A way to an item of the newest round. */
 export interface ItemLink {

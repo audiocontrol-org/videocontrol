@@ -15,12 +15,8 @@ import {
 import { recordPressed } from '@videocontrol/project'
 import { streamOf } from '@/bytes'
 import { addComment, readComments } from '@/commentsFile'
-import {
-  createGate,
-  type Login,
-  type ReviewPlace,
-  type StoredFile,
-} from '@/gate'
+import type { StoredFile } from '@/answers'
+import { createGate, type Login, type ReviewPlace } from '@/gate'
 import { DIRECTOR } from '@/drivers/director'
 import { tailnetLogin } from '@/drivers/tailnet'
 import { listenerOf } from '@/http'
@@ -68,14 +64,16 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   let writing: Promise<void> = Promise.resolve()
   return {
     comments: () => readComments(folder),
-    add(comment) {
-      // One after the other, or one of two would be lost
-      const written = writing.then(() => addComment(folder, comment))
-      writing = written.catch(() => undefined)
-      return written
+    takes: {
+      add(comment) {
+        // One after the other, or one of two would be lost
+        const written = writing.then(() => addComment(folder, comment))
+        writing = written.catch(() => undefined)
+        return written
+      },
+      record: (pressed) =>
+        recordPressed(folder, pressed, new Date().toISOString()),
     },
-    record: (pressed) =>
-      recordPressed(folder, pressed, new Date().toISOString()),
     async review() {
       // Two loads at the same moment share one reading, and its stills
       if (!reading) {
@@ -84,7 +82,8 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
       }
       return (await reading).review
     },
-    async file(id) {
+    async file(id, edition) {
+      if (edition !== null) return undefined
       const { files } = await (latest ??= read())
       const path = files.get(id)
       return path === undefined ? undefined : fileAt(path)
