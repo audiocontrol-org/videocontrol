@@ -1,0 +1,29 @@
+/** The checks for drivers, over a real connection, with a real video. */
+import { readFileSync, rmSync } from 'node:fs'
+import { expect, it } from 'vitest'
+import { checkPlace } from '@/drivers/check'
+import { coloredVideo } from '@/e2e/colors'
+import { openOnline } from '@/e2e/open'
+import { describe } from '@/review'
+
+it('finds nothing wrong with the gate as it is served', async () => {
+  const video = await coloredVideo()
+  const { site, edition, url, close } = await openOnline(video.folder, {
+    Google: 'sam@example.com',
+  })
+  try {
+    const { review, files } = await describe(video.folder)
+    expect(files.size).toBeGreaterThan(3)
+    const found = await checkPlace({
+      ...{ address: url.replace(/\/$/, ''), earlier: [], store: site.store },
+      ...{ closed: ['/made-up/signup'], edition, title: review.title },
+      files: new Map([...files].map(([id, path]) => [id, readFileSync(path)])),
+      isForTests: true,
+      ask: fetch,
+    })
+    expect(found).toEqual([])
+  } finally {
+    await close()
+    rmSync(video.folder, { recursive: true })
+  }
+})

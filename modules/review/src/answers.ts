@@ -71,7 +71,9 @@ export function send(
     'Content-Type': type,
     'Accept-Ranges': 'bytes',
   })
-  const asked = partOf(request.headers.get('range'), file.size)
+  // Only what was asked for comes in parts, not a page in its place
+  const range = status === 200 ? request.headers.get('range') : null
+  const asked = partOf(range, file.size)
   if (asked === null) {
     headers.set('Content-Range', `bytes */${file.size}`)
     return new Response(null, { status: 416, headers })

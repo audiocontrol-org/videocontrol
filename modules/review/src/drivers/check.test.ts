@@ -1,0 +1,222 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { checkPlace, type CheckedPlace } from '@/drivers/check'
+import { PIECE } from '@/editions'
+import { createOnlineGate } from '@/online'
+import { fakeSite, fileOf, ORIGIN, type FakeSite } from '@/online.fakes'
+import { admit, invite } from '@/people'
+import { putReview } from '@/put'
+import { begin } from '@/session'
+import { proven } from '@/login.fakes'
+import { EMPTY } from '@/view.fakes'
+
+const OLD = 'https://old.test'
+const folder = mkdtempSync(join(tmpdir(), 'check-'))
+afterAll(() => rmSync(folder, { recursive: true }))
+const film = join(folder, 'film')
+const bytes = Uint8Array.from({ length: PIECE + 9 }, (_, index) => index % 253)
+writeFileSync(film, bytes)
+
+let site: FakeSite
+let place: CheckedPlace
+/** The cookie of somebody who is really in. */
+let cookie: string
+beforeEach(async () => {
+  site = fakeSite()
+  const { store, service } = site
+  const old = createOnlineGate({
+    ...{ store, service, gate: 'gate-0' },
+    page: async () => fileOf('the review page'),
+    door: async () => fileOf('the door'),
+  })
+  const files = new Map([['video.mp4', film]])
+  const edition = await putReview(store, { review: EMPTY, files })
+  await site.show(edition, 0)
+  await invite(store, { email: 'r@e.st', name: 'R', isDirector: true })
+  const id = (await admit(store, proven('r@e.st'))) ?? ''
+  cookie = (await begin(store, id)).split(';')[0]
+  place = {
+    ...{ address: ORIGIN, earlier: [OLD], store, isForTests: false },
+    ...{ closed: ['/made-up/signup'], edition, title: EMPTY.title },
+    files: new Map([['video.mp4', bytes]]),
+    ask: (request) =>
+      (request.url.startsWith(OLD) ? old : site.gate)(request, ''),
+  }
+})
+
+const failed = async (changed: Partial<CheckedPlace> = {}) =>
+  (await checkPlace({ ...place, ...changed })).map(({ check }) => check)
+
+it('finds nothing wrong with a sound place, and leaves nothing there', async () => {
+  const keys = await site.store.list('')
+  expect(await checkPlace(place)).toEqual([])
+  expect(await site.store.list('')).toEqual(keys)
+  expect(await checkPlace({ ...place, isForTests: true })).toEqual([])
+})
+
+it('takes the review away only where that is allowed', async () => {
+  const answer = () => site.ask('/review.json', { headers: { cookie } })
+  await checkPlace(place)
+  expect((await answer()).status).toBe(200)
+  await checkPlace({ ...place, isForTests: true })
+  expect((await answer()).status).toBe(401)
+})
+
+describe('finds a place that', () => {
+  const withHeader = (request: Request, name: string, value: string) => {
+    const headers = new Headers(request.headers)
+    headers.set(name, value)
+    return new Request(request, { headers })
+  }
+  const changed = (
+    change: (request: Request, answer: Response) => Response | undefined
+  ): Partial<CheckedPlace> => ({
+    ask: async (request) => {
+      const answer = await place.ask(request)
+      return change(request, answer) ?? answer
+    },
+  })
+  const on =
+    (path: string, status = 200) =>
+    ({ url }: Request) =>
+      new URL(url).pathname === path ? new Response('', { status }) : undefined
+
+  it('gives a stranger a part of a file', async () => {
+    const ask = (request: Request) =>
+      place.ask(
+        request.headers.has('range')
+          ? withHeader(request, 'cookie', cookie)
+          : request
+      )
+    expect(await failed({ ask })).toContain('A stranger gets nothing')
+  })
+
+  it('gives a stranger only the video', async () => {
+    const ask = (request: Request) =>
+      place.ask(
+        request.url.endsWith('/video.mp4')
+          ? withHeader(request, 'cookie', cookie)
+          : request
+      )
+    expect(await failed({ ask })).toContain('A stranger gets nothing')
+  })
+
+  it('is open at an earlier address', async () => {
+    const ask = (request: Request) =>
+      request.url.startsWith(OLD)
+        ? site.ask(new URL(request.url).pathname, { headers: { cookie } })
+        : place.ask(request)
+    expect(await failed({ ask })).toContain('A stranger gets nothing')
+  })
+
+  it('shows a stranger the pages', async () => {
+    const page = changed(({ url, headers }) =>
+      new URL(url).pathname === '/' && !headers.has('cookie')
+        ? new Response('the review page', { status: 401 })
+        : undefined
+    )
+    expect(await failed(page)).toContain('A stranger gets nothing')
+  })
+
+  it('takes any session', async () => {
+    const ask = (request: Request) =>
+      place.ask(
+        request.headers.has('cookie')
+          ? withHeader(request, 'cookie', cookie)
+          : request
+      )
+    const found = await failed({ ask })
+    expect(found).toContain('A made-up login gets nothing')
+    expect(found).toContain('Somebody who was removed gets nothing')
+  })
+
+  it('takes any proof', async () => {
+    expect(await failed(changed(on('/login')))).toEqual([
+      'A made-up login gets nothing',
+      'What another website sends is refused',
+    ])
+  })
+
+  it('shows something else than what was built', async () => {
+    const check = 'An invited person gets what was built'
+    const other = Uint8Array.from(bytes)
+    other[PIECE + 3] += 1
+    expect(await failed({ files: new Map([['video.mp4', other]]) })).toEqual([
+      check,
+    ])
+    expect(await failed({ title: 'Another' })).toEqual([check])
+  })
+
+  it('cannot begin in the middle', async () => {
+    const ask = (request: Request) => {
+      const headers = new Headers(request.headers)
+      headers.delete('range')
+      return place.ask(new Request(request, { headers }))
+    }
+    expect(await failed({ ask })).toEqual([
+      'An invited person gets what was built',
+    ])
+  })
+
+  it('takes what another website sends', async () => {
+    const ask = (request: Request) =>
+      place.ask(
+        request.method === 'POST'
+          ? withHeader(request, 'origin', new URL(request.url).origin)
+          : request
+      )
+    expect(await failed({ ask })).toEqual([
+      'What another website sends is refused',
+    ])
+  })
+
+  it('takes comments that it does not offer', async () => {
+    const check = 'What is not offered is refused'
+    const open = changed((request) =>
+      request.headers.has('cookie') ? on('/comments')(request) : undefined
+    )
+    expect(await failed(open)).toEqual([check])
+    const ask = async (request: Request) => {
+      if (request.url.endsWith('/decisions'))
+        await site.store.set('comments/1', bytes.slice(0, 1), null)
+      return place.ask(request)
+    }
+    expect(await failed({ ask })).toEqual([check])
+  })
+
+  it('lets people make accounts with a password', async () => {
+    expect(await failed(changed(on('/made-up/signup')))).toEqual([
+      'The login service offers nothing else',
+    ])
+  })
+
+  it('lets others keep an answer', async () => {
+    const kept = changed((_, answer) => {
+      const headers = new Headers(answer.headers)
+      headers.set('Cache-Control', 'public, max-age=60')
+      return new Response(answer.body, { status: answer.status, headers })
+    })
+    expect(await failed(kept)).toEqual(['Nobody on the way keeps a copy'])
+  })
+
+  it('goes on after everything was withdrawn', async () => {
+    const list = async (prefix: string) =>
+      prefix === 'sessions/' ? [] : site.store.list(prefix)
+    const store = { ...site.store, list }
+    // Its own state says that nothing is shown, but the gate does not look
+    const ask = async (request: Request) =>
+      request.url.endsWith('/review.json') && request.headers.has('cookie')
+        ? new Response('{}', { headers: { 'Cache-Control': 'no-store' } })
+        : place.ask(request)
+    expect(await failed({ store, ask, isForTests: true })).toContain(
+      'Nobody gets anything after it is withdrawn'
+    )
+  })
+
+  it('does not answer', async () => {
+    const ask = () => Promise.reject(new Error('No line'))
+    expect(new Set(await failed({ ask })).size).toBeGreaterThan(5)
+  })
+})
