@@ -20,6 +20,7 @@ import { record, targetOf } from '@/record'
 import { statusText } from '@/report'
 import { compareWithStandard, readStandard } from '@/standard'
 import { isKept, keepVideo } from '@/versions'
+import { writeWork } from '@/work'
 import { whileWriting } from '@/writing'
 
 /** What a command needs from the process that runs it. */
@@ -179,6 +180,28 @@ async function keep(
   )
 }
 
+async function work(
+  { stop, made, folder }: Options<'work'>,
+  { here, out, err }: Surroundings
+): Promise<void> {
+  const opening = () => open(resolve(here, folder))
+  const place = videoFolder(await opening())
+  await whileWriting(
+    agreementsIn(place),
+    (text) => err.write(text),
+    async () => {
+      // Read again, now that nobody else can write
+      const { stops } = (await opening()).own.state
+      const path = made === undefined ? undefined : resolve(here, made)
+      await writeWork(place, stops, { stop, made: path })
+    }
+  )
+  out.write(
+    `The work is at "${stop}"${made === undefined ? '' : ', and it is made'}
+`
+  )
+}
+
 const WHAT = {
   new: 'is new',
   different: 'is different',
@@ -236,6 +259,8 @@ async function runCommand(
       return check(command, surroundings)
     case 'keep':
       return keep(command, surroundings)
+    case 'work':
+      return work(command, surroundings)
     case 'guide':
       return guide(surroundings)
     case 'compare':

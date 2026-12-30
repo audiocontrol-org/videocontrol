@@ -71,6 +71,20 @@ const COMMANDS = {
       folder: placeOf(words),
     }),
   },
+  work: {
+    about: [
+      'Says which stop of the map the work is at.',
+      '--made names what is there to look at now.',
+    ],
+    names: { what: 'stop', example: 'renders/Intro', needed: true },
+    options: { ...IN, made: { example: 'intro.mp4' } },
+    read: (words: Words) => ({
+      name: 'work' as const,
+      stop: words.needNamed(),
+      made: words.get('made'),
+      folder: placeOf(words),
+    }),
+  },
   guide: {
     about: ['Prints how an agent keeps to what was agreed.'],
     options: {},

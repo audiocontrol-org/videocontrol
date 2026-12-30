@@ -15,8 +15,9 @@ export type AreaId = (typeof AREAS)[number]
 
 /** What the lock settles, together with everything in it. */
 const LOCKED_AREAS: readonly AreaId[] = ['concept', 'discovery', 'directions']
-/** Every beat of the story is made as a still and as a render. */
-const MADE_OF_STORY: readonly AreaId[] = ['storyboard', 'renders']
+/** Every beat of the story is made as a still and as a render as well. */
+const areasWith = (area: AreaId): readonly AreaId[] =>
+  area === 'story' ? ['story', 'storyboard', 'renders'] : [area]
 
 export interface PlannedStop {
   area: AreaId
@@ -35,6 +36,14 @@ export const stopId = ({
   area,
   name,
 }: Pick<PlannedStop, 'area' | 'name'>): string => `${area}/${name}`
+
+/** The names of all stops that an entry adds. */
+export const stopsAddedBy = (entry: NewEntry): string[] =>
+  entry.type === 'map'
+    ? (entry.adds ?? []).flatMap(({ area, name }) =>
+        areasWith(area).map((one) => stopId({ area: one, name }))
+      )
+    : []
 
 /** Returns the stop with this name, or says which there are. */
 export function findStop(stops: Stops, id: string): PlannedStop {
@@ -71,10 +80,9 @@ function dropAll(
   for (const id of ids) {
     const stop = findStop(stops, id)
     checkLocked(stop, lockedSince)
-    gone.add(id)
-    if (stop.area !== 'story') continue
-    for (const area of MADE_OF_STORY)
+    for (const area of areasWith(stop.area)) {
       gone.add(stopId({ area, name: stop.name }))
+    }
   }
   return stops.filter((stop) => !gone.has(stopId(stop)))
 }
@@ -110,11 +118,9 @@ function add(stops: Stops, stop: Added): Stops {
   if (before !== undefined && !has(area, before)) {
     throw new Error(`There is no "${before}" in the ${area} to come before`)
   }
-  const made = area === 'story' ? MADE_OF_STORY : []
-  return [area, ...made.filter((one) => !has(one, name))].reduce(
-    (all, one) => put(all, { ...stop, area: one }),
-    stops
-  )
+  return areasWith(area)
+    .filter((one) => !has(one, name))
+    .reduce((all, one) => put(all, { ...stop, area: one }), stops)
 }
 
 function setSettled(stops: Stops, id: string, settled: boolean): Stops {

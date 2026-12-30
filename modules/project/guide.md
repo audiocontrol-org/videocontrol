@@ -100,6 +100,8 @@ The README of the package `@videocontrol/project` has an example of each. If the
 
 `status` says for each agreement whether the tool checks it. Most are checked by nobody but you. Run `videocontrol-project check` before you say that everything is in order, and `videocontrol-project compare` after an update of the package.
 
+`videocontrol-project work "renders/Chorus 1"` says where the work is now, and with `--made chorus-1.mp4` that it is there to look at. This is progress, and needs nobody's yes.
+
 ## How to speak
 
 People do not know the words of this tool, and they do not need to. Do not say "entry", "guard" or "agreement type", and do not name files unless somebody asks.
