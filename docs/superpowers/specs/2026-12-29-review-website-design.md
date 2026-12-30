@@ -81,7 +81,17 @@ Comments can hold private things. The guide says so, because some people keep th
 
 ## What is on the page
 
-The page made by hand is the model. From top to bottom: the plan for what comes next if there is one, the newest rounds, the whole video, clips of the parts, the storyboard and the archive.
+The page made by hand is the model. From top to bottom: the stage, the newest round, the whole video with its parts, the storyboard and the round before. The archive is a page of its own, and the director has one more, with the responses.
+
+The owner looked at designs of these pages on 2026-12-29 and decided:
+
+- **The look stays out of the way:** a neutral grey, so that the video brings the color.
+- **The stage is always clear.** Every page says it beside the title, which stays in view. The review shows all stages in a row, says what happens in this one, and what kind of change fits it: discovery, design direction, design review, approved. The tool calls the third one "making". Rounds are counted within a stage, as in "design review, round 2".
+- **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
+- **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
+- **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
+
+The gate enforces the rule about the comments of others: it does not send the comments of others about an item before the person has answered it. Hiding them on the page would not be enough. The director sees all of them at any time.
 
 - **Every still and every clip is taken from the video file of the version that is shown.** So they cannot differ from it. The builder also looks whether the sources have changed since that version was made, and says so.
 - **Only part of the song may be there.** The page says which part.
