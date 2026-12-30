@@ -77,13 +77,13 @@ A comment has an id, its time, who wrote it, the text, what it is about (a shot,
 
 **The state of a scene** is worked out from [the map](#where-the-map-comes-from) and not typed in, so it cannot be forgotten:
 
-| State      | When                                                                                                                  |
-| ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| Planned    | The scene is on the map, and neither a still nor a render of it is made                                               |
-| Sketched   | Its still is made, and its render is not                                                                              |
-| In review  | Its render is made, and the director has not locked it                                                                |
-| Locked     | The director has locked its render                                                                                    |
-| Open again | It was locked, and something that it builds on was opened. The page says what, and whether the scene was examined yet |
+| State      | When                                                                                                                     |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Planned    | The scene is on the map, and neither a still nor a render of it is made                                                  |
+| Sketched   | Its still is made, and its render is not                                                                                 |
+| In review  | Its render is made, and the director has not locked it                                                                   |
+| Locked     | The director has locked its render                                                                                       |
+| Open again | It is drawn, and its story, still or render was opened. The page says what was found when it was examined, if it was yet |
 
 If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
 
@@ -113,7 +113,8 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
   - **On a phone** the neighborhood where we are is open, and each of the others is one stop that opens it. The map is at the top of the page there, and does not stay in view.
   - **It comes from `videocontrol-project`,** as [said below](#where-the-map-comes-from).
 - **Acts, scenes and shots are the spine of the review.** They are words that people know from film. A shot belongs to a scene, and a scene to an act. Which scenes the video has, and what happens in each, is talked through in discovery and settled before the directions are drawn. A scene often covers one part of the song and is then named after it, such as "Verse 1", but it does not have to. Acts are left out if somebody does not think of their video that way. Acts and scenes can change later, and the page then says what changed and when.
-- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: locked is solid, in review is yellow, sketched is white, and planned is dotted. Open again is not designed yet. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
+- **Everybody sees which scene is in which state.** The bar below the video shows all scenes at their length: locked is solid, in review is yellow, sketched is white, and planned is dotted. Open again has dark stripes, halfway between locked and sketched, here and on the map. The words stand beside it, so nobody has to rely on color. Pressing a scene shows what happens in it, its state, and the rounds about it. The storyboard is sorted by act and scene, and also lists the scenes that are not drawn, with what is planned there.
+- **While something is open again, the page says so right below the video:** what was opened, in the director's words, what held before and what holds now, and what was found so far for each thing that builds on it. What still fits can be locked again there with one press. The part is gone when all of it is locked. If one scene is open, only its own stops have stripes. The owner has not looked at the drawings of this yet.
 - **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
 - **One lane, until work is done in parallel.** The map has a second lane only when the director decides to work on two things at the same time. It joins the main line again when that work is done. How that looks is not designed yet.
 - **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
@@ -399,7 +400,7 @@ The first version has only these: the driver, how many rounds stay at the top, t
 4. **For real:** one of the owner's videos moves to it, with its old rounds and comments. The old scripts go away.
 5. **The guide,** tried by somebody who was not part of this.
 
-Screening is part of the second step, and is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
+Screening comes with the third step, because on one's own computer nobody else can write. It is tried with a collection of harmless and harmful comments, several times each. We report how many harmful ones got through and how many harmless ones were held, and do not claim more than that.
 
 Each step can be used by itself. Tests of the builder, gate and commands are unit tests. Everything with a browser, a server or a service runs locally and never in CI.
 
