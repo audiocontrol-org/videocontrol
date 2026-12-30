@@ -189,7 +189,9 @@ So having an account is never enough. The address of the review is not a secret,
 
 - **An account is known by the login service and its id together,** never by the id or the email address alone. Tying an invitation to an account happens once: when two accounts try at the same moment, one of them is refused.
 - **Every request that changes something** has to come from the page itself. The gate checks this, and takes the name of the writer from the login and never from what was sent.
-- **If the store or the login service does not answer, nobody gets in.**
+- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until everything is withdrawn. It belongs to one invitation: who is removed is out, and a new invitation does not bring it back.
+- **If the store does not answer, nobody gets anything. If the login service does not answer, nobody can log in,** and those who are in stay in.
+- **Of the login service, only what is needed can be reached** through the site. So nobody can make an account with a password, even if the service offers that.
 
 ### The director on the page
 
@@ -281,22 +283,25 @@ interface ReviewPlace {
   checkLogin(): Promise<readonly string[]>
   /** Puts the gate online, without anything that is private. */
   install(gate: BuiltGate): Promise<{ address: string }>
-  /** Keeps the files of a version where only the gate can read them. */
-  upload(version: BuiltSite): Promise<void>
   /** Addresses at which earlier versions can still be reached. */
   earlier(): Promise<readonly string[]>
 }
 
-/** Runs beside the gate, which decides what the person may do. */
-interface Login {
-  /** Undefined if nobody is logged in, or if the proof is forged, too old or meant for another site. */
-  whoIs(request: Request): Promise<Account | undefined>
+/** Vouches for people. The gate decides what they may do. */
+interface LoginService {
   /** The choices for the page, such as Google and GitHub. */
-  readonly ways: readonly LoginWay[]
+  readonly ways: readonly Way[]
+  /** The only addresses of the service that the gate lets through. */
+  readonly paths: readonly string[]
+  answer(request: Request): Promise<Response>
+  /** Where the service puts its proof in the address. */
+  readonly proofIn: string
+  /** Undefined if the proof is forged, too old or meant for another site. */
+  prove(proof: string): Promise<Proven | undefined>
 }
 
-interface Account {
-  /** Who vouches for the id, such as Google. */
+interface Proven {
+  /** Who vouches for the id. */
   readonly issuer: string
   /** Never changes, unlike an email address. */
   readonly id: string
@@ -306,18 +311,20 @@ interface Account {
 
 interface ReviewStore {
   get(key: string): Promise<Stored | undefined>
-  /** Fails if the entry is not the one that was read. No mark: only if new. */
-  set(key: string, value: string, mark?: string): Promise<boolean>
+  /** False if the entry is not the one with this mark. Null: only if new. */
+  set(key: string, value: Uint8Array, mark: string | null): Promise<boolean>
   list(prefix: string): Promise<readonly string[]>
-  /** A picture or a video, or a part of it: a player asks for parts. */
-  read(file: string, part?: Part): Promise<ReadableStream | undefined>
   delete(key: string): Promise<void>
 }
 ```
 
 The store must not show old entries, and `set` must not overwrite what somebody else just wrote. Without that, someone who was removed could still get in, or a comment could be lost.
 
-`Login` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what `whoIs` has checked.
+A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
+
+**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. One entry in the store says which edition is shown, which one came before and can still be watched to the end, which gate may answer, and whether comments are open. Each change of it says which one it has read, and fails if there is another by now. Only `withdraw` always wins.
+
+`LoginService` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what the service has vouched for.
 
 ### Nothing is open before it is tested
 
@@ -361,7 +368,7 @@ It does not answer these, so a small trial comes before the driver is built:
 
 If 1 fails, the video is stored in pieces that the gate puts together. If that is still not good enough, the files lie beside the gate under names that nobody can guess, and are uploaded only after the made-up ones have passed all tests. That is weaker, and the owner would decide about it. 3 matters less now, because an earlier deploy holds nothing private. If 2 fails, or 4 is too much, we look for another service before building this driver. If 5 fails, the gate talks to Google and GitHub itself, and each director has to register the review there once. If 6 fails, the guide shows the one step.
 
-**Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `Login` for it.
+**Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `LoginService` for it.
 
 ## Tests that every driver must pass
 

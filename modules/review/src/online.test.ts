@@ -47,7 +47,10 @@ async function expectNothing(headers: HeadersInit = {}): Promise<void> {
   ]) {
     const answer = await see(headers, path)
     expect([path, answer.status]).toEqual([path, 401])
-    expect(await answer.text()).not.toMatch(/Paper Boat|review page|\u0007/)
+    const text = await answer.text()
+    // The film is made of nothing but this
+    for (const secret of ['Paper Boat', 'review page', '\u0007'])
+      expect(text).not.toContain(secret)
   }
 }
 

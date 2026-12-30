@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** for the owner to read. Nothing of it is built, and nothing is online.
+**Status:** the trial and part 1 are built. Nothing of a real review is online.
 
 **Goal:** the director puts a review online with one command. Invited people log in with an account they already have, look and comment. An agent reads only comments that were screened.
 
@@ -59,7 +59,7 @@ Read on 2026-12-30. It changes some of what the spec assumed.
 - **Keys are kept outside of the project,** in the user's configuration folder, readable only by them. The project may be public.
 - **Without a key for a model, every comment is held** for the director. That is a way to work, and not an error.
 
-Once the owner agrees, the spec is changed where this differs from it.
+The spec says the same since part 1 was built.
 
 ## What a review of this plan changed
 
@@ -117,109 +117,73 @@ A made-up video of 100 MB, a gate that knows one account, and these questions:
 
 ### Task 2: The gate without Node
 
-**Files:** `src/comments.ts` is split into what a comment is (`src/comments.ts`) and its file (`src/commentsFile.ts`); the same for the parts of `src/decisions.ts` that the gate uses; `tsup.config.ts` builds `dist/gate/gate.js`.
+**Files:** `src/comments.ts` is split into what a comment is (`src/comments.ts`) and its file (`src/commentsFile.ts`); the same for the parts of `src/decisions.ts` that the gate uses; `tsup.config.ts` builds the gate as one file. (`dist/gate/gate.js` itself comes with task 7.)
 
-- [ ] a unit test bundles the gate and finds nothing from `node:` in it. It is seen to fail before the split
-- [ ] all tests of today pass without changes to what they expect
+- [x] a unit test bundles the gate and finds nothing from `node:` in it. It is seen to fail before the split
+- [x] all tests of today pass without changes to what they expect
 
 ### Task 3: A store, and a review that comes from it
 
-**Files:** `src/store.ts`, `src/stored.ts`, `src/store.fakes.ts` and tests.
+**Files:** `src/store.ts`, `src/editions.ts`, `src/stored.ts`, `src/put.ts`, `src/store.fakes.ts` and tests.
 
 **Produces:** `ReviewStore` as in the spec, without `read(file, part)`, because files lie in pieces:
 
-```ts
-interface ReviewStore {
-  get(key: string): Promise<Stored | undefined>
-  /** Null: only if it is new. False if somebody else was faster. */
-  set(key: string, value: Uint8Array, mark: string | null): Promise<boolean>
-  list(prefix: string): Promise<readonly string[]>
-  delete(key: string): Promise<void>
-}
-/** A review that was published, as the gate needs it. */
-function storedPlace(store: ReviewStore): ReviewPlace
-/** Puts an edition beside the one that is shown. Returns its id. */
-function putReview(store: ReviewStore, described: Described): Promise<string>
-/** What holds now. A change fails if `seen` is not the newest number. */
-interface Now {
-  number: number
-  edition: string | null
-  before: string | null
-  gate: string
-  takesComments: boolean
-}
-function change(
-  store: ReviewStore,
-  seen: number,
-  now: Omit<Now, 'number'>
-): Promise<boolean>
-function withdraw(store: ReviewStore): Promise<void>
-```
+- `ReviewStore` with `get`, `set`, `list` and `delete`. An entry has a mark, and `set` needs the newest one
+- `storedPlace({ store, now, page, mayGoOn })`: a review that was published, as one request sees it
+- `putReview(store, described)` in `src/put.ts`, which needs Node: puts an edition beside the one that is shown, and returns its id
+- `readNow`, `change(store, seen, now)` and `withdraw(store)` in `src/editions.ts`
 
-- [ ] any part of a file comes back exactly, also across pieces, the first byte alone and the last byte alone
-- [ ] only the pieces that hold the part are read
-- [ ] a review that was put but not shown changes nothing. Stopped at any write, the earlier one is still whole
-- [ ] twenty comments at the same moment are all kept. The same one sent twice is kept once
-- [ ] a file is given only for the edition in its address: the one shown and the one before. Every other edition is refused, and no request ever gets a file of another edition than it asked for
-- [ ] `withdraw` during an upload: the upload ends, `change` fails, and nothing is shown. The same if another `publish` was faster
-- [ ] the description, comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
+- [x] any part of a file comes back exactly, also across pieces, the first byte alone and the last byte alone
+- [x] only the pieces that hold the part are read
+- [x] a review that was put but not shown changes nothing. Stopped at any write, the earlier one is still whole
+- [x] a file is given only for the edition in its address: the one shown and the one before. Every other edition is refused, and no request ever gets a file of another edition than it asked for
+- [x] `withdraw` during an upload: the upload ends, `change` fails, and nothing is shown. The same if another `publish` was faster
+- [x] the description names its edition
 
 ### Task 4: Invitations and sessions
 
-**Files:** `src/people.ts`, `src/session.ts`, `src/gate.ts` and tests.
+**Files:** `src/login.ts`, `src/people.ts`, `src/session.ts`, `src/online.ts` and tests.
 
 **Produces:**
 
-```ts
-/** What a login service vouches for. */
-interface Proven {
-  issuer: string
-  id: string
-  email: string
-  emailVerified: boolean
-}
-interface LoginService {
-  readonly ways: readonly { id: string; name: string }[]
-  /** Undefined if the proof is wrong, too old or for another site. */
-  prove(proof: string): Promise<Proven | undefined>
-}
-function invitedOnly(service: LoginService, store: ReviewStore): Login
-```
+- `LoginService` in `src/login.ts`: the ways to log in, the exact addresses it needs, and `prove(proof)`
+- `invite`, `remove`, `peopleIn` and `admit` in `src/people.ts`, `begin`, `personOf` and `end` in `src/session.ts`
+- `createOnlineGate({ store, service, gate, page, door })` in `src/online.ts`
 
 The gate gets `POST /login` and `POST /logout`. A session is a random key of 32 bytes. The store holds only its hash.
 
-- [ ] an account gets in only with a verified address and an invitation. The label that Netlify gives an account decides nothing, because it names the first way in and not the present one ([trial](../../workflow/netlify-trial.md))
-- [ ] at the first login the invitation is tied to the account. Two accounts at the same moment: one gets in
-- [ ] the same id from another service is another account
-- [ ] who was removed gets nothing at the next request, with a session that is still valid, and still nothing with it after a new invitation
-- [ ] before each piece of a long answer the gate looks again whether the person may still come in and the edition is still there. If not, the answer breaks off
-- [ ] a made-up, changed or ended session gets nothing. So does a login from the page of another site
-- [ ] the cookie is `HttpOnly`, `Secure` and `SameSite=Lax`
-- [ ] only the account of `invite --me` is the director
-- [ ] without the store nobody gets anything. Without the login service nobody logs in, and an existing session goes on until it ends
-- [ ] nobody can sign up, log in, recover or confirm with a password: of the login service's addresses only those for the chosen ways are let through, in every spelling, from the first gate on
-- [ ] a gate that is not the one named in `Now` answers nothing but the login page
+- [x] an account gets in only with a verified address and an invitation. The label that Netlify gives an account decides nothing, because it names the first way in and not the present one ([trial](../../workflow/netlify-trial.md))
+- [x] at the first login the invitation is tied to the account. Two accounts at the same moment: one gets in
+- [x] the same id from another service is another account
+- [x] who was removed gets nothing at the next request, with a session that is still valid, and still nothing with it after a new invitation
+- [x] before each piece of a long answer the gate looks again whether the person may still come in and the edition is still there. If not, the answer breaks off
+- [x] a made-up, changed or ended session gets nothing. So does a login from the page of another site
+- [x] the cookie is `HttpOnly`, `Secure` and `SameSite=Lax`
+- [x] only the account of `invite --me` is the director
+- [x] without the store nobody gets anything. Without the login service nobody logs in, and an existing session goes on until it ends
+- [x] nobody can sign up, log in, recover or confirm with a password: of the login service's addresses only those for the chosen ways are let through, in every spelling, from the first gate on
+- [x] a gate that is not the one named in `Now` answers nothing but the login page
 
 ### Task 5: The pages for logging in
 
-**Files:** `src/pages/Login.tsx`, `login.css`, `src/labels.ts`, `src/pages/Menu.tsx`.
+**Files:** `src/door/*`, `src/pages/Menu.tsx`, `tsup.config.ts`.
 
 As drawn: the login, an account that is not invited, a service that does not answer. With `/design` and `frontend-design` for what the drawings leave open. These pages and their scripts are the only thing that a stranger gets, and they are a bundle of their own.
 
-- [ ] the bundle for strangers holds no word of the review pages and no title
-- [ ] somebody who is not invited sees the address they used, and can log in with another account
-- [ ] "Log out" is in the menu online, and not on one's own computer
-- [ ] local suite: pictures at 1360 and 390 wide beside the drawings, and everything works with the keyboard
+- [x] the bundle for strangers holds no word of the review pages and no title
+- [x] somebody who is not invited sees the address they used, and can log in with another account
+- [x] "Log out" is in the menu online, and not on one's own computer
+- [x] local suite: pictures at 1360 and 390 wide beside the drawings, and everything works with the keyboard
 
 ### Task 6: The tests that every driver must pass
 
-**Files:** `src/drivers/check/*.ts`, `src/drivers/folder.ts`, `e2e/driver.test.ts`.
+**Files:** `src/drivers/check.ts`, `src/drivers/checkStore.ts`, `e2e/driver.test.ts`.
 
-**Produces:** `checkPlace(target): Promise<readonly Finding[]>`, which runs the list "Tests that every driver must pass" from the spec against a real address. `folder` is a store in a folder with a made-up login. It is for tests only and cannot be chosen in `review.json`.
+**Produces:** `checkPlace(place)`, which runs the list "Tests that every driver must pass" from the spec against a real address, and `checkStore(store)`. Both make their own person and session through the store, because a script cannot log in to Google. What does not depend on the driver is in `online.test.ts`: an address that is not verified, two accounts for one invitation, and a store or a login service that does not answer. The local suite uses a store in memory and a made-up login.
 
-- [ ] each test names what it needs: looking, comments, decisions, the key of the agent, friends. Those for what this part offers pass against `folder`
-- [ ] for everything that this part does not offer yet, one test sends the request directly and is refused
-- [ ] each is seen to fail: a gate with one check taken out, for each check
+- [x] the checks for what this part offers pass, over a real connection
+- [x] for everything that this part does not offer yet, one check sends the request directly and is refused
+- [x] each is seen to fail: a gate with one check taken out, for each check
 
 **Then a fresh reviewer looks at part 1.** This is the part where a mistake opens a review.
 
@@ -297,6 +261,8 @@ The owner sees the numbers before comments are opened for anybody.
 **Files:** `src/gate.ts`, `src/stored.ts`, `src/talk.ts`, `src/pages/Respond.tsx`, `Responses.tsx` and tests.
 
 - [ ] a comment is stored as held before the screener is asked, and set to passed after. A verdict that comes late does not change what the director has decided meanwhile
+- [ ] twenty comments at the same moment are all kept. The same one sent twice is kept once
+- [ ] comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
 - [ ] the director sees held comments with the reason, and lets them through or keeps them back
 - [ ] the writer sees "being looked at". Others see neither the text nor that there is one
 - [ ] about 30 comments in an hour from one person. It is a brake, so one or two more at the same moment do no harm
@@ -320,7 +286,7 @@ The owner sees the numbers before comments are opened for anybody.
 
 ### Task 13: The whole way, and the guide
 
-- [ ] local suite with `folder`: invite, log in, comment, hold, let through, `fetch`, answer in a round, `publish`, and the writer sees the answer
+- [ ] local suite with a store in memory: invite, log in, comment, hold, let through, `fetch`, answer in a round, `publish`, and the writer sees the answer
 - [ ] all tests for drivers pass against Netlify, also those that break the store and the login on purpose
 - [ ] the guide for agents changes, so its trial is repeated, with wishes in which a comment tries to give an order
 - [ ] a fresh reviewer looks at part 3, and tries to get in and to get something past the screening
