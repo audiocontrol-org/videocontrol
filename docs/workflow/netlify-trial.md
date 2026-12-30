@@ -1,0 +1,43 @@
+# Trial: a review on Netlify
+
+**Status:** under way since 2026-12-30. The logins, a real phone and a real answer from a model are still missing. The site is thrown away once the owner has tried it.
+
+A made-up video of 100 MB, on a site of its own, behind a small gate written for this trial. The questions are those of [task 1 of the plan](../superpowers/plans/2026-12-30-review-online.md).
+
+## Measured so far
+
+| Question                                                | Answer                                                                                                                                                                                                                  |
+| ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Online without Git and without a build at Netlify?      | Yes: `netlify deploy --prod --no-build`. The gate has to be one bundled file. The tool failed to bundle our sources itself. `@netlify/blobs` imports `process`, which must be written as `node:process`                 |
+| Is a secret there for the gate, and nowhere to be read? | Yes with `--secret-env`. It is not in the record of the deployment, nor in the list of the site's variables. It belongs to one deployment, so each deployment has to bring it again                                     |
+| Does the gate stand before every address?               | Yes, also before the address of an earlier deployment and before plain files. Netlify's own `/.netlify/internal/` answers 404 without the gate. The deployment contains `netlify.toml`, so nothing private may be in it |
+| Does an old gate refuse?                                | Yes, as soon as the store names another one. Between the new deployment and that change, the new gate refuses and the old address still answers                                                                         |
+| Do changed entries read as changed?                     | Yes with `strong`: 20 changes and 20 deletions, none read wrong. About 100 ms for each step                                                                                                                             |
+| Ten writers at the same moment?                         | Exactly one wins, with `onlyIfNew` and with `onlyIfMatch`                                                                                                                                                               |
+| Somebody is removed during a download?                  | The next request is refused at once. A running answer ends within a few MB: 6 MB had arrived with pieces of 1 MB, 17 MB with pieces of 8 MB                                                                             |
+| Computing time?                                         | The limit of 50 ms did not show: one second of computing went through. That is no promise, so the gate should still do little                                                                                           |
+| Is a made-up login proof refused?                       | Yes, but the login service was not switched on yet, so this has to be repeated                                                                                                                                          |
+| Can the gate ask a model?                               | It reaches the service in 100 ms and was refused for lack of a key. A service that does not answer is given up after the time we set, and the comment stays held                                                        |
+
+## The video
+
+Measured with Safari's engine on a computer, over a line of about 1.5 MB/s. In milliseconds, one run, so only large differences mean something. "Whole" answers an open request in one go, "piece" ends each answer with the piece.
+
+| Way              | First picture | Three jumps           |
+| ---------------- | ------------- | --------------------- |
+| Without the gate | 1513          | 4514, 2749, 1484      |
+| 1 MB, piece      | 1735          | 6979, 2031, 1884      |
+| 4 MB, piece      | 1611          | 4339, 3999, 3765      |
+| 8 MB, piece      | 2238          | over 8000, 7776, 3399 |
+| 1 MB, whole      | 2459          | 2774, 2750, 1133      |
+| 4 MB, whole      | 1205          | over 8000, 6437, 4564 |
+
+The gate adds 0.1 to 0.4 seconds to a request, if it looks up everything at the same time. One after the other it was about a second in all. Pieces of 1 MB, sent in one go, look best so far. The phone decides.
+
+## Open
+
+- The logins with Google and GitHub, and an account with a password
+- The video on a phone
+- A real answer from a model
+- Whether a command can switch on the login. The documentation names only the website
+- Credits: the owner's team has an older plan without credits, so they cannot be measured there
