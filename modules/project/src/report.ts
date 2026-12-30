@@ -1,6 +1,7 @@
 /** What the status says, in the words of those who make a video. */
 import type { Entry } from '@/entries'
 import { isChecked, standing, unanswered } from '@/guards'
+import { stopId } from '@/map'
 import type { State } from '@/order'
 import { NO_REASON, type Policy } from '@/policy'
 
@@ -49,6 +50,8 @@ function gist(entry: Entry): string {
         : `${entry.agreement} is ${entry.before === null ? 'new' : 'different from now on'}`
     case 'go-back':
       return `back to the stage "${entry.to}"`
+    case 'map':
+      return `the map: ${mapGist(entry)}`
     case 'confirm':
       return `entry ${entry.confirms} still holds`
     case 'approve':
@@ -60,6 +63,26 @@ function gist(entry: Entry): string {
           : `version ${entry.to.version}`
       }: ${entry.answer}`
   }
+}
+
+/** What an entry does to the map. */
+function mapGist({
+  adds = [],
+  drops = [],
+  settles = [],
+  reopens = [],
+}: Entry<'map'>): string {
+  const all = [
+    ['added', adds.map(stopId)],
+    ['dropped', drops],
+    ['settled', settles],
+    ['opened again', reopens],
+  ] as const
+  return all
+    .flatMap(([what, ids]) =>
+      ids.length === 0 ? [] : `${what} ${ids.join(', ')}`
+    )
+    .join('; ')
 }
 
 const withNumber = (entry: Entry): string => `entry ${entry.id}, ${gist(entry)}`

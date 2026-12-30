@@ -207,6 +207,23 @@ One of those still holds after all:
 }
 ```
 
+The map of the work changes. A stop is something that has to be made, and is named by its neighborhood and its name. A beat that is added to the `story` brings its still and its render, and takes them along when it is dropped:
+
+```json
+{
+  "type": "map",
+  "adds": [{ "area": "story", "name": "Verse 2", "before": "Last chorus" }],
+  "drops": ["storyboard/Title"],
+  "settles": ["directions/Cut paper", "renders/Intro"],
+  "reopens": ["renders/Verse 1"],
+  "heard": "chat",
+  "words": "Yes to the second verse, and the intro is done. Verse 1 needs another look.",
+  "why": null
+}
+```
+
+Each of the four lists can be left out. The neighborhoods are `kickoff`, `concept`, `discovery`, `directions`, `story`, `storyboard` and `renders`.
+
 A version is good:
 
 ```json

@@ -3,6 +3,7 @@ import {
   approve,
   decide,
   LOCKED,
+  mapEntry,
   propose,
   recordOf,
   type Body,
@@ -93,6 +94,14 @@ describe('statusText', () => {
     expect(status([...LOCKED, exception, flag])).not.toContain(heading)
     const other = { ...checked, title: 'Two at a time' }
     expect(status([...LOCKED, exception], [other])).not.toContain(heading)
+  })
+
+  it('says what an entry did to the map', () => {
+    const adds = [{ area: 'concept', name: 'Design brief' }] as const
+    const settles = ['concept/Design brief']
+    expect(status([mapEntry({ adds: [...adds], settles })])).toContain(
+      'entry 1, the map: added concept/Design brief; settled concept/Design brief'
+    )
   })
 
   it('ends with the five newest entries', () => {

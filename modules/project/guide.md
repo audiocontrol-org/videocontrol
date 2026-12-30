@@ -81,19 +81,20 @@ Write an entry to a file and give it to `videocontrol-project record entry.json`
 
 Every entry has `type`, `heard` (always `"chat"`), `words` (what was said) and `why` (or `null` if nobody gave a reason). In addition:
 
-| `type`      | Its own fields                                                                                                                    |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `stage`     | `stage`: `discovery`, `direction` or `making`                                                                                     |
-| `answer`    | `agreement` and `question` (its id), `answer`                                                                                     |
-| `lock`      | `settled` (a list), `version`                                                                                                     |
-| `proposal`  | `element`, `recommends`, `asks` (the one decision that is needed)                                                                 |
-| `response`  | `by`, `to` (`{"proposal": 4}` or `{"version": "…"}`), `answer`. What somebody else said. It binds nobody                          |
-| `decision`  | `element`, `proposal` (the number of the newest, or `null`), `decided`, `turnedDown` (a list)                                     |
-| `exception` | `agreement`, `case`, and `lets` if an entry has to get through: `{"type": "decision", "element": "flag"}`                         |
-| `change`    | `agreement` (its name), `in`: `video` or `project` for all videos, `after`: the whole text of its file, or `null` to leave it out |
-| `go-back`   | `to` (a stage), `opens` (the numbers of answers and decisions that no longer hold)                                                |
-| `confirm`   | `confirms` (the number of what still holds)                                                                                       |
-| `approve`   | `version`                                                                                                                         |
+| `type`      | Its own fields                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stage`     | `stage`: `discovery`, `direction` or `making`                                                                                                     |
+| `answer`    | `agreement` and `question` (its id), `answer`                                                                                                     |
+| `lock`      | `settled` (a list), `version`                                                                                                                     |
+| `proposal`  | `element`, `recommends`, `asks` (the one decision that is needed)                                                                                 |
+| `response`  | `by`, `to` (`{"proposal": 4}` or `{"version": "…"}`), `answer`. What somebody else said. It binds nobody                                          |
+| `decision`  | `element`, `proposal` (the number of the newest, or `null`), `decided`, `turnedDown` (a list)                                                     |
+| `exception` | `agreement`, `case`, and `lets` if an entry has to get through: `{"type": "decision", "element": "flag"}`                                         |
+| `change`    | `agreement` (its name), `in`: `video` or `project` for all videos, `after`: the whole text of its file, or `null` to leave it out                 |
+| `go-back`   | `to` (a stage), `opens` (the numbers of answers and decisions that no longer hold)                                                                |
+| `confirm`   | `confirms` (the number of what still holds)                                                                                                       |
+| `map`       | One or more of `adds` (a list of `area`, `name` and maybe `before`), `drops`, `settles`, `reopens` (lists of stops, such as `"renders/Chorus 1"`) |
+| `approve`   | `version`                                                                                                                                         |
 
 The README of the package `@videocontrol/project` has an example of each. If the tool refuses an entry, it says why. Tell the director what is in the way, and do not look for a way around it.
 

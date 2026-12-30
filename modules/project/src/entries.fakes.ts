@@ -65,4 +65,9 @@ export const answer = (question: string, asked = 'Why?'): Body => ({
   asked,
 })
 
+export const mapEntry = (parts: Omit<BodyOf<'map'>, 'type'>): Body => ({
+  type: 'map',
+  ...parts,
+})
+
 export const approve: Body = { type: 'approve', version: 'aaaaaaaaaaaa' }

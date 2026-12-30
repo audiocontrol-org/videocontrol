@@ -1,5 +1,6 @@
 /** The kinds of entries in a record, and how they are read. */
 import { z } from 'zod'
+import { AREAS } from '@/map'
 import { policyName, STAGES } from '@/policy'
 import { readJson, readShape } from '@/shape'
 
@@ -38,6 +39,24 @@ const plain = [
   }),
   z.strictObject({ ...said, type: z.literal('confirm'), confirms: number }),
   z.strictObject({ ...said, type: z.literal('approve'), version: text }),
+  z.strictObject({
+    ...said,
+    type: z.literal('map'),
+    adds: z
+      .array(
+        z.strictObject({
+          area: z.enum(AREAS),
+          name: text,
+          /** The name of the one that it comes before. */
+          before: text.optional(),
+        })
+      )
+      .optional(),
+    /** Names of stops, such as "renders/Chorus 1". So are the next two. */
+    drops: z.array(text).optional(),
+    settles: z.array(text).optional(),
+    reopens: z.array(text).optional(),
+  }),
 ] as const
 
 const lock = z.strictObject({

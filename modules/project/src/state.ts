@@ -1,6 +1,7 @@
 /** The state of a video, which follows from its record and stands nowhere else. */
 import { errorMessage } from '@videocontrol/video-core'
 import { entryIn, type Entry, type RecordFile } from '@/entries'
+import { changeMap } from '@/map'
 import {
   checkOrder,
   checkPlace,
@@ -18,6 +19,7 @@ const START: State = {
   answers: new Map(),
   open: [],
   exceptions: [],
+  stops: [],
   approved: undefined,
 }
 
@@ -95,6 +97,8 @@ function changes(state: State, entry: Entry): Partial<State> {
     }
     case 'exception':
       return { exceptions: [...state.exceptions, { entry, used: false }] }
+    case 'map':
+      return { stops: changeMap(state.stops, entry, state.lock?.id) }
     case 'change':
       return {}
   }

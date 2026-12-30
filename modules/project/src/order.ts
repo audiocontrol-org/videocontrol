@@ -1,5 +1,6 @@
 /** What a state is, and which entry is possible in it whatever was agreed. */
 import type { Entry, NewEntry, RecordFile } from '@/entries'
+import { changeMap, type PlannedStop } from '@/map'
 import { STAGES, type Stage } from '@/policy'
 
 export interface ElementState {
@@ -29,6 +30,8 @@ export interface State {
   /** Numbers that were opened by going back, not confirmed or replaced yet. */
   open: readonly number[]
   exceptions: readonly ExceptionState[]
+  /** What has to be made, sorted by neighborhood. */
+  stops: readonly PlannedStop[]
   /** The version that was approved last. */
   approved: string | undefined
 }
@@ -156,6 +159,8 @@ export function checkOrder(state: State, entry: NewEntry): void {
       return checkDecision(state, entry)
     case 'go-back':
       return checkGoBack(state, entry)
+    case 'map':
+      return void changeMap(state.stops, entry, state.lock?.id)
     case 'approve':
       if (state.stage === 'making') return
       throw new Error(
