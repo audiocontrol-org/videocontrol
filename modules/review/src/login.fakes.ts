@@ -11,10 +11,15 @@ export const proven = (email: string, rest: Partial<Proven> = {}): Proven => ({
 })
 export const proofOf = (who: Proven): string => `made-up ${JSON.stringify(who)}`
 
-export function fakeLogin(): FakeLogin {
+/** Each way logs in one made-up person. */
+export function fakeLogin(
+  people: Readonly<Record<string, string>> = { Test: 'sam@example.com' }
+): FakeLogin {
   const service: FakeLogin = {
     answers: true,
-    ways: [{ name: 'Sam', address: '/made-up/login?as=sam@example.com' }],
+    ways: Object.entries(people).map(([name, email]) => ({
+      ...{ name, address: `/made-up/login?as=${email}` },
+    })),
     paths: ['/made-up/login'],
     proofIn: 'proof',
     async answer(request) {

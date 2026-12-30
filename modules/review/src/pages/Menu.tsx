@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { errorMessage } from '@videocontrol/video-core'
 import type { PageLink, PagePath } from '@/pages/contents'
+import { logOut, useTalking } from '@/pages/talking'
 import type { Review } from '@/view'
 
 export interface MenuItem {
@@ -30,6 +32,28 @@ function useInView(items: readonly MenuItem[]): string | undefined {
     return () => window.removeEventListener('scroll', look)
   }, [items])
   return inView
+}
+
+/** Who is logged in, and the way out. */
+function LogOut(): JSX.Element | null {
+  const { me } = useTalking()
+  const [problem, setProblem] = useState<string>()
+  if (!me.isLoggedIn) return null
+  return (
+    <div className="menu-out">
+      <span className="small">You are logged in as {me.name}</span>
+      <button
+        type="button"
+        className="jump"
+        onClick={() =>
+          logOut().catch((error: unknown) => setProblem(errorMessage(error)))
+        }
+      >
+        Log out
+      </button>
+      {problem !== undefined && <span role="alert">{problem}</span>}
+    </div>
+  )
 }
 
 /** What is on the page. It stays in view. */
@@ -95,6 +119,7 @@ export function Menu({
               ))}
           </div>
         ))}
+        <LogOut />
       </nav>
     </div>
   )

@@ -2,7 +2,7 @@
 import type { StoredFile } from '@/answers'
 import { change } from '@/editions'
 import { fakeLogin } from '@/login.fakes'
-import { createOnlineGate } from '@/online'
+import { createOnlineGate, type OnlineSite } from '@/online'
 import { fakeStore } from '@/store.fakes'
 
 export const ORIGIN = 'https://review.test'
@@ -17,17 +17,19 @@ export const fileOf = (text: string): StoredFile => {
   }
 }
 
+type Pages = Pick<OnlineSite, 'page' | 'door'>
+
+const PAGES: Pages = {
+  page: async (name) =>
+    name === 'index.html' ? fileOf('the review page') : undefined,
+  door: async (name) =>
+    ['index.html', 'door.js'].includes(name) ? fileOf('the door') : undefined,
+}
+
 /** A gate with a store and a login service. Nothing is published yet. */
-export function fakeSite() {
+export function fakeSite(pages = PAGES, service = fakeLogin()) {
   const store = fakeStore()
-  const service = fakeLogin()
-  const gate = createOnlineGate({
-    ...{ store, service, gate: GATE },
-    page: async (name) =>
-      name === 'index.html' ? fileOf('the review page') : undefined,
-    door: async (name) =>
-      ['index.html', 'door.js'].includes(name) ? fileOf('the door') : undefined,
-  })
+  const gate = createOnlineGate({ store, service, gate: GATE, ...pages })
   const ask = (path: string, init: RequestInit = {}) =>
     gate(new Request(`${ORIGIN}${path}`, init), '')
   const post = (path: string, body: unknown, headers: HeadersInit = {}) =>

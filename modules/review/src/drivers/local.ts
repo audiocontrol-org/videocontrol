@@ -40,7 +40,8 @@ async function* chunksOf(
   }
 }
 
-async function fileAt(path: string): Promise<StoredFile | undefined> {
+/** Undefined if there is no such file. */
+export async function fileAt(path: string): Promise<StoredFile | undefined> {
   const found = await ifThere(stat(path))
   if (!found?.isFile()) return undefined
   return {
@@ -49,18 +50,20 @@ async function fileAt(path: string): Promise<StoredFile | undefined> {
   }
 }
 
+/** Describes a review, and makes all the files that it names. */
+export async function makeReview(folder: string): Promise<Described> {
+  const described = await describe(folder)
+  const { shown } = described
+  if (shown) {
+    await takeStills(folder, shown.version, shown.video, shown.times)
+  }
+  return described
+}
+
 /** Reads the review anew each time it is asked for, so it is never out of date. */
 export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   let latest: Promise<Described> | undefined
   let reading: Promise<Described> | undefined
-  async function read(): Promise<Described> {
-    const described = await describe(folder)
-    const { shown } = described
-    if (shown) {
-      await takeStills(folder, shown.version, shown.video, shown.times)
-    }
-    return described
-  }
   let writing: Promise<void> = Promise.resolve()
   return {
     comments: () => readComments(folder),
@@ -77,14 +80,14 @@ export function localPlace(folder: string, pages = PAGES): ReviewPlace {
     async review() {
       // Two loads at the same moment share one reading, and its stills
       if (!reading) {
-        reading = read().finally(() => (reading = undefined))
+        reading = makeReview(folder).finally(() => (reading = undefined))
         latest = reading
       }
       return (await reading).review
     },
     async file(id, edition) {
       if (edition !== null) return undefined
-      const { files } = await (latest ??= read())
+      const { files } = await (latest ??= makeReview(folder))
       const path = files.get(id)
       return path === undefined ? undefined : fileAt(path)
     },

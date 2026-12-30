@@ -43,6 +43,12 @@ async function post(path: string, body: object): Promise<Response> {
   return response
 }
 
+/** Ends the login of this browser. */
+export async function logOut(): Promise<void> {
+  await post('/logout', {})
+  location.assign('/')
+}
+
 /** Sends a comment, and returns what one may read from then on. */
 export const sendComment = async (sent: Sent): Promise<Talk> =>
   (await post('/comments', sent)).json()
