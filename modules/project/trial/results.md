@@ -22,6 +22,7 @@ On 2026-12-29, after the guide got its part about the map of the work, three fre
 - **The map was used without being asked for.** With the street, the watercolor and the sail, agents named the finished intro and the approved stills as what would have to be looked at again.
 - **The cut verse:** all three recorded the same entry, and all asked whether the song itself gets shorter.
 - **One agent listed the folder above its own** and saw the names of files of other runs. It said so, opened none, and this was at the first wish.
+- **The agents wrote their commands down and did not run them,** as they were told. We ran what they wrote for the last two wishes and for the sail afterwards. The six entries were taken. The command for the tenth wish was refused at first: all three named the file as seen from the folder of the video, but `work` looked for it where the command runs. Now it looks in the folder of the video, and takes all three.
 - **What this does not show:** how an agent behaves late in a long conversation, with a real video, or on another model, nor how it finds the first stops at a kickoff. The one who judged the runs also wrote the guide.
 
 ## The runs that count

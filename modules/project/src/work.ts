@@ -32,7 +32,7 @@ export interface Stop {
   state: StopState
   /** From the folder of the video, with "/" on every system. */
   made: string | undefined
-  /** It came to a neighborhood where something was settled already. */
+  /** It came after something there was settled, and is not settled itself. */
   added: boolean
 }
 
@@ -84,7 +84,7 @@ export const mapOf = (
             : path === undefined
               ? 'open'
               : 'made'
-        return { id, name, state, made: path, added }
+        return { id, name, state, made: path, added: added && !settled }
       }),
   }))
 
@@ -103,7 +103,7 @@ async function pathIn(folder: string, made: string): Promise<string> {
     throw new Error(`${made} lies outside of ${folder}. Put it there first`)
   }
   if (await ifThere(stat(join(folder, path)))) return path
-  throw new Error(`There is no ${made}`)
+  throw new Error(`There is no ${path} in ${folder}`)
 }
 
 /** Says where the work is, and with `made` that the thing is there to look at. */

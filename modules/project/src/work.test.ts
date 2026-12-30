@@ -15,13 +15,13 @@ const BEATS = mapEntry({
   ],
 })
 const NOTHING: Work = { here: null, made: {} }
+const INTRO = 'renders/Intro'
 
 describe('mapOf', () => {
   const map = (work: Work, ...bodies: Body[]) =>
     mapOf(stateOf(recordOf(bodies), 'decisions.json').stops, work)
   const renders = (work: Work, ...bodies: Body[]) =>
     map(work, BEATS, ...bodies).at(-1)?.stops
-  const INTRO = 'renders/Intro'
   const settled = mapEntry({ settles: [INTRO] })
 
   it('always has the seven neighborhoods, in order', () => {
@@ -50,6 +50,16 @@ describe('mapOf', () => {
     expect(renders(work, settled)?.[0]).toMatchObject({
       state: 'settled',
       made: 'intro.mp4',
+    })
+  })
+
+  it('calls a stop added only until it is settled', () => {
+    const later = mapEntry({ adds: [{ area: 'story', name: 'Ending' }] })
+    const ending = mapEntry({ settles: ['renders/Ending'] })
+    expect(renders(NOTHING, settled, later)?.[2]).toMatchObject({ added: true })
+    expect(renders(NOTHING, settled, later, ending)?.[2]).toMatchObject({
+      state: 'settled',
+      added: false,
     })
   })
 
@@ -94,6 +104,12 @@ describe('the command "work"', () => {
       made: { 'renders/Intro': 'intro.mp4' },
     })
     expect(await command(0, 'check')).toContain('Nothing is wrong')
+  })
+
+  it('looks for what was made in the folder of the video', async () => {
+    const args = ['work', INTRO, '--in', folder, '--made', 'intro.mp4']
+    expect(await runIn(tmpdir(), args)).toMatchObject({ status: 0 })
+    expect(work().made).toEqual({ [INTRO]: 'intro.mp4' })
   })
 
   it('shows in the status, and to the website', async () => {

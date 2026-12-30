@@ -74,7 +74,7 @@ const COMMANDS = {
   work: {
     about: [
       'Says which stop of the map the work is at.',
-      '--made names what is there to look at now.',
+      '--made names what is there to look at now, from the folder of the video.',
     ],
     names: { what: 'stop', example: 'renders/Intro', needed: true },
     options: { ...IN, made: { example: 'intro.mp4' } },

@@ -193,8 +193,7 @@ async function work(
     async () => {
       // Read again, now that nobody else can write
       const { stops } = (await opening()).own.state
-      const path = made === undefined ? undefined : resolve(here, made)
-      await writeWork(place, stops, { stop, made: path })
+      await writeWork(place, stops, { stop, made })
     }
   )
   out.write(
