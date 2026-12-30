@@ -19,7 +19,9 @@ async function wantedBy(entry: string): Promise<readonly string[]> {
 }
 
 it('runs the gate without Node', async () => {
-  const wanted = await wantedBy('./gate.ts')
-  expect(wanted.filter(isOfNode)).toEqual([])
-  expect(wanted).toEqual([])
+  for (const entry of ['./gate.ts', './online.ts']) {
+    const wanted = await wantedBy(entry)
+    expect(wanted.filter(isOfNode)).toEqual([])
+    expect(wanted).toEqual([])
+  }
 })

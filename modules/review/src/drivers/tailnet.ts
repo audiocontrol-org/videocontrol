@@ -64,7 +64,12 @@ export async function tailnetLogin(
         id === owner.UserProfile.LoginName
         ? DIRECTOR
         : // The address of the account stays here
-          { ...{ id: 'visitor', name }, isDirector: false, mayWrite: false }
+          {
+            ...{ id: 'visitor', name },
+            isDirector: false,
+            mayWrite: false,
+            isLoggedIn: false,
+          }
     },
   }
 }

@@ -161,6 +161,8 @@ export interface Account {
   readonly name: string
   readonly isDirector: boolean
   readonly mayWrite: boolean
+  /** Whether they can log out, which nobody can on their own computer. */
+  readonly isLoggedIn: boolean
 }
 
 /** What a comment is about. Names, because the numbers of scenes can change. */

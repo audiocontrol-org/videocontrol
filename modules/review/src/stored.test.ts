@@ -190,6 +190,14 @@ describe('withdraw', () => {
     expect(await titleNow()).toBeUndefined()
   })
 
+  it('takes away the edition before, too', async () => {
+    const second = await putReview(store, described('Second'))
+    await change(store, 1, showing(second, first))
+    await withdraw(store)
+    for (const edition of [first, second])
+      expect(await (await open()).file('video.mp4', edition)).toBeUndefined()
+  })
+
   it('has nothing to do where nothing was published', async () => {
     const empty = fakeStore()
     await withdraw(empty)

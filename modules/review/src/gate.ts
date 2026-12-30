@@ -53,7 +53,7 @@ function typeOf(name: string, types: Readonly<Record<string, string>>): string {
 }
 
 /** The addresses that show a page. All of them are the same file. */
-const PAGES: readonly string[] = [
+export const PAGES: readonly string[] = [
   ...['/', '/foundations', '/archive', '/responses'],
 ]
 
