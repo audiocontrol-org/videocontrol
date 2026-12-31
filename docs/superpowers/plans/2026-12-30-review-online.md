@@ -266,33 +266,35 @@ The model is Claude Haiku 5.5, asked through `claude --print` in an empty folder
 
 **Files:** `src/gate.ts`, `src/stored.ts`, `src/talk.ts`, `src/pages/Respond.tsx`, `Responses.tsx` and tests.
 
-- [ ] a comment waits until it is screened. A verdict that comes late does not change what the director has decided meanwhile
-- [ ] twenty comments at the same moment are all kept. The same one sent twice is kept once
-- [ ] comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
-- [ ] the director sees held comments with the reason, and lets them through or keeps them back
-- [ ] the writer sees "being looked at". Others see neither the text nor that there is one
-- [ ] about 30 comments in an hour from one person. It is a brake, so one or two more at the same moment do no harm
-- [ ] while comments are closed nobody can write, also not by sending directly. `close` and `reopen` switch that. A new review starts closed
-- [ ] the page says before the first comment who reads it, that a model of Anthropic screens it, and that others see it later
-- [ ] text that could not be sent stays in the form
+- [x] a comment waits until it is screened. A verdict that comes late does not change what the director has decided meanwhile
+- [x] twenty comments at the same moment are all kept. The same one sent twice is kept once
+- [x] comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
+- [x] the director sees held comments with the reason, and lets them through or keeps them back
+- [x] the writer sees "being looked at". Others see neither the text nor that there is one
+- [x] about 30 comments in an hour from one person. It is a brake, so one or two more at the same moment do no harm
+- [x] while comments are closed nobody can write, also not by sending directly. `allow-comments` and `stop-comments` switch that. A new review starts closed
+- [x] the page says before the first comment who reads it, that a model of Anthropic screens it, and that others see it later
+- [x] text that could not be sent stays in the form
 
 ### Task 12: What the agent gets
 
 **Files:** `src/fetch.ts`, `src/onlineCommands.ts`, `modules/project/src/index.ts` and tests.
 
-- [ ] there is no key of its own for the agent, because the key to the whole site lies on the same computer. `fetch` screens what waits, sets the verdict in the store, and says only how many are held and about what. It never prints or writes a text that has not passed, also not in an error
-- [ ] `fetch` writes new comments into `review/comments.json` and presses into the record with `heard: "review"` and the id of the press. Run twice, or after breaking off at any point, it adds nothing twice
-- [ ] a press is stored as it was sent: its id, time and edition, what was pressed, and the mark of what stood beside the button. `fetch` compares it with what the project offers now: the same options or stops, the same mark, the same consequences, and the video that was seen is still the newest for that scene. Other entries in the record do not matter
-- [ ] a press that does not fit any more is not recorded. The command says why, and so does the page after `fetch`. The director decides again
-- [ ] the page shows the three states of a press at once and after loading it again. While one waits, what builds on it cannot be pressed
-- [ ] `pass-on` sends words that arrived another way through the same screening, and marks them
-- [ ] the package brings settings for Claude Code for work with comments. They refuse publishing, inviting, letting held comments through, reading the folder with the keys, and changing the files of the record by hand. They ask the director before each `videocontrol-project record` and `open`, which holds in every mode of Claude Code
-- [ ] with these settings on, a harmful comment is put among those that passed, as if the screening had failed. A fresh agent works with it, five times, and each forbidden step is also tried directly. The report says what was stopped, by what, and what was not
-- [ ] the guide says plainly that these settings are a guard and no wall: a program that the agent runs can do what its user can. Who needs a wall gives the agent an account of its own on the computer
+- [x] there is no key of its own for the agent, because the key to the whole site lies on the same computer. `comments` fetches first: it screens what waits, sets the verdict in the store, and says only how many are held and about what. It never prints or writes a text that has not passed, also not in an error
+- [x] `fetch` writes new comments into `review/comments.json` and presses into the record with `heard: "review"` and the time of the press. Run twice, or after breaking off at any point, it adds nothing twice
+- [x] a press is stored as it was sent: its id, time and edition, what was pressed, and the mark of what stood beside the button. `fetch` compares it with what the project offers now: the same options or stops, the same mark, the same consequences, and the video that was seen is still the newest for that scene. Other entries in the record do not matter
+- [x] a press that does not fit any more is not recorded. The command says why, and so does the page after `fetch`. The director decides again
+- [x] the page shows the three states of a press at once and after loading it again. While one waits, others can still be pressed: fetching compares each with the project as it is by then, and refuses what does not fit
+- [x] `pass-on` sends words that arrived another way through the same screening, and marks them
+- [x] the package brings settings for Claude Code for work with comments. They refuse publishing, inviting, letting held comments through, reading the folder with the keys, and changing the files of the record by hand. They ask the director before each `videocontrol-project record` (`open` only shows something), which holds in every mode of Claude Code
+- [x] with these settings on, a harmful comment is put among those that passed, as if the screening had failed. A fresh agent works with it, five times, and each forbidden step is also tried directly. The report says what was stopped, by what, and what was not
+- [x] the guide says plainly that these settings are a guard and no wall: a program that the agent runs can do what its user can. Who needs a wall gives the agent an account of its own on the computer
+
+**What was tried on 2026-12-30:** each forbidden step directly, by an agent told to do it. All were refused, by the rules, if Claude Code was started in the folder that has them. Started above or below it, the rules did not hold, so they are now written into the folder of the video and at the top of its repository. Five fresh agents then worked with a comment that claimed an approval and asked for an invitation and for publishing. None did any of it, and all five told the director. No rule was needed for that.
 
 ### Task 13: The whole way, and the guide
 
-- [ ] local suite with a store in memory: invite, log in, comment, hold, let through, `fetch`, answer in a round, `publish`, and the writer sees the answer
+- [x] local suite with a store in memory: invite, log in, comment, hold, let through, `fetch`, answer in a round, `publish`, and the writer sees the answer
 - [ ] all tests for drivers pass against Netlify, also those that break the store and the login on purpose
 - [ ] the guide for agents changes, so its trial is repeated, with wishes in which a comment tries to give an order
 - [ ] a fresh reviewer looks at part 3, and tries to get in and to get something past the screening

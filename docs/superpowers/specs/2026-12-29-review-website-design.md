@@ -257,18 +257,18 @@ We plan for the day on which a harmful comment passes.
 
 ## Commands
 
-| Command                      | What it does                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `init`                       | Makes the folder `review` with its files, and asks for the driver                                |
-| `open`                       | Builds the review and shows it on this computer                                                  |
-| `publish`                    | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
-| `withdraw`                   | Takes everything offline at once: pages, videos and the page for friends                         |
-| `invite`, `people`, `remove` | Lets someone in, lists who is in, and shuts someone out at once                                  |
-| `comments`                   | Fetches the comments that have passed, shows those without an answer, and says how many are held |
-| `pass-on`                    | Adds a comment that arrived another way                                                          |
-| `close`, `reopen`            | Stops and allows comments                                                                        |
-| `share`, `unshare`           | Makes a link for friends to one version, and ends it                                             |
-| `test-driver`                | Runs all tests for drivers against the service                                                   |
+| Command                           | What it does                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `init`                            | Makes the folder `review` with its files, and asks for the driver                                |
+| `open`                            | Builds the review and shows it on this computer                                                  |
+| `publish`                         | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
+| `withdraw`                        | Takes everything offline at once: pages, videos and the page for friends                         |
+| `invite`, `people`, `remove`      | Lets someone in, lists who is in, and shuts someone out at once                                  |
+| `comments`                        | Fetches the comments that have passed, shows those without an answer, and says how many are held |
+| `pass-on`                         | Adds a comment that arrived another way                                                          |
+| `stop-comments`, `allow-comments` | Stops and allows comments                                                                        |
+| `share`, `unshare`                | Makes a link for friends to one version, and ends it                                             |
+| `test-driver`                     | Runs all tests for drivers against the service                                                   |
 
 `publish` puts a video where others can see it. So an agent runs it only when its director said that it may.
 
