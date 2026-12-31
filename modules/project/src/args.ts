@@ -6,8 +6,15 @@ const PROGRAM = 'videocontrol-project'
 const FOLDER = { what: 'folder', example: 'folder' }
 const IN = { in: { example: 'folder' } }
 
-const folderOf = ({ named }: Words): string => named ?? '.'
 const placeOf = (words: Words): string => words.get('in') ?? '.'
+
+/** The folder by itself, or after --in as with the other commands. */
+function folderOf(words: Words): string {
+  if (words.named !== undefined && words.has('in')) {
+    throw new Error('Name the folder only once, by itself or with --in')
+  }
+  return words.named ?? placeOf(words)
+}
 
 function readOpen(words: Words): boolean | undefined {
   const given = words.get('open')
@@ -47,7 +54,7 @@ const COMMANDS = {
   status: {
     about: ['Shows the stage, what is locked, and what was agreed.'],
     names: FOLDER,
-    options: {},
+    options: IN,
     read: (words: Words) => ({
       name: 'status' as const,
       folder: folderOf(words),
@@ -66,7 +73,7 @@ const COMMANDS = {
   check: {
     about: ['Looks for broken files and for changes that were not recorded.'],
     names: FOLDER,
-    options: {},
+    options: IN,
     read: (words: Words) => ({
       name: 'check' as const,
       folder: folderOf(words),
@@ -135,7 +142,7 @@ const COMMANDS = {
   compare: {
     about: ['Shows what is different in the newest standard set.'],
     names: FOLDER,
-    options: {},
+    options: IN,
     read: (words: Words) => ({
       name: 'compare' as const,
       folder: folderOf(words),

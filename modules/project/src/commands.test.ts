@@ -99,6 +99,18 @@ describe('init', () => {
     expect(await succeed('status', at('boat'))).toContain('yes-is-said')
   })
 
+  it('takes the folder with --in, too, as the other commands do', async () => {
+    await succeed('init', at('boat'), '--open', 'no')
+    for (const name of ['status', 'check', 'compare']) {
+      expect(await succeed(name, '--in', at('boat')), name).toBe(
+        await succeed(name, at('boat'))
+      )
+      expect(await fail(name, at('boat'), '--in', at('boat'))).toContain(
+        'only once'
+      )
+    }
+  })
+
   it('starts nothing where something is already, and says what is there', async () => {
     await succeed('init', '--open', 'no')
     const before = text(RECORD)
