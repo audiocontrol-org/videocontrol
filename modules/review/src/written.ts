@@ -12,13 +12,28 @@ import type { Comment, Pressing } from '@/view'
 const keptComment = commentShape.omit({ id: true, key: true }).extend({
   /** What was shown to whoever wrote it. */
   edition: z.string().nullable(),
-  state: z.enum(['waiting', 'passed', 'held', 'kept back']),
+  /** Once it is fetched, the project has it or is about to. */
+  state: z.enum(['waiting', 'passed', 'fetched', 'held', 'kept back']),
   /** Why the screening held it. */
   reason: z.enum(HOLDS).nullable(),
   /** The one that rounds use. Null until the project has it. */
   number: z.int().positive().nullable(),
 })
 export type KeptComment = z.output<typeof keptComment>
+
+/** Whether it still has to be screened or brought into the project. */
+export const isUnfetched = ({
+  state,
+  number,
+}: Pick<KeptComment, 'state' | 'number'>): boolean =>
+  state === 'waiting' ||
+  state === 'passed' ||
+  (state === 'fetched' && number === null)
+
+const entryOf = (key: string): string => `${KEYS.comments}${key}`
+/** What the page calls the comment that is kept there. */
+export const keyIn = (entry: string): string =>
+  entry.slice(KEYS.comments.length)
 
 const keptPress = pressShape.extend({
   edition: z.string().nullable(),
@@ -78,8 +93,11 @@ export const shownComments = async (
     return {
       ...comment,
       id: number ?? NOT_NUMBERED + index,
-      key: key.slice(KEYS.comments.length),
-      waits: state === 'passed' ? undefined : { is: state, reason },
+      key: keyIn(key),
+      waits:
+        state === 'passed' || state === 'fetched'
+          ? undefined
+          : { is: state, reason },
     }
   })
 
@@ -108,7 +126,7 @@ export const takingInto = (
     const own = (await commentsIn(store)).found.filter(
       ({ value }) => value.by.id === comment.by.id
     )
-    const entry = `${KEYS.comments}${key}`
+    const entry = entryOf(key)
     if (own.some((one) => one.key === entry)) return 'kept'
     const lately = own.filter(
       ({ value }) => Date.now() - Date.parse(value.at) < HOUR
@@ -124,12 +142,12 @@ export const takingInto = (
     return there?.value.by.id === comment.by.id ? 'kept' : 'taken'
   },
   async judge(key, passes) {
-    const entry = await readEntry(store, `${KEYS.comments}${key}`, keptComment)
+    const entry = await readEntry(store, entryOf(key), keptComment)
     // What the project has already cannot be taken back here
-    if (!entry || entry.value.number !== null) return false
+    if (!entry || entry.value.state === 'fetched') return false
     return replace(
       store,
-      { key: `${KEYS.comments}${key}`, ...entry },
+      { key: entryOf(key), ...entry },
       { state: passes ? 'passed' : 'kept back' }
     )
   },

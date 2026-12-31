@@ -1,0 +1,46 @@
+/**
+ * What people wrote at a place belongs to one video, which is known by its
+ * title. The next one at the same place must not begin with words about it.
+ */
+import { z } from 'zod'
+import { atOnce } from '@/atOnce'
+import { encode, KEYS, readEntry, type ReviewStore } from '@/store'
+import { commentsIn, isUnfetched, pressesIn } from '@/written'
+
+const whoseShape = z.strictObject({ title: z.string() })
+
+/** Undefined if no video was ever shown. */
+export const titleAt = async (
+  store: ReviewStore
+): Promise<string | undefined> =>
+  (await readEntry(store, KEYS.whose, whoseShape))?.value.title
+
+/**
+ * Makes the place belong to this video. Removes what was written about another
+ * one, and throws if its project does not have all of that yet.
+ */
+export async function belongTo(
+  store: ReviewStore,
+  title: string
+): Promise<void> {
+  const before = await readEntry(store, KEYS.whose, whoseShape)
+  if (before?.value.title === title) return
+  if (before) {
+    const comments = (await commentsIn(store)).found
+    const presses = (await pressesIn(store)).found
+    if (
+      comments.some(({ value }) => isUnfetched(value)) ||
+      presses.some(({ value }) => value.state === 'waiting')
+    ) {
+      throw new Error(
+        `Not all that people wrote about "${before.value.title}" was fetched. Run "videocontrol-review comments" in the folder of that video first, or name another site for this one`
+      )
+    }
+    const written = [
+      ...(await store.list(KEYS.comments)),
+      ...(await store.list(KEYS.presses)),
+    ]
+    await atOnce(written, (key) => store.delete(key))
+  }
+  await store.set(KEYS.whose, encode({ title }), before?.mark ?? null)
+}

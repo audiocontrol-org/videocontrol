@@ -24,6 +24,7 @@ export interface ReviewStore {
 /** Where what is kept. */
 export const KEYS = {
   now: 'now',
+  whose: 'whose',
   people: 'people/',
   sessions: 'sessions/',
   editions: 'editions/',

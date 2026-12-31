@@ -11,6 +11,7 @@ import { z } from 'zod'
 import { decideLabel, lockLabel } from '@/labels'
 import { areaOf, nameOf, titleOf } from '@/opened'
 import { scenesOf } from '@/scenes'
+import { versionIn } from '@/talk'
 import type { Decision, Lockable, Review, SentPress } from '@/view'
 
 export const pressShape = z.strictObject({
@@ -80,7 +81,10 @@ export interface Offered {
   opens: string
 }
 
-/** Undefined if the review does not offer exactly this. */
+/**
+ * Undefined if the review does not offer exactly this. It does not look whether
+ * the video is still the one that was seen.
+ */
 export function offeredOn(
   review: Review,
   { press, version, mark }: Omit<SentPress, 'entry'>
@@ -91,8 +95,7 @@ export function offeredOn(
       (one) =>
         one.mark === mark && JSON.stringify(one.locks) === JSON.stringify(locks)
     )
-    // A lock names the version that was seen
-    if (!offer || version !== (review.video?.version ?? null)) return undefined
+    if (!offer) return undefined
     return {
       pressed: {
         ...{ type: 'lock', words: lockLabel(offer), locks },
@@ -130,8 +133,7 @@ export const pressedOn = (
   review: Review,
   sent: SentPress
 ): Offered | undefined =>
-  sent.version === (review.video?.version ?? null) &&
-  sent.entry === review.entry
+  sent.version === versionIn(review) && sent.entry === review.entry
     ? offeredOn(review, sent)
     : undefined
 

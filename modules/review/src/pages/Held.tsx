@@ -3,6 +3,7 @@ import { useSending, useTalking } from '@/pages/talking'
 import { placeOfAbout } from '@/pages/places'
 import { PlaceRow, Said } from '@/pages/Respond'
 import type { Hold } from '@/screening'
+import { answeredIn, waiting } from '@/talk'
 import type { Comment, Shown, Waits } from '@/view'
 
 /** Those that the director can still let through or keep back. */
@@ -10,6 +11,13 @@ export const heldIn = ({
   comments,
 }: Pick<Shown, 'comments'>): readonly Comment[] =>
   comments.filter(({ waits }) => waits && waits.is !== 'kept back')
+
+/** What has passed and no round has answered yet. */
+export const cameIn = ({
+  comments,
+  rounds,
+}: Pick<Shown, 'comments' | 'rounds'>): readonly Comment[] =>
+  waiting(comments, answeredIn(rounds)).filter(({ waits }) => !waits)
 
 const REASONS: Record<Hold, string> = {
   instruction: 'It may tell the agent what to do',

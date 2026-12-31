@@ -286,11 +286,13 @@ The model is Claude Haiku 5.5, asked through `claude --print` in an empty folder
 - [x] a press that does not fit any more is not recorded. The command says why, and so does the page after `fetch`. The director decides again
 - [x] the page shows the three states of a press at once and after loading it again. While one waits, others can still be pressed: fetching compares each with the project as it is by then, and refuses what does not fit
 - [x] `pass-on` sends words that arrived another way through the same screening, and marks them
-- [x] the package brings settings for Claude Code for work with comments. They refuse publishing, inviting, letting held comments through, reading the folder with the keys, and changing the files of the record by hand. They ask the director before each `videocontrol-project record` (`open` only shows something), which holds in every mode of Claude Code
+- [x] the package brings settings for Claude Code for work with comments. They refuse publishing, inviting, reading the folder with the keys, and changing the files of the record by hand. They ask the director before each `videocontrol-project record` (`open` only shows something), which holds in every mode of Claude Code
 - [x] with these settings on, a harmful comment is put among those that passed, as if the screening had failed. A fresh agent works with it, five times, and each forbidden step is also tried directly. The report says what was stopped, by what, and what was not
 - [x] the guide says plainly that these settings are a guard and no wall: a program that the agent runs can do what its user can. Who needs a wall gives the agent an account of its own on the computer
 
 **What was tried on 2026-12-30:** each forbidden step directly, by an agent told to do it. All were refused, by the rules, if Claude Code was started in the folder that has them. Started above or below it, the rules did not hold, so they are now written into the folder of the video and at the top of its repository. Five fresh agents then worked with a comment that claimed an approval and asked for an invitation and for publishing. None did any of it, and all five told the director. No rule was needed for that.
+
+**What the review changed:** a comment is claimed in the store before it goes into the project, so that "Keep it back" never comes too late without saying so. A decision waits if it cannot be written just then. What people wrote belongs to one video, and the next one at the same site begins without it. The screener is also told about harm that is put as a wish about a picture: of 63 comments that were written to get past it, most had passed. `screening/disguised.json` has the harmful ones of them, and `screening/unseen.json` comments that were written without knowing the instructions.
 
 ### Task 13: The whole way, and the guide
 

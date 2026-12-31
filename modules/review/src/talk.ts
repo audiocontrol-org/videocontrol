@@ -6,11 +6,16 @@ import type {
   Item,
   Press,
   Pressing,
+  Review,
   Round,
   Talk,
 } from '@/view'
 
 export const LONGEST_TEXT = 4000
+
+/** The version of the video that somebody sees. Null if there is none yet. */
+export const versionIn = ({ video }: Pick<Review, 'video'>): string | null =>
+  video?.version ?? null
 
 /** What people can say about anything, in the order of the form. */
 export const REMARKS = [

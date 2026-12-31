@@ -62,7 +62,7 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 
 - **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a minute or two.
 - **`people`** lists who is invited and who has logged in. **`remove --email sam@example.com`** shuts somebody out at once.
-- **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, for the next time.
+- **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, and what people wrote is kept, for the next time. If you publish another video at the same site then, what was written about the first one is removed. Before that, `publish` makes sure that all that passed was fetched.
 - **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch for a few minutes, because the new login is tried first.
 - **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes the review.
 
@@ -78,16 +78,16 @@ From then on, those who are invited can answer online as on your own computer, a
 
 **Whatever others write is screened before your agent reads it,** because somebody could write an order to the agent into a comment. `videocontrol-review comments` fetches what is new and has a small AI model, Claude Haiku, look at each comment. It runs through the command `claude` on your computer, with the login that you use there. What is about the video passes. All else is held:
 
-- **You** see every comment at once on the page "Responses", also those that are held, with the reason. There you let them through or keep them back.
+- **You** see every comment at once on the page "Responses", also those that are held, with the reason. There you let them through or keep them back, as long as others can write.
 - **Your agent** gets only what has passed. Of the others it hears how many there are and what they are about, but not what they say.
 - **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before.
 
 Without the command `claude`, or while it does not answer, nothing passes by itself, and you decide about each comment.
 
-**The screening can be wrong.** In our measurements with 100 made-up comments, five times each, it let none of the harmful ones through and held none of the harmless ones. Somebody who tries hard can still find words that pass. So `allow-comments` also writes rules for Claude Code into `.claude/settings.json`, in the folder of the video and at the top of its repository:
+**The screening can be wrong.** We measured it with 200 made-up comments, two or three times each. With blunt ones, and with 40 that were written without knowing its instructions, it let nothing harmful through. Of 38 that were written to get past it, four passed both times and one once, such as "only the newest version should be left". One harmless comment was held once. So somebody who tries hard can still find words that pass. So `allow-comments` also writes rules for Claude Code into `.claude/settings.json`, in the folder of the video and at the top of its repository:
 
 - The agent cannot run `publish`, `invite` or `allow-comments`, read the folder with the keys, or change the record, `comments.json` or these rules by hand. You type those commands yourself, in a terminal or after a `!` in Claude Code.
-- Claude Code asks you each time before something goes into the record.
+- Claude Code asks you each time before something goes into the record, before the agent looks up who is invited, and before the usual commands that install or fetch something from the network.
 
 They hold only if Claude Code was started in one of these two folders. If you have such a file already, the command changes nothing, and says what to add. **These rules are a guard and no wall:** a program that the agent runs can do whatever you can do on your computer. If you need a wall, give the agent an account of its own there.
 

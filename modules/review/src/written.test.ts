@@ -123,7 +123,7 @@ describe('a comment online', () => {
     const key = randomKey()
     await send('sam', words('One', { key }))
     const [one] = await kept()
-    await replace(site.store, one, { state: 'passed', number: 3 })
+    await replace(site.store, one, { state: 'fetched', number: 3 })
     expect((await judge('robin', key, false)).status).toBe(409)
     expect((await see('sam')).comments[0]).toMatchObject({ id: 3 })
   })

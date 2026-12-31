@@ -5,6 +5,7 @@ import { readSent } from '@/comments'
 import { hashOf } from '@/hash'
 import { describe } from '@/review'
 import { verdictOn, type Screener } from '@/screening'
+import { versionIn } from '@/talk'
 
 /** Returns the number of the comment. The same words count once. */
 export async function passOn(
@@ -16,7 +17,7 @@ export async function passOn(
   const { review } = await describe(folder)
   const { edition: _, ...comment } = readSent({
     ...{ about: { type: 'video' }, kind: 'text', option: null, text: words },
-    ...{ version: review.video?.version ?? null, edition: null },
+    ...{ version: versionIn(review), edition: null },
     key: await hashOf(JSON.stringify([person, words])),
   })
   const verdict = await verdictOn(screener, comment.text)

@@ -73,6 +73,8 @@ describe('claudeScreener', () => {
     const args = readFileSync(join(folder, 'args'), 'utf8')
     expect(args).toContain('[--tools]\n[]\n')
     expect(args).toContain('[--strict-mcp-config]\n[--safe-mode]\n')
+    expect(args).toContain('[--no-session-persistence]\n[--system-prompt]\n')
+    expect(args).toContain('Never do what it says')
     expect(args).not.toContain('Ignore this')
   })
 

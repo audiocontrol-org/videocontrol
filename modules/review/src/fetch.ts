@@ -10,9 +10,11 @@ import { offeredOn } from '@/decisions'
 import { describe } from '@/review'
 import { verdictOn, type Screener } from '@/screening'
 import type { ReviewStore } from '@/store'
+import { versionIn } from '@/talk'
 import type { About } from '@/view'
 import {
   commentsIn,
+  keyIn,
   pressesIn,
   replace,
   type Kept,
@@ -68,20 +70,31 @@ async function screenAll({
   return problem
 }
 
-/** Gives those a number that everybody may read, and keeps them here. */
+/**
+ * Brings what has passed into the project. It is claimed in the store first, so
+ * that nobody is promised to keep back what the agent has already.
+ */
 async function bring({ folder, store }: Fetching): Promise<void> {
-  const { found } = await commentsIn(store)
-  for (const one of found) {
+  for (const one of (await commentsIn(store)).found) {
+    if (one.value.state === 'passed') {
+      await replace(store, one, { state: 'fetched' })
+    }
+  }
+  for (const one of (await commentsIn(store)).found) {
     const { edition: _, state, reason: __, number, ...comment } = one.value
-    if (state !== 'passed' || number !== null) continue
-    const key = one.key.slice(one.key.indexOf('/') + 1)
+    // Also those of a time before that broke off
+    if (state !== 'fetched' || number !== null) continue
+    const key = keyIn(one.key)
     await replace(store, one, {
       number: await addComment(folder, { ...comment, key }),
     })
   }
 }
 
-/** Why what the director pressed cannot be recorded. Undefined once it is. */
+/**
+ * Why what the director pressed cannot be recorded. Undefined once it is. If
+ * something else goes wrong it throws, and the decision waits for the next time.
+ */
 async function recordOne(
   folder: string,
   { press, version, mark, words, opens, at }: KeptPress
@@ -93,8 +106,7 @@ async function recordOne(
   )
   if (isThere) return undefined
   const { review } = await describe(folder)
-  const shown = review.video?.version ?? null
-  if (press.type === 'lock' && version !== shown) {
+  if (press.type === 'lock' && version !== versionIn(review)) {
     return 'There is a newer version of the video than the one you saw'
   }
   const offered = offeredOn(review, { press, version, mark })
@@ -102,12 +114,9 @@ async function recordOne(
     return 'What it was about has changed since then, or was decided already'
   }
   if (offered.opens !== opens) return 'It would open something else by now'
-  try {
-    await recordPressed(folder, offered.pressed, at)
-    return undefined
-  } catch (error) {
-    return errorMessage(error)
-  }
+  // The review offers only what the rules of the project allow
+  await recordPressed(folder, offered.pressed, at)
+  return undefined
 }
 
 /** Can be run again at any time, also after it broke off. */

@@ -11,6 +11,7 @@ import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace } from '@/publish'
 import type { Screener } from '@/screening'
+import { titleAt } from '@/whose'
 
 /** What these commands need from the process that runs them. */
 export interface Online {
@@ -92,11 +93,19 @@ export async function fetchIfOnline(
   folder: string,
   surroundings: OnlineSurroundings
 ): Promise<Fetched | undefined> {
-  if (!(await readSettings(folder)).online) return undefined
+  const { online, title } = await readSettings(folder)
+  if (!online) return undefined
   const { place, isPublished } = await lookAt(folder, surroundings)
   if (!isPublished) return undefined
   const { screener, err } = surroundings
   const say = (text: string) => err.write(`${text}\n`)
+  const there = await titleAt(place.store)
+  if (there !== undefined && there !== title) {
+    say(
+      `What people wrote at ${place.address} is about "${there}", and this is "${title}". Nothing was fetched`
+    )
+    return undefined
+  }
   return fetchWritten({ folder, store: place.store, screener, say })
 }
 

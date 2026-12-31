@@ -1,17 +1,11 @@
 import { Lock } from '@/pages/Binding'
 import { Options } from '@/pages/Options'
-import { Held, heldIn } from '@/pages/Held'
+import { cameIn, Held, heldIn } from '@/pages/Held'
 import { aboutItem, itemId, placeOfAbout } from '@/pages/places'
 import { PlaceRow, Said } from '@/pages/Respond'
 import { Scenes } from '@/pages/Round'
 import { choiceOf, talkAbout } from '@/pages/talking'
-import {
-  answeredIn,
-  isUndecided,
-  pressedFor,
-  pressingOf,
-  waiting,
-} from '@/talk'
+import { isUndecided, pressedFor, pressingOf } from '@/talk'
 import type { About, Item, Lockable, Round, Shown } from '@/view'
 
 /** What the director has not decided, with the round that asks. Newest first. */
@@ -77,10 +71,8 @@ function LockRow({
 
 /** What came in, and what waits for a decision. Only the director sees it. */
 export function Responses({ shown }: { shown: Shown }): JSX.Element {
-  const { lockable, comments, rounds, me } = shown
-  const came = waiting(comments, answeredIn(rounds)).filter(
-    ({ waits }) => !waits
-  )
+  const { lockable, me } = shown
+  const came = cameIn(shown)
   return (
     <>
       <div className="stack">

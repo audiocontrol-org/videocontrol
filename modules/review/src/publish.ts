@@ -9,6 +9,7 @@ import { putReview } from '@/put'
 import type { Described } from '@/review'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
+import { belongTo } from '@/whose'
 import {
   closeIfOpen,
   mustChange,
@@ -191,6 +192,7 @@ async function publishNow({
   // A new version does not end what people are talking about
   const { number, edition: before, takesComments } = await ready(store)
 
+  await belongTo(store, review.title)
   say('Uploading the review')
   // All that could go wrong comes before the review is shown
   const looked = { earlier: await place.earlier(), files: await someOf(files) }

@@ -82,7 +82,10 @@ const COMMANDS = {
     }),
   },
   withdraw: {
-    about: ['Takes everything offline at once, and deletes it there.'],
+    about: [
+      'Takes everything offline at once, and deletes the videos there. What',
+      'people wrote is kept, and who is invited stays so.',
+    ],
     names: FOLDER,
     options: {},
     read: (words: Words) => ({

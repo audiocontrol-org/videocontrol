@@ -12,6 +12,12 @@ import { z } from 'zod'
 /** Only the director lets somebody see, write or be read. */
 const DIRECTORS = ['publish', 'invite', 'allow-comments']
 
+/** Programs that bring something from the network, or send it there. */
+const FETCHING = [
+  ...['curl', 'wget', 'npx', 'pnpm dlx', 'pnpm add', 'pnpm install'],
+  ...['npm install', 'npm i', 'yarn add', 'pip install', 'brew install'],
+]
+
 export const GUARD = {
   deny: [
     ...DIRECTORS.map((name) => `Bash(*videocontrol-review ${name}*)`),
@@ -20,7 +26,14 @@ export const GUARD = {
     'Edit(**/.claude/**)',
   ],
   /** Claude Code asks in every mode. */
-  ask: ['Bash(*videocontrol-project record*)'],
+  ask: [
+    ...['Bash(*videocontrol-project record*)'],
+    // The addresses of people
+    'Bash(*videocontrol-review people*)',
+    // What comes from elsewhere, or goes there
+    ...FETCHING.map((one) => `Bash(*${one} *)`),
+    'WebFetch',
+  ],
 }
 
 const rules = z.array(z.string()).default([])

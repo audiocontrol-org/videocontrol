@@ -1,4 +1,5 @@
 import { rmSync } from 'node:fs'
+import { join } from 'node:path'
 import { openProject } from '@videocontrol/project'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { lockOf, propose } from '../../project/src/entries.fakes'
@@ -10,6 +11,7 @@ import { randomKey } from '@/hash'
 import { describe } from '@/review'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
 import type { Screener } from '@/screening'
+import { encode } from '@/store'
 import { fakeStore, type FakeStore } from '@/store.fakes'
 import type { Press } from '@/view'
 import { commentsIn, pressesIn, takingInto } from '@/written'
@@ -104,7 +106,7 @@ it('brings what has passed, and only says that there is more', async () => {
     { id: 1 },
     { id: 2, text: 'More wind', by: { name: 'Sam' } },
   ])
-  expect(await states()).toEqual(['held', 'passed'])
+  expect(await states()).toEqual(['fetched', 'held'])
   // Again, and nothing comes twice
   await fetchIt()
   expect(await readComments(video.folder)).toHaveLength(2)
@@ -231,4 +233,51 @@ it('refuses a lock if there is a newer video than the one seen', async () => {
   await video.keep(0, 20)
   const { notPossible } = await fetchIt()
   expect(notPossible[0].why).toContain('newer version')
+})
+
+it('brings nothing that the director keeps back at the same moment', async () => {
+  const keys = [await write('More wind'), await write('Less wind')]
+  let isKeptBack: boolean | undefined
+  store.beforeWrite = async (key) => {
+    if (isKeptBack !== undefined || !key.endsWith(keys[0])) return
+    // Both have passed by then, and the first one is being brought
+    if ((await states()).includes('waiting')) return
+    isKeptBack = false
+    isKeptBack = await takingInto(store, EDITION).judge?.(keys[1], false)
+  }
+  await fetchIt()
+  expect(isKeptBack).toBe(true)
+  expect(await readComments(video.folder)).toMatchObject([
+    { text: 'More wind' },
+  ])
+})
+
+it('promises to keep nothing back that the project has already', async () => {
+  const key = await write('More wind')
+  store.beforeWrite = async () => {
+    if ((await readComments(video.folder)).length > 0)
+      throw new Error('The line is dead')
+  }
+  await expect(fetchIt()).rejects.toThrow('The line is dead')
+  store.beforeWrite = () => undefined
+  expect(await takingInto(store, EDITION).judge?.(key, false)).toBe(false)
+  await fetchIt()
+  expect(await readComments(video.folder)).toHaveLength(1)
+})
+
+it('loses no decision while another session writes to the record', async () => {
+  await press(TORN)
+  video.write('agreements/.writing', process.pid)
+  await expect(fetchIt()).rejects.toThrow('Try again')
+  expect(await pressed()).toMatchObject([{ state: 'waiting' }])
+  rmSync(join(video.folder, 'agreements/.writing'))
+  expect((await fetchIt()).decided).toEqual(['Decide: Torn'])
+})
+
+it('counts what it cannot read, and says nothing of what was kept back', async () => {
+  const key = await write(HARMFUL)
+  await fetchIt()
+  await takingInto(store, EDITION).judge?.(key, false)
+  await store.set('comments/broken', encode({ text: HARMFUL }), null)
+  expect(await fetchIt()).toMatchObject({ held: [], unreadable: 1 })
 })

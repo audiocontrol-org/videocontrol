@@ -15,7 +15,7 @@ import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
 import { itemId } from '@/pages/places'
 import { Responses } from '@/pages/Responses'
-import { roundsOnPage } from '@/talk'
+import { roundsOnPage, versionIn } from '@/talk'
 import { EarlierRound, RoundPart } from '@/pages/Round'
 import {
   sendComment,
@@ -99,7 +99,7 @@ function App({ first }: { first: Shown }): JSX.Element {
     // The browser has looked for it before it was there
     if (location.hash !== '') goTo(location.hash.slice(1))
   }, [])
-  const version = shown.video?.version ?? null
+  const version = versionIn(shown)
   const talking = {
     ...shown,
     send: async (answer: Answer, key: string) => {

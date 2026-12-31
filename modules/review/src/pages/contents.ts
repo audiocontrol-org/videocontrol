@@ -1,17 +1,11 @@
 /** What the menu lists for each page. */
-import { heldIn } from '@/pages/Held'
+import { cameIn, heldIn } from '@/pages/Held'
 import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
 import { aboutItem, itemId, roundId } from '@/pages/places'
 import { openDecisions, waitingText } from '@/pages/Responses'
 import { commentsText } from '@/pages/words'
-import {
-  answeredIn,
-  hasWritten,
-  roundsInArchive,
-  roundsOnPage,
-  waiting,
-} from '@/talk'
+import { hasWritten, roundsInArchive, roundsOnPage } from '@/talk'
 import type { Round, Shown } from '@/view'
 
 export type PagePath = '/' | '/foundations' | '/archive' | '/responses'
@@ -98,11 +92,9 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
         ...{ id: roundId(round), label: labelOf(round), note: round.title },
       }))
     case '/responses': {
-      const { lockable, comments, rounds } = shown
+      const { lockable } = shown
       const held = heldIn(shown).length
-      const came = waiting(comments, answeredIn(rounds)).filter(
-        ({ waits }) => !waits
-      ).length
+      const came = cameIn(shown).length
       return [
         ...openDecisions(shown).map(({ round, item }) => ({
           id: `decide-${itemId(round, item)}`,

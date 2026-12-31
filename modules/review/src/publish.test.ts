@@ -6,7 +6,10 @@ import { change, PIECE, readNow, withdraw } from '@/editions'
 import { invite, peopleIn } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { publish, takeAway, tryPlace } from '@/publish'
+import { comment, SAM } from '@/comments.fakes'
+import { randomKey } from '@/hash'
 import { EMPTY } from '@/view.fakes'
+import { commentsIn, replace, takingInto } from '@/written'
 
 const folder = mkdtempSync(join(tmpdir(), 'publish-'))
 afterAll(() => rmSync(folder, { recursive: true }))
@@ -163,6 +166,27 @@ describe('publish', () => {
     await expect(other).rejects.toThrow('"Paper Boat"')
     await expect(put(described('Another'))).rejects.toThrow('"Another"')
     expect(await shown()).toBe(first)
+  })
+
+  it('shows no words about another video, and loses none', async () => {
+    const written = async () => (await commentsIn(place.kept)).found
+    await put()
+    const { id: _, ...one } = comment(1, SAM, { type: 'video' })
+    const taking = takingInto(place.kept, null)
+    await taking.add({ ...one, key: randomKey() }, null)
+    await takeAway(place.store)
+    await expect(put(described('Another'))).rejects.toThrow('"Paper Boat"')
+    // The same one again keeps what was said
+    await put()
+    expect(await written()).toHaveLength(1)
+    await takeAway(place.store)
+    const [found] = await written()
+    await replace(place.kept, found, { state: 'fetched', number: 1 })
+    await put(described('Another'))
+    expect(await written()).toEqual([])
+    await taking.add({ ...one, key: randomKey() }, null)
+    await put(described('Another', 40))
+    expect(await written()).toHaveLength(1)
   })
 
   it('touches no site that it does not know', async () => {

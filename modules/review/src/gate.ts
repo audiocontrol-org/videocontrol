@@ -15,7 +15,7 @@ import {
 import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
-import { commentsFor, isChoice, isOver, itemOf } from '@/talk'
+import { commentsFor, isChoice, isOver, itemOf, versionIn } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type {
   Account,
@@ -109,7 +109,7 @@ async function answer(
 function isPossible(sent: Sent, review: Review): boolean {
   const { about, kind, option } = sent
   // A page that was loaded before may show an earlier one
-  if (sent.version !== (review.video?.version ?? null)) return false
+  if (sent.version !== versionIn(review)) return false
   switch (about.type) {
     case 'video':
       return !isChoice(sent)
@@ -191,7 +191,6 @@ async function takeJudgement(
   request: Request,
   { place, takes, me }: Writing
 ): Promise<Response> {
-  if (!me.isDirector) return say(403, 'Only the director can decide this')
   if (!takes.judge) return say(405, 'Nothing is screened here')
   const sent = await bodyOf(request, (value) =>
     readShape(judgedShape, value, 'The decision')
@@ -209,7 +208,6 @@ async function takePress(
   request: Request,
   { place, takes, me }: Writing
 ): Promise<Response> {
-  if (!me.isDirector) return say(403, 'Only the director can decide this')
   const sent = await bodyOf(request, readPress)
   if (sent instanceof Response) return sent
   const review = await place.review()
@@ -221,13 +219,14 @@ async function takePress(
   return shownTo(me, place)
 }
 
-const WRITING: ReadonlyMap<
-  string,
-  (request: Request, writing: Writing) => Promise<Response>
-> = new Map([
-  ['/comments', takeComment],
-  ['/decisions', takePress],
-  ['/screened', takeJudgement],
+interface Address {
+  isForDirector: boolean
+  takeIt(request: Request, writing: Writing): Promise<Response>
+}
+const WRITING: ReadonlyMap<string, Address> = new Map([
+  ['/comments', { isForDirector: false, takeIt: takeComment }],
+  ['/decisions', { isForDirector: true, takeIt: takePress }],
+  ['/screened', { isForDirector: true, takeIt: takeJudgement }],
 ])
 
 /** Takes something from somebody who may write, and from the page only. */
@@ -238,12 +237,15 @@ async function take(
 ): Promise<Response> {
   const { pathname } = new URL(request.url)
   const { takes } = place
-  const takeIt = WRITING.get(pathname)
-  if (!takes || !takeIt) return say(405, 'This can only be looked at')
+  const address = WRITING.get(pathname)
+  if (!takes || !address) return say(405, 'This can only be looked at')
   const refused = refuseOthers(request)
   if (refused) return refused
   if (!me.mayWrite) return say(403, 'You can look at this review, not write')
-  return takeIt(request, { place, takes, me })
+  if (address.isForDirector && !me.isDirector) {
+    return say(403, 'Only the director can decide this')
+  }
+  return address.takeIt(request, { place, takes, me })
 }
 
 export type Gate = (request: Request, from: string) => Promise<Response>

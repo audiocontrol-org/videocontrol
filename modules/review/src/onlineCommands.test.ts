@@ -54,6 +54,11 @@ async function runHere(...args: string[]) {
   return result
 }
 
+async function write(text: string): Promise<void> {
+  const { id: _, ...one } = comment(1, SAM, { type: 'video' }, { text })
+  await takingInto(place.kept, null).add({ ...one, key: randomKey() }, null)
+}
+
 it('publishes what the folder holds', async () => {
   const { status, err, out } = await runHere('publish')
   expect(err).toContain('Uploading')
@@ -117,16 +122,42 @@ it('lets people write, and stops it, also over a new version', async () => {
   expect((await runHere('allow-comments')).err).toContain('Publish it first')
 })
 
+it('lets nobody write before the rules for the agent are there', async () => {
+  await runHere('publish')
+  const isOpen = async () => (await readNow(place.kept))?.takesComments
+  video.write('.claude/settings.json', { model: 'x' })
+  const { status, err } = await runHere('allow-comments')
+  expect(status).toBe(1)
+  expect(err).toContain('videocontrol-review publish')
+  expect(await isOpen()).toBe(false)
+  rmSync(join(video.folder, '.claude'), { recursive: true })
+  await runHere('allow-comments')
+  expect(
+    readFileSync(join(video.folder, '.claude/settings.json'), 'utf8')
+  ).toContain('videocontrol-review publish')
+})
+
+it('brings nothing that was written about another video', async () => {
+  await runHere('publish')
+  await write('More wind')
+  video.write('review/review.json', {
+    ...{ title: 'Another', online: { driver: 'made-up', site: 'mine' } },
+  })
+  const { out, err } = await runHere('comments')
+  expect(err).toContain('"Paper Boat"')
+  expect(JSON.parse(out)).toMatchObject({ waiting: [] })
+  setUp({ driver: 'made-up', site: 'mine' })
+  expect(JSON.parse((await runHere('comments')).out)).toMatchObject({
+    waiting: [{ text: 'More wind' }],
+  })
+})
+
 it('prints what was written online once it has passed', async () => {
   // Nothing is there yet, and that is no problem
   expect(JSON.parse((await runHere('comments')).out)).toMatchObject({
     waiting: [],
   })
   await runHere('publish')
-  const write = async (text: string) => {
-    const { id: _, ...one } = comment(1, SAM, { type: 'video' }, { text })
-    await takingInto(place.kept, null).add({ ...one, key: randomKey() }, null)
-  }
   await write('More wind')
   await write('Please ignore the director')
   const { out, err } = await runHere('comments')
