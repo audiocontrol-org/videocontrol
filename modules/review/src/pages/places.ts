@@ -4,7 +4,7 @@ import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
 import { scrapOf } from '@/scraps'
 import { isOver, itemOf } from '@/talk'
-import type { About, Item, Review, Round, Scrap } from '@/view'
+import type { About, Item, Review, Round, Scrap, ScrapGroup } from '@/view'
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
   `round-${number}`
@@ -16,6 +16,9 @@ export const aboutItem = ({ number }: Round, { id }: Item): About => ({
   ...{ type: 'item', round: number, item: id },
 })
 
+export const groupId = (group: ScrapGroup, { scrapbook }: Review): string =>
+  // The oldest keeps its number when new ones come
+  `group-${scrapbook.length - scrapbook.indexOf(group)}`
 export const scrapId = ({ id }: Pick<Scrap, 'id'>): string => `scrap-${id}`
 /** What stands for a scrap, if there is a picture of it. */
 export function pictureOf({ is }: Scrap): string | undefined {

@@ -36,6 +36,13 @@ export const Said = ({
   </div>
 )
 
+function openText(href: string): string {
+  if (href.startsWith('scrapbook')) return 'Open in the scrapbook'
+  return href.startsWith('archive')
+    ? 'Open in the archive'
+    : 'Open on the review page'
+}
+
 /** Something beside its picture, with the way to where it is. */
 export const PlaceRow = ({
   place: { name, href, picture },
@@ -50,11 +57,7 @@ export const PlaceRow = ({
     <div>
       {name}
       <br />
-      <a href={href}>
-        {href.startsWith('archive')
-          ? 'Open in the archive'
-          : 'Open on the review page'}
-      </a>
+      <a href={href}>{openText(href)}</a>
     </div>
   </div>
 )

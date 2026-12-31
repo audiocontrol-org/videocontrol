@@ -72,7 +72,7 @@ export interface ReviewPlace {
 
 /** The addresses that show a page. All of them are the same file. */
 export const PAGES: readonly string[] = [
-  ...['/', '/foundations', '/archive', '/responses'],
+  ...['/', '/scrapbook', '/foundations', '/archive', '/responses'],
 ]
 
 const NONE = 'There is no review here at the moment'

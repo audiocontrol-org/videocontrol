@@ -12,6 +12,7 @@ import { Menu } from '@/pages/Menu'
 import { OpeningPart } from '@/pages/Openings'
 import { goTo, useNarrow } from '@/pages/parts'
 import { Player, type PlayerHandle } from '@/pages/Player'
+import { Scrapbook } from '@/pages/Scrapbook'
 import { Storyboard } from '@/pages/Storyboard'
 import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
@@ -71,12 +72,16 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
   )
 }
 
-const PATHS: readonly PagePath[] = ['foundations', 'archive', 'responses']
+const PATHS: readonly PagePath[] = [
+  ...(['scrapbook', 'foundations', 'archive', 'responses'] as const),
+]
 
 function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {
     case './':
       return <ReviewPage review={shown} />
+    case 'scrapbook':
+      return <Scrapbook shown={shown} />
     case 'foundations':
       return <Foundations review={shown} />
     case 'archive':

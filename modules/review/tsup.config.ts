@@ -30,6 +30,7 @@ const PAGE: Files = {
   'video.css': 'src/pages/video.css',
   'round.css': 'src/pages/round.css',
   'picture.css': 'src/pages/picture.css',
+  'scrapbook.css': 'src/pages/scrapbook.css',
 }
 
 /** All that somebody gets above the videos, and what friends get. */

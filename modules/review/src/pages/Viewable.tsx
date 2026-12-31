@@ -2,7 +2,17 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { Picture } from '@/pages/parts'
 
-const CORNERS = 'M8 2H2V8M12 18H18V12M2 2L8 8M18 18L12 12'
+/** Four corners that move apart: as large as the screen. */
+export const Corners = (): JSX.Element => (
+  <svg aria-hidden="true" viewBox="0 0 20 20">
+    <path
+      d="M8 2H2V8M12 18H18V12M2 2L8 8M18 18L12 12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    />
+  </svg>
+)
 /** How much larger a tap makes it, at least. */
 const LARGER = 2
 
@@ -107,9 +117,7 @@ export function Viewable(props: {
         onClick={() => setAlone(true)}
       >
         <Picture {...props} />
-        <svg aria-hidden="true" viewBox="0 0 20 20">
-          <path d={CORNERS} fill="none" stroke="currentColor" strokeWidth="2" />
-        </svg>
+        <Corners />
       </button>
       {isAlone && <Alone id={id} alt={alt} close={() => setAlone(false)} />}
     </>

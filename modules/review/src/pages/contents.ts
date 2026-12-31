@@ -2,14 +2,19 @@
 import { cameIn, heldIn } from '@/pages/Held'
 import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
-import { aboutItem, itemId, roundId } from '@/pages/places'
+import { aboutItem, groupId, itemId, roundId } from '@/pages/places'
 import { openDecisions, waitingText } from '@/pages/Responses'
 import { commentsText } from '@/pages/words'
 import { hasWritten, roundsInArchive, roundsOnPage } from '@/talk'
 import type { Round, Shown } from '@/view'
 
 /** All pages lie beside each other, wherever the review is. */
-export type PagePath = './' | 'foundations' | 'archive' | 'responses'
+export type PagePath =
+  | './'
+  | 'scrapbook'
+  | 'foundations'
+  | 'archive'
+  | 'responses'
 
 export interface PageLink {
   path: PagePath
@@ -22,6 +27,10 @@ export function pagesFor(shown: Shown): readonly PageLink[] {
   const waits = shown.me.isDirector ? waitingText(shown) : ''
   return [
     { path: './', label: 'Review' },
+    // Guests do not hear of it while nothing is shown to them
+    ...(shown.me.isDirector || shown.scrapbook.length > 0
+      ? [{ path: 'scrapbook' as const, label: 'Scrapbook' }]
+      : []),
     { path: 'foundations', label: 'Foundations' },
     { path: 'archive', label: 'Archive' },
     ...(shown.me.isDirector
@@ -86,6 +95,10 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
   switch (page) {
     case './':
       return reviewItems(shown)
+    case 'scrapbook':
+      return shown.scrapbook.map((group) => ({
+        ...{ id: groupId(group, shown), label: group.name },
+      }))
     case 'foundations':
       return FOUNDATIONS
     case 'archive':

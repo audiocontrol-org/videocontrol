@@ -255,6 +255,34 @@ All but `id`, `name`, `scenes` and `says` can be left out:
 }
 ```
 
+`scrapbook.json` has films, pictures, sounds and notes that are not part of the video. `videocontrol-review scrap` adds to it:
+
+```bash
+pnpm exec videocontrol-review scrap --group "Three looks" --name "Folded from a map" --file look.mp4 --note "Too busy"
+pnpm exec videocontrol-review scrap --group "Three looks" --name "Two boats" --text "Why not two?"
+```
+
+It copies the file into `review/scrapbook`, takes a picture from the middle of a film, or from `--still`, and measures how loud a sound is. A film or a sound that not every browser can play is refused, and it says how to change that. **The list is in Git, but the files are not, because they are large. Keep a copy of `review/scrapbook` elsewhere.** If a file is missing, the page says so and shows the rest.
+
+The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. Nothing in there counts as decided. Only you see it: guests do not hear of it, and `publish` leaves it on your computer:
+
+```json scrapbook.json
+[
+  {
+    "name": "Three looks",
+    "at": "2026-12-28",
+    "says": "The same ten seconds in each.",
+    "scraps": [
+      {
+        "id": "two-boats",
+        "name": "Two boats",
+        "text": "Why not two?"
+      }
+    ]
+  }
+]
+```
+
 `comments.json` has what people wrote, and only the page writes it. **It can hold private things, so think about it if others can see the repository of your video.**
 
 What is locked, what is open again and what was found come from the record of `videocontrol-project`. Nothing about them is written here.
