@@ -1,33 +1,14 @@
 /** Ideas on the way to a video, which are not part of it. */
-import { groupId, scrapId } from '@/pages/places'
+import { groupId, roundHref, scrapId } from '@/pages/places'
 import { Respond } from '@/pages/Respond'
-import { ScrapFilm, ScrapSound } from '@/pages/ScrapFilm'
-import { Viewable } from '@/pages/Viewable'
-import { dayText } from '@/pages/words'
+import { ScrapThing } from '@/pages/Thing'
+import { dayText, FATES } from '@/pages/words'
+import { useTalking } from '@/pages/talking'
 import type { Scrap, Shown } from '@/view'
 
-function Thing({ scrap: { name, is } }: { scrap: Scrap }): JSX.Element {
-  switch (is.type) {
-    case 'film':
-      return <ScrapFilm name={name} film={is} />
-    case 'picture':
-      return <Viewable id={is.file} alt={is.alt} loading="lazy" />
-    case 'sound':
-      return <ScrapSound name={name} sound={is} />
-    case 'note':
-      return <p className="scrap-note">{is.text}</p>
-    case 'missing':
-      return (
-        <p>
-          Its file is not on this computer: {is.path}. Put it there, and it
-          shows again.
-        </p>
-      )
-  }
-}
-
 function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
-  const { id, name, note, is } = scrap
+  const { id, name, note, is, seen, fate } = scrap
+  const { rounds } = useTalking()
   const place = scrapId(scrap)
   const title = `${place}-name`
   return (
@@ -37,12 +18,18 @@ function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
       tabIndex={-1}
       aria-labelledby={title}
     >
-      <Thing scrap={scrap} />
+      <ScrapThing scrap={scrap} isChosen={fate === 'chosen'} />
       <div>
         <h3 id={title}>{name}</h3>
         {note !== undefined && <p className="text">{note}</p>}
+        {fate !== undefined && <p>{FATES[fate]}</p>}
       </div>
       <Respond about={{ type: 'scrap', scrap: id }} title={name} />
+      {seen?.by === 'round' && (
+        <a className="in-round" href={roundHref(seen.round, rounds)}>
+          In round {seen.round}
+        </a>
+      )}
     </article>
   )
 }
@@ -51,7 +38,7 @@ function lead({ me, edition }: Shown): string {
   const all = 'Nothing here is part of it.'
   // Online there is nothing else, for the director as well
   return me.isDirector && edition === null
-    ? `Ideas for this video, as they came. ${all} Guests do not see them.`
+    ? `Ideas for this video, as they came. ${all} Guests see only what a round shows them.`
     : `Ideas from the way to this video. ${all}`
 }
 

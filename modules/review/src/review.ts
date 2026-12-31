@@ -30,10 +30,21 @@ import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
-import { describeScraps } from '@/scrapbook'
+import { describeScraps, readScrapbook } from '@/scrapbook'
+import { scrapsOf } from '@/scraps'
+import type { WrittenSeen } from '@/seenShape'
+import { knownOf, seenIn } from '@/showing'
 import { stillPath, timesIn } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
-import type { Agreed, Lockable, Review, Scene, Shot } from '@/view'
+import type {
+  Agreed,
+  Lockable,
+  Question,
+  Review,
+  Scene,
+  Seen,
+  Shot,
+} from '@/view'
 
 export interface Described {
   review: Review
@@ -158,7 +169,10 @@ async function lockableIn(
       stops: own.map(({ id, made, why }) => ({ id, made, why })),
       scenes: scenesOf({ acts }).filter(({ name }) => names.has(name)),
     }
-    const files = own.flatMap(({ made }) => made ?? [])
+    // A press names the version of the video that was seen
+    const files = own
+      .flatMap(({ made }) => made ?? [])
+      .filter((file) => endingOf(file) !== 'mp4')
     shown.push({ ...lockable, mark: await markOf(folder, seenOf, files) })
   }
   return shown
@@ -166,13 +180,15 @@ async function lockableIn(
 
 export async function describe(folder: string): Promise<Described> {
   const { title } = await readSettings(folder)
-  const [project, acts, shots, foundations, comments] = await Promise.all([
-    openProject(folder),
-    readActs(folder),
-    shotsIn(folder),
-    readFoundations(folder),
-    readComments(folder),
-  ])
+  const [project, acts, shots, foundations, comments, groups] =
+    await Promise.all([
+      openProject(folder),
+      readActs(folder),
+      shotsIn(folder),
+      readFoundations(folder),
+      readComments(folder),
+      readScrapbook(folder),
+    ])
   const scenes = scenesOf({ acts })
   checkNames('acts.json', scenes)
   checkScenes(scenes, project)
@@ -209,6 +225,16 @@ export async function describe(folder: string): Promise<Described> {
     }
     return add(`picture-${files.size}.${ending}`, place)
   }
+  const show = async (
+    written: WrittenSeen,
+    file: string,
+    who: string
+  ): Promise<Seen> => {
+    const seen = seenIn(written, groups, who)
+    return 'scrap' in seen
+      ? seen
+      : { ...seen, picture: await picture(seen.picture, file) }
+  }
 
   const stops = project.map
     .filter(({ id }) => SCENE_AREAS.includes(id))
@@ -234,16 +260,36 @@ export async function describe(folder: string): Promise<Described> {
       ...{ name, what, alt },
       picture: await picture(path, FOUNDATIONS),
     })
-  const questions = []
+  const questions: Question[] = []
   for (const { about, why, options } of foundations.designs) {
     const designs = []
-    for (const { name, alt, fate, picture: path } of options)
+    for (const { name, fate, ...seen } of options)
       designs.push({
-        ...{ name, alt, fate },
-        picture: await picture(path, FOUNDATIONS),
+        ...(await show(seen, FOUNDATIONS, `review/${FOUNDATIONS}: "${name}"`)),
+        ...{ name, fate },
       })
     questions.push({ about, why, designs })
   }
+  const rounds = await readRounds(folder, {
+    scenes: scenesOf({ acts: finished }),
+    shotNames: shots.map(({ name }) => name),
+    ...{ shots: drawn, comments, show },
+    decisionOn: (proposal) => decisionOn(project, proposal),
+    markOf(value, seen) {
+      const own = scrapsOf(groups).filter(({ id }) =>
+        seen.some(({ scrap }) => scrap === id)
+      )
+      const paths = [
+        ...seen.map(({ picture: path }) => path),
+        ...own.map((scrap) => ('file' in scrap ? scrap.file : undefined)),
+      ]
+      return markOf(
+        folder,
+        [value, own],
+        paths.flatMap((path) => path ?? [])
+      )
+    },
+  })
   const span = shown && spanOf(shown.version.pictures)
   return {
     review: {
@@ -266,14 +312,10 @@ export async function describe(folder: string): Promise<Described> {
         }))
       ),
       ...{ assets, questions },
-      scrapbook: await describeScraps(folder, add),
-      rounds: await readRounds(folder, {
-        scenes: scenesOf({ acts: finished }),
-        shotNames: shots.map(({ name }) => name),
-        ...{ shots: drawn, comments, picture },
-        decisionOn: (proposal) => decisionOn(project, proposal),
-        markOf: (value, paths) => markOf(folder, value, paths),
-      }),
+      scrapbook: await describeScraps(folder, groups, add, (id) =>
+        knownOf(id, rounds, questions)
+      ),
+      rounds,
       lockable: await lockableIn(folder, project, finished, shown?.version),
       entry: project.entries.length,
     },

@@ -1,7 +1,6 @@
 import { decideLabel } from '@/labels'
 import { Binding } from '@/pages/Binding'
-import { Ring } from '@/pages/parts'
-import { Viewable } from '@/pages/Viewable'
+import { SeenThing } from '@/pages/Thing'
 import { choiceOf, talkAbout, useSending, useTalking } from '@/pages/talking'
 import { dayText, listText } from '@/pages/words'
 import { pressedFor } from '@/talk'
@@ -106,10 +105,7 @@ export function Options({
       <div className="options">
         {options.map((option) => (
           <div key={option.name} className="stack close">
-            <div className={option.name === choice ? 'chosen' : ''}>
-              <Viewable id={option.picture} alt={option.alt} />
-              {option.name === choice && <Ring />}
-            </div>
+            <SeenThing seen={option} isChosen={option.name === choice} />
             {binds && whoChose(comments, option.name) !== '' && (
               <span>{whoChose(comments, option.name)}</span>
             )}
@@ -124,6 +120,11 @@ export function Options({
         {isOpen && !made && button(null, none)}
         <span role="status">{status()}</span>
       </div>
+      {options.some((option) => 'scrap' in option) && (
+        <p className="small">
+          They are in the <a href="scrapbook">scrapbook</a> as well.
+        </p>
+      )}
       {problem !== undefined && <p role="alert">{problem}</p>}
     </div>
   )

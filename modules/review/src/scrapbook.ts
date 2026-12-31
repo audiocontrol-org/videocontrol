@@ -1,8 +1,9 @@
 /** The scrapbook: things that are not part of the video. */
 import { repeated } from '@videocontrol/project'
 import { z } from 'zod'
-import { idShape, placeIfThere, readFrom, text } from '@/files'
-import { scrapFile, scrapStill } from '@/scraps'
+import { placeIfThere, readFrom } from '@/files'
+import { idShape, text } from '@/seenShape'
+import { scrapFile, scrapsOf, scrapStill } from '@/scraps'
 import { endingOf, FILM_TYPES, PICTURE_TYPES, SOUND_TYPES } from '@/types'
 import type { Scrap, ScrapGroup } from '@/view'
 
@@ -45,9 +46,7 @@ export async function readScrapbook(
   folder: string
 ): Promise<readonly WrittenGroup[]> {
   const groups = (await readFrom(folder, SCRAPBOOK, scrapbookShape)) ?? []
-  const twice = repeated(
-    groups.flatMap(({ scraps }) => scraps.map(({ id }) => id))
-  )
+  const twice = repeated(scrapsOf(groups).map(({ id }) => id))
   if (twice === undefined) return groups
   throw new Error(`review/${SCRAPBOOK} has two scraps "${twice}"`)
 }
@@ -114,10 +113,21 @@ async function whatIs(
   }
 }
 
+/** What names it comes first, because the director cannot hide it then. */
+const withShown = (
+  { shown }: WrittenScrap,
+  { seen, fate }: Pick<Scrap, 'seen' | 'fate'>
+): Pick<Scrap, 'seen' | 'fate'> => ({
+  seen: seen ?? (shown ? { by: 'director' } : undefined),
+  fate,
+})
+
 /** All groups as the page shows them, the newest first. */
 export async function describeScraps(
   folder: string,
-  add: Add
+  written: readonly WrittenGroup[],
+  add: Add,
+  knownOf: (id: string) => Pick<Scrap, 'seen' | 'fate'>
 ): Promise<readonly ScrapGroup[]> {
   const describeOne = async (scrap: WrittenScrap): Promise<Scrap> => ({
     ...{ id: scrap.id, name: scrap.name, note: scrap.note },
@@ -125,10 +135,10 @@ export async function describeScraps(
       'text' in scrap
         ? { type: 'note', text: scrap.text }
         : await whatIs(folder, scrap, add),
-    seen: scrap.shown ? { by: 'director' } : undefined,
+    ...withShown(scrap, knownOf(scrap.id)),
   })
   const groups = await Promise.all(
-    (await readScrapbook(folder)).map(async ({ name, at, says, scraps }) => ({
+    written.map(async ({ name, at, says, scraps }) => ({
       ...{ name, at, says },
       scraps: await Promise.all(scraps.map(describeOne)),
     }))

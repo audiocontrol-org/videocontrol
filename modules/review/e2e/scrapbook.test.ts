@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
 import { SAM } from '@/comments.fakes'
 import { coloredVideo } from '@/e2e/colors'
+import { DIRECTOR } from '@/drivers/director'
 import { open } from '@/e2e/open'
 import type { FakeVideo } from '@/review.fakes'
 
@@ -39,6 +40,16 @@ beforeAll(async () => {
   await scrap('Films', 'Second', '--file', 'video.mp4')
   await scrap('Films', 'Ring', '--file', 'ring.svg', '--alt', 'A teal field')
   rmSync(join(video.folder, 'review/scrapbook/gone.svg'))
+  const item = { name: 'The look', scenes: [], says: 'Two ways.' }
+  const options = ['First', 'Second'].map((name) => ({
+    ...{ name, scrap: name.toLowerCase() },
+  }))
+  video.write('review/rounds.json', [
+    {
+      ...{ title: 'Two films', at: '2027-01-02', says: 'One choice.' },
+      items: [{ id: 'look', ...item, options }],
+    },
+  ])
   review = await open(video.folder)
   browser = await chromium.launch()
 })
@@ -124,6 +135,55 @@ describe('a film in the scrapbook', () => {
   })
 })
 
+describe('a round with films', () => {
+  const lookAt = async (who = DIRECTOR) => {
+    const own = await open(video.folder, who)
+    const page = await browser.newPage({ viewport: WIDE })
+    page.setDefaultTimeout(5000)
+    await page.goto(own.url)
+    const choices = page.getByRole('group', { name: 'Choices: The look' })
+    const named = (name: string) =>
+      choices.getByRole('button', { name, exact: true })
+    await named('First').waitFor()
+    const done = async () => {
+      await page.close()
+      await own.close()
+    }
+    return { page, choices, named, done }
+  }
+
+  it('plays one without choosing it, and chooses one without playing it', async () => {
+    const { choices, named, done } = await lookAt()
+    await named('Play First').click()
+    await named('Pause First').waitFor()
+    expect(await named('First').getAttribute('aria-pressed')).toBe('false')
+    await named('Second').click()
+    await choices.getByText('Your answer is in').waitFor()
+    expect(await named('Second').getAttribute('aria-pressed')).toBe('true')
+    expect(await named('Play Second').count()).toBe(1)
+    // The ring is around what was chosen, but not while it plays
+    const rings = choices.locator('.chosen > svg')
+    expect(await rings.count()).toBe(1)
+    await named('Play Second').click()
+    await named('Pause Second').waitFor()
+    expect(await rings.count()).toBe(0)
+    await done()
+  })
+
+  it('shows them to guests, and leads from one page to the other', async () => {
+    const { page, choices, done } = await lookAt(SAM)
+    await choices.getByRole('link', { name: 'scrapbook' }).click()
+    await page.getByRole('heading', { name: 'Scrapbook' }).waitFor()
+    const names = page.getByRole('article').getByRole('heading')
+    expect(await names.allInnerTexts()).toEqual(['First', 'Second'])
+    await scrapIn(page, 'First')
+      .getByRole('link', { name: 'In round 1' })
+      .click()
+    await page.waitForURL(/#round-1$/)
+    await done()
+  })
+})
+
 describe('the page of the scrapbook', () => {
   it('is in the menu, with the newest group first', async () => {
     const page = await look()
@@ -175,15 +235,13 @@ describe('the page of the scrapbook', () => {
     await page.getByText(/Nothing is in here yet.*in the chat/).waitFor()
     await page.close()
     await close()
-    for (const folder of [empty.folder, video.folder]) {
-      const guest = await open(folder, SAM)
-      const theirs = await browser.newPage({ viewport: WIDE })
-      await theirs.goto(guest.url)
-      await theirs.getByRole('link', { name: 'Foundations' }).waitFor()
-      const links = theirs.getByRole('link', { name: 'Scrapbook' })
-      expect(await links.count()).toBe(0)
-      await theirs.close()
-      await guest.close()
-    }
+    const guest = await open(empty.folder, SAM)
+    const theirs = await browser.newPage({ viewport: WIDE })
+    await theirs.goto(guest.url)
+    await theirs.getByRole('link', { name: 'Foundations' }).waitFor()
+    const links = theirs.getByRole('link', { name: 'Scrapbook' })
+    expect(await links.count()).toBe(0)
+    await theirs.close()
+    await guest.close()
   })
 })

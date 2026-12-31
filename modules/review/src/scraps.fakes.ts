@@ -3,7 +3,7 @@ import type { Review, Scrap } from '@/view'
 import { EMPTY } from '@/view.fakes'
 
 const film = (id: string, seen: Scrap['seen']): Scrap => ({
-  ...{ id, name: `About ${id}`, note: undefined, seen },
+  ...{ id, name: `About ${id}`, note: undefined, seen, fate: undefined },
   is: {
     ...{ type: 'film', length: 3, file: `scrap-${id}.mp4` },
     still: `scrap-${id}.still.jpg`,
@@ -24,6 +24,7 @@ export const WITH_SCRAPS: Review = {
     group('Private', film('hush', undefined)),
     group('Boats', film('boat', byDirector), film('secret', undefined), {
       ...{ id: 'lost', name: 'Lost', note: undefined, seen: byDirector },
+      fate: undefined,
       is: { type: 'missing', path: 'review/scrapbook/lost.mp4' },
     }),
   ],

@@ -4,15 +4,11 @@ import { join, relative } from 'node:path'
 import { ifThere, pathInside, readIfThere } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
+import { seenShape, text } from '@/seenShape'
 import { scenesOf } from '@/scenes'
 import { videoName } from '@/section'
 
-export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
-/** Of something that is named elsewhere. */
-export const idShape = z
-  .string()
-  .regex(/^[a-z0-9-]+$/, 'has only small letters, digits and "-"')
 
 export const FOUNDATIONS = 'foundations.json'
 
@@ -52,13 +48,13 @@ const actsShape = z.array(
 export type PlannedAct = z.output<typeof actsShape>[number]
 export type PlannedScene = z.output<typeof sceneShape>
 
-export const seen = { picture: text, alt: text }
-const pictured = { name: text, ...seen }
 const foundationsShape = z.strictObject({
   documents: z.array(
     z.strictObject({ name: text, note: text.optional(), file: text })
   ),
-  assets: z.array(z.strictObject({ ...pictured, what: text })),
+  assets: z.array(
+    z.strictObject({ name: text, picture: text, alt: text, what: text })
+  ),
   /** Each question with all designs that were looked at for it. */
   designs: z.array(
     z.strictObject({
@@ -67,7 +63,7 @@ const foundationsShape = z.strictObject({
       options: z
         .array(
           z.strictObject({
-            ...pictured,
+            ...{ name: text, ...seenShape },
             fate: z.enum(['chosen', 'not chosen', 'open']),
           })
         )

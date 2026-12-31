@@ -14,6 +14,7 @@ import {
   typeOfFile,
   type WrittenScrap,
 } from '@/scrapbook'
+import { scrapsOf } from '@/scraps'
 import { pictureAt } from '@/stills'
 import { endingOf } from '@/types'
 
@@ -115,7 +116,7 @@ export async function addScrap(
   await readSettings(folder)
   const groups = await readScrapbook(folder)
   const taken = new Set([
-    ...groups.flatMap(({ scraps }) => scraps.map(({ id }) => id)),
+    ...scrapsOf(groups).map(({ id }) => id),
     // What was written about one that is gone is not about a new one
     ...(await readComments(folder)).flatMap(({ about }) =>
       about.type === 'scrap' ? [about.scrap] : []

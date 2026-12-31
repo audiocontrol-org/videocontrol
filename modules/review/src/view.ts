@@ -82,12 +82,7 @@ export type Fate = 'chosen' | 'not chosen' | 'open'
 export interface Question {
   about: string
   why: string
-  designs: readonly {
-    name: string
-    alt: string
-    fate: Fate
-    picture: string
-  }[]
+  designs: readonly (Seen & { name: string; fate: Fate })[]
 }
 
 /** Something in the scrapbook, which is not part of the video. */
@@ -110,8 +105,17 @@ export interface Scrap {
     /** Its file is not on this computer. */
     | { type: 'missing'; path: string }
   /** Why guests see it. Undefined if they do not. */
-  seen: { by: 'director' } | undefined
+  seen:
+    | { by: 'round'; round: number }
+    | { by: 'foundations' }
+    | { by: 'director' }
+    | undefined
+  /** Undefined if nobody was asked about it. */
+  fate: Fate | undefined
 }
+
+/** What stands for something: a picture by its file, or a scrap by its id. */
+export type Seen = { picture: string; alt: string } | { scrap: string }
 
 export interface ScrapGroup {
   name: string
@@ -257,11 +261,6 @@ export interface Pressing {
 export interface Hidden {
   about: About
   names: readonly string[]
-}
-
-interface Seen {
-  picture: string
-  alt: string
 }
 
 export interface Item {

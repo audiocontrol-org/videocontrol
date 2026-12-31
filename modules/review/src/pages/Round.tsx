@@ -1,6 +1,5 @@
 import { useState } from 'react'
-import { Ring } from '@/pages/parts'
-import { Viewable } from '@/pages/Viewable'
+import { SeenThing } from '@/pages/Thing'
 import { Respond } from '@/pages/Respond'
 import { Options } from '@/pages/Options'
 import { aboutItem, itemId, roundId } from '@/pages/places'
@@ -68,10 +67,7 @@ function Pictures({
   if (!shown) return null
   return (
     <div className="stack">
-      <div className={ringed ? 'chosen' : ''}>
-        <Viewable id={shown.picture} alt={shown.alt} />
-        {ringed && <Ring />}
-      </div>
+      <SeenThing seen={shown} isChosen={ringed} />
       <div className="controls">
         {before && (
           <div role="group" aria-label="Compare" className="toggle">

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, it } from 'vitest'
 import { comment, OARS, SAM } from '@/comments.fakes'
 import { describe } from '@/review'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import type { Seen } from '@/view'
 
 const COMMENT = comment(1, SAM, { type: 'video' })
 
@@ -62,9 +63,11 @@ it('shows shots, sketches, how it was and what can be chosen', async () => {
     },
     { number: 2, items: [{ now: undefined, options: [{}, {}] }] },
   ])
+  const pictureOf = (seen: Seen | undefined) =>
+    seen && 'picture' in seen ? seen.picture : ''
   const { before } = rounds[0].items[0]
-  expect(files.get(before?.picture ?? '')).toMatch(/art\/old\.png$/)
-  const options = rounds[1].items[0].options.map((one) => one.picture)
+  expect(files.get(pictureOf(before))).toMatch(/art\/old\.png$/)
+  const options = rounds[1].items[0].options.map(pictureOf)
   expect(options.map((id) => files.get(id)?.replace(/.*art\//, ''))).toEqual([
     ...['torn.png', 'folded.png'],
   ])
@@ -109,4 +112,90 @@ it('refuses what is not there, by its name', async () => {
     'round 1 has two items "a"'
   )
   await expect(read(round())).rejects.toThrow('rounds.json')
+})
+
+const scraps = (...ids: string[]) =>
+  video.write('review/scrapbook.json', [
+    {
+      ...{ name: 'Ideas', at: '2027-01-02' },
+      scraps: ids.map((id) => ({ id, name: `About ${id}`, text: id })),
+    },
+  ])
+
+it('shows scraps in the place of pictures', async () => {
+  scraps('now', 'then', 'one', 'two', 'other')
+  const { rounds } = await read(
+    round(
+      item('oars', { sketch: { scrap: 'now' }, before: { scrap: 'then' } }),
+      item('storm', {
+        options: [
+          { name: 'One', scrap: 'one' },
+          { name: 'Two', scrap: 'two' },
+          { name: 'Three', ...picture('torn') },
+        ],
+      })
+    ),
+    round(item('oars', { sketch: { scrap: 'now' } }))
+  )
+  const [oars, storm] = rounds[0].items
+  expect(oars).toMatchObject({
+    now: { scrap: 'now' },
+    before: { scrap: 'then' },
+  })
+  expect(storm.options).toMatchObject([
+    { name: 'One', scrap: 'one' },
+    { name: 'Two', scrap: 'two' },
+    { name: 'Three', alt: 'torn' },
+  ])
+  // The newest round is the one to go to
+  const { review } = await describe(video.folder)
+  const seen = review.scrapbook[0].scraps.map((one) => [one.id, one.seen])
+  expect(Object.fromEntries(seen)).toEqual({
+    now: { by: 'round', round: 2 },
+    then: { by: 'round', round: 1 },
+    one: { by: 'round', round: 1 },
+    two: { by: 'round', round: 1 },
+    other: undefined,
+  })
+})
+
+it('says what is wrong with something to show', async () => {
+  scraps('now')
+  await expect(
+    read(round(item('oars', { sketch: { scrap: 'gone' } })))
+  ).rejects.toThrow(/rounds\.json: "oars".*"gone".*scrapbook\.json/)
+  for (const sketch of [
+    { scrap: 'now', ...picture('old') },
+    { picture: 'art/old.png' },
+    {},
+  ])
+    await expect(read(round(item('oars', { sketch })))).rejects.toThrow(
+      /rounds\.json: "oars".*"picture" with its "alt", or a "scrap"/
+    )
+})
+
+it('takes scraps for designs, and knows from there what became of them', async () => {
+  scraps('one', 'two', 'other')
+  video.write('review/foundations.json', {
+    ...{ documents: [], assets: [] },
+    designs: [
+      {
+        ...{ about: 'The look', why: 'It moves' },
+        options: [
+          { name: 'One', scrap: 'one', fate: 'chosen' },
+          { name: 'Two', scrap: 'two', fate: 'not chosen' },
+        ],
+      },
+    ],
+  })
+  const { review } = await describe(video.folder)
+  expect(review.questions[0].designs).toMatchObject([
+    { scrap: 'one', fate: 'chosen' },
+    { scrap: 'two', fate: 'not chosen' },
+  ])
+  const [one, two, other] = review.scrapbook[0].scraps
+  // Guests can open the foundations, too
+  expect(one).toMatchObject({ fate: 'chosen', seen: { by: 'foundations' } })
+  expect(two.fate).toBe('not chosen')
+  expect([other.fate, other.seen]).toEqual([undefined, undefined])
 })

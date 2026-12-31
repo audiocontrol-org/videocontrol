@@ -40,6 +40,10 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.in-round {
+  align-self: start;
+  font-size: 16px;
+}
 .scrap-note {
   background: var(--light);
   border-radius: 2px;
@@ -50,7 +54,7 @@
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
-.scrap-is-missing {
+.scrap-missing {
   border: 1.5px dashed var(--ahead);
   border-radius: 2px;
   padding: 18px 22px;

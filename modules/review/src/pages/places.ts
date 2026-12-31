@@ -3,11 +3,22 @@ import { clock } from '@/film/clock'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
 import { scrapOf } from '@/scraps'
-import { isOver, itemOf } from '@/talk'
-import type { About, Item, Review, Round, Scrap, ScrapGroup } from '@/view'
+import { isOver, itemOf, roundsInArchive } from '@/talk'
+import type {
+  About,
+  Item,
+  Review,
+  Round,
+  Scrap,
+  ScrapGroup,
+  Seen,
+} from '@/view'
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
   `round-${number}`
+/** The address of a round, on the page or in the archive. */
+export const roundHref = (number: number, rounds: readonly Round[]): string =>
+  `${roundsInArchive(rounds).some((one) => one.number === number) ? 'archive' : './'}#${roundId({ number })}`
 export const itemId = (
   round: Pick<Round, 'number'>,
   { id }: Pick<Item, 'id'>
@@ -24,6 +35,13 @@ export const scrapId = ({ id }: Pick<Scrap, 'id'>): string => `scrap-${id}`
 export function pictureOf({ is }: Scrap): string | undefined {
   if (is.type === 'film') return is.still
   return is.type === 'picture' ? is.file : undefined
+}
+
+/** The same, for whatever stands for something. */
+function pictureIn(seen: Seen | undefined, review: Review): string | undefined {
+  if (!seen || 'picture' in seen) return seen?.picture
+  const scrap = scrapOf(review, seen.scrap)
+  return scrap && pictureOf(scrap)
 }
 
 export interface Place {
@@ -78,7 +96,7 @@ export function placeOfAbout(review: Review, about: About): Place {
       return {
         name: `${item?.name ?? about.item}, in round ${about.round}`,
         href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,
-        picture: item?.now?.picture,
+        picture: pictureIn(item?.now, review),
       }
     }
   }

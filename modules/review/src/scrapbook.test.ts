@@ -42,6 +42,7 @@ it('shows the newest group first, and the scraps of each as they are listed', as
       ...{ name: 'Boats', at: '2027-01-02', says: undefined },
       scraps: ['b', 'a'].map((id) => ({
         ...{ id, name: `About ${id}`, note: undefined, seen: undefined },
+        fate: undefined,
         is: { type: 'note', text: 'Two boats?' },
       })),
     },

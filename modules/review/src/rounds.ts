@@ -1,9 +1,10 @@
 /** Rounds: what changed, why, and what people are asked about it. */
 import { z } from 'zod'
 import { repeated } from '@videocontrol/project'
-import { idShape, readFrom, seen, text } from '@/files'
+import { readFrom } from '@/files'
+import { idShape, seenShape, text, type WrittenSeen } from '@/seenShape'
 import type { Decided } from '@/decisions'
-import type { Comment, Item, Round, Scene, Shot } from '@/view'
+import type { Comment, Item, Round, Scene, Seen, Shot } from '@/view'
 
 const itemShape = z.strictObject({
   /** Stays the same, because comments name it. */
@@ -17,12 +18,12 @@ const itemShape = z.strictObject({
   answers: z.array(z.int().positive()).optional(),
   /** A shot of the video that shows it, by its name. */
   shot: text.optional(),
-  /** Or a picture that is not from the video, such as a sketch. */
-  sketch: z.strictObject(seen).optional(),
+  /** Or something that is not from the video, such as a sketch. */
+  sketch: z.strictObject(seenShape).optional(),
   /** How it was. Keep the picture, because its version may be gone. */
-  before: z.strictObject(seen).optional(),
+  before: z.strictObject(seenShape).optional(),
   options: z
-    .array(z.strictObject({ name: text, ...seen }))
+    .array(z.strictObject({ name: text, ...seenShape }))
     .min(2)
     .optional(),
   /** The number of the proposal that the options belong to. */
@@ -48,17 +49,17 @@ interface Known {
   comments: readonly Comment[]
   /** What became of a proposal, by its number. */
   decisionOn(proposal: number): Decided | undefined
-  /** A mark of a value and of what is in these files. */
-  markOf(value: unknown, files: readonly string[]): Promise<string>
-  /** Makes a picture available to the page, and returns its id. */
-  picture(path: string, file: string): Promise<string>
+  /** A mark of a value and of what stands for it. */
+  markOf(value: unknown, seen: readonly WrittenSeen[]): Promise<string>
+  /** Makes it available to the page. An error begins with `who`. */
+  show(seen: WrittenSeen, file: string, who: string): Promise<Seen>
 }
 
 const FILE = 'rounds.json'
 
 async function readItem(
   item: WrittenItem,
-  { scenes, shotNames, shots, comments, decisionOn, markOf, picture }: Known
+  { scenes, shotNames, shots, comments, decisionOn, markOf, show }: Known
 ): Promise<Item> {
   const wrong = (what: string) =>
     new Error(`review/${FILE}: "${item.id}" ${what}`)
@@ -93,12 +94,8 @@ async function readItem(
   if (proposal !== undefined && !found) {
     throw wrong(`names entry ${proposal}, which is no proposal`)
   }
-  const pictureOf = async <Named extends { picture: string }>(
-    named: Named
-  ) => ({
-    ...named,
-    picture: await picture(named.picture, FILE),
-  })
+  const showing = (seen: WrittenSeen) =>
+    show(seen, FILE, `review/${FILE}: "${item.id}"`)
   const shown = shot && { picture: shot.picture, alt: shot.alt }
   const { id, name, says, asks, before } = item
   return {
@@ -108,16 +105,18 @@ async function readItem(
       if (comment) return comment
       throw wrong(`answers the comment ${number}, which is not there`)
     }),
-    now: item.sketch ? await pictureOf(item.sketch) : shown,
-    before: before && (await pictureOf(before)),
-    options: await Promise.all(options.map(pictureOf)),
+    now: item.sketch ? await showing(item.sketch) : shown,
+    before: before && (await showing(before)),
+    options: await Promise.all(
+      options.map(async (option) => ({
+        ...(await showing(option)),
+        name: option.name,
+      }))
+    ),
     element: found?.element,
     decision: found && {
       ...found.decision,
-      mark: await markOf(
-        { name, says, options },
-        options.map((option) => option.picture)
-      ),
+      mark: await markOf({ name, says, options }, options),
     },
   }
 }

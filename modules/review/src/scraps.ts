@@ -10,11 +10,12 @@ export const scrapFile = (id: string, ending: string): string =>
 export const scrapStill = (id: string, ending: string): string =>
   scrapFile(id, `still.${ending}`)
 
-const scrapsOf = ({ scrapbook }: Book): readonly Scrap[] =>
-  scrapbook.flatMap(({ scraps }) => scraps)
+export const scrapsOf = <One>(
+  groups: readonly { scraps: readonly One[] }[]
+): readonly One[] => groups.flatMap(({ scraps }) => scraps)
 
-export const scrapOf = (book: Book, id: string): Scrap | undefined =>
-  scrapsOf(book).find((scrap) => scrap.id === id)
+export const scrapOf = ({ scrapbook }: Book, id: string): Scrap | undefined =>
+  scrapsOf(scrapbook).find((scrap) => scrap.id === id)
 
 const filesOf = ({ is }: Scrap): readonly string[] => {
   switch (is.type) {
@@ -64,7 +65,7 @@ export const reviewFor = (
 
 /** Whether a file can be given out with a review as somebody sees it. */
 const goesWith = (review: Review): ((id: string) => boolean) => {
-  const shown = new Set(scrapsOf(review).flatMap(filesOf))
+  const shown = new Set(scrapsOf(review.scrapbook).flatMap(filesOf))
   return (id) => !id.startsWith(PREFIX) || shown.has(id)
 }
 
