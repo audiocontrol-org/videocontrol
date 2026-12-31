@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** not built. The owner asked for it on 2026-12-30: "I don't want to have to set up a new netlify project for every video".
+**Status:** built on the branch `feature/one-place-for-all-videos`. The owner asked for it on 2026-12-30: "I don't want to have to set up a new netlify project for every video".
 
 **Goal:** the director sets up one place online, and publishes every video there. Each video has its own address, people, comments, rounds and link for friends.
 

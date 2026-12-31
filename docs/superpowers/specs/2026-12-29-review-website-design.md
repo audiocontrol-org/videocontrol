@@ -207,7 +207,7 @@ Friends get one link that works many times, because sharing it is what it is for
 
 ### One place for all videos
 
-The owner decided on 2026-12-30 that a new video must not need a new site. **This is [planned](../plans/2026-12-30-one-place-for-all-videos.md) and not built yet:** until then a site holds one video.
+The owner decided on 2026-12-30 that a new video must not need a new site. The [plan](../plans/2026-12-30-one-place-for-all-videos.md) says how it is built.
 
 - **The director sets a place up once,** with its logins. Every video is published there, at an address of its own, such as `/paper-boat/`.
 - **Each video keeps its own** people, comments, rounds, versions and link for friends. Taking one offline leaves the others alone.
