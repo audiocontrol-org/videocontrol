@@ -6,7 +6,7 @@ import type { Described } from '@/review'
 import { encode, randomKey, type ReviewStore } from '@/store'
 
 /** Keeps a file in pieces. Returns its size. */
-async function putFile(
+export async function putFile(
   store: ReviewStore,
   path: string,
   keyOf: (piece: number) => string
@@ -34,7 +34,7 @@ async function putFile(
 }
 
 /** Puts an entry there that nobody else can know of, trying three times. */
-async function setNew(
+export async function setNew(
   store: ReviewStore,
   key: string,
   value: Uint8Array

@@ -1,12 +1,7 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import {
-  clock,
-  latestAt,
-  placeIn,
-  startIn,
-  timeOf,
-  videoText,
-} from '@/pages/times'
+import { useEffect, useState, type RefObject } from 'react'
+import { clock } from '@/film/clock'
+import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
+import { latestAt, placeIn, startIn, timeOf, videoText } from '@/pages/times'
 import { scenesOf, shotsOf } from '@/scenes'
 import {
   Picture,
@@ -103,15 +98,12 @@ export function Player({
 }): JSX.Element {
   const urlOf = useFileUrl()
   const { video, title } = review
-  const player = useRef<HTMLVideoElement>(null)
-  const [time, setTime] = useState(video?.from ?? 0)
-  const [playing, setPlaying] = useState(false)
-  const [begun, setBegun] = useState(false)
+  const film = useFilm()
+  const time = (video?.from ?? 0) + film.time
   /** A scene that somebody has chosen, until the video goes on. */
   const [chosen, setChosen] = useState<Scene>()
   /** The one that somebody writes about. It stays while the video goes on. */
   const [held, setHeld] = useState<Scene>()
-  const [problem, setProblem] = useState<string>()
   const scenes = scenesOf(review)
   const shots = shotsOf(review)
   const shot = latestAt(shots, time)
@@ -119,24 +111,15 @@ export function Player({
 
   /** Goes to the beginning of a scene or shot, and says whether it is there. */
   function goToPart(part: Scene | Shot): boolean {
-    if (!video || !player.current) return false
+    if (!video) return false
     const start = startIn(video, part)
-    if (start === undefined) return false
-    player.current.currentTime = placeIn(video, start)
-    setBegun(true)
-    setTime(start)
-    return true
-  }
-  function play(): void {
-    player.current
-      ?.play()
-      .catch((error: unknown) => setProblem(`It does not play: ${error}`))
+    return start !== undefined && film.goTo(placeIn(video, start))
   }
   useEffect(() => {
     handle.current = {
       playShot(one) {
         setChosen(undefined)
-        if (goToPart(one)) play()
+        if (goToPart(one)) film.play()
       },
     }
   })
@@ -150,68 +133,24 @@ export function Player({
       </div>
       {video && (
         <>
-          <div className="screen">
-            <video
-              ref={player}
-              src={urlOf('video.mp4')}
-              aria-label={title}
-              preload="auto"
-              playsInline
-              onClick={() => (playing ? player.current?.pause() : play())}
-              onPlay={() => {
-                setPlaying(true)
-                setBegun(true)
-                setChosen(undefined)
-              }}
-              onPause={() => setPlaying(false)}
-              onTimeUpdate={({ currentTarget }) =>
-                setTime(video.from + currentTarget.currentTime)
-              }
-              onError={({ currentTarget }) =>
-                setProblem(
-                  `The video cannot be shown: ${currentTarget.error?.message}`
-                )
-              }
-            />
-            {!begun && (
-              <button type="button" className="play" onClick={play}>
-                <svg
-                  aria-hidden="true"
-                  width="26"
-                  height="29"
-                  viewBox="0 0 34 38"
-                >
-                  <path d="M4 3L32 19L4 35Z" fill="currentColor" />
-                </svg>
-                Play the video
-              </button>
-            )}
-          </div>
-          {problem !== undefined && <p role="alert">{problem}</p>}
+          <FilmScreen
+            film={film}
+            src={urlOf('video.mp4')}
+            title={title}
+            onPlay={() => setChosen(undefined)}
+          />
           <div className="controls">
-            <button
-              type="button"
-              className="solid dark"
-              onClick={() => (playing ? player.current?.pause() : play())}
-            >
-              {playing ? 'Pause' : 'Play'}
-            </button>
+            <PlayButton film={film} />
             <div className="now">
               <b className="time">{clock(time)}</b>&ensp;{shot?.what}
             </div>
-            <button
-              type="button"
-              className="jump"
-              onClick={() => void player.current?.requestFullscreen()}
-            >
-              Full screen
-            </button>
+            <FullScreen film={film} className="jump" />
             {shot && (
               <button
                 type="button"
                 className="jump"
                 onClick={() => {
-                  player.current?.pause()
+                  film.pause()
                   showInStoryboard(shot)
                 }}
               >
@@ -229,7 +168,7 @@ export function Player({
               chosen={scene}
               time={time}
               choose={(one) => {
-                player.current?.pause()
+                film.pause()
                 goToPart(one)
                 setChosen(one)
                 setHeld(undefined)

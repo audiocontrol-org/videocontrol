@@ -36,16 +36,30 @@ it('needs nothing at Netlify but what is there', async () => {
 })
 
 it('tells a stranger nothing of what the review is made of', async () => {
-  const { metafile } = await bundle('./door/door.tsx')
-  const own = Object.keys(metafile.inputs)
-    .filter((path) => /(^|\/)src\//.test(path))
-    .map((path) => path.replace(/^.*src\//, ''))
-  expect(own.sort()).toEqual(['door/door.tsx', 'door/goal.ts'])
-  // Neither do the files beside the script
-  for (const file of ['index.html', 'door.css', 'base.css'])
-    expect(
-      readFileSync(new URL(`./door/${file}`, import.meta.url), 'utf8')
-    ).not.toMatch(
+  const ownOf = async (entry: string) => {
+    const { metafile } = await bundle(entry)
+    return Object.keys(metafile.inputs)
+      .filter((path) => /(^|\/)src\//.test(path))
+      .map((path) => path.replace(/^.*src\//, ''))
+      .sort()
+  }
+  expect(await ownOf('./door/door.tsx')).toEqual([
+    'door/door.tsx',
+    'door/goal.ts',
+  ])
+  expect(await ownOf('./door/watch.tsx')).toEqual([
+    ...['door/watch.tsx', 'film/Film.tsx', 'film/clock.ts'],
+  ])
+  // Neither do the files beside the scripts
+  const beside = ['index.html', 'door.css', 'base.css', 'notice.html']
+  const forFriends = ['watch.html', 'watch.css', 'watch.tsx', 'notice.html']
+  const textOf = (path: string) =>
+    readFileSync(new URL(path, import.meta.url), 'utf8')
+  for (const file of [...beside, ...forFriends])
+    expect(textOf(`./door/${file}`)).not.toMatch(
       /\b(rounds?|scenes?|storyboard|archive|comments?|director)\b/i
     )
+  // Friends do not even hear that there is a review
+  for (const file of forFriends)
+    expect(textOf(`./door/${file}`)).not.toMatch(/review|log ?in/i)
 })

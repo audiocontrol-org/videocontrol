@@ -1,0 +1,56 @@
+/* The page for friends: a title, a video, and nothing beside them. */
+#watch {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 40px) clamp(20px, 4vw, 56px) clamp(28px, 3vw, 48px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 1.6vw, 22px);
+}
+#watch h1 {
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+/* The whole picture and the controls fit on the screen at once */
+#watch video {
+  max-height: calc(100vh - 210px);
+  min-height: 180px;
+}
+#watch .controls {
+  flex-wrap: nowrap;
+  gap: 16px;
+}
+#watch .time {
+  white-space: nowrap;
+}
+#watch input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  cursor: pointer;
+  /* What was played lies over the whole length. The page sets how wide it is */
+  background:
+    linear-gradient(var(--ink) 0 0) left center / 0% 6px no-repeat,
+    linear-gradient(#8f9291 0 0) center / 100% 6px no-repeat;
+}
+#watch input::-webkit-slider-runnable-track {
+  height: 18px;
+}
+#watch input::-webkit-slider-thumb {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+#watch input::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+}

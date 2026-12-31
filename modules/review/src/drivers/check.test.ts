@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { fileFrom } from '@/answers'
 import { checkPlace, type CheckedPlace } from '@/drivers/check'
-import { PIECE } from '@/editions'
+import { PIECE, readNow } from '@/editions'
 import { randomKey } from '@/hash'
 import { createOnlineGate } from '@/online'
 import { fakeSite, fileOf, ORIGIN, type FakeSite } from '@/online.fakes'
@@ -223,7 +223,10 @@ describe('finds a place that', () => {
       headers.set('Cache-Control', 'public, max-age=60')
       return new Response(answer.body, { status: answer.status, headers })
     })
-    expect(await failed(kept)).toEqual(['Nobody on the way keeps a copy'])
+    expect(await failed(kept)).toEqual([
+      'Only a link opens a video for friends',
+      'Nobody on the way keeps a copy',
+    ])
   })
 
   it('goes on after everything was withdrawn', async () => {
@@ -269,6 +272,62 @@ describe('finds a place that', () => {
         : undefined
     )
     expect(await failed(sends)).toContain('A stranger gets nothing')
+  })
+
+  const FRIENDS = 'Only a link opens a video for friends'
+  const isForFriends = ({ url }: Request) => url.includes('/watch/')
+
+  it('opens nothing for friends', async () => {
+    const closed = changed((request) =>
+      isForFriends(request) ? new Response('', { status: 404 }) : undefined
+    )
+    expect(await failed(closed)).toEqual([FRIENDS])
+  })
+
+  it('opens the same with any link, or after it has ended', async () => {
+    // As a gate that has kept what the first link opened
+    const kept = new Map<string, Response>()
+    const always = changed((request, answer) => {
+      if (!isForFriends(request) || request.method === 'HEAD') return undefined
+      const what = request.url.endsWith('.mp4') ? 'video' : 'page'
+      if (answer.ok) kept.set(what, answer.clone())
+      return kept.get(what)?.clone()
+    })
+    expect(await failed(always)).toEqual([FRIENDS])
+  })
+
+  it('opens a link at an earlier address', async () => {
+    const ask = (request: Request) =>
+      isForFriends(request) && request.url.startsWith(OLD)
+        ? here(request)
+        : place.ask(request)
+    expect(await failed({ ask })).toEqual([FRIENDS])
+  })
+
+  it('lets search engines list the video', async () => {
+    const listed = changed((_, answer) => {
+      const headers = new Headers(answer.headers)
+      headers.delete('X-Robots-Tag')
+      return new Response(answer.body, { status: answer.status, headers })
+    })
+    expect(await failed(listed)).toEqual([FRIENDS])
+  })
+
+  it('goes on for friends after it was withdrawn', async () => {
+    const list = async (prefix: string) =>
+      prefix === 'links/' ? [] : site.store.list(prefix)
+    const ask = async (request: Request) => {
+      const answer = await place.ask(request)
+      return isForFriends(request) &&
+        answer.status === 404 &&
+        (await readNow(site.store))?.edition === null
+        ? new Response('A trial for friends')
+        : answer
+    }
+    const store = { ...site.store, list }
+    expect(await failed({ store, ask, isForTests: true })).toEqual([
+      'Nobody gets anything after it is withdrawn',
+    ])
   })
 
   it('does not log people out', async () => {

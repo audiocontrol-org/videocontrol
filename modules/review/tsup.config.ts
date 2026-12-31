@@ -14,6 +14,7 @@ type Files = Readonly<Record<string, string>>
 /** What both kinds of pages need, and where it comes from. */
 const SHARED: Files = {
   'base.css': 'src/door/base.css',
+  'film.css': 'src/film/film.css',
   'icon.svg': 'src/door/icon.svg',
   'archivo.woff2': join(FONT, 'files/archivo-latin-standard-normal.woff2'),
   'archivo-LICENSE': join(FONT, 'LICENSE'),
@@ -29,20 +30,24 @@ const PAGE: Files = {
   'round.css': 'src/pages/round.css',
 }
 
-/** All that somebody gets who is not logged in. */
+/** All that somebody gets who is not logged in: the login, and the page for friends. */
 const DOOR: Files = {
   ...SHARED,
   'index.html': 'src/door/index.html',
   'door.css': 'src/door/door.css',
+  'watch.html': 'src/door/watch.html',
+  'watch.css': 'src/door/watch.css',
+  'notice.html': 'src/door/notice.html',
 }
 
-/** What the browser runs, all in one file, with the files beside it. */
-const forBrowser = (name: string, entry: string, files: Files): Options => ({
-  entry: { [name]: entry },
+/** What the browser runs, one file for each page, with the files beside it. */
+const forBrowser = (name: string, entry: Files, files: Files): Options => ({
+  entry,
   outDir: `dist/${name}`,
   format: ['esm'],
   platform: 'browser',
   minify: true,
+  splitting: false,
   noExternal: [/./],
   define: { 'process.env.NODE_ENV': '"production"' },
   async onSuccess() {
@@ -85,8 +90,12 @@ const builds: Options[] = [
       },
     ],
   },
-  forBrowser('page', 'src/pages/page.tsx', PAGE),
-  forBrowser('door', 'src/door/door.tsx', DOOR),
+  forBrowser('page', { page: 'src/pages/page.tsx' }, PAGE),
+  forBrowser(
+    'door',
+    { door: 'src/door/door.tsx', watch: 'src/door/watch.tsx' },
+    DOOR
+  ),
 ]
 
 export default builds

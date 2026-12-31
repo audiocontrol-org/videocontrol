@@ -29,6 +29,7 @@ export const HEADERS = {
     "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff',
+  'X-Robots-Tag': 'noindex',
 }
 
 export const say = (status: number, text: string): Response =>

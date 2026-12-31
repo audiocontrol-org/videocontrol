@@ -1,5 +1,6 @@
 import { Lock } from '@/pages/Binding'
-import { clock, timeOf } from '@/pages/times'
+import { clock } from '@/film/clock'
+import { timeOf } from '@/pages/times'
 import { scenesOf } from '@/scenes'
 import {
   Picture,

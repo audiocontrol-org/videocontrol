@@ -5,6 +5,7 @@
 import { addressOf } from '@/address'
 import { atOnce } from '@/atOnce'
 import { readNow, withdraw } from '@/editions'
+import { asFriend, checkFriends } from '@/drivers/checkFriends'
 import { findingsOf, must, type Finding } from '@/drivers/finding'
 import { LOG_IN_FIRST, type StoredFile } from '@/answers'
 import { PAGES } from '@/gate'
@@ -270,6 +271,8 @@ function checksOf(place: CheckedPlace) {
           ])
             must(status === 401, `${at}${path} answered ${status}`)
     },
+    'Only a link opens a video for friends': () =>
+      checkFriends({ store, ask, earlier: place.earlier }),
     'Nobody on the way keeps a copy': () =>
       asVisitor(async ({ cookie }) => {
         const paths = ['/', '/review.json', ...[...files.keys()].map(fileAt)]
@@ -287,7 +290,10 @@ function checksOf(place: CheckedPlace) {
   const last: typeof checks = {
     'Nobody gets anything after it is withdrawn': () =>
       asVisitor(async ({ cookie }) => {
-        await withdraw(store)
+        await asFriend({ store, ask }, async (friend) => {
+          await withdraw(store)
+          await friend.getsNothing()
+        })
         await getsNothing({ cookie })
         await getsNothing()
       }),

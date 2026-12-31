@@ -21,10 +21,17 @@ export const isOpen = (
   asked: string | null
 ): asked is string => asked !== null && (asked === edition || asked === before)
 
-async function* piecesOf(
-  { store, mayGoOn }: Seen,
-  [edition, id]: readonly [edition: string, id: string],
-  { first, last }: Part
+/** A file that is kept in pieces. */
+interface InPieces {
+  store: ReviewStore
+  keyOf(piece: number): string
+  /** Asked before each further piece. */
+  mayGoOn(): Promise<boolean>
+}
+
+export async function* piecesOf(
+  { first, last }: Part,
+  { store, keyOf, mayGoOn }: InPieces
 ): AsyncGenerator<Uint8Array> {
   for (
     let piece = Math.floor(first / PIECE);
@@ -32,11 +39,11 @@ async function* piecesOf(
     piece += 1
   ) {
     const start = piece * PIECE
-    if (start > first && !(await mayGoOn(edition))) {
+    if (start > first && !(await mayGoOn())) {
       throw new Error('This cannot be seen any more')
     }
-    const stored = await store.get(pieceKey(edition, id, piece))
-    if (!stored) throw new Error(`A piece of ${id} is missing`)
+    const stored = await store.get(keyOf(piece))
+    if (!stored) throw new Error(`Piece ${piece} is missing`)
     yield stored.value.subarray(Math.max(first - start, 0), last + 1 - start)
   }
 }
@@ -61,7 +68,13 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     return {
       ...{ size, piece: PIECE },
       read: (part = wholeOf(size)) =>
-        streamOf(piecesOf(seen, [edition, id], part)),
+        streamOf(
+          piecesOf(part, {
+            store: seen.store,
+            keyOf: (piece) => pieceKey(edition, id, piece),
+            mayGoOn: () => seen.mayGoOn(edition),
+          })
+        ),
     }
   },
   page: seen.page,

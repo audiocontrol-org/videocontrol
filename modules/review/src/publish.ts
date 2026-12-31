@@ -1,12 +1,14 @@
 /** Puts a review online, step by step. Nothing is shown before it was tried. */
 import { readFile } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
+import { clearOthers } from '@/clear'
 import type { OnlinePlace } from '@/drivers/driver'
 import { fileAt } from '@/drivers/local'
 import { readEdition, readNow, withdraw } from '@/editions'
 import { pageKey } from '@/pagesIn'
 import { putReview } from '@/put'
 import type { Described } from '@/review'
+import { clearFilms } from '@/share'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
 import { belongTo } from '@/whose'
@@ -31,20 +33,13 @@ export interface Publishing {
   say: Say
 }
 
-async function clear(store: ReviewStore, prefix: string, keep: RegExp) {
-  const keys = (await store.list(prefix)).filter((key) => !keep.test(key))
-  await atOnce(keys, (key) => store.delete(key))
-}
-
-/** Removes all editions and pages that nobody can see any more. */
+/** Removes all editions, pages and videos that nobody can see any more. */
 async function clearOld(store: ReviewStore): Promise<void> {
   const now = await readNow(store)
   const kept = [now?.edition, now?.before].filter((one) => one != null)
-  const beginning = (prefix: string, ids: readonly string[]) =>
-    // Without an id nothing is kept
-    new RegExp(`^${prefix}(${ids.join('|') || '(?!)'})/`)
-  await clear(store, KEYS.editions, beginning(KEYS.editions, kept))
-  if (now) await clear(store, KEYS.gates, beginning(KEYS.gates, [now.gate]))
+  await clearOthers(store, KEYS.editions, kept)
+  if (now) await clearOthers(store, KEYS.gates, [now.gate])
+  await clearFilms(store)
 }
 
 /** The video, and some of the pictures: all go the same way. */

@@ -11,13 +11,21 @@ export const GATE = 'gate-1'
 export const fileOf = (text: string): StoredFile =>
   fileFrom(new TextEncoder().encode(text))
 
+const DOOR: Partial<Record<string, string>> = {
+  ...{ 'index.html': 'the door', 'door.js': 'the door' },
+  'watch.html': '<title>{{title}}</title>',
+  'notice.html': '{{title}}: {{line}}',
+}
+
 type Pages = Pick<OnlineSite, 'page' | 'door'>
 
 export const fakePages: Pages = {
   page: async (name) =>
     name === 'index.html' ? fileOf('the review page') : undefined,
-  door: async (name) =>
-    ['index.html', 'door.js'].includes(name) ? fileOf('the door') : undefined,
+  door: async (name) => {
+    const text = DOOR[name]
+    return text === undefined ? undefined : fileOf(text)
+  },
 }
 
 /** A gate with a store and a login service. Nothing is published yet. */

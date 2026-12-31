@@ -1,34 +1,4 @@
 /* The video and its scenes */
-.screen {
-  position: relative;
-}
-.screen video {
-  background: var(--ink);
-}
-.play {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  min-height: clamp(56px, 6vw, 72px);
-  padding: 8px 28px 8px 24px;
-  border-radius: 40px;
-  border: 0;
-  background: var(--ink);
-  color: var(--light);
-  font-size: clamp(18px, 2vw, 24px);
-  font-weight: 650;
-  white-space: nowrap;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 20px;
-}
 .controls .now {
   flex: 1 1 240px;
   min-width: 0;

@@ -58,7 +58,7 @@ export async function change(
   return store.set(KEYS.now, value, found?.mark ?? null)
 }
 
-/** Shows nothing any more and logs everybody out. Wins over every change. */
+/** Shows nothing any more, logs everybody out and ends all links. Wins over every change. */
 export async function withdraw(store: ReviewStore): Promise<void> {
   for (let isDone = false; !isDone; ) {
     const now = await readNow(store)
@@ -68,5 +68,6 @@ export async function withdraw(store: ReviewStore): Promise<void> {
       ...{ gate: now.gate, takesComments: false },
     })
   }
-  for (const key of await store.list(KEYS.sessions)) await store.delete(key)
+  for (const prefix of [KEYS.sessions, KEYS.links])
+    for (const key of await store.list(prefix)) await store.delete(key)
 }

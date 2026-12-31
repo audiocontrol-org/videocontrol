@@ -1,4 +1,5 @@
-import { clock, shareAt } from '@/pages/times'
+import { clock } from '@/film/clock'
+import { shareAt } from '@/pages/times'
 import { scenesOf } from '@/scenes'
 import { actText, STATES } from '@/pages/words'
 import type { Act, Review, Scene } from '@/view'

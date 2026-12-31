@@ -66,26 +66,9 @@ main {
   max-width: 42rem;
   white-space: pre-line;
 }
-.time {
-  font-variant-numeric: tabular-nums;
-}
 blockquote {
   font-size: 20px;
   line-height: 1.35;
-}
-.solid {
-  font-weight: 600;
-  min-height: 44px;
-  min-width: 92px;
-  padding: 10px 18px;
-  border-radius: 4px;
-  border: var(--line);
-  background: var(--light);
-}
-.solid[aria-pressed='true'],
-.dark {
-  background: var(--ink);
-  color: var(--light);
 }
 .jump {
   background: none;
