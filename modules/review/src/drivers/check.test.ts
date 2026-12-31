@@ -442,7 +442,9 @@ describe('finds a place that', () => {
     it('without any login', () =>
       finds({
         ask: (request) =>
-          toOther(request) && !request.headers.has('cookie')
+          toOther(request) &&
+          !isForFriends(request) &&
+          !request.headers.has('cookie')
             ? inOwn(withHeader(request, 'cookie', cookie))
             : place.ask(request),
       }))

@@ -13,9 +13,10 @@ import {
   showIn,
   type FakeSite,
 } from '@/online.fakes'
-import { invite, remove } from '@/people'
+import { admit, invite, remove } from '@/people'
 import { putReview } from '@/put'
 import { sectionOf } from '@/section'
+import { begin } from '@/session'
 import { shareFilm } from '@/share'
 import { changeSite, closeSite } from '@/site'
 import type { Sent } from '@/view'
@@ -128,6 +129,14 @@ describe('one login', () => {
     expect(await see('calm', theirs)).toBe(200)
     expect(await see('boat', theirs)).toBe(401)
     expect(await see('calm', headers)).toBe(401)
+  })
+
+  it('opens nothing with the seat of somebody else', async () => {
+    const seat = await admit(inside('boat'), proven(SAM))
+    const cookie = await begin(site.store, proven(MIKA), { boat: seat ?? '' })
+    const headers = { cookie: cookie.split(';')[0] }
+    expect((await told('/calm/review.json', { headers })).status).toBe(200)
+    expect((await told('/boat/review.json', { headers })).status).toBe(401)
   })
 
   it('works although the list of people of one video is broken', async () => {
