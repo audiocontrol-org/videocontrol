@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { fileUrl, Ring } from '@/pages/parts'
+import { Picture, Ring } from '@/pages/parts'
 import { Respond } from '@/pages/Respond'
 import { Options } from '@/pages/Options'
 import { aboutItem, itemId, roundId } from '@/pages/places'
@@ -68,7 +68,7 @@ function Pictures({
   return (
     <div className="stack">
       <div className={ringed ? 'chosen' : ''}>
-        <img src={fileUrl(shown.picture)} alt={shown.alt} />
+        <Picture id={shown.picture} alt={shown.alt} />
         {ringed && <Ring />}
       </div>
       <div className="controls">

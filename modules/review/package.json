@@ -43,6 +43,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
+    "@netlify/blobs": "11.1.15",
     "@types/node": "^20.11.5",
     "@types/react": "^18.2.48",
     "@types/react-dom": "^18.2.18",
@@ -50,6 +51,7 @@
     "@videocontrol/command": "workspace:*",
     "@videocontrol/project": "workspace:*",
     "@videocontrol/video-core": "workspace:*",
+    "esbuild": "0.27.3",
     "playwright": "1.66.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",

@@ -1,7 +1,5 @@
 /** Lets Tailscale say who sends a request from another device. */
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
-import { hasCode } from '@videocontrol/command'
+import { runToEnd } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
 import { DIRECTOR } from '@/drivers/director'
@@ -17,20 +15,19 @@ const whoShape = z.object({
 })
 type Who = z.output<typeof whoShape>
 
-const run = promisify(execFile)
-
 /** What Tailscale knows of an address with or without a port, as JSON. */
 export async function askTailscale(address: string): Promise<string> {
-  try {
-    const { stdout } = await run('tailscale', ['whois', '--json', address])
-    return stdout
-  } catch (error) {
-    if (!hasCode(error, 'ENOENT')) throw error
-    throw new Error(
-      'There is no command "tailscale". --tailnet needs it, to know who looks at the review',
-      { cause: error }
-    )
-  }
+  const { isDone, out, err } = await runToEnd(
+    'tailscale',
+    ['whois', '--json', address],
+    {
+      ...{ folder: process.cwd(), patience: 10_000 },
+      missing:
+        'There is no command "tailscale". --tailnet needs it, to know who looks at the review',
+    }
+  )
+  if (isDone) return out
+  throw new Error(`Tailscale does not say who this is. ${err.trim()}`)
 }
 
 const hostOf = (from: string): string => from.slice(0, from.lastIndexOf(':'))
@@ -64,7 +61,12 @@ export async function tailnetLogin(
         id === owner.UserProfile.LoginName
         ? DIRECTOR
         : // The address of the account stays here
-          { ...{ id: 'visitor', name }, isDirector: false, mayWrite: false }
+          {
+            ...{ id: 'visitor', name },
+            isDirector: false,
+            mayWrite: false,
+            isLoggedIn: false,
+          }
     },
   }
 }

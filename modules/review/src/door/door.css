@@ -1,0 +1,61 @@
+/* The page to log in: an empty screen before the show. */
+#door {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 68px);
+}
+.screen {
+  min-height: min(554px, calc(100vh - 40px));
+  padding: clamp(28px, 6vw, 80px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 18px;
+  border-radius: 2px;
+  background: var(--ink);
+  color: var(--light);
+}
+.screen h1 {
+  font-size: clamp(36px, 4.6vw, 60px);
+  line-height: 1;
+}
+.screen p {
+  max-width: 38rem;
+  font-size: clamp(18px, 1.6vw, 21px);
+  overflow-wrap: anywhere;
+}
+.screen .note {
+  font-size: 15px;
+  color: #d6d8d7;
+}
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+.way {
+  flex: 1 1 240px;
+  max-width: 320px;
+  min-height: 56px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 4px;
+  background: var(--light);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+  text-align: center;
+  text-decoration: none;
+}
+.screen :focus-visible {
+  outline-color: #ffd22e;
+}
+@media (max-width: 640px) {
+  .way {
+    max-width: none;
+  }
+}

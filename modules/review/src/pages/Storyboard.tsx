@@ -2,7 +2,7 @@ import { Lock } from '@/pages/Binding'
 import { clock, timeOf } from '@/pages/times'
 import { scenesOf } from '@/scenes'
 import {
-  fileUrl,
+  Picture,
   ItemLinks,
   Ring,
   Row,
@@ -37,7 +37,7 @@ const ShotPicture = ({
       className={`stop stack close shot ${shot === found ? 'found' : ''}`}
     >
       <div className={ringed ? 'chosen' : ''}>
-        <img src={fileUrl(shot.picture)} alt={shot.alt} loading="lazy" />
+        <Picture id={shot.picture} alt={shot.alt} loading="lazy" />
         {ringed && <Ring />}
       </div>
       <div>

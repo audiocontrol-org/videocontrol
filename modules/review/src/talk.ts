@@ -1,7 +1,21 @@
 /** Who may read which comments, and which of them wait for an answer. */
-import type { About, Account, Comment, Item, Round, Talk } from '@/view'
+import type {
+  About,
+  Account,
+  Comment,
+  Item,
+  Press,
+  Pressing,
+  Review,
+  Round,
+  Talk,
+} from '@/view'
 
 export const LONGEST_TEXT = 4000
+
+/** The version of the video that somebody sees. Null if there is none yet. */
+export const versionIn = ({ video }: Pick<Review, 'video'>): string | null =>
+  video?.version ?? null
 
 /** What people can say about anything, in the order of the form. */
 export const REMARKS = [
@@ -27,6 +41,9 @@ export const aboutKey = (about: About): string => {
 export const isChoice = ({ kind }: Pick<Comment, 'kind'>): boolean =>
   CHOICES.some((choice) => choice === kind)
 
+const isLater = (one: Comment, other: Comment): boolean =>
+  one.at === other.at ? one.id > other.id : one.at > other.at
+
 /** All but the choices that the same person has changed since. */
 export const standing = (comments: readonly Comment[]): readonly Comment[] =>
   comments.filter(
@@ -34,7 +51,7 @@ export const standing = (comments: readonly Comment[]): readonly Comment[] =>
       !isChoice(one) ||
       !comments.some(
         (later) =>
-          later.id > one.id &&
+          isLater(later, one) &&
           isChoice(later) &&
           later.by.id === one.by.id &&
           aboutKey(later.about) === aboutKey(one.about)
@@ -93,7 +110,14 @@ export function commentsFor(
   comments: readonly Comment[],
   rounds: readonly Round[]
 ): Talk {
-  const all = standing(comments)
+  const all = standing(comments).flatMap((one): Comment[] => {
+    if (!one.waits || me.isDirector) return [one]
+    // Others do not even learn that there is one
+    if (one.by.id !== me.id) return []
+    // Its writer does not learn what the screening said
+    const is = one.waits.is === 'kept back' ? 'kept back' : 'waiting'
+    return [{ ...one, waits: { is, reason: null } }]
+  })
   const isShown = ({ about }: Comment) =>
     me.isDirector || isOver(about, rounds) || hasWritten(all, me, about)
   const hidden = new Map<string, Talk['hidden'][number]>()
@@ -124,3 +148,25 @@ export const waiting = (
   standing(comments).filter(
     ({ id, kind }) => kind !== 'nothing' && !answered.has(id)
   )
+
+/** Two presses decide the same if this is the same. */
+export const subjectOf = (press: Press): string =>
+  JSON.stringify(press.type === 'lock' ? press.locks : press.proposal)
+
+/** What became of this decision, if it was made online. */
+export const pressingOf = (
+  pressed: readonly Pressing[],
+  press: Press
+): Pressing | undefined =>
+  pressed.find((one) => subjectOf(one.press) === subjectOf(press))
+
+/** The option that was pressed online for an item, if one was. */
+export const pressedFor = (
+  pressed: readonly Pressing[],
+  { decision }: Pick<Item, 'decision'>
+): Pressing | undefined =>
+  decision &&
+  // Which one it was does not matter for finding it
+  pressingOf(pressed, {
+    ...{ type: 'decide', proposal: decision.proposal, option: '' },
+  })

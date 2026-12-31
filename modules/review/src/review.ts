@@ -15,7 +15,7 @@ import {
   type Stop,
   type Version,
 } from '@videocontrol/project'
-import { readComments } from '@/comments'
+import { readComments } from '@/commentsFile'
 import { decisionOn, lockableOf, isShown } from '@/decisions'
 import {
   FOUNDATIONS,
@@ -23,7 +23,7 @@ import {
   readActs,
   readDocument,
   readFoundations,
-  readTitle,
+  readSettings,
   type PlannedScene,
 } from '@/files'
 import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
@@ -164,7 +164,7 @@ async function lockableIn(
 }
 
 export async function describe(folder: string): Promise<Described> {
-  const title = await readTitle(folder)
+  const { title } = await readSettings(folder)
   const [project, acts, shots, foundations, comments] = await Promise.all([
     openProject(folder),
     readActs(folder),
@@ -246,6 +246,7 @@ export async function describe(folder: string): Promise<Described> {
   const span = shown && spanOf(shown.version.pictures)
   return {
     review: {
+      edition: null,
       ...{ title, stage: STAGES[project.state.stage], map: project.map },
       length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
       video: span && { ...span, version: shown.version.name },

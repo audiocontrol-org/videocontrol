@@ -1,9 +1,6 @@
-/** What people wrote about a video: how it is read, checked and kept. */
-import { join } from 'node:path'
-import { readIfThere, writeJson } from '@videocontrol/command'
-import { readJson, readShape } from '@videocontrol/project'
+/** What people write about a video: how it is read and checked. */
+import { readShape } from '@videocontrol/project'
 import { z } from 'zod'
-import { reviewIn } from '@/files'
 import { CHOICES, LONGEST_TEXT, REMARKS } from '@/talk'
 import type { About, Comment, Sent } from '@/view'
 
@@ -19,6 +16,8 @@ const aboutShape = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('video') }),
 ]) satisfies z.ZodType<About>
 
+export const keyShape = z.string().regex(/^[0-9a-f]{64}$/, 'is no key')
+
 /** What the page sends. All else comes from the gate. */
 const sentShape = z.strictObject({
   about: aboutShape,
@@ -27,19 +26,24 @@ const sentShape = z.strictObject({
   option: z.string().nullable(),
   text: z.string().max(LONGEST_TEXT),
   version: z.string().nullable(),
+  edition: z.string().nullable(),
+  key: keyShape,
 }) satisfies z.ZodType<Sent>
 
-const commentsShape = z.array(
-  sentShape.extend({
-    id: z.int().positive(),
-    at: z.iso.datetime(),
-    by: z.strictObject({
-      id: z.string(),
-      name: z.string(),
-      isDirector: z.boolean(),
-    }),
-  })
-) satisfies z.ZodType<Comment[]>
+/** As the project keeps it. */
+export const commentShape = sentShape.omit({ edition: true }).extend({
+  id: z.int().positive(),
+  at: z.iso.datetime(),
+  by: z.strictObject({
+    id: z.string(),
+    name: z.string(),
+    isDirector: z.boolean(),
+  }),
+  key: keyShape.optional(),
+})
+export const commentsShape = z.array(commentShape) satisfies z.ZodType<
+  Comment[]
+>
 
 /** Without what cannot be seen, which could hide something from a reader. */
 const visibleText = (text: string): string =>
@@ -63,27 +67,4 @@ export function readSent(value: unknown): Sent {
     throw new Error('The comment says nothing')
   }
   return { ...sent, text }
-}
-
-const fileIn = (folder: string): string =>
-  join(reviewIn(folder), 'comments.json')
-
-export async function readComments(
-  folder: string
-): Promise<readonly Comment[]> {
-  const file = fileIn(folder)
-  const text = await readIfThere(file)
-  return text === undefined
-    ? []
-    : readShape(commentsShape, readJson(text, file), file)
-}
-
-/** Adds one at the end, with the next number. One at a time. */
-export async function addComment(
-  folder: string,
-  comment: Omit<Comment, 'id'>
-): Promise<void> {
-  const comments = await readComments(folder)
-  const id = Math.max(0, ...comments.map((one) => one.id)) + 1
-  await writeJson(fileIn(folder), [...comments, { id, ...comment }])
 }

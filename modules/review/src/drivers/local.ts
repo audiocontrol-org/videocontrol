@@ -14,13 +14,9 @@ import {
 } from '@videocontrol/command'
 import { recordPressed } from '@videocontrol/project'
 import { streamOf } from '@/bytes'
-import { addComment, readComments } from '@/comments'
-import {
-  createGate,
-  type Login,
-  type ReviewPlace,
-  type StoredFile,
-} from '@/gate'
+import { addComment, readComments } from '@/commentsFile'
+import type { StoredFile } from '@/answers'
+import { createGate, type Login, type ReviewPlace } from '@/gate'
 import { DIRECTOR } from '@/drivers/director'
 import { tailnetLogin } from '@/drivers/tailnet'
 import { listenerOf } from '@/http'
@@ -44,7 +40,8 @@ async function* chunksOf(
   }
 }
 
-async function fileAt(path: string): Promise<StoredFile | undefined> {
+/** Undefined if there is no such file. */
+export async function fileAt(path: string): Promise<StoredFile | undefined> {
   const found = await ifThere(stat(path))
   if (!found?.isFile()) return undefined
   return {
@@ -53,39 +50,49 @@ async function fileAt(path: string): Promise<StoredFile | undefined> {
   }
 }
 
+/** Describes a review, and makes all the files that it names. */
+export async function makeReview(folder: string): Promise<Described> {
+  const described = await describe(folder)
+  const { shown } = described
+  if (shown) {
+    await takeStills(folder, shown.version, shown.video, shown.times)
+  }
+  return described
+}
+
 /** Reads the review anew each time it is asked for, so it is never out of date. */
 export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   let latest: Promise<Described> | undefined
   let reading: Promise<Described> | undefined
-  async function read(): Promise<Described> {
-    const described = await describe(folder)
-    const { shown } = described
-    if (shown) {
-      await takeStills(folder, shown.version, shown.video, shown.times)
-    }
-    return described
-  }
-  let writing: Promise<void> = Promise.resolve()
+  let writing: Promise<unknown> = Promise.resolve()
   return {
     comments: () => readComments(folder),
-    add(comment) {
-      // One after the other, or one of two would be lost
-      const written = writing.then(() => addComment(folder, comment))
-      writing = written.catch(() => undefined)
-      return written
+    // They are in the review at once
+    pressed: async () => [],
+    takes: {
+      async add(comment) {
+        // One after the other, or one of two would be lost
+        const written = writing.then(() => addComment(folder, comment))
+        writing = written.catch(() => undefined)
+        await written
+        return 'kept'
+      },
+      async record(pressed) {
+        await recordPressed(folder, pressed, new Date().toISOString())
+        return true
+      },
     },
-    record: (pressed) =>
-      recordPressed(folder, pressed, new Date().toISOString()),
     async review() {
       // Two loads at the same moment share one reading, and its stills
       if (!reading) {
-        reading = read().finally(() => (reading = undefined))
+        reading = makeReview(folder).finally(() => (reading = undefined))
         latest = reading
       }
       return (await reading).review
     },
-    async file(id) {
-      const { files } = await (latest ??= read())
+    async file(id, edition) {
+      if (edition !== null) return undefined
+      const { files } = await (latest ??= makeReview(folder))
       const path = files.get(id)
       return path === undefined ? undefined : fileAt(path)
     },

@@ -1,4 +1,5 @@
 /** What a review is made of, as the pages get it. */
+import type { Hold } from '@/screening'
 import type { CHOICES, REMARKS } from '@/talk'
 import type { Area } from '@videocontrol/project'
 
@@ -90,6 +91,8 @@ export interface Question {
 }
 
 export interface Review {
+  /** The id of what was published. Null on the computer where it is made. */
+  edition: string | null
   title: string
   stage: string
   /** The length of the song, as far as the scenes say. */
@@ -159,6 +162,8 @@ export interface Account {
   readonly name: string
   readonly isDirector: boolean
   readonly mayWrite: boolean
+  /** Whether they can log out, which nobody can on their own computer. */
+  readonly isLoggedIn: boolean
 }
 
 /** What a comment is about. Names, because the numbers of scenes can change. */
@@ -183,12 +188,36 @@ export interface Answer {
 export interface Sent extends Answer {
   /** The one that the person sees. */
   version: string | null
+  /** The same of the whole review. */
+  edition: string | null
+  /** Made by the page, so that nothing counts twice if it is sent twice. */
+  key: string
 }
 
-export interface Comment extends Sent {
+/** Why others do not see a comment yet. */
+export interface Waits {
+  is: 'waiting' | 'held' | 'kept back'
+  /** Only the director learns it. */
+  reason: Hold | null
+}
+
+export interface Comment extends Answer {
   id: number
   at: string
   by: { id: string; name: string; isDirector: boolean }
+  version: string | null
+  /** Those from before there were keys have none. */
+  key?: string
+  /** Undefined if everybody may read it. */
+  waits?: Waits
+}
+
+/** Something that the director pressed online. The project gets it later. */
+export interface Pressing {
+  press: Press
+  at: string
+  state: 'waiting' | 'recorded' | 'not possible'
+  why: string | null
 }
 
 /** Comments that somebody does not see yet. */
@@ -235,5 +264,7 @@ export interface Talk {
 
 /** What the pages get: the review, who looks at it, and what they may read. */
 export interface Shown extends Review, Talk {
+  /** Only for the director. */
+  pressed: readonly Pressing[]
   me: Account
 }

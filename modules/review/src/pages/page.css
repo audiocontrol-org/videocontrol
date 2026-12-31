@@ -1,97 +1,3 @@
-@font-face {
-  font-family: Archivo;
-  src: url('./archivo.woff2') format('woff2');
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  font-display: swap;
-}
-
-:root {
-  --ground: #c4c6c5;
-  --ink: #1b1d20;
-  --quiet: #35383c;
-  --light: #fbfbfa;
-  --now: #ffd22e;
-  --ahead: #55585c;
-  --line: 1.5px solid var(--ink);
-  --stripes: repeating-linear-gradient(
-    135deg,
-    var(--ink) 0 3px,
-    var(--light) 3px 6px
-  );
-  --below-map: 116px;
-}
-
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: var(--ground);
-  color: var(--ink);
-  font:
-    17px/1.5 Archivo,
-    'Helvetica Neue',
-    Arial,
-    sans-serif;
-}
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  font-stretch: 75%;
-  font-weight: 650;
-  line-height: 1.05;
-  text-wrap: balance;
-}
-h1 {
-  font-size: clamp(50px, 7.6vw, 108px);
-  line-height: 0.94;
-  letter-spacing: -0.015em;
-}
-h2 {
-  font-size: clamp(36px, 4.6vw, 60px);
-  line-height: 1;
-}
-h3 {
-  font-size: clamp(30px, 3vw, 40px);
-}
-h4 {
-  font-size: 26px;
-}
-p,
-ul,
-dl,
-dd,
-figure,
-blockquote {
-  margin: 0;
-  padding: 0;
-}
-ul {
-  list-style: none;
-}
-a {
-  color: inherit;
-  text-underline-offset: 4px;
-}
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
-}
-img,
-video {
-  display: block;
-  width: 100%;
-  border-radius: 2px;
-}
-:focus-visible {
-  outline: 3px solid #1746a2;
-  outline-offset: 3px;
-}
-
 /* The page */
 .top {
   position: sticky;
@@ -241,6 +147,14 @@ blockquote {
 .menu-list .small {
   font-weight: 400;
   font-size: 14px;
+}
+
+.menu-out {
+  display: flex;
+  flex-direction: column;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: var(--line);
 }
 
 /* One look for each state, in the bar and beside its name */

@@ -1,8 +1,9 @@
 import { decideLabel } from '@/labels'
 import { Binding } from '@/pages/Binding'
-import { fileUrl, Ring } from '@/pages/parts'
+import { Picture, Ring } from '@/pages/parts'
 import { choiceOf, talkAbout, useSending, useTalking } from '@/pages/talking'
 import { dayText, listText } from '@/pages/words'
+import { pressedFor } from '@/talk'
 import type { About, Comment, Item } from '@/view'
 
 /** Such as "Sam and Mika chose this.", for the director. */
@@ -24,7 +25,7 @@ const whoChose = (
 
 /** Pictures of which one can be chosen, or none, as long as that is open. */
 export function Options({
-  item: { name, options, decision },
+  item,
   about,
   isOver,
 }: {
@@ -33,6 +34,7 @@ export function Options({
   /** Whether nobody answers here any more. */
   isOver: boolean
 }): JSX.Element {
+  const { name, options, decision } = item
   const talking = useTalking()
   const { me } = talking
   const { sending, problem, send } = useSending()
@@ -42,7 +44,13 @@ export function Options({
     ({ by, kind }) => by.isDirector && (kind === 'choice' || kind === 'neither')
   )?.option
   const own = isOver ? directors : choiceOf(comments, me)
-  const choice = decided ? decided.what : own
+  const made = pressedFor(talking.pressed, item)
+  const isMade = made !== undefined && made.state !== 'not possible'
+  const choice = decided
+    ? decided.what
+    : isMade && made.press.type === 'decide'
+      ? made.press.option
+      : own
   /** Others only answer, also where the director decides. */
   const binds = decision !== undefined && me.isDirector
   const isOpen = !isOver && !decided && (!binds || decision.opens !== undefined)
@@ -79,7 +87,8 @@ export function Options({
     if (decided) {
       return `Decided on ${dayText(decided.at)}: ${decided.what}`
     }
-    if (isOver) return ''
+    // The button that was pressed says what became of it
+    if (isOver || made) return ''
     if (!isOpen)
       return 'This cannot be decided here now. The agent can tell you why.'
     if (binds) {
@@ -97,7 +106,7 @@ export function Options({
         {options.map((option) => (
           <div key={option.name} className="stack close">
             <div className={option.name === choice ? 'chosen' : ''}>
-              <img src={fileUrl(option.picture)} alt={option.alt} />
+              <Picture id={option.picture} alt={option.alt} />
               {option.name === choice && <Ring />}
             </div>
             {binds && whoChose(comments, option.name) !== '' && (
@@ -111,7 +120,7 @@ export function Options({
         <p>{whoChose(comments, null)}</p>
       )}
       <div className="controls">
-        {isOpen && button(null, none)}
+        {isOpen && !made && button(null, none)}
         <span role="status">{status()}</span>
       </div>
       {problem !== undefined && <p role="alert">{problem}</p>}

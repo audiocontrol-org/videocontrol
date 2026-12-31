@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react'
 import { Lock } from '@/pages/Binding'
 import { Options } from '@/pages/Options'
-import { fileUrl } from '@/pages/parts'
-import { aboutItem, itemId, placeOfAbout, type Place } from '@/pages/places'
-import { Said } from '@/pages/Respond'
+import { cameIn, Held, heldIn } from '@/pages/Held'
+import { aboutItem, itemId, placeOfAbout } from '@/pages/places'
+import { PlaceRow, Said } from '@/pages/Respond'
 import { Scenes } from '@/pages/Round'
 import { choiceOf, talkAbout } from '@/pages/talking'
-import { answeredIn, isUndecided, waiting } from '@/talk'
+import { isUndecided, pressedFor, pressingOf } from '@/talk'
 import type { About, Item, Lockable, Round, Shown } from '@/view'
 
 /** What the director has not decided, with the round that asks. Newest first. */
@@ -23,44 +22,30 @@ const countOf = (count: number, one: string, many: string): string[] =>
 
 /** What waits for the director. Empty if nothing does. */
 export function waitingText(shown: Shown): string {
+  const { pressed } = shown
   const undecided = openDecisions(shown).filter(
     ({ round, item }) =>
+      !pressedFor(pressed, item) &&
       choiceOf(talkAbout(shown, aboutItem(round, item)).comments, shown.me) ===
-      undefined
+        undefined
   )
   const [first = '', ...rest] = [
     ...countOf(undecided.length, 'decision is yours', 'decisions are yours'),
     ...countOf(
-      shown.lockable.length,
+      shown.lockable.filter(
+        ({ locks }) => !pressingOf(pressed, { type: 'lock', locks: [...locks] })
+      ).length,
       'thing can be locked',
       'things can be locked'
+    ),
+    ...countOf(
+      heldIn(shown).length,
+      'comment is not passed on yet',
+      'comments are not passed on yet'
     ),
   ]
   return [first, ...rest.map((text) => text.toLowerCase())].join(', ')
 }
-
-/** Something beside its picture, with the way to where it is. */
-const PlaceRow = ({
-  place: { name, href, picture },
-  children,
-}: {
-  place: Place
-  children: ReactNode
-}): JSX.Element => (
-  <div className="came">
-    {picture === undefined ? <span /> : <img src={fileUrl(picture)} alt="" />}
-    {children}
-    <div>
-      {name}
-      <br />
-      <a href={href}>
-        {href.startsWith('/archive')
-          ? 'Open in the archive'
-          : 'Open on the review page'}
-      </a>
-    </div>
-  </div>
-)
 
 function LockRow({
   review,
@@ -86,8 +71,8 @@ function LockRow({
 
 /** What came in, and what waits for a decision. Only the director sees it. */
 export function Responses({ shown }: { shown: Shown }): JSX.Element {
-  const { lockable, comments, rounds, me } = shown
-  const came = waiting(comments, answeredIn(rounds))
+  const { lockable, me } = shown
+  const came = cameIn(shown)
   return (
     <>
       <div className="stack">
@@ -128,6 +113,7 @@ export function Responses({ shown }: { shown: Shown }): JSX.Element {
           </div>
         </section>
       )}
+      <Held shown={shown} />
       <section id="came" className="stop part" tabIndex={-1}>
         <div className="stack close">
           <h2>What the agent has</h2>

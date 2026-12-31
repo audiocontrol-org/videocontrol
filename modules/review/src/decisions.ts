@@ -11,9 +11,10 @@ import { z } from 'zod'
 import { decideLabel, lockLabel } from '@/labels'
 import { areaOf, nameOf, titleOf } from '@/opened'
 import { scenesOf } from '@/scenes'
+import { versionIn } from '@/talk'
 import type { Decision, Lockable, Review, SentPress } from '@/view'
 
-const pressShape = z.strictObject({
+export const pressShape = z.strictObject({
   press: z.discriminatedUnion('type', [
     z.strictObject({ type: z.literal('lock'), locks: z.array(z.string()) }),
     z.strictObject({
@@ -74,28 +75,34 @@ export function decisionOn(
   }
 }
 
+/** What a button would write into the record, and open. */
+export interface Offered {
+  pressed: Pressed
+  opens: string
+}
+
 /**
- * The entry for what was pressed. Undefined if the review does not offer it, or
- * is not the one that the person has seen.
+ * Undefined if the review does not offer exactly this. It does not look whether
+ * the video is still the one that was seen.
  */
-export function pressedOn(
+export function offeredOn(
   review: Review,
-  { press, version, entry, mark }: SentPress
-): Pressed | undefined {
-  const shown = review.video?.version ?? null
-  if (version !== shown || entry !== review.entry) return undefined
+  { press, version, mark }: Omit<SentPress, 'entry'>
+): Offered | undefined {
   if (press.type === 'lock') {
     const { locks } = press
     const offer = review.lockable.find(
       (one) =>
         one.mark === mark && JSON.stringify(one.locks) === JSON.stringify(locks)
     )
-    return (
-      offer && {
+    if (!offer) return undefined
+    return {
+      pressed: {
         ...{ type: 'lock', words: lockLabel(offer), locks },
         ...{ holds: [], version },
-      }
-    )
+      },
+      opens: offer.opens,
+    }
   }
   const { proposal, option } = press
   const item = review.rounds
@@ -104,19 +111,31 @@ export function pressedOn(
       ({ decision, options }) =>
         decision?.proposal === proposal &&
         decision.mark === mark &&
-        decision.opens !== undefined &&
         options.some(({ name }) => name === option)
     )
   const element = item?.element
-  if (!item || element === undefined) return undefined
+  const opens = item?.decision?.opens
+  if (!item || element === undefined || opens === undefined) return undefined
   return {
-    ...{ type: 'decision', words: decideLabel(option), element, proposal },
-    decided: option,
-    turnedDown: item.options
-      .map(({ name }) => name)
-      .filter((name) => name !== option),
+    pressed: {
+      ...{ type: 'decision', words: decideLabel(option), element, proposal },
+      decided: option,
+      turnedDown: item.options
+        .map(({ name }) => name)
+        .filter((name) => name !== option),
+    },
+    opens,
   }
 }
+
+/** The same, if the review is also the one that the person has seen. */
+export const pressedOn = (
+  review: Review,
+  sent: SentPress
+): Offered | undefined =>
+  sent.version === versionIn(review) && sent.entry === review.entry
+    ? offeredOn(review, sent)
+    : undefined
 
 /** Whether the page shows what an offer locks, so that nobody locks unseen. */
 export const isShown = (

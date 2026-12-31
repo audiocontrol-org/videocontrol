@@ -1,5 +1,5 @@
 import { Lock } from '@/pages/Binding'
-import { fileUrl, Row } from '@/pages/parts'
+import { Picture, Row } from '@/pages/parts'
 import { dayText, foundText } from '@/pages/words'
 import type { Lockable, Opening } from '@/view'
 
@@ -63,7 +63,7 @@ export const OpeningPart = ({
         <Row key={found} name={<b>{foundText(found)}</b>}>
           {things.map(({ name, why, picture }) => (
             <div key={`${name} ${why}`} className="thing">
-              {picture !== undefined && <img src={fileUrl(picture)} alt="" />}
+              {picture !== undefined && <Picture id={picture} alt="" />}
               <div>
                 <b>{name}</b>
                 {why !== undefined && (

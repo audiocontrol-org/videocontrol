@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { Picture } from '@/pages/parts'
+import type { Place } from '@/pages/places'
 import {
   talkAbout,
   useDraft,
@@ -21,6 +23,39 @@ export const Said = ({
     <b>{writerOf(comment, me)}</b> {saidText(comment)}
     {comment.text !== '' && comment.kind !== 'text' && <br />}
     {comment.text !== '' && `“${comment.text}”`}
+    {comment.waits && comment.by.id === me.id && !me.isDirector && (
+      <>
+        <br />
+        <span className="small">
+          {comment.waits.is === 'kept back'
+            ? 'Only you and the director see this'
+            : 'Others see this once it was looked at'}
+        </span>
+      </>
+    )}
+  </div>
+)
+
+/** Something beside its picture, with the way to where it is. */
+export const PlaceRow = ({
+  place: { name, href, picture },
+  children,
+}: {
+  place: Place
+  children: ReactNode
+}): JSX.Element => (
+  <div className="came">
+    {picture === undefined ? <span /> : <Picture id={picture} alt="" />}
+    {children}
+    <div>
+      {name}
+      <br />
+      <a href={href}>
+        {href.startsWith('/archive')
+          ? 'Open in the archive'
+          : 'Open on the review page'}
+      </a>
+    </div>
   </div>
 )
 
@@ -36,11 +71,13 @@ function Form({
   close(): void
 }): JSX.Element {
   const { sending, problem, send } = useSending()
+  const { isLoggedIn } = useTalking().me
   const { text } = draft
   // Words are enough, and so is one of the buttons
   const kind = draft.kind ?? (text.trim() === '' ? undefined : 'text')
   async function submit(): Promise<void> {
-    if (kind && (await send({ about, kind, option: null, text }))) {
+    const answer = { about, kind, option: null, text }
+    if (kind && (await send({ ...answer, kind }, draft.key))) {
       clear()
       close()
     }
@@ -77,6 +114,13 @@ function Form({
           onChange={({ target }) => change({ text: target.value })}
         />
       </label>
+      {isLoggedIn && (
+        <p className="small">
+          An AI model from Anthropic reads this first, to keep out what is not
+          about the video. After that the agent gets it, and others who have
+          answered see it.
+        </p>
+      )}
       {problem !== undefined && <p role="alert">{problem}</p>}
       <div className="controls">
         <button

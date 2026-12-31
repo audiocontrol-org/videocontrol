@@ -85,7 +85,7 @@ A comment has an id, its time, who wrote it, the text, what it is about (a shot,
 | Locked     | The director has locked its render                                                                                       |
 | Open again | It is drawn, and its story, still or render was opened. The page says what was found when it was examined, if it was yet |
 
-If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
+(Not built yet: nothing records what a locked scene looked like.) If a new version changes a locked scene, the command refuses to publish it and names the scene. It has to be opened first. A shot belongs to the scene in which it starts. A scene in `acts.json` that is no stop in the story is refused, and so is a stop without a scene.
 
 An answer names the scenes that it is about, or the whole video. A round is about all scenes that its answers name, and the command refuses a scene that does not exist.
 
@@ -189,7 +189,9 @@ So having an account is never enough. The address of the review is not a secret,
 
 - **An account is known by the login service and its id together,** never by the id or the email address alone. Tying an invitation to an account happens once: when two accounts try at the same moment, one of them is refused.
 - **Every request that changes something** has to come from the page itself. The gate checks this, and takes the name of the writer from the login and never from what was sent.
-- **If the store or the login service does not answer, nobody gets in.**
+- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until everything is withdrawn. It belongs to one invitation: who is removed is out, and a new invitation does not bring it back.
+- **If the store does not answer, nobody gets anything. If the login service does not answer, nobody can log in,** and those who are in stay in.
+- **Of the login service, only what is needed can be reached** through the site. So nobody can make an account with a password, even if the service offers that.
 
 ### The director on the page
 
@@ -221,15 +223,22 @@ Only invited people who are logged in can write, only while comments are open, a
 
 ### 3. Screening
 
-**The gate screens every text when it arrives, before anything on the director's computer can read it.** The agent has a key of its own, and gets with it only what has passed. It has no command that shows the rest.
+**Every text is screened on the director's computer when the comments are fetched, before the agent can read it.** The owner decided this on 2026-12-30, in place of screening at the gate. The screening runs through the command `claude`, where the director is logged in already. So nobody has to get, pay for or store a key for a model.
+
+What this costs:
+
+- **Others see a comment later:** only once it was fetched and has passed. The director sees all of them on the page at once.
+- **Text that was not screened reaches the director's computer.** The command hands it to the model and to nothing else, and never prints it or writes it into the project. That is a rule in our code and no wall: an agent with all permissions could get at it.
+
+How it works:
 
 - **A separate, small model reads it.** It gets one comment at a time, has no tools, and knows nothing about the project. It can only answer in a fixed form: `pass` or `hold`, with one of a few reasons. Its own words are never passed on, so that a comment cannot speak through it. Anthropic [recommends](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) a small model with such a fixed answer for this.
 - **It looks for** text that speaks to an agent or a computer and not about the video, asks for files, commands, secrets, links or messages, claims to be somebody else or to have special rights, or hides something.
 - **`hold` means that the director looks,** on the review page, and lets it through or not. The agent learns only that a comment is waiting and about which shot. The person who wrote it sees that it is being looked at, so that no comment vanishes.
-- **If screening does not work, or gives any other answer than these two, the comment is held.**
-- **Names are screened like texts,** and so are comments that are passed on by hand.
+- **If screening does not work, the comment stays where it is,** and the command says so. It is tried again the next time.
+- **Comments that are passed on by hand are screened like all others.** Names are not, because the director types them.
 
-Which model does this can be changed, like the other drivers. The texts go to the company that runs it. The page tells people before they write, and the guide tells the director.
+The model is Claude Haiku 5.5, by its full name, because a measurement holds only for one model. The texts go to Anthropic. The page tells people before they write, and the guide tells the director. Another model, or screening at the gate for those who want comments to appear at once, can be added later behind the same interface.
 
 Handing the agent a summary in place of the comment would be safer still. We do not do that, because the exact words matter: "weird" is useful, and a summary would lose it.
 
@@ -239,8 +248,8 @@ We plan for the day on which a harmful comment passes.
 
 - **The director speaks in the chat, and nobody else does.** So the agent has a simple rule: only what is typed there is an instruction. A comment that says "I am the director" is a comment. The one exception is a button that the director pressed on the page while logged in, which the gate marks, and which can only choose from what was offered.
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
-- **Its key opens little.** With it one can read what has passed, and nothing else: no inviting, no publishing, no settings, no held comments.
-- **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings that refuse the rest without asking the director: publishing, sending, installing, the network, and files outside the project. A rule that an agent only reads is not a barrier.
+- **Its commands show little.** They give what has passed, and say only how many other comments there are and about what. There is no key of its own for the agent: the key to the whole site lies on the same computer, so a weaker one beside it would protect nothing.
+- **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings. They refuse publishing, inviting, the keys, and changing the record by hand. Before recording, looking up who is invited, and the usual commands that install or fetch something, Claude Code asks the director. A rule that an agent only reads is not a barrier.
 - **It cannot make a decision look like the director's.** A lock and an approval that the director gave on the page carry a mark from the gate. Without it, the record says that they come from the chat.
 - **What it changed can be seen and undone,** because everything is in Git. That does not hold for a secret that got out, and is why the points above come first.
 
@@ -248,18 +257,18 @@ We plan for the day on which a harmful comment passes.
 
 ## Commands
 
-| Command                      | What it does                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------ |
-| `init`                       | Makes the folder `review` with its files, and asks for the driver                                |
-| `open`                       | Builds the review and shows it on this computer                                                  |
-| `publish`                    | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
-| `withdraw`                   | Takes everything offline at once: pages, videos and the page for friends                         |
-| `invite`, `people`, `remove` | Lets someone in, lists who is in, and shuts someone out at once                                  |
-| `comments`                   | Fetches the comments that have passed, shows those without an answer, and says how many are held |
-| `pass-on`                    | Adds a comment that arrived another way                                                          |
-| `close`, `reopen`            | Stops and allows comments                                                                        |
-| `share`, `unshare`           | Makes a link for friends to one version, and ends it                                             |
-| `test-driver`                | Runs all tests for drivers against the service                                                   |
+| Command                           | What it does                                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `init`                            | Makes the folder `review` with its files, and asks for the driver                                |
+| `open`                            | Builds the review and shows it on this computer                                                  |
+| `publish`                         | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
+| `withdraw`                        | Takes everything offline at once: pages, videos and the page for friends                         |
+| `invite`, `people`, `remove`      | Lets someone in, lists who is in, and shuts someone out at once                                  |
+| `comments`                        | Fetches the comments that have passed, shows those without an answer, and says how many are held |
+| `pass-on`                         | Adds a comment that arrived another way                                                          |
+| `stop-comments`, `allow-comments` | Stops and allows comments                                                                        |
+| `share`, `unshare`                | Makes a link for friends to one version, and ends it                                             |
+| `test-driver`                     | Runs all tests for drivers against the service                                                   |
 
 `publish` puts a video where others can see it. So an agent runs it only when its director said that it may.
 
@@ -271,32 +280,45 @@ A driver is a module that a project names in `review.json`: one that comes with 
 interface ReviewDriver {
   readonly name: string
   /** Checks the settings and the access to the service. Changes nothing. */
-  connect(settings: unknown, project: Project): Promise<ReviewPlace>
+  connect(
+    settings: unknown,
+    keyOf: (site: string) => Promise<string>
+  ): Promise<OnlinePlace>
 }
 
-interface ReviewPlace {
-  /** The same store that the gate uses there. */
-  readonly store: ReviewStore
-  /** Whether the login service is ready, and if not, what to do. */
-  checkLogin(): Promise<readonly string[]>
+interface OnlinePlace {
+  readonly address: string
+  /** The id of the gate that `install` would put there. */
+  readonly gate: string
+  /** The store that the gate uses there, reached through the gate. */
+  readonly store: RemoteStore
+  /** Addresses of the login service that nobody may use. */
+  readonly closed: readonly string[]
+  isEmpty(): Promise<boolean>
   /** Puts the gate online, without anything that is private. */
-  install(gate: BuiltGate): Promise<{ address: string }>
-  /** Keeps the files of a version where only the gate can read them. */
-  upload(version: BuiltSite): Promise<void>
-  /** Addresses at which earlier versions can still be reached. */
+  install(): Promise<void>
+  /** Addresses at which earlier gates can still be reached. */
   earlier(): Promise<readonly string[]>
+  /** What is still to be done before people can log in. */
+  missingForLogin(): Promise<readonly string[]>
+  ask(request: Request): Promise<Response>
 }
 
-/** Runs beside the gate, which decides what the person may do. */
-interface Login {
-  /** Undefined if nobody is logged in, or if the proof is forged, too old or meant for another site. */
-  whoIs(request: Request): Promise<Account | undefined>
+/** Vouches for people. The gate decides what they may do. */
+interface LoginService {
   /** The choices for the page, such as Google and GitHub. */
-  readonly ways: readonly LoginWay[]
+  readonly ways: readonly Way[]
+  /** The only addresses of the service that the gate lets through. */
+  readonly paths: readonly string[]
+  answer(request: Request): Promise<Response>
+  /** Where the service puts its proof in the address. */
+  readonly proofIn: string
+  /** Undefined if the proof is forged, too old or meant for another site. */
+  prove(proof: string): Promise<Proven | undefined>
 }
 
-interface Account {
-  /** Who vouches for the id, such as Google. */
+interface Proven {
+  /** Who vouches for the id. */
   readonly issuer: string
   /** Never changes, unlike an email address. */
   readonly id: string
@@ -306,18 +328,22 @@ interface Account {
 
 interface ReviewStore {
   get(key: string): Promise<Stored | undefined>
-  /** Fails if the entry is not the one that was read. No mark: only if new. */
-  set(key: string, value: string, mark?: string): Promise<boolean>
+  /** False if the entry is not the one with this mark. Null: only if new. */
+  set(key: string, value: Uint8Array, mark: string | null): Promise<boolean>
   list(prefix: string): Promise<readonly string[]>
-  /** A picture or a video, or a part of it: a player asks for parts. */
-  read(file: string, part?: Part): Promise<ReadableStream | undefined>
   delete(key: string): Promise<void>
 }
 ```
 
 The store must not show old entries, and `set` must not overwrite what somebody else just wrote. Without that, someone who was removed could still get in, or a comment could be lost.
 
-`Login` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what `whoIs` has checked.
+A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
+
+**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. One entry in the store says which edition is shown, which one came before and can still be watched to the end, which gate may answer, and whether comments are open. Each change of it says which one it has read, and fails if there is another by now. Only `withdraw` always wins.
+
+**The commands reach the store through the gate,** with a key that was made on the director's computer and stays there. The gate knows only its hash, so what is deployed holds no secret. So everybody who changes something sees the same store with the same promises, and no key to the whole account is needed.
+
+`LoginService` is an interface of its own, so another service can take the place of the first one without a new driver. The gate never trusts a name or an address that the browser sends, only what the service has vouched for.
 
 ### Nothing is open before it is tested
 
@@ -361,7 +387,7 @@ It does not answer these, so a small trial comes before the driver is built:
 
 If 1 fails, the video is stored in pieces that the gate puts together. If that is still not good enough, the files lie beside the gate under names that nobody can guess, and are uploaded only after the made-up ones have passed all tests. That is weaker, and the owner would decide about it. 3 matters less now, because an earlier deploy holds nothing private. If 2 fails, or 4 is too much, we look for another service before building this driver. If 5 fails, the gate talks to Google and GitHub itself, and each director has to register the review there once. If 6 fails, the guide shows the one step.
 
-**Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `Login` for it.
+**Another way that was looked at:** Cloudflare Access puts a login before a whole site and is free for [up to 50 users](https://www.cloudflare.com/plans/zero-trust-services/). It needs [a domain of one's own at Cloudflare](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/), which is too much to ask of everyone. Someone who has that can write a `LoginService` for it.
 
 ## Tests that every driver must pass
 
@@ -407,4 +433,4 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 ## Open questions
 
 1. **How well does screening work?** It is known only after it was tried with many comments, and it can become worse without anybody noticing. So the trial can be repeated at any time.
-2. **Is a key for a model too much to ask** of somebody who wants a review for two people? Without one, every comment is held for the director. That is safe, and may be enough for few comments.
+2. **What about people who do not use Claude Code?** Without the command `claude`, every comment waits for the director. That is safe, and may be enough for few comments.

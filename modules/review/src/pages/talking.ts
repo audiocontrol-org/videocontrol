@@ -1,6 +1,7 @@
 /** What was written, for all parts of the page, and a way to write. */
 import { createContext, useContext, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
+import { randomKey } from '@/hash'
 import { aboutKey, isChoice } from '@/talk'
 import type {
   About,
@@ -8,6 +9,7 @@ import type {
   Answer,
   Comment,
   Press,
+  Pressing,
   Remark,
   Sent,
   SentPress,
@@ -17,9 +19,14 @@ import type {
 
 interface Talking extends Talk {
   me: Account
+  edition: string | null
   /** Tells drafts for different videos apart. */
   title: string
-  send(answer: Answer): Promise<void>
+  /** With the same key it counts once, however often it is sent. */
+  send(answer: Answer, key: string): Promise<void>
+  /** Lets a comment through that waits, or keeps it back. */
+  judge(key: string, passes: boolean): Promise<void>
+  pressed: readonly Pressing[]
   /** Decides something, if one is the director. */
   press(press: Press, mark: string): Promise<void>
 }
@@ -42,9 +49,21 @@ async function post(path: string, body: object): Promise<Response> {
   return response
 }
 
+/** Ends the login of this browser. */
+export async function logOut(): Promise<void> {
+  await post('/logout', {})
+  location.assign('/')
+}
+
 /** Sends a comment, and returns what one may read from then on. */
 export const sendComment = async (sent: Sent): Promise<Talk> =>
   (await post('/comments', sent)).json()
+
+/** Decides whether others get a comment, and returns the same. */
+export const sendJudgement = async (
+  key: string,
+  passes: boolean
+): Promise<Talk> => (await post('/screened', { key, passes })).json()
 
 /** Sends a decision, and returns the review as it is then. */
 export const sendPress = async (sent: SentPress): Promise<Shown> =>
@@ -52,7 +71,7 @@ export const sendPress = async (sent: SentPress): Promise<Shown> =>
 
 /** Sends, and says that it is on its way or why it did not work. */
 export function useSending() {
-  const { send, press } = useTalking()
+  const { send, press, judge } = useTalking()
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string>()
   /** Whether it has arrived. */
@@ -71,7 +90,8 @@ export function useSending() {
   }
   return {
     ...{ sending, problem },
-    send: (answer: Answer) => arrives(send(answer)),
+    send: (answer: Answer, key = randomKey()) => arrives(send(answer, key)),
+    judge: (key: string, passes: boolean) => arrives(judge(key, passes)),
     press: (one: Press, mark: string) => arrives(press(one, mark)),
   }
 }
@@ -99,6 +119,8 @@ export const choiceOf = (
 export interface Draft {
   kind: Remark | undefined
   text: string
+  /** Made when somebody begins to write. */
+  key?: string
 }
 const EMPTY: Draft = { kind: undefined, text: '' }
 
@@ -114,7 +136,7 @@ export function useDraft(about: About) {
     draft,
     isBegun: draft.kind !== undefined || draft.text !== '',
     change(next: Partial<Draft>) {
-      const changed = { ...draft, ...next }
+      const changed = { ...draft, key: draft.key ?? randomKey(), ...next }
       setDraft(changed)
       localStorage.setItem(key, JSON.stringify(changed))
     },
