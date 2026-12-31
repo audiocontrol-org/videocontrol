@@ -4,6 +4,7 @@ import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { coloredVideo } from '@/e2e/colors'
 import { openOnline } from '@/e2e/open'
+import { proofOf, proven } from '@/login.fakes'
 import { invite } from '@/people'
 import type { FakeVideo } from '@/review.fakes'
 
@@ -80,6 +81,19 @@ it('tells somebody who is not invited, and lets them try another account', async
   await page.getByRole('button', { name: 'Use another account' }).click()
   await page.getByRole('link', { name: 'Google' }).click()
   await page.getByText('You are logged in as Sam').waitFor()
+})
+
+it('logs nobody in with a link that somebody else has sent', async () => {
+  const proof = encodeURIComponent(proofOf(proven('sam@example.com')))
+  const page = await visit(`#proof=${proof}`)
+  await heading(page, 'The login did not work').waitFor()
+  expect(page.url()).not.toContain('proof')
+  // Each login that was begun counts once
+  await page.getByRole('link', { name: 'Google' }).click()
+  await page.getByText('You are logged in as Sam').waitFor()
+  await page.context().clearCookies()
+  await page.goto(`${review.url}?again#proof=${proof}`)
+  await heading(page, 'The login did not work').waitFor()
 })
 
 it('leaves nothing of a login in the address, also in a second window', async () => {

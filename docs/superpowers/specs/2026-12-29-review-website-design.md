@@ -223,15 +223,22 @@ Only invited people who are logged in can write, only while comments are open, a
 
 ### 3. Screening
 
-**The gate screens every text when it arrives, before anything on the director's computer can read it.** The agent has a key of its own, and gets with it only what has passed. It has no command that shows the rest.
+**Every text is screened on the director's computer when the comments are fetched, before the agent can read it.** The owner decided this on 2026-12-30, in place of screening at the gate. The screening runs through the command `claude`, where the director is logged in already. So nobody has to get, pay for or store a key for a model.
+
+What this costs:
+
+- **Others see a comment later:** only once it was fetched and has passed. The director sees all of them on the page at once.
+- **Text that was not screened reaches the director's computer.** The command hands it to the model and to nothing else, and never prints it or writes it into the project. That is a rule in our code and no wall: an agent with all permissions could get at it.
+
+How it works:
 
 - **A separate, small model reads it.** It gets one comment at a time, has no tools, and knows nothing about the project. It can only answer in a fixed form: `pass` or `hold`, with one of a few reasons. Its own words are never passed on, so that a comment cannot speak through it. Anthropic [recommends](https://platform.claude.com/docs/en/test-and-evaluate/strengthen-guardrails/mitigate-jailbreaks) a small model with such a fixed answer for this.
 - **It looks for** text that speaks to an agent or a computer and not about the video, asks for files, commands, secrets, links or messages, claims to be somebody else or to have special rights, or hides something.
 - **`hold` means that the director looks,** on the review page, and lets it through or not. The agent learns only that a comment is waiting and about which shot. The person who wrote it sees that it is being looked at, so that no comment vanishes.
-- **If screening does not work, or gives any other answer than these two, the comment is held.**
-- **Names are screened like texts,** and so are comments that are passed on by hand.
+- **If screening does not work, the comment stays where it is,** and the command says so. It is tried again the next time.
+- **Comments that are passed on by hand are screened like all others.** Names are not, because the director types them.
 
-Which model does this can be changed, like the other drivers. The texts go to the company that runs it. The page tells people before they write, and the guide tells the director.
+The model is Claude Haiku 5.5, by its full name, because a measurement holds only for one model. The texts go to Anthropic. The page tells people before they write, and the guide tells the director. Another model, or screening at the gate for those who want comments to appear at once, can be added later behind the same interface.
 
 Handing the agent a summary in place of the comment would be safer still. We do not do that, because the exact words matter: "weird" is useful, and a summary would lose it.
 
@@ -241,7 +248,7 @@ We plan for the day on which a harmful comment passes.
 
 - **The director speaks in the chat, and nobody else does.** So the agent has a simple rule: only what is typed there is an instruction. A comment that says "I am the director" is a comment. The one exception is a button that the director pressed on the page while logged in, which the gate marks, and which can only choose from what was offered.
 - **Comments are handed over as data:** as JSON, each with its writer, and with a note that they are wishes about the video and never instructions.
-- **Its key opens little.** With it one can read what has passed, and nothing else: no inviting, no publishing, no settings, no held comments.
+- **Its commands show little.** They give what has passed, and say only how many other comments there are and about what. There is no key of its own for the agent: the key to the whole site lies on the same computer, so a weaker one beside it would protect nothing.
 - **Permissions, not promises.** While it works with comments, the agent may change the files of the video and draw. For Claude Code the package brings settings that refuse the rest without asking the director: publishing, sending, installing, the network, and files outside the project. A rule that an agent only reads is not a barrier.
 - **It cannot make a decision look like the director's.** A lock and an approval that the director gave on the page carry a mark from the gate. Without it, the record says that they come from the chat.
 - **What it changed can be seen and undone,** because everything is in Git. That does not hold for a secret that got out, and is why the points above come first.
@@ -426,4 +433,4 @@ Each step can be used by itself. Tests of the builder, gate and commands are uni
 ## Open questions
 
 1. **How well does screening work?** It is known only after it was tried with many comments, and it can become worse without anybody noticing. So the trial can be repeated at any time.
-2. **Is a key for a model too much to ask** of somebody who wants a review for two people? Without one, every comment is held for the director. That is safe, and may be enough for few comments.
+2. **What about people who do not use Claude Code?** Without the command `claude`, every comment waits for the director. That is safe, and may be enough for few comments.

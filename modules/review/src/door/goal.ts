@@ -17,3 +17,21 @@ export function takeFromAddress(): URLSearchParams | undefined {
   history.replaceState(null, '', sessionStorage.getItem(GOAL) ?? '/')
   return new URLSearchParams(hash.slice(1))
 }
+
+/** Shared by all windows, because a login may come back in another one. */
+const BEGUN = 'login begun'
+/** In milliseconds. Longer than anybody needs to log in. */
+const LASTS = 15 * 60 * 1000
+
+export const rememberBegun = (): void =>
+  localStorage.setItem(BEGUN, String(Date.now()))
+
+/**
+ * Whether a login was begun in this browser. Otherwise somebody could send a
+ * link with their own proof in it, and whoever opens it would write as them.
+ */
+export function takeBegun(): boolean {
+  const begun = Number(localStorage.getItem(BEGUN) ?? 0)
+  localStorage.removeItem(BEGUN)
+  return Date.now() - begun < LASTS
+}

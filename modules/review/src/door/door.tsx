@@ -1,7 +1,12 @@
 /** Lets people log in. It is all that a stranger ever gets. */
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { rememberGoal, takeFromAddress } from '@/door/goal'
+import {
+  rememberBegun,
+  rememberGoal,
+  takeBegun,
+  takeFromAddress,
+} from '@/door/goal'
 
 /** What the gate says about logging in. */
 interface Ways {
@@ -41,7 +46,10 @@ async function begin(): Promise<{ state: State; ways: Ways['ways'] }> {
   if (!answer.ok) return { state: { is: 'down' }, ways: [] }
   const { ways, proofIn }: Ways = await answer.json()
   const proof = found?.get(proofIn) ?? null
-  if (proof !== null) return { state: await enter(proof), ways }
+  if (proof !== null) {
+    const state: State = takeBegun() ? await enter(proof) : { is: 'failed' }
+    return { state, ways }
+  }
   return { state: { is: found?.has('error') ? 'failed' : 'login' }, ways }
 }
 
@@ -49,7 +57,7 @@ const WaysIn = ({ ways }: { ways: Ways['ways'] }): JSX.Element => (
   <>
     <div className="ways">
       {ways.map(({ name, address }) => (
-        <a key={name} className="way" href={address}>
+        <a key={name} className="way" href={address} onClick={rememberBegun}>
           Continue with {name}
         </a>
       ))}
@@ -97,7 +105,7 @@ function Door(): JSX.Element {
       return (
         <>
           <h1>The login did not work</h1>
-          <p>The service did not confirm your account. You can try it again.</p>
+          <p>Your account was not confirmed here. You can try it again.</p>
           <WaysIn ways={ways} />
         </>
       )

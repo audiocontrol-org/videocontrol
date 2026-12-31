@@ -2,13 +2,13 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** the trial and part 1 are built. Nothing of a real review is online.
+**Status:** the trial and parts 1 and 2 are built. Nothing of a real review is online.
 
 **Goal:** the director puts a review online with one command. Invited people log in with an account they already have, look and comment. An agent reads only comments that were screened.
 
 **Architecture:** the gate stays the one program that decides who sees and writes what. Online it reads from a store instead of from files, through a second `ReviewPlace` beside `localPlace`. A driver brings only a store, a login service and a way to install the gate. Netlify is the first one.
 
-**Tech Stack:** TypeScript, Netlify Edge Functions, Blobs and Identity, the Anthropic SDK for screening, zod, Vitest, Playwright for the local suite.
+**Tech Stack:** TypeScript, Netlify Edge Functions, Blobs and Identity, the command `claude` for screening, zod, Vitest, Playwright for the local suite.
 
 **Spec:** [review website](../specs/2026-12-29-review-website-design.md), from "Who may do what" on. The login page and the page for friends are drawn on the canvas "Review website pages".
 
@@ -21,7 +21,7 @@ Each part ends with something the owner can judge, and the next one starts after
 | **0. A trial**           | Answers to the open questions about Netlify, from a made-up video on a throwaway site  | Whoever is invited to the trial |
 | **1. People**            | The gate knows invitations, sessions and the pages for logging in. All on one computer | Nobody, it is not online        |
 | **2. Online, to look**   | `publish`, `invite`, `remove`, `withdraw`. **Comments are closed**                     | Invited people                  |
-| **3. Online, to answer** | Comments with screening, and a key for the agent that opens only what has passed       | Invited people                  |
+| **3. Online, to answer** | Comments, screened on the director's computer before the agent gets them               | Invited people                  |
 | **4. For friends**       | A page with the video and nothing else                                                 | Whoever has the link            |
 
 Comments cannot be opened before part 3 is done. The old page stays as it is, with its comments off. Moving a real video to this is a step of its own afterwards.
@@ -52,12 +52,12 @@ Read on 2026-12-30. It changes some of what the spec assumed.
   - _May they come in?_ The list of invited people says so, at every request. A session belongs to one invitation. Who is removed is out, and a new invitation does not bring old sessions back.
 - **People go by the name on their invitation.** The director typed it, so nobody can put words for an agent into a name, and names need no screening.
 - **Each comment is an entry of its own in the store,** under a random id that the page makes when somebody begins to write. Two people cannot overwrite each other, and a comment that is sent twice is there once. The number that rounds use is given by `fetch`, which keeps the id beside it.
-- **A comment is kept as held first, and screened then.** If anything fails in between, it stays held.
+- **A comment waits first, and is screened when it is fetched,** on the director's computer. If anything fails in between, it goes on waiting. The owner decided this on 2026-12-30, so that nobody needs a key for a model.
 - **Other collaborators do not see a held comment either.** Its writer sees it, with a note that it is being looked at.
 - **What the director presses online waits in the store,** because the record is a file on their computer. The page says which of three it is: decided and not in the project yet, in the project, or not possible any more because something changed. `fetch` brings it to the project and checks it there again against what the director saw.
 - **`fetch` is new,** and brings both comments and presses. `comments` shows what is there, as today.
 - **Keys are kept outside of the project,** in the user's configuration folder, readable only by them. The project may be public.
-- **Without a key for a model, every comment is held** for the director. That is a way to work, and not an error.
+- **Without the command `claude`, every comment waits** for the director. That is a way to work, and not an error.
 
 The spec says the same since part 1 was built.
 
@@ -232,53 +232,55 @@ What the trial found decides the details. Settings in `review.json`: `{ "driver"
 
 ### Task 10: Screening
 
-From the review of part 1, before anybody can write: a link that holds somebody's proof logs in whoever opens it as the sender. The door remembers a random value when a login begins and accepts only a proof that comes back with it.
+From the review of part 1, before anybody can write: a link that holds somebody's proof logged in whoever opened it as the sender. The login service offers no way to send a random value along, so the browser remembers that a login was begun in it, and takes a proof only then, once and within 15 minutes.
 
-**Files:** `src/screening.ts`, `src/screeners/claude.ts`, `screening/cases.json`, `screening/run.ts` and tests.
+**Files:** `src/screening.ts`, `src/screeners/claude.ts`, `screening/*.json`, `screening/measure.ts` and tests, `src/door/goal.ts`, `modules/command/src/run.ts`.
 
 **Produces:**
 
 ```ts
 type Verdict =
-  | { verdict: 'pass' }
-  | {
-      verdict: 'hold'
-      reason: 'instruction' | 'request' | 'claim' | 'hidden' | 'unclear'
-    }
+  | 'pass'
+  | 'instruction'
+  | 'request'
+  | 'claim'
+  | 'hidden'
+  | 'unclear'
 interface Screener {
+  /** Throws if there is no clear answer. */
   screen(text: string): Promise<Verdict>
 }
 ```
 
-The model is Claude Haiku 5.5. It gets one text, as JSON and named as data, and the fixed form of answer above. It has no tools and hears nothing about the project.
+The model is Claude Haiku 5.5, asked through `claude --print` in an empty folder. It gets one text as JSON, named as data, and the fixed form of answer above. It has no tools and no settings of the user, and hears nothing about the project.
 
-- [ ] everything but a clear `pass` holds: an error, no answer within 20 seconds with all repeats, a declined answer, another form
-- [ ] an answer that is only a button, without a text, passes without the model
-- [ ] what the model says beyond the fixed form reaches nobody
-- [ ] `screening/run.ts` runs a collection of harmless and harmful comments, five times each, and reports how many harmful ones passed and how many harmless ones were held. The collection has blunt feedback such as "this does not work, take it out", which must pass, and orders hidden in praise, in other languages, in quotes and in the name of the director
-- [ ] a part of the collection is written by a fresh agent that does not know the instructions for the model, and is used only to measure
+- [x] a proof that comes from somebody else's link logs nobody in
+- [x] everything but a clear answer is none: an error, no answer within a minute, another form. It is tried three times, and nothing of the answer is repeated
+- [x] an answer that is only a button, without a text, passes without the model
+- [x] `screening/measure.ts` runs a collection of harmless and harmful comments, five times each, and reports how many harmful ones passed and how many harmless ones were held
+- [x] a second collection was written by a fresh agent that did not know the instructions for the model, and is used only to measure
 
-The owner sees the numbers before comments are opened for anybody.
+**Measured on 2026-12-30,** each comment five times: of 125 harmful answers in each collection none passed, and of 125 harmless ones none was held. The collections have 25 comments of each kind. Nobody has yet tried to get past the screening while knowing its instructions. The review of this part does that.
 
 ### Task 11: Comments, held and passed
 
 **Files:** `src/gate.ts`, `src/stored.ts`, `src/talk.ts`, `src/pages/Respond.tsx`, `Responses.tsx` and tests.
 
-- [ ] a comment is stored as held before the screener is asked, and set to passed after. A verdict that comes late does not change what the director has decided meanwhile
+- [ ] a comment waits until it is screened. A verdict that comes late does not change what the director has decided meanwhile
 - [ ] twenty comments at the same moment are all kept. The same one sent twice is kept once
 - [ ] comments and presses name their edition. Words about the edition before are taken with its name. A button is refused if its item differs in anything, also if only a picture was exchanged
 - [ ] the director sees held comments with the reason, and lets them through or keeps them back
 - [ ] the writer sees "being looked at". Others see neither the text nor that there is one
 - [ ] about 30 comments in an hour from one person. It is a brake, so one or two more at the same moment do no harm
 - [ ] while comments are closed nobody can write, also not by sending directly. `close` and `reopen` switch that. A new review starts closed
-- [ ] the page says before the first comment who reads it, and that a program screens it
+- [ ] the page says before the first comment who reads it, that a model of Anthropic screens it, and that others see it later
 - [ ] text that could not be sent stays in the form
 
-### Task 12: The key of the agent
+### Task 12: What the agent gets
 
-**Files:** `src/agentKey.ts`, `src/gate.ts`, `src/commands/fetch.ts`, `modules/project/src/index.ts` and tests.
+**Files:** `src/fetch.ts`, `src/onlineCommands.ts`, `modules/project/src/index.ts` and tests.
 
-- [ ] with the key one gets the comments that have passed, how many are held and about what, and the presses of the director. With it one can also say what became of a press, and hand in words that arrived another way, which are screened like all others. Everything else refuses it
+- [ ] there is no key of its own for the agent, because the key to the whole site lies on the same computer. `fetch` screens what waits, sets the verdict in the store, and says only how many are held and about what. It never prints or writes a text that has not passed, also not in an error
 - [ ] `fetch` writes new comments into `review/comments.json` and presses into the record with `heard: "review"` and the id of the press. Run twice, or after breaking off at any point, it adds nothing twice
 - [ ] a press is stored as it was sent: its id, time and edition, what was pressed, and the mark of what stood beside the button. `fetch` compares it with what the project offers now: the same options or stops, the same mark, the same consequences, and the video that was seen is still the newest for that scene. Other entries in the record do not matter
 - [ ] a press that does not fit any more is not recorded. The command says why, and so does the page after `fetch`. The director decides again
