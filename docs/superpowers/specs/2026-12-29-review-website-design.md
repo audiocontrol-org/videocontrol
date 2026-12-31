@@ -214,6 +214,19 @@ The owner decided on 2026-12-30 that a new video must not need a new site. The [
 - **One login is enough.** Whoever is invited to several videos gets a list of those, and hears of no others. Whoever is not invited to a video gets the same answer as for one that does not exist.
 - **All videos share one gate.** So an update of it interrupts all of them while it is tried, and if the safety test finds a way in, all of them are closed. The test also tries to get from one video into another.
 
+### One app, wherever it runs
+
+The owner decided this on 2026-12-31, after the first list of videos was hidden at the end of a menu and missing on their own computer.
+
+- **There is one set of pages and one menu.** Somebody sees the videos that they are invited to. On their own computer they direct, so they are invited to all of them.
+- **The only difference is "Log out",** which is there only for whoever has logged in. The menu says who one is in both places.
+- **On this computer one address shows all videos** that lie beside each other in a folder, each at the address that it has online, such as `/paper-boat/`. A video belongs to them as soon as it has a review, also if it was never published. If its files are broken, it is in the list all the same, and its page says what is wrong.
+
+**A bar across the top stays in view on every page.** It has the button "Menu", and the title and the stage of the video. The [drawings](https://claude.ai/artifact/3PEQCk1vss1JsK6UjHcCB3#page-site) show it.
+
+- **"Menu" is for the whole place:** all videos by name, with the one that is open marked, who one is, and "Log out". It covers the left side from the bar down, and the page behind it goes dark. A press outside of it, Escape, the button or a choice closes it. It is there for everybody who is in, also with only one video. Friends do not get it.
+- **"Contents" is for this video:** its pages and their parts. On a wide window it is the menu at the left that stays. On a phone it is a button at the other end of the bar.
+
 ## From a comment to the agent
 
 The owner decided on 2026-12-29 that whatever people have to say comes in here and nowhere else, in a structured form, and that it is screened for prompt injection before an agent gets it. Channels such as Slack only [carry updates out](2026-12-29-updates-design.md).
