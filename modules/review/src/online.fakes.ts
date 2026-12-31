@@ -13,7 +13,7 @@ export const fileOf = (text: string): StoredFile =>
 
 const DOOR: Partial<Record<string, string>> = {
   ...{ 'index.html': 'the door', 'door.js': 'the door' },
-  'watch.html': '<title>{{title}}</title>',
+  'watch.html': '<title>{{title}}</title>{{picture}}',
   'notice.html': '{{title}}: {{line}}',
 }
 

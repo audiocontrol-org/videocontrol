@@ -1,6 +1,6 @@
 /** Asks for a video as friends do, with a link and without one. */
 import { must, otherThan } from '@/drivers/finding'
-import { pathOf } from '@/links'
+import { FILM_PICTURE, FILM as VIDEO, pathOf } from '@/links'
 import { endLink, shareFilm } from '@/share'
 import { randomKey, type ReviewStore } from '@/store'
 import { withFile } from '@/inNewFolder'
@@ -11,11 +11,12 @@ export interface Asked {
 }
 
 const TITLE = 'A trial for friends'
+/** Stands for the video and for its picture. */
 const FILM = 'This is no video'
 
 export interface Friend {
   key: string
-  /** What the link opens: a page and a video. */
+  /** What the link opens: a page, a video and its picture. */
   paths: readonly string[]
   getsTheVideo(): Promise<void>
   /** Neither with this link nor, if it is another one, with that. */
@@ -28,9 +29,12 @@ export async function asFriend(
   run: (friend: Friend) => Promise<void>
 ): Promise<void> {
   const key = await withFile(new TextEncoder().encode(FILM), (path) =>
-    shareFilm(store, { path, title: TITLE, version: null })
+    shareFilm(store, { path, picture: path, title: TITLE, version: null })
   )
-  const pathsOf = (of: string) => [pathOf(of), `${pathOf(of)}/video.mp4`]
+  const pathsOf = (of: string) => [
+    pathOf(of),
+    ...[VIDEO, FILM_PICTURE].map((file) => `${pathOf(of)}/${file}`),
+  ]
   try {
     await run({
       ...{ key, paths: pathsOf(key) },
@@ -39,7 +43,7 @@ export async function asFriend(
           const answer = await ask(path)
           must(answer.status === 200, `The link answered ${answer.status}`)
           must(
-            (await answer.text()).includes([TITLE, FILM][index]),
+            (await answer.text()).includes(index === 0 ? TITLE : FILM),
             'The link shows something else'
           )
           for (const [name, value] of [

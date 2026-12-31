@@ -30,7 +30,7 @@ import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
-import { stillPath } from '@/stills'
+import { stillPath, timesIn } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Lockable, Review, Scene, Shot } from '@/view'
 
@@ -115,13 +115,10 @@ const agreedIn = ({ state, entries }: ProjectView): Agreed[] => {
 async function shownIn(folder: string, shots: readonly PlannedShot[]) {
   const version = (await versionsIn(folder)).at(-1)
   if (!version) return undefined
-  const { from, to } = spanOf(version.pictures)
   return {
     version,
     video: await keptVideo(folder, version.name),
-    times: shots
-      .map(({ still }) => still)
-      .filter((still) => still >= from && still < to),
+    times: timesIn(version, shots),
   }
 }
 

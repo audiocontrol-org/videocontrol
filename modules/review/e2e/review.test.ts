@@ -84,6 +84,15 @@ group('the page', () => {
   const button = (page: Page, name: string | RegExp) =>
     page.getByRole('button', { name })
 
+  it('shows the first picture of the storyboard until the video plays', async () => {
+    const page = await look()
+    const poster = await page.locator('video').getAttribute('poster')
+    const shot = await page.locator('.strip img').first().getAttribute('src')
+    expect(poster).toBe(shot)
+    expect(poster).toContain('still-1.jpg')
+    await page.close()
+  })
+
   it('leads from shots and scenes to their time in the video', async () => {
     const page = await look()
     await button(page, /^Go to 1:01/).click()

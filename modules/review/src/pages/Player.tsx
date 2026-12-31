@@ -136,6 +136,7 @@ export function Player({
           <FilmScreen
             film={film}
             src={urlOf('video.mp4')}
+            poster={shots.length > 0 ? urlOf(shots[0].picture) : undefined}
             title={title}
             onPlay={() => setChosen(undefined)}
           />

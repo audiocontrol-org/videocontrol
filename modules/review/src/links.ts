@@ -9,6 +9,8 @@ const linkShape = z.strictObject({
   /** Null if something made up is tried. */
   version: z.string().nullable(),
   size: z.int().nonnegative(),
+  /** The size of the picture that is seen before the video plays. */
+  picture: z.int().nonnegative().optional(),
 })
 export type Link = z.output<typeof linkShape>
 
@@ -17,8 +19,14 @@ export const linkId = (key: string): Promise<string> => hashOf(key)
 export const linkKey = (id: string): string => `${KEYS.links}${id}`
 export const filmKey = (id: string, piece: number): string =>
   `${KEYS.films}${id}/${piece}`
+export const filmPictureKey = (id: string, piece: number): string =>
+  `${KEYS.films}${id}/picture/${piece}`
 
 export const pathOf = (key: string): string => `/watch/${key}`
+
+/** What the page for friends asks for, below its own address. */
+export const FILM = 'video.mp4'
+export const FILM_PICTURE = 'picture.jpg'
 
 export const linkAt = async (
   store: ReviewStore,

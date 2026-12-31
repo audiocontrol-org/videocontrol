@@ -1,12 +1,14 @@
 /** The page for friends, in a browser. */
-import { rmSync } from 'node:fs'
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { keptVideo, versionsIn } from '@videocontrol/project'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
-import { coloredVideo } from '@/e2e/colors'
+import { colorOf, coloredVideo, START } from '@/e2e/colors'
 import { openOnline } from '@/e2e/open'
 import type { FakeVideo } from '@/review.fakes'
 import { endLinks, shareFilm } from '@/share'
+import { STILLS } from '@/stills'
 
 let video: FakeVideo
 let browser: Browser
@@ -18,6 +20,7 @@ beforeAll(async () => {
   const [{ name }] = await versionsIn(video.folder)
   const key = await shareFilm(review.site.store, {
     ...{ path: await keptVideo(video.folder, name), version: name },
+    picture: join(video.folder, STILLS, name, `${START}.jpg`),
     title: 'Boats & "Waves"',
   })
   link = `${review.url}watch/${key}`
@@ -66,6 +69,15 @@ it('has the title, the video and what is needed to play it', async () => {
   for (const url of asked)
     expect(url.startsWith(`${origin}/door/`) || url.startsWith(link)).toBe(true)
   expect(problems).toEqual([])
+})
+
+it('shows a picture until the video plays', async () => {
+  const { page } = await visit()
+  const poster = await page.locator('video').getAttribute('poster')
+  const answer = await page.request.get(new URL(poster ?? '', link).href)
+  const file = join(video.folder, 'poster.jpg')
+  writeFileSync(file, await answer.body())
+  expect(colorOf(file)).toBe('red')
 })
 
 it('goes to a place in the video, with the keyboard too', async () => {

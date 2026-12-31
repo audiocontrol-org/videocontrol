@@ -18,6 +18,8 @@ const film = join(folder, 'film')
 writeFileSync(film, bytes)
 const newer = join(folder, 'newer')
 writeFileSync(newer, 'another video')
+const still = join(folder, 'still')
+writeFileSync(still, 'a picture')
 
 let site: FakeSite
 let page: string
@@ -26,8 +28,8 @@ const put = (path = film) =>
     review: EMPTY,
     files: new Map([['video.mp4', path]]),
   })
-const share = async (title = 'Paper Boat') => {
-  const from = { path: film, title, version: 'abc' }
+const share = async (title = 'Paper Boat', picture?: string) => {
+  const from = { path: film, picture, title, version: 'abc' }
   return `/watch/${await shareFilm(site.store, from)}`
 }
 beforeEach(async () => {
@@ -77,6 +79,27 @@ describe('the link for friends', () => {
     // The rest of a piece is enough for one answer
     const rest = await site.ask(video(), { headers: { range: 'bytes=9-' } })
     expect((await rest.arrayBuffer()).byteLength).toBe(PIECE - 9)
+  })
+
+  it('opens a picture to be seen before the video plays', async () => {
+    const withPicture = await share('Paper Boat', still)
+    expect((await textOf(withPicture)).text).toBe(
+      '<title>Paper Boat</title>picture.jpg'
+    )
+    const picture = `${withPicture}/picture.jpg`
+    expect((await site.ask(picture)).headers.get('content-type')).toBe(
+      'image/jpeg'
+    )
+    expect((await textOf(picture)).text).toBe('a picture')
+    const whole = await site.ask(`${withPicture}/video.mp4`)
+    expect((await whole.arrayBuffer()).byteLength).toBe(bytes.length)
+    await endLinks(site.store)
+    expect((await textOf(picture)).status).toBe(404)
+    expect(await site.store.list('films/')).toEqual([])
+  })
+
+  it('has no picture if the video came without one', async () => {
+    expect((await textOf(`${page}/picture.jpg`)).status).toBe(404)
   })
 
   it('opens nothing else', async () => {

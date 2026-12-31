@@ -11,7 +11,13 @@ import { randomKey } from '@/hash'
 import { proven } from '@/login.fakes'
 import { admit } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
-import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import {
+  BEGUN,
+  fakeVideo,
+  shot,
+  writeReview,
+  type FakeVideo,
+} from '@/review.fakes'
 import { shareFilm } from '@/share'
 import { takingInto } from '@/written'
 
@@ -104,8 +110,8 @@ describe('the link for friends', () => {
   const linkIn = (out: string) => out.match(LINK)?.[0]
   const statusOf = async (link = '') =>
     (await place.ask(new Request(link))).status
-  const keep = async (to: number): Promise<string> => {
-    await video.keep(0, to)
+  const keep = async (to: number, from = 0): Promise<string> => {
+    await video.keep(from, to)
     return (await versionsIn(video.folder)).at(-1)?.name ?? ''
   }
   let version: string
@@ -123,6 +129,20 @@ describe('the link for friends', () => {
     expect(out).toContain('can watch')
     expect(out).toContain('keep a copy')
     expect(await statusOf(linkIn(out))).toBe(200)
+  })
+
+  it('has the first picture of the storyboard that the version shows', async () => {
+    video.write('review/shots.json', [shot('gone', 0, 3), shot('boat', 3, 8)])
+    const other = await keep(9, 2)
+    // It is there already, so ffmpeg does not have to take it
+    video.write(`review/stills/${other}/4.jpg`, 'the boat')
+    video.write(`review/stills/${version}/1.jpg`, 'not in this version')
+    video.write(`review/stills/${version}/4.jpg`, 'of another version')
+    video.write(`review/stills/${other}/1.jpg`, 'not in it')
+    await runHere('publish')
+    const link = linkIn((await share(other)).out)
+    const picture = await place.ask(new Request(`${link}/picture.jpg`))
+    expect(await picture.text()).toBe('the boat')
   })
 
   it('is told again for the same version, and stays as it is', async () => {
@@ -187,6 +207,7 @@ describe('the link for friends', () => {
     // One that a check has left behind is none
     await shareFilm(place.kept, {
       ...{ path: join(video.folder, 'video.mp4'), title: 'x', version: null },
+      picture: undefined,
     })
     expect((await runHere('people')).out).not.toContain('friends')
     expect((await runHere('unshare')).err).toContain('There is no link')

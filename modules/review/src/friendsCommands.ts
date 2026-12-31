@@ -1,6 +1,6 @@
 /** The commands for the link that friends get. */
 import { resolve } from 'node:path'
-import { keptVideo } from '@videocontrol/project'
+import { keptVideo, versionsIn } from '@videocontrol/project'
 import { readSettings } from '@/files'
 import { linkIn, pathOf } from '@/links'
 import {
@@ -10,6 +10,7 @@ import {
   type OnlineSurroundings,
 } from '@/onlineCommands'
 import { clearFilms, endLinks, shareFilm } from '@/share'
+import { firstStill } from '@/stills'
 import { isReady } from '@/trial'
 import { otherVideo, titleAt } from '@/whose'
 
@@ -41,7 +42,9 @@ export async function shareVersion(
     // Left there by an upload that broke off
     await clearFilms(store)
     err.write('Uploading the video\n')
-    key = await shareFilm(store, { path, title, version })
+    const kept = (await versionsIn(folder)).find(({ name }) => name === version)
+    const picture = kept && (await firstStill(folder, kept, path))
+    key = await shareFilm(store, { path, picture, title, version })
   }
   out.write(
     `The link for friends to "${title}", version ${version}: ${address}${pathOf(key)}\nWhoever has it can watch the video without logging in, and can keep a copy. They see nothing of the review. It opens this version until "unshare" or "withdraw" ends it\n`

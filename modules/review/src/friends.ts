@@ -4,7 +4,15 @@
  */
 import { fileFrom, NOTHING, say, sendNamed, type Files } from '@/answers'
 import type { Now } from '@/editions'
-import { filmKey, linkAt, linkId, type Link } from '@/links'
+import {
+  FILM,
+  FILM_PICTURE,
+  filmKey,
+  filmPictureKey,
+  linkAt,
+  linkId,
+  type Link,
+} from '@/links'
 import type { ReviewStore } from '@/store'
 import { fileInPieces } from '@/stored'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
@@ -45,25 +53,34 @@ export async function answerFriends(
   { store, door, presentNow }: ForFriends
 ): Promise<Response | undefined> {
   const { pathname } = new URL(request.url)
-  const [, key, inFilm] =
-    /^\/watch\/([^/]*)(?:\/|(\/video\.mp4))?$/.exec(pathname) ?? []
-  if (key === undefined || !['GET', 'HEAD'].includes(request.method)) {
+  const [, key, file = ''] =
+    /^\/watch\/([^/]*)(?:\/([^/]*))?$/.exec(pathname) ?? []
+  if (
+    key === undefined ||
+    !['', FILM, FILM_PICTURE].includes(file) ||
+    !['GET', 'HEAD'].includes(request.method)
+  ) {
     return undefined
   }
 
   /** A page with these words in it. */
-  async function page(name: string, words: Omit<Notice, 'status'>) {
+  async function page(
+    name: string,
+    words: { title: string; line?: string; picture?: string }
+  ) {
     const file = await door(name)
     if (!file) throw new Error(`${name} is missing`)
     const template = await new Response(file.read()).text()
     // At once, or a title could have a place for the line in it
-    const text = template.replace(/\{\{(title|line)\}\}/g, (_, place) =>
-      asText(place === 'title' ? words.title : words.line)
+    const text = template.replace(
+      /\{\{(?:(title)|(line)|picture)\}\}/g,
+      (_, title, line) =>
+        asText((title ? words.title : line ? words.line : words.picture) ?? '')
     )
     return fileFrom(new TextEncoder().encode(text))
   }
   const tell = async (notice: Notice): Promise<Response> =>
-    inFilm === undefined
+    file === ''
       ? sendNamed(
           'notice.html',
           await page('notice.html', notice),
@@ -82,17 +99,23 @@ export async function answerFriends(
   try {
     const found = await find()
     if ('status' in found) return await tell(found)
-    const { title, size } = found
-    if (inFilm === undefined) {
-      const shown = await page('watch.html', { title, line: '' })
+    const { title, size, picture } = found
+    if (file === '') {
+      const shown = await page('watch.html', {
+        title,
+        picture: picture === undefined ? '' : FILM_PICTURE,
+      })
       return sendNamed('watch.html', shown, PAGE_TYPES, request)
     }
-    const film = fileInPieces(size, {
+    const [length, keyOf] =
+      file === FILM ? [size, filmKey] : [picture, filmPictureKey]
+    if (length === undefined) return say(404, NOTHING)
+    const stored = fileInPieces(length, {
       store,
-      keyOf: (piece) => filmKey(id, piece),
+      keyOf: (piece) => keyOf(id, piece),
       mayGoOn: async () => !('status' in (await find())),
     })
-    return sendNamed('video.mp4', film, FILE_TYPES, request)
+    return sendNamed(file, stored, FILE_TYPES, request)
   } catch {
     // Nobody is told what is wrong with the store
     return tell(AWAY)
