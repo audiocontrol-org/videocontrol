@@ -35,6 +35,13 @@ interface Writing {
   write(text: string): unknown
 }
 
+/** Tells a person something, on a line of its own. */
+export const lineTo =
+  (out: Writing) =>
+  (text: string): void => {
+    out.write(`${text}\n`)
+  }
+
 export interface OnlineSurroundings extends Online {
   here: string
   out: Writing
@@ -133,7 +140,7 @@ export async function fetchIfOnline(
   const { section, now, other } = await lookAt(folder, surroundings)
   if (!now) return undefined
   const { screener, err } = surroundings
-  const say = (text: string) => err.write(`${text}\n`)
+  const say = lineTo(err)
   if (other !== undefined) {
     say(`${other}. Nothing was fetched`)
     return undefined
@@ -171,13 +178,13 @@ export async function publishReview(
   const { here, out, err, pages } = surroundings
   const folder = resolve(here, named)
   const connected = await connect(folder, surroundings)
-  const say = (text: string) => err.write(`${text}\n`)
+  const say = lineTo(err)
   say('Reading the video and its stills')
   const { review, shown, ...described } = await makeReview(folder)
   const files = new Map(described.files)
   if (shown) {
     const { version, video } = shown
-    const kept = { folder, version: version.name, video }
+    const kept = { version: version.name, video }
     files.set(FILM, await fileToSend(connected, kept, say))
   }
   const done = await publish({
@@ -295,7 +302,7 @@ export async function testDriver(
 ): Promise<void> {
   const { here, out, err, pages } = surroundings
   const connected = await connect(resolve(here, folder), surroundings, site)
-  const say = (text: string) => err.write(`${text}\n`)
+  const say = lineTo(err)
   await tryPlace({ ...connected, pages, say })
   out.write(
     `Trying everything at ${connected.place.address} found nothing wrong\n`

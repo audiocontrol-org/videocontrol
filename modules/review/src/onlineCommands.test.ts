@@ -156,9 +156,14 @@ describe('the link for friends', () => {
 
   it('is told again for the same version, and stays as it is', async () => {
     await runHere('publish')
-    const first = linkIn((await share(version)).out)
+    const made = await share(version)
+    const first = linkIn(made.out)
+    expect(made.out).not.toContain('there already')
     const films = await inside().list('films/')
-    expect(linkIn((await share(version)).out)).toBe(first)
+    const again = await share(version)
+    expect(linkIn(again.out)).toBe(first)
+    // Also after "smaller" was changed, which needs a new link
+    expect(again.out).toContain('was there already, with the same file')
     expect(await inside().list('films/')).toEqual(films)
   })
 

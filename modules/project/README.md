@@ -36,13 +36,13 @@ Several videos can share what was agreed. Run `init --many` in a folder above th
 
 ## The files
 
-| File                        | What it is                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| `agreements/*.md`           | One agreement each, with the reason behind it                                                      |
-| `agreements/decisions.json` | The record. Entries are added and never changed                                                    |
-| `agreements/work.json`      | Where the work is, what is made, and what was found on examining it. `work` and `examine` write it |
-| `versions/*.mp4`            | A copy of every version, under its name                                                            |
-| `versions.json`             | What each version was made from, and which shots it has                                            |
+| File                        | What it is                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `agreements/*.md`           | One agreement each, with the reason behind it                                                           |
+| `agreements/decisions.json` | The record. Entries are added and never changed                                                         |
+| `agreements/work.json`      | Where the work is, what is made, and what was found on examining it. `work` and `examine` write it      |
+| `versions/*.mp4`            | A copy of every version, under its name. `<version>.smaller.mp4` is made for online, and can be deleted |
+| `versions.json`             | What each version was made from, and which shots it has                                                 |
 
 You can edit the agreements by hand. `check` then asks for an entry that says what was changed and why.
 

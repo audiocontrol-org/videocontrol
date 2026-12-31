@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { keptVideo, versionsIn } from '@videocontrol/project'
 import { linkIn, pathOf } from '@/links'
 import {
+  lineTo,
   published,
   shownNow,
   type Options,
@@ -40,12 +41,17 @@ export async function shareVersion(
   if (key === undefined) {
     // Left there by an upload that broke off
     await clearFilms(section)
-    const say = (text: string) => err.write(`${text}\n`)
-    const path = await fileToSend(online, { folder, version, video }, say)
+    const say = lineTo(err)
+    const path = await fileToSend(online, { version, video }, say)
     say('Uploading the video')
     const kept = (await versionsIn(folder)).find(({ name }) => name === version)
     const picture = kept && (await firstStill(folder, kept, video))
     key = await shareFilm(section, { path, picture, title, version })
+  }
+  if (link) {
+    out.write(
+      'This link was there already, with the same file as before. If you changed "smaller", friends get the other file only with a new link: "unshare", then "share"\n'
+    )
   }
   out.write(
     `The link for friends to "${title}", version ${version}: ${address}${pathOf(key)}\nWhoever has it can watch the video without logging in, and can keep a copy. They see nothing of the review. It opens this version until "unshare" or "withdraw" ends it\n`

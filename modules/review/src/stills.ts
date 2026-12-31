@@ -1,10 +1,9 @@
 /** Stills, each taken from the video that is shown. */
-import { mkdir, stat } from 'node:fs/promises'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { stepNumber } from '@videocontrol/animation'
-import { ifThere, startFfmpeg, writeWhole } from '@videocontrol/command'
 import { shotsIn, spanOf, type Version } from '@videocontrol/project'
 import { reviewIn } from '@/files'
+import { makeOnce } from '@/makeOnce'
 
 /** Wide enough for a big screen that shows two beside each other. */
 const WIDTH = 1280
@@ -50,28 +49,21 @@ export async function takeStills(
   video: string,
   times: readonly number[]
 ): Promise<number> {
-  const missing: number[] = []
-  for (const still of new Set(times)) {
-    if (!(await ifThere(stat(stillPath(folder, name, still)))))
-      missing.push(still)
-  }
-  const waiting = [...missing]
+  const waiting = [...new Set(times)]
+  let made = 0
   async function work(): Promise<void> {
     for (let still = waiting.shift(); still !== undefined; ) {
-      const output = stillPath(folder, name, still)
-      await mkdir(dirname(output), { recursive: true })
       const at = String(seekTo(still, pictures))
-      await writeWhole(output, (unfinished) =>
-        startFfmpeg([
-          ...['-ss', at, '-i', video, '-frames:v', '1'],
-          ...['-vf', `scale='min(${WIDTH},iw)':-2`, '-q:v', '3', unfinished],
-        ]).finish()
-      )
+      const isNew = await makeOnce(stillPath(folder, name, still), [
+        ...['-ss', at, '-i', video, '-frames:v', '1'],
+        ...['-vf', `scale='min(${WIDTH},iw)':-2`, '-q:v', '3'],
+      ])
+      if (isNew) made += 1
       still = waiting.shift()
     }
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work))
-  return missing.length
+  return made
 }
 
 /** Where the first one is that a version shows. Undefined if it shows none. */

@@ -13,6 +13,13 @@ beforeAll(async () => {
 })
 afterAll(() => rmSync(video.folder, { recursive: true }))
 
+/** The sound as it lies in the file, and not only as it is heard. */
+const soundOf = (path: string): string =>
+  execFileSync('ffmpeg', [
+    ...['-v', 'error', '-i', path, '-map', '0:a', '-c', 'copy'],
+    ...['-f', 'md5', '-'],
+  ]).toString()
+
 const about = (path: string): string =>
   execFileSync('ffprobe', [
     ...['-v', 'error', '-count_packets', '-select_streams', 'v:0'],
@@ -20,7 +27,7 @@ const about = (path: string): string =>
     ...['-of', 'compact', path],
   ]).toString()
 
-it('has every picture of the original, and is made once', async () => {
+it('has every picture and the sound of the original, and is made once', async () => {
   const { shown } = await describe(video.folder)
   if (!shown) throw new Error('No video is shown')
   const { version, video: original } = shown
@@ -28,13 +35,15 @@ it('has every picture of the original, and is made once', async () => {
   const make = () =>
     fileToSend(
       { smaller: true },
-      { folder: video.folder, version: version.name, video: original },
+      { version: version.name, video: original },
       (text) => said.push(text)
     )
   const before = readFileSync(original)
   const copy = await make()
   expect(copy).toBe(join(video.folder, `versions/${version.name}.smaller.mp4`))
   expect(about(copy)).toBe(about(original))
+  expect(soundOf(copy)).toBe(soundOf(original))
+  expect(statSync(copy).size).toBeLessThan(statSync(original).size / 2)
   // A player can begin before all has arrived
   const bytes = readFileSync(copy)
   expect(bytes.indexOf('moov')).toBeLessThan(bytes.indexOf('mdat'))
