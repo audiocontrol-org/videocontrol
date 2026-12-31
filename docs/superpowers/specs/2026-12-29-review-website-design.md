@@ -123,7 +123,7 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 - **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
 
-- **Ideas have a place of their own.** The page "Scrapbook" holds what is not part of the video, and nothing in it counts as decided. Guests see only what a round or a design shows and what the director shows them, and do not hear of the rest. The [design of the scrapbook](2026-12-31-scrapbook-design.md) says more.
+- **Ideas have a place of their own.** The page "Scrapbook" holds what is not part of the video, and nothing in it counts as decided. Everybody who is invited sees it, but for what the director keeps to themselves, and they do not hear of that. The [design of the scrapbook](2026-12-31-scrapbook-design.md) says more.
 - **It is easy to refer back.** The page "Foundations" holds, by subject and not by time: what is settled and in whose words, the documents (the brief, how the video builds, the words of the song, what may be used for what), the assets as they are now, and every design that was looked at. Designs stand together by what they are about, as chosen, not chosen or not decided yet, with the reason and a link to the round. An answer that relies on something settled leads there.
 
 ### Where the map comes from

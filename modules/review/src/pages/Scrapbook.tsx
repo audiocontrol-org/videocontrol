@@ -8,27 +8,26 @@ import { shownIn } from '@/scraps'
 import type { Scrap, Shown } from '@/view'
 
 /** For the director, and only where the scrapbook itself is. */
-function Showing({ scrap }: { scrap: Scrap }): JSX.Element | null {
+function Keeping({ scrap }: { scrap: Scrap }): JSX.Element | null {
   const { me, edition } = useTalking()
-  const { sending, problem, show } = useSending()
-  const { id, name, is, seen } = scrap
+  const { sending, problem, keep } = useSending()
+  const { id, name, is, isKept } = scrap
   if (!me.isDirector || !me.mayWrite || edition !== null) return null
   if (shownIn(scrap) !== undefined || is.type === 'missing') return null
-  const isShown = seen !== undefined
-  const label = isShown ? 'Hide from guests' : 'Show to guests'
+  const label = isKept ? 'Share' : 'Keep to myself'
   return (
-    <div className="showing">
+    <div className="keeping">
       <button
         type="button"
         className="plain"
         aria-label={`${label}: ${name}`}
         disabled={sending}
-        onClick={() => void show(id, !isShown)}
+        onClick={() => void keep(id, !isKept)}
       >
         {label}
       </button>
       <span role="status" className="small">
-        {isShown && 'Guests see this, online after the next “publish”.'}
+        {isKept && 'Only you see this, online from the next “publish” on.'}
       </span>
       {problem !== undefined && <p role="alert">{problem}</p>}
     </div>
@@ -36,7 +35,7 @@ function Showing({ scrap }: { scrap: Scrap }): JSX.Element | null {
 }
 
 function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
-  const { id, name, note, is, seen, fate } = scrap
+  const { id, name, note, is, namedIn, fate } = scrap
   const { rounds } = useTalking()
   const place = scrapId(scrap)
   const title = `${place}-name`
@@ -54,22 +53,25 @@ function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
         {fate !== undefined && <p>{FATES[fate]}</p>}
       </div>
       <Respond about={{ type: 'scrap', scrap: id }} title={name} />
-      {seen?.by === 'round' && (
-        <a className="in-round" href={roundHref(seen.round, rounds)}>
-          In round {seen.round}
+      {namedIn?.by === 'round' && (
+        <a className="in-round" href={roundHref(namedIn.round, rounds)}>
+          In round {namedIn.round}
         </a>
       )}
-      <Showing scrap={scrap} />
+      <Keeping scrap={scrap} />
     </article>
   )
 }
 
-function lead({ me, edition }: Shown): string {
-  const all = 'Nothing here is part of it.'
-  // Online there is nothing else, for the director as well
-  return me.isDirector && edition === null
-    ? `Ideas for this video, as they came. ${all} Guests see only what a round shows them, or what you show them here.`
-    : `Ideas from the way to this video. ${all}`
+function lead({ me, edition, keptBack }: Shown): string {
+  const all = 'Ideas for this video, as they came. Nothing here is part of it.'
+  if (!me.isDirector) return all
+  if (edition === null) {
+    return `${all} Everybody you invite sees this page, online after the next “publish”, but not what you keep to yourself.`
+  }
+  if (keptBack === 0) return all
+  const what = keptBack === 1 ? 'One more is' : `${keptBack} more are`
+  return `${all} ${what} only on your computer, because you keep ${keptBack === 1 ? 'it' : 'them'} to yourself.`
 }
 
 export function Scrapbook({ shown }: { shown: Shown }): JSX.Element {
@@ -102,7 +104,7 @@ export function Scrapbook({ shown }: { shown: Shown }): JSX.Element {
         <p className="part text">
           {me.isDirector
             ? 'Nothing is in here yet. Give the agent a film, a picture, a sound or a thought in the chat, and it goes here.'
-            : 'Nothing is shown here yet.'}
+            : 'Nothing is in here yet.'}
         </p>
       )}
     </>

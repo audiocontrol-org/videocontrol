@@ -98,7 +98,10 @@ async function scrap(
   const kept = hasFile
     ? '\nThe list is in Git, but the file is not. Keep a copy of review/scrapbook if you do not want to lose it'
     : ''
-  out.write(`It is in the scrapbook as "${id}"${kept}\n`)
+  const who = given.keep
+    ? 'Only the director sees it, until they share it on the page'
+    : 'Everybody who is invited sees it, online after the next "publish". --keep would leave that to the director'
+  out.write(`It is in the scrapbook as "${id}"\n${who}${kept}\n`)
 }
 
 async function passOnWords(

@@ -170,12 +170,15 @@ describe('a round with films', () => {
     await done()
   })
 
-  it('shows them to guests, and leads from one page to the other', async () => {
+  it('shows them to others, and leads from one page to the other', async () => {
     const { page, choices, done } = await lookAt(SAM)
     await choices.getByRole('link', { name: 'scrapbook' }).click()
     await page.getByRole('heading', { name: 'Scrapbook' }).waitFor()
     const names = page.getByRole('article').getByRole('heading')
-    expect(await names.allInnerTexts()).toEqual(['First', 'Second'])
+    // All but the one whose file is gone
+    expect(await names.allInnerTexts()).toEqual([
+      ...['First', 'Second', 'Ring', 'Two boats', 'Tone'],
+    ])
     await scrapIn(page, 'First')
       .getByRole('link', { name: 'In round 1' })
       .click()
@@ -229,30 +232,31 @@ describe('the page of the scrapbook', () => {
     await page.close()
   })
 
-  it('lets the director show something to guests, and hide it again', async () => {
+  it('lets the director keep something, and share it again', async () => {
     const page = await look()
     const guest = await open(video.folder, SAM)
     const theirs = await look(guest.url)
-    expect(await scrapIn(theirs, 'Two boats').count()).toBe(0)
-    expect(await theirs.getByRole('button', { name: /guests/ }).count()).toBe(0)
-    await button(page, 'Two boats', 'Show to guests: Two boats').click()
-    await scrapIn(page, 'Two boats')
-      .getByText(/^Guests see this/)
-      .waitFor()
-    await theirs.reload()
     await scrapIn(theirs, 'Two boats').getByText('Why not two?').waitFor()
-    // What a round shows cannot be hidden here, and what is missing not shown
-    for (const name of ['First', 'Gone'])
-      expect(
-        await scrapIn(page, name)
-          .getByRole('button', { name: /guests/ })
-          .count()
-      ).toBe(0)
-    await button(page, 'Two boats', 'Hide from guests: Two boats').click()
-    await button(page, 'Two boats', 'Show to guests: Two boats').waitFor()
+    const theirButtons = theirs.getByRole('button', { name: /^(Keep|Share)/ })
+    expect(await theirButtons.count()).toBe(0)
+    await button(page, 'Two boats', 'Keep to myself: Two boats').click()
+    await scrapIn(page, 'Two boats')
+      .getByText(/^Only you see this/)
+      .waitFor()
     await theirs.reload()
     await scrapIn(theirs, 'First').waitFor()
     expect(await scrapIn(theirs, 'Two boats').count()).toBe(0)
+    // What a round shows cannot be kept, and what is missing nobody gets
+    for (const name of ['First', 'Gone'])
+      expect(
+        await scrapIn(page, name)
+          .getByRole('button', { name: /^(Keep|Share)/ })
+          .count()
+      ).toBe(0)
+    await button(page, 'Two boats', 'Share: Two boats').click()
+    await button(page, 'Two boats', 'Keep to myself: Two boats').waitFor()
+    await theirs.reload()
+    await scrapIn(theirs, 'Two boats').waitFor()
     for (const one of [page, theirs]) await one.close()
     await guest.close()
   })

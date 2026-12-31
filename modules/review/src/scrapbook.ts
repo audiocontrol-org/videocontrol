@@ -23,8 +23,8 @@ const named = {
   id: idShape,
   name: text,
   note: text.optional(),
-  /** Whether the director shows it to guests. */
-  shown: z.boolean().optional(),
+  /** Whether the director keeps it to themselves. */
+  kept: z.boolean().optional(),
 }
 const filedShape = z.strictObject({
   ...{ ...named, file: text },
@@ -122,21 +122,12 @@ async function whatIs(
   }
 }
 
-/** What names it comes first, because the director cannot hide it then. */
-const withShown = (
-  { shown }: WrittenScrap,
-  { seen, fate }: Pick<Scrap, 'seen' | 'fate'>
-): Pick<Scrap, 'seen' | 'fate'> => ({
-  seen: seen ?? (shown ? { by: 'director' } : undefined),
-  fate,
-})
-
 /** All groups as the page shows them, the newest first. */
 export async function describeScraps(
   folder: string,
   written: readonly WrittenGroup[],
   add: Add,
-  knownOf: (id: string) => Pick<Scrap, 'seen' | 'fate'>
+  knownOf: (id: string) => Pick<Scrap, 'namedIn' | 'fate'>
 ): Promise<readonly ScrapGroup[]> {
   const describeOne = async (scrap: WrittenScrap): Promise<Scrap> => ({
     ...{ id: scrap.id, name: scrap.name, note: scrap.note },
@@ -144,7 +135,8 @@ export async function describeScraps(
       'text' in scrap
         ? { type: 'note', text: scrap.text }
         : await whatIs(folder, scrap, add),
-    ...withShown(scrap, knownOf(scrap.id)),
+    isKept: scrap.kept ?? false,
+    ...knownOf(scrap.id),
   })
   const groups = await Promise.all(
     written.map(async ({ name, at, says, scraps }) => ({

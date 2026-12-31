@@ -149,7 +149,7 @@ it('shows scraps in the place of pictures', async () => {
   ])
   // The newest round is the one to go to
   const { review } = await describe(video.folder)
-  const seen = review.scrapbook[0].scraps.map((one) => [one.id, one.seen])
+  const seen = review.scrapbook[0].scraps.map((one) => [one.id, one.namedIn])
   expect(Object.fromEntries(seen)).toEqual({
     now: { by: 'round', round: 2 },
     then: { by: 'round', round: 1 },
@@ -195,7 +195,7 @@ it('takes scraps for designs, and knows from there what became of them', async (
   ])
   const [one, two, other] = review.scrapbook[0].scraps
   // Guests can open the foundations, too
-  expect(one).toMatchObject({ fate: 'chosen', seen: { by: 'foundations' } })
+  expect(one).toMatchObject({ fate: 'chosen', namedIn: { by: 'foundations' } })
   expect(two.fate).toBe('not chosen')
-  expect([other.fate, other.seen]).toEqual([undefined, undefined])
+  expect([other.fate, other.namedIn]).toEqual([undefined, undefined])
 })

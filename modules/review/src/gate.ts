@@ -53,10 +53,10 @@ export interface Taking {
    */
   judge?(key: string, passes: boolean): Promise<boolean>
   /**
-   * Shows a scrap to guests, or hides it. False if there is none. Undefined
+   * Keeps a scrap from others, or shares it. False if there is none. Undefined
    * where the scrapbook is only a copy.
    */
-  showScrap?(id: string, isShown: boolean): Promise<boolean>
+  keepScrap?(id: string, isKept: boolean): Promise<boolean>
   /** Keeps a decision. False if it was made already. Throws if it is refused. */
   record(pressed: Pressed, sent: SentPress, opens: string): Promise<boolean>
 }
@@ -222,26 +222,26 @@ async function takeJudgement(
   return talkFor(me, place, review)
 }
 
-const shownShape = z.strictObject({ scrap: z.string(), isShown: z.boolean() })
+const keptShape = z.strictObject({ scrap: z.string(), isKept: z.boolean() })
 
-/** Shows a scrap to guests, or hides it from them. */
-async function takeShowing(
+/** Keeps a scrap from others, or shares it with them. */
+async function takeKeeping(
   request: Request,
   { place, takes, me }: Writing
 ): Promise<Response> {
-  if (!takes.showScrap) {
+  if (!takes.keepScrap) {
     return say(405, 'This can only be done on the computer of the director')
   }
   const sent = await bodyOf(request, (value) =>
-    readShape(shownShape, value, 'The choice')
+    readShape(keptShape, value, 'The choice')
   )
   if (sent instanceof Response) return sent
   const review = await place.review()
   const scrap = review && scrapOf(review, sent.scrap)
   if (!scrap) return say(409, CHANGED)
   const where = shownIn(scrap)
-  if (where !== undefined) return say(409, `Guests see this in ${where}`)
-  if (!(await takes.showScrap(sent.scrap, sent.isShown))) {
+  if (where !== undefined) return say(409, `Everybody sees this in ${where}`)
+  if (!(await takes.keepScrap(sent.scrap, sent.isKept))) {
     return say(409, CHANGED)
   }
   return shownTo(me, place)
@@ -270,7 +270,7 @@ interface Address {
 const WRITING: ReadonlyMap<string, Address> = new Map([
   ['/comments', { isForDirector: false, takeIt: takeComment }],
   ['/decisions', { isForDirector: true, takeIt: takePress }],
-  ['/scrapbook', { isForDirector: true, takeIt: takeShowing }],
+  ['/scrapbook', { isForDirector: true, takeIt: takeKeeping }],
   ['/screened', { isForDirector: true, takeIt: takeJudgement }],
 ])
 

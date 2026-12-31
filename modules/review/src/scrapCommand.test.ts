@@ -99,3 +99,14 @@ it('says what is missing, and writes nothing then', async () => {
   expect(existsSync(here('review/scrapbook.json'))).toBe(false)
   expect(existsSync(here('review/scrapbook'))).toBe(false)
 })
+
+it('says who sees it, and keeps it for the director if told to', async () => {
+  const { out } = await scrap(...NOTE)
+  expect(out).toMatch(/Everybody who is invited sees it.*--keep/)
+  const kept = await scrap(...NOTE, '--keep')
+  expect(kept.out).toContain('Only the director sees it')
+  expect((await groups())[0].scraps).toMatchObject([
+    { id: 'two-boats', isKept: false },
+    { id: 'two-boats-2', isKept: true },
+  ])
+})

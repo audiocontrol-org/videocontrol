@@ -1,6 +1,6 @@
 # A scrapbook for each video
 
-Date: 2026-12-31. The owner agreed to the idea and to the drawing, which is on the canvas "Scrapbook page". The [plan](../plans/2026-12-31-scrapbook.md) says how it is built. Nothing is built yet.
+Date: 2026-12-31. The owner agreed to the idea and to the drawing, which is on the canvas "Scrapbook page". The [plan](../plans/2026-12-31-scrapbook.md) says how it is built. It is built.
 
 ## Why
 
@@ -21,11 +21,14 @@ A page of its own for each video, beside "Foundations" in the menu, called "Scra
 
 ## Who sees it
 
-- **The director sees everything,** on their computer and on their own devices in the tailnet.
-- **Other people in the tailnet count as guests.** They can look at the pages there, so the gate holds the rest back on this computer as well.
-- **Guests see only what a round shows them, or what the director has marked to be shown.** They are not told that there is more.
-- **What guests may not see is never sent online.** Then no mistake in the gate can show it. The price is that the director, too, sees the whole scrapbook only at home or through the tailnet.
-- What a round showed stays visible to guests in the archive, like the rest of that round.
+At first, guests saw only what a round showed them or what the director had marked. When the owner saw it online on 2026-12-31, they said: "if I'm working with other people, they need to be able to see the scrapbook." Those who are invited work on the video together. Whoever should only watch it gets the link for friends. So this is turned around:
+
+- **Everybody who is invited sees the whole scrapbook,** at home and online, and can answer each scrap.
+- **The director can keep single scraps to themselves,** on the page or when something is added. The others are not told that there is more.
+- **What the director keeps is never sent online.** Then no mistake in the gate can show it. The director sees it only at home or through the tailnet, and the page online tells them how much that is.
+- **A round or a design cannot show what is kept.** The director shares it first. And what a round or a design shows cannot be kept.
+- **A scrap whose file is missing** is not sent, and `publish` names it.
+- Everybody who is invited sees the same. A kind of invitation without the scrapbook, for example for a client, comes when somebody needs it.
 
 ## How it works
 
@@ -52,5 +55,5 @@ A page of its own for each video, beside "Foundations" in the menu, called "Scra
 ## How to tell that it works
 
 - The four looks of the current video play in its scrapbook with sound, and a round asks about them there.
-- A guest who asks for a scrap that was not shown gets the same answer as for one that does not exist, and the check before publishing tries that.
+- Whoever asks for a scrap that the director keeps gets the same answer as for one that does not exist, and the check before publishing tries that.
 - A video with a scrapbook gives the same map, the same stage and the same locks as without it.

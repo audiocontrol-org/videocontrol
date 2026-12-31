@@ -18,7 +18,8 @@
       {
         "id": "walnut",
         "name": "Half a walnut",
-        "text": "A boat from half a walnut, with a match for a mast"
+        "text": "A boat from half a walnut, with a match for a mast",
+        "kept": true
       },
       {
         "id": "two",

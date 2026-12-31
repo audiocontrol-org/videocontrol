@@ -24,7 +24,10 @@ const editionShape = z.strictObject({
   review: z
     .custom<Review>((value) => typeof value === 'object' && value !== null)
     // Those from before there were scrapbooks have none
-    .transform((review) => ({ ...review, scrapbook: review.scrapbook ?? [] })),
+    .transform((review) => ({
+      ...review,
+      ...{ scrapbook: review.scrapbook ?? [], keptBack: review.keptBack ?? 0 },
+    })),
   /** The size of each file, by its id. */
   files: z.record(z.string(), z.int().nonnegative()),
 })

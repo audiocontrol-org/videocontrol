@@ -1,4 +1,4 @@
-/** Takes away what guests saw in an earlier edition and do not see any more. */
+/** Takes away what others saw in an earlier edition and do not see any more. */
 import { atOnce } from '@/atOnce'
 import { clearAll } from '@/clear'
 import { editionEntry, editionKey, filesKey, type Edition } from '@/editions'
@@ -8,7 +8,7 @@ import type { Review } from '@/view'
 
 /**
  * The edition before can still be watched to the end. That must not hold for
- * something that the director has hidden meanwhile.
+ * something that the director keeps to themselves now.
  */
 export async function dropHidden(
   store: ReviewStore,

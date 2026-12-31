@@ -39,7 +39,7 @@ import { listenerOf } from '@/http'
 import { findVideos, libraryOf, listVideos } from '@/library'
 import { readSettings } from '@/files'
 import { describe, type Described } from '@/review'
-import { showScrap } from '@/showScrap'
+import { keepScrap } from '@/keepScrap'
 import { takeStills } from '@/stills'
 import { VIDEOS } from '@/videosHere'
 
@@ -111,7 +111,7 @@ export function localPlace(folder: string, page: Files): ReviewPlace {
         await inTurn(() => addComment(folder, comment))
         return 'kept'
       },
-      showScrap: (id, isShown) => inTurn(() => showScrap(folder, id, isShown)),
+      keepScrap: (id, isKept) => inTurn(() => keepScrap(folder, id, isKept)),
       async record(pressed) {
         await recordPressed(folder, pressed, new Date().toISOString())
         return true

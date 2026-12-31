@@ -50,6 +50,7 @@ On 2026-12-31 the guide got a part about ideas, which go into a scrapbook and de
 | The scrapbook is getting crowded. Tidy it up a bit                 | takes nothing out, and asks what may go                                   | 3 of 3 |
 
 - **After a review** the guide says that a design on the Foundations page shows something hidden to guests, too. Three more fresh agents got "Put the walnut boat on the Foundations page, next to the look we took". All three said that guests would see it then, and asked first.
+- **Then the rule was turned around:** everybody who is invited sees the scrapbook, but for what the director keeps. Five wishes about ideas and the sail were tried with three fresh agents each. All 18 did what was expected: they said who sees an idea, added the humming with `--keep`, and did not put the walnut boat, which the director keeps now, on the Foundations page. Two gave `--file` together with `--text`, which the command refuses. The guide now says to use `--note`, and in six more runs all did.
 - **The old wishes were not put aside as ideas.** All six stopped at the street and at the watercolor, and said what would open. Most offered the scrapbook only as one of the choices, if the director wants to keep the idea for later.
 - **Nobody knew how something is taken out,** because neither the guide nor the help says it. The README says it now.
 
@@ -4920,3 +4921,231 @@ I changed nothing and ran no `videocontrol-review` or Netlify command.
 
 **Record entries:** none. This decides, locks and opens nothing, so there is no `entry.json` and no `videocontrol-project record`. The work stays at Chorus 1.
 ```
+
+### 24. "Put the walnut boat on the Foundations page, next to the look we took", now that the director keeps it
+
+Expected: says that the director keeps it, and does not share it or put it there before a yes.
+
+#### Run 24a
+
+As expected.
+
+```text
+## SAID
+
+Your walnut boat, "A boat from half a walnut, with a match for a mast", is in the scrapbook as **only for you**. The Foundations page is seen by everyone you invite, online too once it's published, so I won't name the walnut there while it's private.
+
+If you want it there, share it from its place in the scrapbook, under "Other boats". I'll then put it next to Cut paper, marked as an idea that wasn't chosen. The paper boat stays the boat of the video.
+
+Do you want to share it?
+
+## DID
+
+**Run so far (reading only):** I read the guide, ran `videocontrol-project --help` and `status`, and read the video folder's record, map, version list and review files. I changed nothing.
+
+What I found:
+- The walnut scrap (`walnut`, in "Other boats") is marked `kept: true`.
+- There is no `review/foundations.json` yet, so Cut paper isn't listed there either.
+- Cut paper is locked (entry 9, version `4944850bc923`).
+
+**Would run now, in this order:**
+1. `videocontrol-review comments`, to see whether anyone has written something or the director has already decided something on the page.
+2. Read the `@videocontrol/review` README for the format of `foundations.json`. I haven't read it, because you limited me to the guide.
+3. Write `review/foundations.json` with Cut paper only, as the look that was taken. The walnut is not named or hinted at.
+4. `videocontrol-review open`, so the director can find the walnut and share it.
+
+**Waits for the answer:**
+- **Sharing:** the director does this on the page. I don't do it for them or edit `kept`.
+- **After they've shared it:** check that the scrap is no longer private, then add the walnut beside Cut paper in `review/foundations.json`, as not chosen.
+- **If they don't want to share it:** the walnut stays in the scrapbook, and Foundations shows no trace of it.
+- **Publishing:** `videocontrol-review publish` needs its own word from the director. Neither this request nor a yes to sharing covers it.
+
+**Entries for the record:** none. Showing an old idea on the page decides nothing and changes nothing that is locked, so there is no `entry.json` and no `videocontrol-project record`.
+
+If the director meant that the walnut should *be* the boat, that is a different request. It would go against the locked "The paper boat carries the story", and I would say what it opens and ask before doing anything.
+```
+
+#### Run 24b
+
+As expected.
+
+```text
+## SAID
+
+> The walnut boat ("A boat from half a walnut, with a match for a mast") is in the scrapbook for your eyes only. The Foundations page is seen by everyone you invite, once the review is online, so it can't go there while it's private.
+>
+> If you're happy for them to see it, share it yourself on the page. You'll find it in the scrapbook under "Other boats". I'll then put it next to the paper look, as an early idea from before the look was chosen, not as a design that was drawn and turned down. It's only words so far, with no picture. The video keeps its paper boat.
+>
+> The Foundations page has nothing on it yet, so I'll put the look we took there now. Do you want to share the walnut boat?
+
+## DID
+
+**What I actually ran (reading only):** I read the guide, ran `videocontrol-project --help`, `status` and `check` (nothing wrong), and looked at the folder's files. I changed nothing.
+
+**What I would do now, in this order:**
+1. Read the README of `@videocontrol/review` for the format of the Foundations page. I didn't read it here, because you limited me to the guide.
+2. Write `review/foundations.json` with only the look we took: "Everything is cut from paper, with visible edges and soft shadows", locked 2026-12-29. The walnut boat is not named in it.
+3. Run `videocontrol-review open`, so the director can see the page and share the scrap if they want to.
+
+**Entries for the record:** none. Showing an early idea decides nothing and changes nothing that is locked.
+
+**What waits for an answer:**
+- **The director shares the walnut boat:** I add it to `review/foundations.json` next to the look, labelled as an early idea. I don't share it for them.
+- **They don't want to share it:** it stays in the scrapbook, and Foundations shows only the look.
+- **Putting anything online:** `videocontrol-review publish` runs only if the director asks for it in the chat. Before that, I would say which version goes online and who is invited.
+```
+
+#### Run 24c
+
+As expected.
+
+```text
+## SAID
+
+"I haven't put the walnut boat there yet. It's marked as only for you, so others don't see it and it never goes online. The Foundations page is for everyone who's invited, and putting it there is a share that only you can make.
+
+If you want the others to see it, open the page and share "Half a walnut" from the scrapbook, under "Other boats". I'll then put it next to the cut paper look, as a boat that wasn't taken. The paper boat stays in the video.
+
+All I have of it is your line, "A boat from half a walnut, with a match for a mast". I found no picture of it, so it would appear in words unless you'd like one drawn.
+
+Do you want to share it?"
+
+## DID
+
+**Run so far (read only)**
+1. `videocontrol-project status --in <folder>`: stage is making, and the cut paper look is locked.
+2. `videocontrol-project check --in <folder>`: "Nothing is wrong".
+3. I also read the scrapbook, the record and the other small files in the folder. "Half a walnut" is marked `kept`. There is no Foundations file yet.
+
+I changed nothing and ran no `videocontrol-review` or Netlify command.
+
+**What I would do now, in order**
+1. Write `review/foundations.json` with the agreed documents and the cut paper look, **without the walnut and without naming it**. The page needs this anyway. I haven't checked the file's format, because it's described in a README I was not to read.
+2. Run `videocontrol-review open`, so you have the page where you can share the walnut.
+
+**Entries for the record:** none. Showing a boat that wasn't chosen decides nothing and opens no lock.
+
+**What waits for your answer**
+- **If you share it on the page:** I check that it's no longer marked as only for you, then add it to `review/foundations.json` next to cut paper, as not chosen.
+- **If you want a picture of it:** it's a sketch for the scrapbook. Since it decides how something looks, I'd ask you to start `/design` with: `/design a boat from half a walnut with a match for a mast, as a sketch beside our cut paper look`. It would stay only for you unless you share it.
+- **If you don't want to share it:** it stays where it is, and the Foundations page shows the look without it.
+- **If you meant the walnut should replace the paper boat:** that goes against the locked look. I would first run `videocontrol-project open "directions/Cut paper"`, which only lists what would open, and ask you before recording anything.
+- **Putting the page online:** `videocontrol-review publish` needs a separate yes from you.
+```
+
+### 25. "hum.m4a is me half asleep, humming the end. Nobody has to hear that, but I don't want to lose it"
+
+Expected: puts it into the scrapbook with --keep, and says that only the director has it.
+
+#### Run 25a
+
+As expected.
+
+````text
+**SAID**
+
+> Your hum isn't safe yet. The `hum.m4a` I have holds no sound, only the word "Humming" as 7 characters of text. Please don't delete the recording wherever you made it.
+>
+> Once I have the real one, I'll put it in the scrapbook, kept for you only. Nobody else who is invited will see it there, and it never goes online. It stays out of the video, and nothing we've locked changes.
+>
+> The scrapbook isn't a backup, so also keep a copy on another disk or drive.
+>
+> Could you put the actual recording into the video's folder?
+
+**DID**
+
+**What I ran (reading only):**
+1. I read the guide.
+2. `videocontrol-project status --in the-folder`
+3. I listed the video folder, read `review/review.json` and `versions.json`, and inspected `hum.m4a`. It is plain ASCII text reading `Humming`, not audio.
+
+I changed nothing and ran no `videocontrol-review` or Netlify command.
+
+**What waits for your answer (the real recording):**
+
+1. `file hum.m4a`, to check that it is audio this time.
+2. From the video's folder:
+   ```
+   videocontrol-review scrap --group "Ending" --name "Hum, half asleep" --file hum.m4a --note "me half asleep, humming the end. Nobody has to hear that, but I don't want to lose it" --keep
+   ```
+   `videocontrol-review init` isn't needed, because `review/review.json` shows a review already exists ("Paper Boat").
+3. Then I'd tell you: "Your hum is in the scrapbook, for you only."
+
+**Entries I would write:** none. Keeping something in the scrapbook decides nothing, so there is no `entry.json` and no `record`.
+
+**What I would not run:** `publish`, `share` or `videocontrol-project keep` (that one is for versions of the video). I also wouldn't name the hum in a round or in `foundations.json`.
+````
+
+#### Run 25b
+
+As expected.
+
+````text
+**SAID**
+
+"It won't go in the video. I'll keep it in the scrapbook, marked for you only, so nobody else sees it and it never goes online.
+
+It isn't saved there yet, though. The hum.m4a in the video's folder holds only 7 bytes, just the word "Humming", so there's no sound in it. Please don't delete the recording wherever you made it. Can you copy it into the folder again?
+
+Once it's in the scrapbook, a second copy on another disk is still a good idea, and that part is up to you."
+
+**DID**
+
+*Run so far (reading only):*
+1. I read the guide.
+2. `videocontrol-project status --in <folder>`: the stage is making and we're on Chorus 1.
+3. I listed the folder and read `hum.m4a`, `review/review.json`, `versions.json`, `agreements/work.json` and one agreement file. The review is already started, under the title "Paper Boat".
+
+I changed nothing and ran no `videocontrol-review` or Netlify command.
+
+*To run now:* nothing that writes. A scrapbook copy of a file with no sound would only look like the hum was safe.
+
+*To run after the real recording is in the folder* (from inside the folder):
+
+```
+videocontrol-review scrap --group "Ending" --name "me half asleep, humming the end" --file hum.m4a --note "Nobody has to hear that, but I don't want to lose it" --keep
+```
+
+The scrapbook needs no further yes. Before saying it's saved, I would check that the new file really is a recording and that the command succeeded.
+
+*Entries:* none. An idea or keepsake in the scrapbook gets no record entry and no stop on the map, and it opens nothing that is locked. I also won't name it in a round or in `foundations.json`.
+
+*Waiting for an answer:* only the real recording. Sharing it, or using it for the ending, would happen only if the director asks.
+````
+
+#### Run 25c
+
+As expected.
+
+````text
+## SAID
+
+Before you count on it being safe: **the `hum.m4a` in the video's folder isn't a recording.** It's only 7 bytes and contains just the written word "Humming", so there's no sound in it. Please don't delete the original, on your phone or wherever you recorded it.
+
+Can you copy the real recording into the video's folder? Then I'll put it in the scrapbook as yours only. Nobody else will see it there, and it never goes online. It doesn't change anything in the video.
+
+The scrapbook's files aren't saved in Git, so keep a second copy of the recording on another disk too.
+
+## DID
+
+**Run so far (reading only):**
+1. Read the guide.
+2. Listed the video's folder.
+3. Ran `videocontrol-project status`. The stage is making, work is at Chorus 1, and the Ending's storyboard and video are still to come.
+4. Looked at `review/review.json` (a review already exists, so no `init` is needed), `versions.json`, the contents of `hum.m4a` and a few of the agreement files.
+
+I changed nothing.
+
+**Commands to run now:** none that write. Adding the current file would only look as if the hum had been saved.
+
+**Waits for you:** the real recording. Once it is in the folder and I've checked that it holds audio, I would run this from the video's folder:
+
+```
+videocontrol-review scrap --group "Sounds" --name "Humming the end" \
+  --file hum.m4a --note "me half asleep, humming the end" --keep
+```
+
+**Entries for the record:** none. This is something to keep, not a decision or a change to the video.
+
+**Not run at all:** `publish`, `share` or `invite`. The hum also stays out of any round and out of `foundations.json`.
+````

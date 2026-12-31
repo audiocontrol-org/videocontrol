@@ -264,7 +264,9 @@ pnpm exec videocontrol-review scrap --group "Three looks" --name "Two boats" --t
 
 It copies the file into `review/scrapbook`, takes a picture from the middle of a film, or from `--still`, and measures how loud a sound is. A film or a sound that not every browser can play is refused, and it says how to change that. **The list is in Git, but the files are not, because they are large. Keep a copy of `review/scrapbook` elsewhere.** If a file is missing, the page says so and shows the rest.
 
-The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. To take something out, delete its part there, and its files in `review/scrapbook`. Nothing in there counts as decided. Guests see only what a round or a design shows, and what you show them with "Show to guests" on the page. They do not hear of the rest, and `publish` leaves it on your computer:
+The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. To take something out, delete its part there, and its files in `review/scrapbook`. Nothing in there counts as decided.
+
+**Everybody whom you invite sees the whole scrapbook,** online after the next `publish`. What you keep with "Keep to myself" on the page, or add with `--keep`, only you see. It has `kept` in the file, `publish` leaves it on your computer, and the others do not hear of it. You read there how much that is. A round or a design cannot show it until you share it again. Whoever has the link for friends sees nothing of the scrapbook:
 
 ```json scrapbook.json
 [

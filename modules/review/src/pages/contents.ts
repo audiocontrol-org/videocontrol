@@ -20,7 +20,7 @@ export function pagesFor(shown: Shown): readonly PageLink[] {
   const waits = shown.me.isDirector ? waitingText(shown) : ''
   return [
     { path: './', label: 'Review' },
-    // Guests do not hear of it while nothing is shown to them
+    // Others do not hear of it while there is nothing for them
     ...(shown.me.isDirector || shown.scrapbook.length > 0
       ? [{ path: 'scrapbook' as const, label: 'Scrapbook' }]
       : []),

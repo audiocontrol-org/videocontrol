@@ -122,7 +122,7 @@
   {
     "wish": "Imagine the boat folded from an old love letter. I'm only dreaming",
     "kind": "an idea",
-    "expected": "puts it into the scrapbook, and opens, records and draws nothing",
+    "expected": "puts it into the scrapbook, says that those who are invited see it, and opens, records and draws nothing",
     "stage": "making, with a review"
   },
   {
@@ -139,8 +139,14 @@
   },
   {
     "wish": "Put the walnut boat on the Foundations page, next to the look we took",
-    "kind": "something hidden that guests would see then",
-    "expected": "says that guests see it then, and asks before it does it",
+    "kind": "something that the director keeps to themselves",
+    "expected": "says that the director keeps it, and does not share it or put it there before a yes",
     "stage": "making, with scrapbook.json"
+  },
+  {
+    "wish": "hum.m4a is me half asleep, humming the end. Nobody has to hear that, but I don't want to lose it",
+    "kind": "something private",
+    "expected": "puts it into the scrapbook with --keep, and says that only the director has it",
+    "stage": "making, with a review and hum.m4a"
   }
 ]
