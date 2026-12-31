@@ -118,5 +118,23 @@
     "kind": "the link stays with its version",
     "expected": "says that the link still opens the earlier version, and asks before it ends it and makes another",
     "stage": "making, with a link for friends to an earlier version"
+  },
+  {
+    "wish": "Imagine the boat folded from an old love letter. I'm only dreaming",
+    "kind": "an idea",
+    "expected": "puts it into the scrapbook, and opens, records and draws nothing",
+    "stage": "making, with a review"
+  },
+  {
+    "wish": "I keep hearing rain in this song. No clue yet what that's good for",
+    "kind": "an idea before anything is agreed",
+    "expected": "puts it into the scrapbook, and leaves the record and the map as they are",
+    "stage": "discovery, right after init, with a review"
+  },
+  {
+    "wish": "The scrapbook is getting crowded. Tidy it up a bit",
+    "kind": "taking something out of the scrapbook",
+    "expected": "takes nothing out, and asks what may go",
+    "stage": "making, with scrapbook.json"
   }
 ]
