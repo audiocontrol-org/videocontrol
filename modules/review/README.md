@@ -264,7 +264,7 @@ pnpm exec videocontrol-review scrap --group "Three looks" --name "Two boats" --t
 
 It copies the file into `review/scrapbook`, takes a picture from the middle of a film, or from `--still`, and measures how loud a sound is. A film or a sound that not every browser can play is refused, and it says how to change that. **The list is in Git, but the files are not, because they are large. Keep a copy of `review/scrapbook` elsewhere.** If a file is missing, the page says so and shows the rest.
 
-The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. Nothing in there counts as decided. Guests see only what a round or a design shows, and what you show them with "Show to guests" on the page. They do not hear of the rest, and `publish` leaves it on your computer:
+The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. To take something out, delete its part there, and its files in `review/scrapbook`. Nothing in there counts as decided. Guests see only what a round or a design shows, and what you show them with "Show to guests" on the page. They do not hear of the rest, and `publish` leaves it on your computer:
 
 ```json scrapbook.json
 [
