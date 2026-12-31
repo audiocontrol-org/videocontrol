@@ -11,14 +11,14 @@ import type { Described } from '@/review'
 import { clearFilms } from '@/share'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
-import { belongTo } from '@/whose'
+import { belongTo, otherVideo } from '@/whose'
 import {
   closeIfOpen,
+  isReady,
   mustChange,
   notReady,
   TRIAL,
   tryPlaceWithTrial,
-  wasTried,
 } from '@/trial'
 
 type Files = ReadonlyMap<string, string>
@@ -170,13 +170,12 @@ async function publishNow({
   const { store, gate, address } = place
   const now = await nowAt(publishing)
   const shown = now?.edition ?? null
-  const title = shown === null ? undefined : (await shownAt(store))?.title
-  if (title !== undefined && title !== review.title) {
-    throw new Error(
-      `${address} shows "${title}", and this is "${review.title}". Name another site, or withdraw that one first`
-    )
+  const there = shown === null ? undefined : (await shownAt(store))?.title
+  const other = otherVideo(place, there, review.title)
+  if (other !== undefined) {
+    throw new Error(`${other}. Name another site, or withdraw that one first`)
   }
-  if (now?.gate !== gate || !(await wasTried(place))) {
+  if (!(await isReady(place, now))) {
     await installAt(publishing)
     say('Trying to get in without an invitation')
     await tryPlaceWithTrial(place, now)

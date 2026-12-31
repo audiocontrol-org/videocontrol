@@ -11,7 +11,7 @@ import {
   refuseOthers,
   say,
   sendNamed,
-  type StoredFile,
+  type Files,
 } from '@/answers'
 import { readNow, type Now } from '@/editions'
 import { answerFriends } from '@/friends'
@@ -23,8 +23,6 @@ import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
 import { PAGE_TYPES } from '@/types'
 import type { Account } from '@/view'
-
-type Files = (name: string) => Promise<StoredFile | undefined>
 
 export interface OnlineSite {
   store: ReviewStore

@@ -1,5 +1,5 @@
 /** Gives the gate a review that was published into a store. */
-import { wholeOf, type Part } from '@/answers'
+import { wholeOf, type Part, type StoredFile } from '@/answers'
 import { streamOf } from '@/bytes'
 import { PIECE, pieceKey, readEdition, type Now } from '@/editions'
 import type { ReviewPlace } from '@/gate'
@@ -29,7 +29,7 @@ interface InPieces {
   mayGoOn(): Promise<boolean>
 }
 
-export async function* piecesOf(
+async function* piecesOf(
   { first, last }: Part,
   { store, keyOf, mayGoOn }: InPieces
 ): AsyncGenerator<Uint8Array> {
@@ -48,6 +48,11 @@ export async function* piecesOf(
   }
 }
 
+export const fileInPieces = (size: number, pieces: InPieces): StoredFile => ({
+  ...{ size, piece: PIECE },
+  read: (part = wholeOf(size)) => streamOf(piecesOf(part, pieces)),
+})
+
 export const storedPlace = (seen: Seen): ReviewPlace => ({
   async review(edition = seen.now.edition) {
     if (!isOpen(seen.now, edition)) return undefined
@@ -64,18 +69,11 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     if (!isOpen(seen.now, edition)) return undefined
     const files = (await readEdition(seen.store, edition))?.files ?? {}
     if (!Object.hasOwn(files, id)) return undefined
-    const size = files[id]
-    return {
-      ...{ size, piece: PIECE },
-      read: (part = wholeOf(size)) =>
-        streamOf(
-          piecesOf(part, {
-            store: seen.store,
-            keyOf: (piece) => pieceKey(edition, id, piece),
-            mayGoOn: () => seen.mayGoOn(edition),
-          })
-        ),
-    }
+    return fileInPieces(files[id], {
+      store: seen.store,
+      keyOf: (piece) => pieceKey(edition, id, piece),
+      mayGoOn: () => seen.mayGoOn(edition),
+    })
   },
   page: seen.page,
 })

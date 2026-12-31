@@ -19,6 +19,10 @@ export async function findingsOf(
   }
 }
 
+/** Another key than this one, as close to it as can be. */
+export const otherThan = (key: string): string =>
+  `${key.slice(0, -1)}${key.endsWith('0') ? '1' : '0'}`
+
 export function must(isSo: boolean, otherwise: string): void {
   if (!isSo) throw new Error(otherwise)
 }

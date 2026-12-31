@@ -15,6 +15,9 @@ export interface StoredFile {
   read(part?: Part): ReadableStream<Uint8Array>
 }
 
+/** Finds a file by its name. */
+export type Files = (name: string) => Promise<StoredFile | undefined>
+
 /** A file that is in memory as a whole. */
 export const fileFrom = (bytes: Uint8Array): StoredFile => ({
   size: bytes.length,

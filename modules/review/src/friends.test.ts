@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { addressOf } from '@/address'
+import { otherThan } from '@/drivers/finding'
 import { change, PIECE, readNow, withdraw } from '@/editions'
 import { fakeSite, type FakeSite } from '@/online.fakes'
 import { putReview } from '@/put'
@@ -54,6 +55,12 @@ describe('the link for friends', () => {
     expect(text).toBe(
       '<title>&lt;b&gt;&quot;Fish&quot; &amp; $&amp; Chips&lt;/b&gt;</title>'
     )
+  })
+
+  it('fills in each word once, and forgives a slash at the end', async () => {
+    const { text } = await textOf(await share('Its {{line}} & {{title}}'))
+    expect(text).toBe('<title>Its {{line}} &amp; {{title}}</title>')
+    expect((await textOf(`${page}/`)).status).toBe(200)
   })
 
   it('opens the video, whole and in parts', async () => {
@@ -111,10 +118,9 @@ describe('nothing is opened', () => {
   }
 
   it('by a link that was made up', async () => {
-    const last = page.endsWith('0') ? '1' : '0'
     for (const made of [
       `/watch/${randomKey()}`,
-      `${page.slice(0, -1)}${last}`,
+      otherThan(page),
       page.slice(0, -1),
       '/watch/',
     ])
@@ -130,6 +136,17 @@ describe('nothing is opened', () => {
 
   it('after all was withdrawn, also when a review is shown again', async () => {
     await withdraw(site.store)
+    await expectClosed()
+    await site.show(await put(), 2)
+    await expectClosed()
+  })
+
+  it('after a withdrawal that broke off, also when something is shown again', async () => {
+    site.store.beforeWrite = (key) => {
+      if (key.startsWith('links/')) throw new Error('The line broke')
+    }
+    await expect(withdraw(site.store)).rejects.toThrow('The line broke')
+    site.store.beforeWrite = () => undefined
     await expectClosed()
     await site.show(await put(), 2)
     await expectClosed()

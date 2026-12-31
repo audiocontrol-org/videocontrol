@@ -6,13 +6,13 @@ import { makeReview } from '@/drivers/local'
 import { change, readNow, type Now } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
 import { readSettings } from '@/files'
-import { linkIn } from '@/friends'
+import { linkIn } from '@/links'
 import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace } from '@/publish'
 import type { Screener } from '@/screening'
-import { titleAt } from '@/whose'
+import { otherVideo, titleAt } from '@/whose'
 
 /** What these commands need from the process that runs them. */
 export interface Online {
@@ -111,11 +111,9 @@ export async function fetchIfOnline(
   if (!isPublished) return undefined
   const { screener, err } = surroundings
   const say = (text: string) => err.write(`${text}\n`)
-  const there = await titleAt(place.store)
-  if (there !== undefined && there !== title) {
-    say(
-      `What people wrote at ${place.address} is about "${there}", and this is "${title}". Nothing was fetched`
-    )
+  const other = otherVideo(place, await titleAt(place.store), title)
+  if (other !== undefined) {
+    say(`${other}. Nothing was fetched`)
     return undefined
   }
   return fetchWritten({ folder, store: place.store, screener, say })
@@ -165,9 +163,10 @@ export async function withdrawReview(
   surroundings: OnlineSurroundings
 ): Promise<void> {
   const { store, address } = await published(options, surroundings)
+  const hadLink = (await linkIn(store)) !== undefined
   await takeAway(store)
   surroundings.out.write(
-    `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time\n`
+    `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time${hadLink ? '. The link for friends has ended, and publishing does not bring it back' : ''}\n`
   )
 }
 

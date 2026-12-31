@@ -1,7 +1,9 @@
 /** Asks for a video as friends do, with a link and without one. */
-import { must } from '@/drivers/finding'
-import { filmKey, linkKey, pathOf, type Link } from '@/friends'
-import { encode, hashOf, KEYS, randomKey, type ReviewStore } from '@/store'
+import { must, otherThan } from '@/drivers/finding'
+import { pathOf } from '@/links'
+import { endLink, shareFilm } from '@/share'
+import { randomKey, type ReviewStore } from '@/store'
+import { withFile } from '@/inNewFolder'
 
 export interface Asked {
   store: ReviewStore
@@ -12,12 +14,12 @@ const TITLE = 'A trial for friends'
 const FILM = 'This is no video'
 
 export interface Friend {
-  /** Where the link leads. */
-  page: string
-  /** The title and the video are there, and nobody keeps or lists them. */
+  key: string
+  /** What the link opens: a page and a video. */
+  paths: readonly string[]
   getsTheVideo(): Promise<void>
   /** Neither with this link nor, if it is another one, with that. */
-  getsNothing(page?: string, at?: string): Promise<void>
+  getsNothing(key?: string, at?: string): Promise<void>
 }
 
 /** Gives the check a made-up video with a link, which are gone afterwards. */
@@ -25,30 +27,22 @@ export async function asFriend(
   { store, ask }: Asked,
   run: (friend: Friend) => Promise<void>
 ): Promise<void> {
-  const key = randomKey()
-  const id = await hashOf(key)
-  const link: Link = { key, title: TITLE, version: null, size: FILM.length }
-  const film = (page: string) => `${page}/video.mp4`
-  const own = pathOf(key)
+  const key = await withFile(new TextEncoder().encode(FILM), (path) =>
+    shareFilm(store, { path, title: TITLE, version: null })
+  )
+  const pathsOf = (of: string) => [pathOf(of), `${pathOf(of)}/video.mp4`]
   try {
-    const bytes = new TextEncoder().encode(FILM)
-    await store.set(filmKey(id, 0), bytes, null)
-    await store.set(linkKey(id), encode(link), null)
     await run({
-      page: own,
+      ...{ key, paths: pathsOf(key) },
       async getsTheVideo() {
-        for (const [path, content] of [
-          [own, TITLE],
-          [film(own), FILM],
-        ]) {
+        for (const [index, path] of pathsOf(key).entries()) {
           const answer = await ask(path)
           must(answer.status === 200, `The link answered ${answer.status}`)
           must(
-            (await answer.text()).includes(content),
+            (await answer.text()).includes([TITLE, FILM][index]),
             'The link shows something else'
           )
           for (const [name, value] of [
-            ['cache-control', 'no-store'],
             ['x-robots-tag', 'noindex'],
             ['referrer-policy', 'no-referrer'],
           ])
@@ -58,37 +52,38 @@ export async function asFriend(
             )
         }
       },
-      async getsNothing(page = own, at) {
-        for (const path of [page, film(page)])
-          for (const method of ['GET', 'HEAD']) {
-            const answer = await ask(path, { method }, at)
+      async getsNothing(of = key, at) {
+        const ways: readonly RequestInit[] = [
+          {},
+          { method: 'HEAD' },
+          { headers: { range: 'bytes=0-9' } },
+        ]
+        for (const path of pathsOf(of))
+          for (const way of ways) {
+            const answer = await ask(path, way, at)
             const text = await answer.text()
             must(
               [401, 404, 503].includes(answer.status) &&
                 !text.includes(TITLE) &&
-                !text.includes(FILM),
+                !text.includes(FILM.slice(0, 10)),
               `A link that must not open anything answered ${answer.status}`
             )
           }
       },
     })
   } finally {
-    await store.delete(linkKey(id))
-    for (const piece of await store.list(`${KEYS.films}${id}/`))
-      await store.delete(piece)
+    await endLink(store, key)
   }
 }
 
 export const checkFriends = (
   place: Asked & { earlier: readonly string[] }
 ): Promise<void> =>
-  asFriend(place, async ({ page, getsTheVideo, getsNothing }) => {
+  asFriend(place, async ({ key, getsTheVideo, getsNothing }) => {
     await getsTheVideo()
-    const last = page.endsWith('0') ? '1' : '0'
-    await getsNothing(`${page.slice(0, -1)}${last}`)
-    await getsNothing(pathOf(randomKey()))
-    for (const at of place.earlier) await getsNothing(page, at)
-    const key = page.slice(pathOf('').length)
-    await place.store.delete(linkKey(await hashOf(key)))
+    await getsNothing(otherThan(key))
+    await getsNothing(randomKey())
+    for (const at of place.earlier) await getsNothing(key, at)
+    await endLink(place.store, key)
     await getsNothing()
   })

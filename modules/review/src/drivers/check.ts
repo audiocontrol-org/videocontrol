@@ -6,7 +6,7 @@ import { addressOf } from '@/address'
 import { atOnce } from '@/atOnce'
 import { readNow, withdraw } from '@/editions'
 import { asFriend, checkFriends } from '@/drivers/checkFriends'
-import { findingsOf, must, type Finding } from '@/drivers/finding'
+import { findingsOf, must, otherThan, type Finding } from '@/drivers/finding'
 import { LOG_IN_FIRST, type StoredFile } from '@/answers'
 import { PAGES } from '@/gate'
 import { admit, invite, peopleIn, remove } from '@/people'
@@ -139,9 +139,8 @@ function checksOf(place: CheckedPlace) {
     },
     'A made-up login gets nothing': () =>
       asVisitor(async ({ cookie }) => {
-        const last = cookie.endsWith('0') ? '1' : '0'
         for (const made of [
-          `${cookie.slice(0, -1)}${last}`,
+          otherThan(cookie),
           `${cookie.split('.')[0]}.${randomKey()}`,
           cookie.split('.')[0],
         ])
@@ -274,18 +273,20 @@ function checksOf(place: CheckedPlace) {
     'Only a link opens a video for friends': () =>
       checkFriends({ store, ask, earlier: place.earlier }),
     'Nobody on the way keeps a copy': () =>
-      asVisitor(async ({ cookie }) => {
-        const paths = ['/', '/review.json', ...[...files.keys()].map(fileAt)]
-        for (const headers of asEither(cookie))
-          for (const path of paths) {
-            const answer = await ask(path, { headers })
-            await answer.body?.cancel()
-            must(
-              answer.headers.get('cache-control') === 'no-store',
-              `${path} can be kept`
-            )
-          }
-      }),
+      asVisitor(({ cookie }) =>
+        asFriend({ store, ask }, async (friend) => {
+          const own = ['/', '/review.json', ...[...files.keys()].map(fileAt)]
+          for (const headers of asEither(cookie))
+            for (const path of [...own, ...friend.paths]) {
+              const answer = await ask(path, { headers })
+              await answer.body?.cancel()
+              must(
+                answer.headers.get('cache-control') === 'no-store',
+                `${path} can be kept`
+              )
+            }
+        })
+      ),
   }
   const last: typeof checks = {
     'Nobody gets anything after it is withdrawn': () =>

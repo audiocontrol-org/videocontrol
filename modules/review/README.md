@@ -80,9 +80,10 @@ pnpm exec videocontrol-review unshare
 `share` prints the address of a page with the title and the video, and `unshare` ends it at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the review first, even if nobody is invited.
 
 - **Whoever has the link can watch the video, and can keep a copy.** Friends can pass it on, and you do not see who has it. The page asks search engines not to list it, and gives the link to no other website.
+- **Whenever somebody watches, it counts** towards [what Netlify sends for you](#show-it-to-others), so think about that before you post the link where many see it.
 - **Nothing on the page tells of the review,** only its address can: it begins with the name of your site.
 - **What friends see does not change** when you publish again. For another version, end the link and make a new one. There is one link at a time, and `share` prints the same one again for the same version.
-- **`withdraw` ends the link as well,** and a new one has to be made afterwards. `unshare` and `withdraw` also stop a video that somebody is watching.
+- **`withdraw` ends the link as well,** and a new one has to be made afterwards. Somebody who is watching at that moment gets no more of the video than what their browser has loaded already.
 
 ### Let others write
 

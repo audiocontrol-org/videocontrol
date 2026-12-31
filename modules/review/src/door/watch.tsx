@@ -39,5 +39,8 @@ const Watch = ({ title, src }: { title: string; src: string }): JSX.Element => {
 const place = document.getElementById('watch')
 if (!place) throw new Error('The page has no place for the video')
 createRoot(place).render(
-  <Watch title={document.title} src={`${location.pathname}/video.mp4`} />
+  <Watch
+    title={document.title}
+    src={`${location.pathname.replace(/\/$/, '')}/video.mp4`}
+  />
 )

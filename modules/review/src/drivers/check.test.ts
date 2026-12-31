@@ -15,6 +15,7 @@ import { proven } from '@/login.fakes'
 import { EMPTY } from '@/view.fakes'
 
 const OLD = 'https://old.test'
+const PRIVATE = { 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }
 const folder = mkdtempSync(join(tmpdir(), 'check-'))
 afterAll(() => rmSync(folder, { recursive: true }))
 const film = join(folder, 'film')
@@ -223,10 +224,16 @@ describe('finds a place that', () => {
       headers.set('Cache-Control', 'public, max-age=60')
       return new Response(answer.body, { status: answer.status, headers })
     })
-    expect(await failed(kept)).toEqual([
-      'Only a link opens a video for friends',
-      'Nobody on the way keeps a copy',
-    ])
+    expect(await failed(kept)).toEqual(['Nobody on the way keeps a copy'])
+  })
+
+  it('lets others keep the video for friends', async () => {
+    const kept = changed(({ url }, answer) =>
+      url.endsWith('.mp4') && url.includes('/watch/')
+        ? new Response(answer.body, { status: answer.status, headers: PRIVATE })
+        : undefined
+    )
+    expect(await failed(kept)).toEqual(['Nobody on the way keeps a copy'])
   })
 
   it('goes on after everything was withdrawn', async () => {
@@ -278,22 +285,43 @@ describe('finds a place that', () => {
   const isForFriends = ({ url }: Request) => url.includes('/watch/')
 
   it('opens nothing for friends', async () => {
-    const closed = changed((request) =>
-      isForFriends(request) ? new Response('', { status: 404 }) : undefined
+    const closed = changed((request, answer) =>
+      isForFriends(request)
+        ? new Response('', { status: 404, headers: answer.headers })
+        : undefined
     )
     expect(await failed(closed)).toEqual([FRIENDS])
   })
 
   it('opens the same with any link, or after it has ended', async () => {
     // As a gate that has kept what the first link opened
-    const kept = new Map<string, Response>()
-    const always = changed((request, answer) => {
-      if (!isForFriends(request) || request.method === 'HEAD') return undefined
+    const kept = new Map<string, { text: string; headers: Headers }>()
+    const always = async (request: Request) => {
+      const answer = await place.ask(request)
+      if (!isForFriends(request) || request.method === 'HEAD') return answer
       const what = request.url.endsWith('.mp4') ? 'video' : 'page'
-      if (answer.ok) kept.set(what, answer.clone())
-      return kept.get(what)?.clone()
-    })
-    expect(await failed(always)).toEqual([FRIENDS])
+      const { headers } = answer
+      if (answer.ok) kept.set(what, { text: await answer.text(), headers })
+      const first = kept.get(what)
+      return first ? new Response(first.text, first) : answer
+    }
+    expect(await failed({ ask: always })).toEqual([FRIENDS])
+  })
+
+  it('goes on opening a link that has ended', async () => {
+    let film = ''
+    const ask = async (request: Request) => {
+      const answer = await place.ask(request)
+      const isFilm = isForFriends(request) && request.url.endsWith('.mp4')
+      if (!isFilm || request.method === 'HEAD') return answer
+      if (answer.ok) {
+        film = await answer.text()
+        return new Response(film, answer)
+      }
+      const hasEnded = (await site.store.list('links/')).length === 0
+      return hasEnded ? new Response(film) : answer
+    }
+    expect(await failed({ ask })).toEqual([FRIENDS])
   })
 
   it('opens a video with a link that was made up', async () => {

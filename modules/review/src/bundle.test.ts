@@ -51,15 +51,18 @@ it('tells a stranger nothing of what the review is made of', async () => {
     ...['door/watch.tsx', 'film/Film.tsx', 'film/clock.ts'],
   ])
   // Neither do the files beside the scripts
-  const beside = ['index.html', 'door.css', 'base.css', 'notice.html']
-  const forFriends = ['watch.html', 'watch.css', 'watch.tsx', 'notice.html']
+  const beside = ['door/index.html', 'door/door.css']
+  const forFriends = [
+    ...['door/watch.html', 'door/watch.css', 'door/notice.html'],
+    ...['door/base.css', 'film/film.css'],
+  ]
   const textOf = (path: string) =>
     readFileSync(new URL(path, import.meta.url), 'utf8')
   for (const file of [...beside, ...forFriends])
-    expect(textOf(`./door/${file}`)).not.toMatch(
+    expect(textOf(`./${file}`)).not.toMatch(
       /\b(rounds?|scenes?|storyboard|archive|comments?|director)\b/i
     )
   // Friends do not even hear that there is a review
   for (const file of forFriends)
-    expect(textOf(`./door/${file}`)).not.toMatch(/review|log ?in/i)
+    expect(textOf(`./${file}`)).not.toMatch(/review|log ?in|map/i)
 })

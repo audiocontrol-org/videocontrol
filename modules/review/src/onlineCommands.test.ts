@@ -144,6 +144,7 @@ describe('the link for friends', () => {
     expect(await statusOf(first)).toBe(200)
     expect((await runHere('unshare')).out).toContain('opens nothing any more')
     expect(await statusOf(first)).toBe(404)
+    expect(await place.kept.list('films/')).toEqual([])
     expect(await statusOf(linkIn((await share(other)).out))).toBe(200)
   })
 
@@ -163,7 +164,7 @@ describe('the link for friends', () => {
   it('ends when all is withdrawn, and its video is deleted', async () => {
     await runHere('publish')
     const link = linkIn((await share(version)).out)
-    await runHere('withdraw')
+    expect((await runHere('withdraw')).out).toContain('link for friends')
     expect(await statusOf(link)).toBe(404)
     expect(await place.kept.list('films/')).toEqual([])
   })

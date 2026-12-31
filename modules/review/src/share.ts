@@ -1,15 +1,19 @@
 /** Makes and ends the link for friends. */
 import { clearOthers } from '@/clear'
-import { filmKey, linkKey, type Link } from '@/friends'
+import {
+  dropLinks,
+  filmKey,
+  linkId,
+  linkIds,
+  linkKey,
+  type Link,
+} from '@/links'
 import { putFile, setNew } from '@/put'
-import { encode, hashOf, KEYS, randomKey, type ReviewStore } from '@/store'
+import { encode, KEYS, randomKey, type ReviewStore } from '@/store'
 
 /** Removes the videos that no link opens. */
-export async function clearFilms(store: ReviewStore): Promise<void> {
-  const links = await store.list(KEYS.links)
-  const ids = links.map((key) => key.slice(KEYS.links.length))
-  await clearOthers(store, KEYS.films, ids)
-}
+export const clearFilms = async (store: ReviewStore): Promise<void> =>
+  clearOthers(store, KEYS.films, await linkIds(store))
 
 /**
  * Gives a video a link of its own, and returns the key in it. The video is a
@@ -20,15 +24,20 @@ export async function shareFilm(
   { path, ...about }: Pick<Link, 'title' | 'version'> & { path: string }
 ): Promise<string> {
   const key = randomKey()
-  const id = await hashOf(key)
+  const id = await linkId(key)
   const size = await putFile(store, path, (piece) => filmKey(id, piece))
   const link: Link = { key, ...about, size }
   await setNew(store, linkKey(id), encode(link))
   return key
 }
 
-/** The links go first: from then on nobody can watch. */
+/** Ends the link with this key, and leaves the others. */
+export async function endLink(store: ReviewStore, key: string): Promise<void> {
+  await store.delete(linkKey(await linkId(key)))
+  await clearFilms(store)
+}
+
 export async function endLinks(store: ReviewStore): Promise<void> {
-  for (const key of await store.list(KEYS.links)) await store.delete(key)
+  await dropLinks(store)
   await clearFilms(store)
 }

@@ -1,13 +1,11 @@
 /** Tries to get into a place, with something made up instead of the review. */
-import { writeFile } from 'node:fs/promises'
-import { join } from 'node:path'
 import { fileFrom } from '@/answers'
 import { checkPlace, type CheckedPlace } from '@/drivers/check'
 import { checkStore } from '@/drivers/checkStore'
 import type { OnlinePlace } from '@/drivers/driver'
 import type { Finding } from '@/drivers/finding'
 import { change, PIECE, withdraw, type Now } from '@/editions'
-import { inNewFolder } from '@/inNewFolder'
+import { withFile } from '@/inNewFolder'
 import { putReview } from '@/put'
 import { encode, KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
@@ -22,8 +20,12 @@ export const TRIAL: Review = {
 /** Is there if nobody could get in through this gate. */
 const triedKey = (gate: string): string => `${KEYS.gates}${gate}/tried`
 
-export const wasTried = async ({ store, gate }: OnlinePlace) =>
-  (await store.get(triedKey(gate))) !== undefined
+/** Whether the gate of this program holds there, and passed. */
+export const isReady = async (
+  { store, gate }: OnlinePlace,
+  now: Now | undefined
+): Promise<boolean> =>
+  now?.gate === gate && (await store.get(triedKey(gate))) !== undefined
 
 type Looked = Pick<CheckedPlace, 'earlier' | 'edition' | 'title' | 'files'>
 
@@ -63,12 +65,11 @@ export async function mustChange(
 
 /** Uploads something made up. It is no video, but nobody plays it. */
 const putTrial = (store: ReviewStore, bytes: Uint8Array): Promise<string> =>
-  inNewFolder(async (folder) => {
-    const film = join(folder, 'video.mp4')
-    await writeFile(film, bytes)
-    const files = new Map([['video.mp4', film]])
-    return putReview(store, { review: TRIAL, files })
-  })
+  withFile(bytes, (film) =>
+    putReview(store, {
+      ...{ review: TRIAL, files: new Map([['video.mp4', film]]) },
+    })
+  )
 
 /**
  * Tries a gate that was just installed. What was shown before is shown again

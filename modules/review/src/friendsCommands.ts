@@ -2,7 +2,7 @@
 import { resolve } from 'node:path'
 import { keptVideo } from '@videocontrol/project'
 import { readSettings } from '@/files'
-import { linkIn, pathOf } from '@/friends'
+import { linkIn, pathOf } from '@/links'
 import {
   published,
   shownNow,
@@ -10,7 +10,8 @@ import {
   type OnlineSurroundings,
 } from '@/onlineCommands'
 import { clearFilms, endLinks, shareFilm } from '@/share'
-import { titleAt } from '@/whose'
+import { isReady } from '@/trial'
+import { otherVideo, titleAt } from '@/whose'
 
 export async function shareVersion(
   { folder: named, version }: Options<'share'>,
@@ -20,18 +21,14 @@ export async function shareVersion(
   const folder = resolve(here, named)
   const { place, now } = await shownNow({ folder }, surroundings)
   const { store, address } = place
-  if (now.gate !== place.gate) {
+  if (!(await isReady(place, now))) {
     throw new Error(
       `What is at ${address} was put there by another version of this package, or with other settings. Publish it once more first`
     )
   }
   const { title } = await readSettings(folder)
-  const there = await titleAt(store)
-  if (there !== title) {
-    throw new Error(
-      `${address} shows "${there}", and this is "${title}". Publish this one first`
-    )
-  }
+  const other = otherVideo(place, await titleAt(store), title)
+  if (other !== undefined) throw new Error(`${other}. Publish this one first`)
   const path = await keptVideo(folder, version)
   const link = await linkIn(store)
   if (link && link.version !== version) {

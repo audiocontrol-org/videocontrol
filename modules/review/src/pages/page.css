@@ -13,10 +13,10 @@
 }
 .side {
   position: sticky;
-  top: var(--below-map);
+  top: 116px;
   flex: 0 0 268px;
   padding: 16px 0 0 24px;
-  max-height: calc(100vh - var(--below-map));
+  max-height: calc(100vh - 116px);
   overflow-y: auto;
   z-index: 2;
 }

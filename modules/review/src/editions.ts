@@ -1,5 +1,6 @@
 /** What was published, and which of it holds now. */
 import { z } from 'zod'
+import { dropLinks } from '@/links'
 import { encode, KEYS, readEntry, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
 
@@ -54,6 +55,8 @@ export async function change(
 ): Promise<boolean> {
   const found = await nowIn(store)
   if ((found?.value.number ?? 0) !== seen) return false
+  // A link that was withdrawn stays so, even if that broke off
+  if (!found?.value.edition && now.edition !== null) await dropLinks(store)
   const value = encode({ ...now, number: seen + 1 })
   return store.set(KEYS.now, value, found?.mark ?? null)
 }
@@ -68,6 +71,6 @@ export async function withdraw(store: ReviewStore): Promise<void> {
       ...{ gate: now.gate, takesComments: false },
     })
   }
-  for (const prefix of [KEYS.sessions, KEYS.links])
-    for (const key of await store.list(prefix)) await store.delete(key)
+  await dropLinks(store)
+  for (const key of await store.list(KEYS.sessions)) await store.delete(key)
 }
