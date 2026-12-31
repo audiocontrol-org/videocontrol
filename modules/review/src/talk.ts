@@ -1,4 +1,5 @@
 /** Who may read which comments, and which of them wait for an answer. */
+import { isInBook } from '@/scraps'
 import type {
   About,
   Account,
@@ -33,6 +34,8 @@ export const aboutKey = (about: About): string => {
       return JSON.stringify(['shot', about.shot])
     case 'scene':
       return JSON.stringify(['scene', about.scene])
+    case 'scrap':
+      return JSON.stringify(['scrap', about.scrap])
     case 'video':
       return 'video'
   }
@@ -108,9 +111,17 @@ export const hasWritten = (
 export function commentsFor(
   me: Account,
   comments: readonly Comment[],
-  rounds: readonly Round[]
+  /** As they see it. */
+  { rounds, scrapbook }: Pick<Review, 'rounds' | 'scrapbook'>
 ): Talk {
   const all = standing(comments).flatMap((one): Comment[] => {
+    // Not even that others wrote about something that is not shown to them
+    if (
+      !me.isDirector &&
+      one.by.id !== me.id &&
+      !isInBook({ scrapbook }, one.about)
+    )
+      return []
     if (!one.waits || me.isDirector) return [one]
     // Others do not even learn that there is one
     if (one.by.id !== me.id) return []

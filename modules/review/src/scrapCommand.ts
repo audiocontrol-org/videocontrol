@@ -3,6 +3,7 @@ import { constants } from 'node:fs'
 import { copyFile, mkdir, readdir, stat } from 'node:fs/promises'
 import { join, parse, resolve } from 'node:path'
 import { ifThere, leaveOut, writeJson } from '@videocontrol/command'
+import { readComments } from '@/commentsFile'
 import { readSettings, reviewIn } from '@/files'
 import { makeOnce } from '@/makeOnce'
 import { measureFilm, measureSound } from '@/measure'
@@ -113,9 +114,13 @@ export async function addScrap(
   // Throws if there is no review
   await readSettings(folder)
   const groups = await readScrapbook(folder)
-  const taken = new Set(
-    groups.flatMap(({ scraps }) => scraps.map(({ id }) => id))
-  )
+  const taken = new Set([
+    ...groups.flatMap(({ scraps }) => scraps.map(({ id }) => id)),
+    // What was written about one that is gone is not about a new one
+    ...(await readComments(folder)).flatMap(({ about }) =>
+      about.type === 'scrap' ? [about.scrap] : []
+    ),
+  ])
   const { group, title, note, is } = scrap
   const added: WrittenScrap =
     'text' in is

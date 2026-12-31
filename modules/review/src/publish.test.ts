@@ -11,6 +11,7 @@ import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { publish, takeAway, tryPlace } from '@/publish'
 import { comment, SAM } from '@/comments.fakes'
 import { randomKey } from '@/hash'
+import { HIDDEN, SHOWN, WITH_SCRAPS } from '@/scraps.fakes'
 import { sectionOf } from '@/section'
 import { shareFilm } from '@/share'
 import { readSite } from '@/site'
@@ -70,6 +71,22 @@ describe('publish', () => {
     expect(await peopleIn(inside())).toEqual([])
     expect(done).toContain(`${place.address}/${BOAT}`)
     expect(done).toContain('2.0 MB')
+  })
+
+  it('puts nothing there of a scrap that guests do not see', async () => {
+    const files = new Map(
+      ['video.mp4', ...SHOWN, ...HIDDEN].map((id) => [id, film])
+    )
+    await put({ review: WITH_SCRAPS, files })
+    const keys = await place.kept.list('')
+    const values = await Promise.all(
+      keys.map(async (key) =>
+        new TextDecoder().decode((await place.kept.get(key))?.value)
+      )
+    )
+    const everything = [...keys, ...values].join('\n')
+    expect(everything).toContain('scrap-boat.mp4')
+    expect(everything).not.toMatch(/secret|hush|lost/i)
   })
 
   it('says so if it is not known what people see', async () => {

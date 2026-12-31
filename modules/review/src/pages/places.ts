@@ -2,8 +2,9 @@
 import { clock } from '@/film/clock'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
+import { scrapOf } from '@/scraps'
 import { isOver, itemOf } from '@/talk'
-import type { About, Item, Review, Round } from '@/view'
+import type { About, Item, Review, Round, Scrap } from '@/view'
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
   `round-${number}`
@@ -14,6 +15,13 @@ export const itemId = (
 export const aboutItem = ({ number }: Round, { id }: Item): About => ({
   ...{ type: 'item', round: number, item: id },
 })
+
+export const scrapId = ({ id }: Pick<Scrap, 'id'>): string => `scrap-${id}`
+/** What stands for a scrap, if there is a picture of it. */
+export function pictureOf({ is }: Scrap): string | undefined {
+  if (is.type === 'film') return is.still
+  return is.type === 'picture' ? is.file : undefined
+}
 
 export interface Place {
   name: string
@@ -48,6 +56,18 @@ export function placeOfAbout(review: Review, about: About): Place {
             name: `“${about.shot}”, which the video does not show now`,
             ...{ href: './#storyboard', picture: undefined },
           }
+    }
+    case 'scrap': {
+      const scrap = scrapOf(review, about.scrap)
+      if (!scrap)
+        return {
+          name: `“${about.scrap}”, which is not in the scrapbook now`,
+          ...{ href: 'scrapbook', picture: undefined },
+        }
+      return {
+        name: `${scrap.name}, in the scrapbook`,
+        ...{ href: `scrapbook#${scrapId(scrap)}`, picture: pictureOf(scrap) },
+      }
     }
     case 'item': {
       const item = itemOf(review.rounds, about)

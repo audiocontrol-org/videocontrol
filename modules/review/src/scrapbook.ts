@@ -2,6 +2,7 @@
 import { repeated } from '@videocontrol/project'
 import { z } from 'zod'
 import { idShape, placeIfThere, readFrom, text } from '@/files'
+import { scrapFile, scrapStill } from '@/scraps'
 import { endingOf, FILM_TYPES, PICTURE_TYPES, SOUND_TYPES } from '@/types'
 import type { Scrap, ScrapGroup } from '@/view'
 
@@ -91,7 +92,7 @@ async function whatIs(
   }
   const place = await placeIfThere(folder, file)
   if (place === undefined) return { type: 'missing', path: file }
-  const own = () => add(`scrap-${id}.${endingOf(file)}`, place)
+  const own = () => add(scrapFile(id, endingOf(file)), place)
   switch (type) {
     case 'picture':
       return { type, alt: need(scrap.alt, 'alt'), file: own() }
@@ -107,7 +108,7 @@ async function whatIs(
       if (picture === undefined) return { type: 'missing', path }
       return {
         ...{ type, length, file: own() },
-        still: add(`scrap-${id}.still.${endingOf(path)}`, picture),
+        still: add(scrapStill(id, endingOf(path)), picture),
       }
     }
   }

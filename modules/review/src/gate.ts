@@ -15,6 +15,7 @@ import {
 import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
+import { isInBook, maySeeFile, reviewFor } from '@/scraps'
 import { commentsFor, isChoice, isOver, itemOf, versionIn } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type {
@@ -77,9 +78,10 @@ export const PAGES: readonly string[] = [
 const NONE = 'There is no review here at the moment'
 
 async function shownTo(me: Account, place: ReviewPlace): Promise<Response> {
-  const review = await place.review()
-  if (!review) return say(404, NONE)
-  const talk = commentsFor(me, await place.comments(), review.rounds)
+  const found = await place.review()
+  if (!found) return say(404, NONE)
+  const review = reviewFor(me, found)
+  const talk = commentsFor(me, await place.comments(), review)
   const pressed = me.isDirector ? await place.pressed() : []
   const shown: Shown = { ...review, ...talk, pressed, me }
   return Response.json(shown, { headers: HEADERS })
@@ -99,9 +101,12 @@ async function answer(
   if (shown === undefined || (!isFile && edition !== undefined)) {
     return say(404, NOTHING)
   }
-  const file = await (isFile
-    ? place.file(shown, edition ?? null)
-    : place.page(shown))
+  const of = edition ?? null
+  const file = !isFile
+    ? await place.page(shown)
+    : (await maySeeFile(me, shown, () => place.review(of)))
+      ? await place.file(shown, of)
+      : undefined
   return sendNamed(shown, file, isFile ? FILE_TYPES : PAGE_TYPES, request)
 }
 
@@ -123,6 +128,8 @@ function isPossible(sent: Sent, review: Review): boolean {
         !isChoice(sent) &&
         shotsOf(review).some(({ name }) => name === about.shot)
       )
+    case 'scrap':
+      return !isChoice(sent) && isInBook(review, about)
     case 'item': {
       const item = itemOf(review.rounds, about)
       if (!item || isOver(about, review.rounds)) return false
@@ -157,7 +164,11 @@ async function takeComment(
     edition === review.edition || isChoice(sent)
       ? review
       : await place.review(edition)
-  if (!seen || edition !== seen.edition || !isPossible(sent, seen)) {
+  if (
+    !seen ||
+    edition !== seen.edition ||
+    !isPossible(sent, reviewFor(me, seen))
+  ) {
     return say(409, CHANGED)
   }
   const kept = await takes.add(
@@ -178,11 +189,12 @@ async function takeComment(
 const talkFor = async (
   me: Account,
   place: ReviewPlace,
-  { rounds }: Review
+  review: Review
 ): Promise<Response> =>
-  Response.json(commentsFor(me, await place.comments(), rounds), {
-    headers: HEADERS,
-  })
+  Response.json(
+    commentsFor(me, await place.comments(), reviewFor(me, review)),
+    { headers: HEADERS }
+  )
 
 const judgedShape = z.strictObject({ key: keyShape, passes: z.boolean() })
 

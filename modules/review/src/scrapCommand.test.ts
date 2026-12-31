@@ -2,6 +2,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
+import { comment, SAM } from '@/comments.fakes'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
 import { describe } from '@/review'
 
@@ -33,6 +34,11 @@ it('begins a group today, and adds to one that is there', async () => {
 it('gives each an id of its own, and says which', async () => {
   expect((await scrap(...NOTE)).out).toContain('"two-boats"')
   expect((await scrap(...NOTE)).out).toContain('"two-boats-2"')
+  // What somebody wrote about one that is gone is not about the new one
+  video.write('review/comments.json', [
+    comment(1, SAM, { type: 'scrap', scrap: 'two-boats-3' }),
+  ])
+  expect((await scrap(...NOTE)).out).toContain('"two-boats-4"')
   const other = ['--group', 'Boats', '--name', 'Ölé, ça va!', '--text', 'A']
   expect((await scrap(...other)).out).toContain('"ole-ca-va"')
   other[3] = '船'

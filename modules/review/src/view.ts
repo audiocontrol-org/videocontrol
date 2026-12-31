@@ -203,6 +203,7 @@ export type About =
   | { type: 'item'; round: number; item: string }
   | { type: 'shot'; shot: string }
   | { type: 'scene'; scene: string }
+  | { type: 'scrap'; scrap: string }
   | { type: 'video' }
 
 export type Remark = (typeof REMARKS)[number]

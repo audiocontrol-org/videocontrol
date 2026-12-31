@@ -11,6 +11,7 @@ import type { Described } from '@/review'
 import { clearFilms } from '@/share'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
+import { toSend } from '@/scraps'
 import { sectionOf } from '@/section'
 import { readSite, type Site } from '@/site'
 import { addName, videosIn } from '@/videos'
@@ -221,9 +222,11 @@ async function openPlace(publishing: Publishing): Promise<void> {
 }
 
 async function publishNow({
-  described: { review, files },
+  described,
   ...publishing
 }: Whole): Promise<string> {
+  // Whatever it was given, nothing else goes any further
+  const { review, files } = toSend(described)
   const { place, name, section, address, say } = publishing
   const { store, closed, ask } = place
   const there = (await siteAt(publishing)) && (await shownAt(section))?.title
