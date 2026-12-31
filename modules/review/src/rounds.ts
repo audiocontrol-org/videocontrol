@@ -1,15 +1,13 @@
 /** Rounds: what changed, why, and what people are asked about it. */
 import { z } from 'zod'
 import { repeated } from '@videocontrol/project'
-import { readFrom, seen, text } from '@/files'
+import { idShape, readFrom, seen, text } from '@/files'
 import type { Decided } from '@/decisions'
 import type { Comment, Item, Round, Scene, Shot } from '@/view'
 
 const itemShape = z.strictObject({
   /** Stays the same, because comments name it. */
-  id: z
-    .string()
-    .regex(/^[a-z0-9-]+$/, 'has only small letters, digits and "-"'),
+  id: idShape,
   name: text,
   /** The scenes that it is about. None if it is about the whole video. */
   scenes: z.array(text),

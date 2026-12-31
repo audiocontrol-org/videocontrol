@@ -19,6 +19,7 @@ const TRIAL: Omit<Review, 'title'> = {
   ...{ stage: 'Trial', length: 1 },
   ...{ video: undefined, acts: [], map: [], openings: [], agreed: [] },
   ...{ documents: [], assets: [], questions: [], rounds: [], lockable: [] },
+  scrapbook: [],
   ...{ entry: 0, edition: null },
 }
 

@@ -90,6 +90,36 @@ export interface Question {
   }[]
 }
 
+/** Something in the scrapbook, which is not part of the video. */
+export interface Scrap {
+  /** Never changes, because comments and rounds name it. */
+  id: string
+  name: string
+  note: string | undefined
+  is:
+    | { type: 'picture'; file: string; alt: string }
+    | { type: 'film'; file: string; still: string; length: number }
+    | {
+        type: 'sound'
+        file: string
+        length: number
+        /** From 0 to 100, at equal distances. */
+        loudness: readonly number[]
+      }
+    | { type: 'note'; text: string }
+    /** Its file is not on this computer. */
+    | { type: 'missing'; path: string }
+  /** Why guests see it. Undefined if they do not. */
+  seen: { by: 'director' } | undefined
+}
+
+export interface ScrapGroup {
+  name: string
+  at: string
+  says: string | undefined
+  scraps: readonly Scrap[]
+}
+
 export interface Review {
   /** The id of what was published. Null on the computer where it is made. */
   edition: string | null
@@ -106,6 +136,8 @@ export interface Review {
   documents: readonly { name: string; note: string | undefined; text: string }[]
   assets: readonly Picture[]
   questions: readonly Question[]
+  /** The newest first. */
+  scrapbook: readonly ScrapGroup[]
   /** The oldest first. */
   rounds: readonly Round[]
   /** What the director can lock on the page now. */

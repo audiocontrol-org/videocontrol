@@ -30,6 +30,7 @@ import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
+import { describeScraps } from '@/scrapbook'
 import { stillPath, timesIn } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Lockable, Review, Scene, Shot } from '@/view'
@@ -265,6 +266,7 @@ export async function describe(folder: string): Promise<Described> {
         }))
       ),
       ...{ assets, questions },
+      scrapbook: await describeScraps(folder, add),
       rounds: await readRounds(folder, {
         scenes: scenesOf({ acts: finished }),
         shotNames: shots.map(({ name }) => name),

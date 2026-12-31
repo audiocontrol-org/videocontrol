@@ -21,9 +21,10 @@ export type Now = z.output<typeof nowShape>
 
 const editionShape = z.strictObject({
   /** `putReview` wrote it, and nobody else can. */
-  review: z.custom<Review>(
-    (value) => typeof value === 'object' && value !== null
-  ),
+  review: z
+    .custom<Review>((value) => typeof value === 'object' && value !== null)
+    // Those from before there were scrapbooks have none
+    .transform((review) => ({ ...review, scrapbook: review.scrapbook ?? [] })),
   /** The size of each file, by its id. */
   files: z.record(z.string(), z.int().nonnegative()),
 })

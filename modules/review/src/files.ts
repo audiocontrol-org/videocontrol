@@ -9,6 +9,10 @@ import { videoName } from '@/section'
 
 export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
+/** Of something that is named elsewhere. */
+export const idShape = z
+  .string()
+  .regex(/^[a-z0-9-]+$/, 'has only small letters, digits and "-"')
 
 export const FOUNDATIONS = 'foundations.json'
 
@@ -142,18 +146,27 @@ export const readFoundations = async (folder: string): Promise<Foundations> =>
 /**
  * The real place of a file that a review names. Whatever is named can be seen on
  * the page, so it has to lie in the folder of the video, also behind a link.
+ * Undefined if it is not there.
  */
-export async function placeOf(folder: string, path: string): Promise<string> {
+export async function placeIfThere(
+  folder: string,
+  path: string
+): Promise<string | undefined> {
   const place = await ifThere(realpath(join(folder, path)))
   const root = await realpath(folder)
   if (pathInside(folder, path) === undefined) {
     throw new Error(`"${path}" lies outside of ${folder}. Put it there first`)
   }
-  if (place === undefined) {
-    throw new Error(`The review names ${path}, which is not in ${folder}`)
-  }
+  if (place === undefined) return undefined
   if (pathInside(root, relative(root, place)) !== undefined) return place
   throw new Error(`"${path}" is a link that leads out of ${folder}`)
+}
+
+/** The same, for a file that has to be there. */
+export async function placeOf(folder: string, path: string): Promise<string> {
+  const place = await placeIfThere(folder, path)
+  if (place !== undefined) return place
+  throw new Error(`The review names ${path}, which is not in ${folder}`)
 }
 
 export const readDocument = async (
