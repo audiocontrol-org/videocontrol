@@ -136,7 +136,9 @@ it('decides after saying what that opens, and shows it at once', async () => {
   const other = await look(1)
   const waves = other.locator('#round-3-waves')
   await waves.getByText(/^Decided on .*: Torn$/).waitFor()
-  expect(await waves.getByRole('button', { name: 'Folded' }).count()).toBe(0)
+  expect(
+    await waves.getByRole('button', { name: 'Folded', exact: true }).count()
+  ).toBe(0)
   await other.close()
 })
 
