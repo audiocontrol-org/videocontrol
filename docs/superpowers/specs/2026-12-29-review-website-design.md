@@ -282,7 +282,7 @@ We plan for the day on which a harmful comment passes.
 | Command                           | What it does                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `init`                            | Makes the folder `review` with its files, and asks for the driver                                |
-| `open`                            | Builds the review and shows it on this computer                                                  |
+| `open`                            | Shows the review on this computer, with all videos beside it                                     |
 | `publish`                         | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
 | `withdraw`                        | Takes the video offline at once, with its page for friends. With `--everything` all videos there |
 | `invite`, `people`, `remove`      | Lets someone in, lists who is in, and shuts someone out at once                                  |

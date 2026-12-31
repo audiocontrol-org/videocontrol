@@ -180,13 +180,25 @@ function App({ first }: { first: Shown }): JSX.Element {
   )
 }
 
-const Problem = ({ text }: { text: string }): JSX.Element => (
-  <div className="message stack" role="alert">
-    <h3>The review cannot be shown</h3>
-    <p className="text">{text}</p>
-    <p>Load the page again once it is put right.</p>
-  </div>
-)
+/** The others may be fine, so the menu is there as soon as it is known. */
+function Problem({ text }: { text: string }): JSX.Element {
+  const cover = useCover()
+  const { here } = useVideosHere()
+  return (
+    <>
+      {here && <Bar cover={cover} me={here.me} videos={here.videos} />}
+      <div
+        className="message stack"
+        role="alert"
+        {...outOfReach(cover.open !== undefined)}
+      >
+        <h3>The review cannot be shown</h3>
+        <p className="text">{text}</p>
+        <p>Load the page again once it is put right.</p>
+      </div>
+    </>
+  )
+}
 
 async function load(): Promise<Shown> {
   const response = await fetch('review.json')

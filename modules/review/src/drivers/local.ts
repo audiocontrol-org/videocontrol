@@ -9,14 +9,22 @@ import {
   forOwnPage,
   ifThere,
   listenLocally,
+  LOCAL,
   tailnetAddress,
   type Page,
 } from '@videocontrol/command'
 import { recordPressed } from '@videocontrol/project'
 import { streamOf } from '@/bytes'
 import { addComment, readComments } from '@/commentsFile'
-import { answerAbove, doorPage, inVideo, isAbove, leadTo } from '@/above'
-import { splitPath } from '@/address'
+import {
+  answerAbove,
+  askedOf,
+  doorPage,
+  inDoor,
+  inVideo,
+  isAbove,
+  listShape,
+} from '@/above'
 import { NOTHING, say, type Files, type StoredFile } from '@/answers'
 import {
   behind,
@@ -32,6 +40,7 @@ import { findVideos, libraryOf, listVideos } from '@/library'
 import { readSettings } from '@/files'
 import { describe, type Described } from '@/review'
 import { takeStills } from '@/stills'
+import { VIDEOS } from '@/videosHere'
 
 /** What was built beside the command. */
 const built =
@@ -137,21 +146,21 @@ export function localGate(
   let known: ReadonlyMap<string, string> = new Map()
   const look = async () => (known = await findVideos(library))
   return behind(login, async (request, me, from) => {
-    const { pathname, search } = new URL(request.url)
-    const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
-    if (inDoor !== undefined) return doorPage(door, inDoor, request)
+    const { pathname } = new URL(request.url)
+    const wanted = inDoor(pathname)
+    if (wanted !== undefined) return doorPage(door, wanted, request)
     if (isAbove(request, pathname)) {
       const videos = await listVideos(await look())
       if (videos.length > 0) return answerAbove(request, { me, videos }, door)
       return say(404, `There is no review in ${library} any more`)
     }
-    const asked = splitPath(pathname)
+    const asked = askedOf(request)
     if (!asked) return say(404, NOTHING)
+    if (asked instanceof Response) return asked
     const { name, rest } = asked
     // A player asks for many parts, and a new video is rare
     const folder = known.get(name) ?? (await look()).get(name)
     if (folder === undefined) return say(404, NOTHING)
-    if (rest === '') return leadTo(`/${name}/${search}`)
     const gate = createGate({
       ...{ login: { whoIs: async () => me }, place: placeOf(folder) },
     })
@@ -167,6 +176,18 @@ const portOf = (folder: string): number =>
   20_000 +
   (createHash('sha256').update(resolve(folder)).digest().readUInt32BE() %
     20_000)
+
+/** Whether this command is showing this video there already. */
+async function isShownAt(origin: string, name: string): Promise<boolean> {
+  try {
+    const answer = await fetch(`${origin}${VIDEOS}`)
+    const { videos } = listShape.parse(await answer.json())
+    return videos.some((one) => one.name === name)
+  } catch {
+    // Nothing is there, or something else
+    return false
+  }
+}
 
 /**
  * Shows a video with all that lie beside it, or all videos in a folder, here or
@@ -189,10 +210,17 @@ export async function openLocally(
     library,
     at === undefined ? AT_THIS_COMPUTER : await tailnetLogin(at)
   )
+  const port = portOf(library)
+  const path = name === undefined ? '/' : `/${name}/`
+  const usual = `http://${at ?? LOCAL}:${port}`
+  if (await isShownAt(usual, name ?? [...videos.keys()][0]))
+    throw new Error(
+      `All videos of this folder are shown already, at ${usual}${path}. Open this address, or end the other command first`
+    )
   const { origin, close } = await listenLocally(
     forOwnPage(listenerOf(gate)),
     at,
-    portOf(library)
+    port
   )
-  return { url: `${origin}/${name === undefined ? '' : `${name}/`}`, close }
+  return { url: `${origin}${path}`, close }
 }

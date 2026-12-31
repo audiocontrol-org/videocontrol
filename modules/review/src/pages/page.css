@@ -268,7 +268,8 @@ summary .small {
     left: 0;
     right: 0;
     z-index: 7;
-    max-height: calc(100vh - var(--bar));
+    /* Without the toolbars that a phone lays over the page */
+    max-height: calc(100dvh - var(--bar));
     padding: 12px 20px 16px;
     display: flex;
     overflow-y: auto;

@@ -26,7 +26,7 @@ pnpm exec videocontrol-review open --tailnet
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
 
-**All videos in the same folder share one address.** If `paper-boat` and `night-ferry` lie beside each other, `open` in one of them shows that one, and "Menu" at the top leads to the other. Give it the folder around them, such as `open videos`, to begin with the list. A new video is in the menu as soon as it has a review. It is the same menu that people see online, where it has only the videos that they are invited to.
+**All videos in the same folder share one address.** If `paper-boat` and `night-ferry` lie beside each other, `open` in one of them shows that one, and "Menu" at the top leads to the other. Give it the folder around them, such as `open videos`, to begin with the list. A new video is in the menu as soon as it has a review. If the review is open already, a second `open` in the same folder says so, with the address. It is the same menu that people see online, where it has only the videos that they are invited to.
 
 To see a small made-up review, run `pnpm review:example` in a copy of this repository.
 

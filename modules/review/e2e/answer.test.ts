@@ -254,9 +254,6 @@ it('has the same address each time, so that drafts are found again', async () =>
   const first = await openLocally(video.folder)
   await first.close()
   const again = await openLocally(video.folder)
-  // Somebody else may have the port
-  const second = await openLocally(video.folder)
-  await Promise.all([again.close(), second.close()])
+  await again.close()
   expect(again.url).toBe(first.url)
-  expect(second.url).not.toBe(first.url)
 })

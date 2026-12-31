@@ -242,6 +242,7 @@ it('fits on a phone', async () => {
     page.locator(part).evaluate((one) => one.getBoundingClientRect().top)
   expect(await topOf('.bar')).toBe(0)
   expect(await topOf('#storyboard')).toBeGreaterThanOrEqual(56)
+  expect(await topOf('#storyboard')).toBeLessThan(200)
   await page.goto(`${review.top}nowhere/`)
   await heading(page, 'You cannot open this page').waitFor()
   await picture(page, 'closed-phone')

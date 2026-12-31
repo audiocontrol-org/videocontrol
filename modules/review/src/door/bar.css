@@ -56,6 +56,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  /* Room for the frame of a link that has the focus */
+  margin: -4px;
+  padding: 4px;
 }
 .bar-name {
   font-size: 18px;

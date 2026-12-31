@@ -14,14 +14,21 @@ import {
   say,
   type Files,
 } from '@/answers'
-import { answerAbove, doorPage, inVideo, isAbove, leadTo } from '@/above'
+import {
+  answerAbove,
+  askedOf,
+  doorPage,
+  inDoor,
+  inVideo,
+  isAbove,
+} from '@/above'
 import { splitPath } from '@/address'
 import { readNow, stageIn, type Now } from '@/editions'
 import { answerFriends, type Present } from '@/friends'
 import { createGate, PAGES, type Gate } from '@/gate'
 import type { LoginService, Proven } from '@/login'
 import { admit, type Invitation } from '@/people'
-import { isName, isTrial, sectionOf } from '@/section'
+import { isTrial, sectionOf } from '@/section'
 import { begin, end, personIn, sessionOf, type Seats } from '@/session'
 import { readSite } from '@/site'
 import type { ReviewStore } from '@/store'
@@ -153,10 +160,15 @@ export function createOnlineGate(site: OnlineSite): Gate {
       return { name, title, stage, me: accountFor(person, false) }
     })
     if (found.length === 0) return undefined
-    const [{ me }] = byTitle(found)
+    const sorted = byTitle(found)
+    const [{ me }] = sorted
     return {
-      me: { name: me.name, isDirector: me.isDirector, isLoggedIn: true },
-      videos: byTitle(found).map(({ name, title, stage }) => ({
+      me: {
+        name: me.name,
+        isDirector: me.isDirector,
+        isLoggedIn: me.isLoggedIn,
+      },
+      videos: sorted.map(({ name, title, stage }) => ({
         ...{ name, title, stage },
       })),
     }
@@ -211,18 +223,18 @@ export function createOnlineGate(site: OnlineSite): Gate {
   }
 
   async function answer(request: Request, from: string): Promise<Response> {
-    const { pathname, search } = new URL(request.url)
-    const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
+    const { pathname } = new URL(request.url)
+    const wanted = inDoor(pathname)
     // Without the store, so that the door can say that something is wrong
-    if (inDoor !== undefined) return doorPage(door, inDoor, request)
+    if (wanted !== undefined) return doorPage(door, wanted, request)
     const forAnybody = await answerAnybody(request)
     if (forAnybody) return forAnybody
 
-    const asked = splitPath(pathname)
-    if (!asked || !isName(asked.name)) return answerFirst(request, pathname)
-    const { name, rest } = asked
+    const asked = askedOf(request)
+    if (!asked) return answerFirst(request, pathname)
     // The same for every name, so that it does not tell which one is there
-    if (rest === '') return leadTo(`/${name}/${search}`)
+    if (asked instanceof Response) return asked
+    const { name, rest } = asked
     const section = sectionOf(store, name)
     const own = inVideo(request, rest)
     const present = () => presentIn(name)

@@ -1,5 +1,4 @@
 /** Tries to get from one video at a place into the others. */
-import { z } from 'zod'
 import { addressOf } from '@/address'
 import { asFriend } from '@/drivers/checkFriends'
 import { must } from '@/drivers/finding'
@@ -11,12 +10,11 @@ import {
   type Ask,
   type Target,
 } from '@/drivers/nothing'
+import { listShape } from '@/above'
 import { randomKey } from '@/hash'
 import { sectionOf } from '@/section'
 import type { ReviewStore } from '@/store'
 import type { Sent } from '@/view'
-
-const listShape = z.object({ videos: z.array(z.object({ name: z.string() })) })
 
 export interface OtherVideo extends Target {
   title: string

@@ -46,3 +46,15 @@ it('has the same menu, without a way to log out', async () => {
   await page.getByRole('link', { name: 'Three Colors' }).click()
   await page.getByRole('heading', { level: 1, name: 'Three Colors' }).waitFor()
 })
+
+it('has the menu also on the page of a video that is broken', async () => {
+  const other = fakeVideo(join(dirname(video.folder), 'broken'))
+  other.write('review/review.json', '{')
+  const page = await browser.newPage()
+  page.setDefaultTimeout(5000)
+  await page.goto(`${review.top}broken/`)
+  await page.getByRole('alert').getByText('review.json').waitFor()
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: 'Three Colors' }).click()
+  await page.getByRole('heading', { level: 1, name: 'Three Colors' }).waitFor()
+})

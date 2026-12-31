@@ -9,12 +9,16 @@ import { isName, LONGEST_NAME } from '@/section'
 import { byTitle } from '@/videos'
 import type { VideoHere } from '@/videosHere'
 
-const isFolder = async (path: string): Promise<boolean> =>
-  (await ifThere(stat(path)))?.isDirectory() ?? false
+/** What cannot be looked into has none, whatever lies beside a video. */
+const hasReview = (folder: string): Promise<boolean> =>
+  stat(join(reviewIn(folder), 'review.json')).then(
+    (found) => found.isFile(),
+    () => false
+  )
 
-const hasReview = async (folder: string): Promise<boolean> =>
-  (await isFolder(folder)) &&
-  (await ifThere(stat(join(reviewIn(folder), 'review.json')))) !== undefined
+/** Undefined for one that cannot be read. Its page says what is wrong. */
+const settingsOf = (folder: string) =>
+  readSettings(folder).catch(() => undefined)
 
 /** The folder around a video. Without a review, it is one with videos itself. */
 export const libraryOf = async (folder: string): Promise<string> =>
@@ -42,12 +46,12 @@ export function nameFor(folder: string, taken: readonly string[]): string {
 export async function findVideos(
   library: string
 ): Promise<ReadonlyMap<string, string>> {
-  const beside = (await readdir(library)).map((name) => join(library, name))
+  const names = (await ifThere(readdir(library))) ?? []
+  const beside = names.map((name) => join(library, name))
   const found = []
   for (const folder of beside.sort()) {
     if (!(await hasReview(folder))) continue
-    // One that cannot be read says so on its page
-    const settings = await readSettings(folder).catch(() => undefined)
+    const settings = await settingsOf(folder)
     found.push({ folder, name: settings?.online?.video })
   }
   const videos = new Map<string, string>()
@@ -61,7 +65,7 @@ export async function findVideos(
 }
 
 async function videoAt(name: string, folder: string): Promise<VideoHere> {
-  const settings = await readSettings(folder).catch(() => undefined)
+  const settings = await settingsOf(folder)
   const project = await openProject(folder).catch(() => undefined)
   return {
     ...{ name, title: settings?.title ?? basename(folder) },

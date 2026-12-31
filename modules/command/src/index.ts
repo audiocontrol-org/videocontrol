@@ -13,6 +13,7 @@ export { PATIENCE, watchInterrupts } from './interrupt'
 export {
   forOwnPage,
   listenLocally,
+  LOCAL,
   ownOrigin,
   type LocalServer,
 } from './listen'

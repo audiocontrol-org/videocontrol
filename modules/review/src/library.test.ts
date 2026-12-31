@@ -1,12 +1,19 @@
 /** All videos of a folder at one address, on this computer. */
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { listenLocally } from '@videocontrol/command'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { toDiscovery } from '../../project/src/entries.fakes'
 import { DIRECTOR } from '@/drivers/director'
-import { localGate } from '@/drivers/local'
-import { libraryOf, nameFor } from '@/library'
+import { localGate, openLocally } from '@/drivers/local'
+import { findVideos, libraryOf, nameFor } from '@/library'
 import { fileOf } from '@/online.fakes'
 import { BEGUN, fakeVideo, writeReview } from '@/review.fakes'
 
@@ -142,4 +149,55 @@ it('makes a name for an address from any folder', () => {
   expect(nameFor('door', [])).toBe('video-door')
   expect(nameFor('舟', [])).toBe('video')
   expect(nameFor('a'.repeat(80), [])).toHaveLength(60)
+})
+
+it('leaves out what cannot be looked into', async () => {
+  add('first', 'Paper Boat')
+  const locked = join(library, 'locked')
+  mkdirSync(locked, { mode: 0 })
+  mkdirSync(join(library, 'other'))
+  writeFileSync(join(library, 'other/review'), 'It was good')
+  try {
+    expect([...(await findVideos(library)).keys()]).toEqual(['first'])
+  } finally {
+    chmodSync(locked, 0o700)
+  }
+})
+
+describe('opening', () => {
+  it('says where they are shown already, and which one was asked for', async () => {
+    const { folder } = add('first', 'Paper Boat')
+    const first = await openLocally(folder)
+    try {
+      // The one that is open finds it
+      const { folder: second } = add('second', 'Night Ferry')
+      const at = `${new URL(first.url).origin}/second/`
+      await expect(openLocally(second)).rejects.toThrow(at)
+    } finally {
+      await first.close()
+    }
+    const again = await openLocally(folder)
+    await again.close()
+    expect(again.url).toBe(first.url)
+  })
+
+  it('takes another port if something else has it', async () => {
+    const { folder } = add('first', 'Paper Boat')
+    const { url, close } = await openLocally(folder)
+    await close()
+    const other = await listenLocally(
+      (_, response) => void response.end('Something else'),
+      undefined,
+      Number(new URL(url).port)
+    )
+    const opened = await openLocally(folder)
+    await Promise.all([opened.close(), other.close()])
+    expect(opened.url).not.toBe(url)
+    expect(opened.url).toMatch(/\/first\/$/)
+  })
+
+  it('says how to begin where there is nothing, or no folder', async () => {
+    for (const folder of [library, join(library, 'typo')])
+      await expect(openLocally(folder)).rejects.toThrow('There is no review in')
+  })
 })
