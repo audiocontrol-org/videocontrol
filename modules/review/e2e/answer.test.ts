@@ -4,7 +4,7 @@ import type { Page as OpenReview } from '@videocontrol/command'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, describe as group, expect, it } from 'vitest'
 import { readComments } from '@/commentsFile'
-import { MIKA, SAM } from '@/comments.fakes'
+import { KEY, MIKA, SAM } from '@/comments.fakes'
 import { COLORS, coloredVideo, START } from '@/e2e/colors'
 import { openLocally } from '@/drivers/local'
 import { open } from '@/e2e/open'
@@ -237,6 +237,7 @@ it('takes nothing from another website, and nothing endless', async () => {
   const like = JSON.stringify({
     ...{ about: { type: 'video' }, kind: 'like', option: null, text: '' },
     version: (await describe(video.folder)).shown?.version.name,
+    ...{ edition: null, key: KEY },
   })
   const origin = new URL(sam).origin
   expect((await post(sam, like)).status).toBe(403)

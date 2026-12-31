@@ -154,3 +154,14 @@ export const pressingOf = (
   press: Press
 ): Pressing | undefined =>
   pressed.find((one) => subjectOf(one.press) === subjectOf(press))
+
+/** The option that was pressed online for an item, if one was. */
+export const pressedFor = (
+  pressed: readonly Pressing[],
+  { decision }: Pick<Item, 'decision'>
+): Pressing | undefined =>
+  decision &&
+  // Which one it was does not matter for finding it
+  pressingOf(pressed, {
+    ...{ type: 'decide', proposal: decision.proposal, option: '' },
+  })

@@ -51,6 +51,23 @@ const COMMANDS = {
       folder: words.named ?? '.',
     }),
   },
+  'pass-on': {
+    about: [
+      'Takes what somebody said elsewhere, from a file with nothing but their',
+      'words. It is screened like a comment on the page, and is about the video.',
+    ],
+    names: FOLDER,
+    options: {
+      name: { example: '"Sam"', needed: true },
+      file: { example: 'words.txt', needed: true },
+    },
+    read: (words: Words) => ({
+      name: 'pass-on' as const,
+      folder: words.named ?? '.',
+      person: words.need('name'),
+      file: words.need('file'),
+    }),
+  },
   publish: {
     about: [
       'Puts the review online, where "online" in review/review.json says. Only',

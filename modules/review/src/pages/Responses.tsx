@@ -5,7 +5,13 @@ import { aboutItem, itemId, placeOfAbout } from '@/pages/places'
 import { PlaceRow, Said } from '@/pages/Respond'
 import { Scenes } from '@/pages/Round'
 import { choiceOf, talkAbout } from '@/pages/talking'
-import { answeredIn, isUndecided, pressingOf, waiting } from '@/talk'
+import {
+  answeredIn,
+  isUndecided,
+  pressedFor,
+  pressingOf,
+  waiting,
+} from '@/talk'
 import type { About, Item, Lockable, Round, Shown } from '@/view'
 
 /** What the director has not decided, with the round that asks. Newest first. */
@@ -25,12 +31,7 @@ export function waitingText(shown: Shown): string {
   const { pressed } = shown
   const undecided = openDecisions(shown).filter(
     ({ round, item }) =>
-      !(
-        item.decision &&
-        pressingOf(pressed, {
-          ...{ type: 'decide', proposal: item.decision.proposal, option: '' },
-        })
-      ) &&
+      !pressedFor(pressed, item) &&
       choiceOf(talkAbout(shown, aboutItem(round, item)).comments, shown.me) ===
         undefined
   )

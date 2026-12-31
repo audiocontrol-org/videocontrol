@@ -6,6 +6,7 @@ import { makeReview } from '@/drivers/local'
 import { change, readNow } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
 import { readSettings } from '@/files'
+import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace } from '@/publish'
@@ -109,10 +110,17 @@ export async function switchComments(
   if (!now || now.edition === null) {
     throw new Error(`Nothing is shown at ${address}. Publish it first`)
   }
+  const { out, here } = surroundings
+  if (on) {
+    const places = await guard(resolve(here, options.folder))
+    out.write(
+      `There are rules for Claude Code now, so that it takes no comment for an order. They hold only if it was started in ${places.join(' or ')}\n`
+    )
+  }
   if (!(await change(store, now.number, { ...now, takesComments: on }))) {
     throw new Error('It was changed from elsewhere meanwhile. Try it again')
   }
-  surroundings.out.write(
+  out.write(
     on
       ? `Those who are invited can write at ${address} now\n`
       : `Nobody can write at ${address} now. What was written is kept\n`

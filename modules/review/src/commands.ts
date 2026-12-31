@@ -25,6 +25,7 @@ import {
   withdrawReview,
   type Online,
 } from '@/onlineCommands'
+import { passOn } from '@/passOn'
 import { describe } from '@/review'
 import { STILLS } from '@/stills'
 import { answeredIn, waiting } from '@/talk'
@@ -87,6 +88,15 @@ async function comments(
   out.write(`${JSON.stringify(told, undefined, 2)}\n`)
 }
 
+async function passOnWords(
+  { folder, file, person }: Options<'pass-on'>,
+  { here, out, screener }: Surroundings
+): Promise<void> {
+  const from = { person, file: resolve(here, file) }
+  const number = await passOn(resolve(here, folder), from, screener)
+  out.write(`It is comment ${number}, from ${person}\n`)
+}
+
 async function runCommand(
   command: Command,
   surroundings: Surroundings
@@ -101,6 +111,8 @@ async function runCommand(
       return open(command, surroundings)
     case 'comments':
       return comments(command, surroundings)
+    case 'pass-on':
+      return passOnWords(command, surroundings)
     case 'publish':
       return publishReview(command, surroundings)
     case 'withdraw':

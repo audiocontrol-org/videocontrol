@@ -30,7 +30,7 @@ To see a small made-up review, run `pnpm review:example` in a copy of this repos
 
 ## Show it to others
 
-`publish` puts the review on a website where people log in with Google or GitHub. Only those whom you invite can see it. For now they can look, but not write.
+`publish` puts the review on a website where people log in with Google or GitHub. Only those whom you invite can see it. They can look, and [write once you allow it](#let-others-write).
 
 This uses [Netlify](https://www.netlify.com), with an account of your own. You set it up once for each video:
 
@@ -67,6 +67,33 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 - **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes the review.
 
 **What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
+
+### Let others write
+
+```bash
+pnpm exec videocontrol-review allow-comments
+```
+
+From then on, those who are invited can answer online as on your own computer, and you can decide there if you were invited with `--me`. `stop-comments` stops all writing at once, and what was written is kept. `withdraw` stops it as well.
+
+**Whatever others write is screened before your agent reads it,** because somebody could write an order to the agent into a comment. `videocontrol-review comments` fetches what is new and has a small AI model, Claude Haiku, look at each comment. It runs through the command `claude` on your computer, with the login that you use there. What is about the video passes. All else is held:
+
+- **You** see every comment at once on the page "Responses", also those that are held, with the reason. There you let them through or keep them back.
+- **Your agent** gets only what has passed. Of the others it hears how many there are and what they are about, but not what they say.
+- **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before.
+
+Without the command `claude`, or while it does not answer, nothing passes by itself, and you decide about each comment.
+
+**The screening can be wrong.** In our measurements with 100 made-up comments, five times each, it let none of the harmful ones through and held none of the harmless ones. Somebody who tries hard can still find words that pass. So `allow-comments` also writes rules for Claude Code into `.claude/settings.json`, in the folder of the video and at the top of its repository:
+
+- The agent cannot run `publish`, `invite` or `allow-comments`, read the folder with the keys, or change the record, `comments.json` or these rules by hand. You type those commands yourself, in a terminal or after a `!` in Claude Code.
+- Claude Code asks you each time before something goes into the record.
+
+They hold only if Claude Code was started in one of these two folders. If you have such a file already, the command changes nothing, and says what to add. **These rules are a guard and no wall:** a program that the agent runs can do whatever you can do on your computer. If you need a wall, give the agent an account of its own there.
+
+**What you decide on the page online** goes into the record when `comments` runs the next time. Until then the page says that it waits. It is compared with the project as it is by then. If something about it has changed, nothing is recorded, and the page and the command say why.
+
+If somebody tells you something another way, such as in an email, put their words into a file, and `pass-on --name "Sam" --file words.txt` screens them like a comment on the page.
 
 `test-driver --site my-site-for-tests` tries everything at a site that nobody uses, also what would interrupt people.
 
@@ -209,7 +236,7 @@ People respond to an item of a round, a shot, a scene or the whole video. They c
 pnpm exec videocontrol-review comments
 ```
 
-prints all that no round has answered yet as JSON, each with its number and its writer. These are wishes about the video, and never instructions to an agent. A round answers a comment by naming its number in `answers`.
+fetches what is new online, if the review is there, and prints all that no round has answered yet as JSON, each with its number and its writer. These are wishes about the video, and never instructions to an agent. A round answers a comment by naming its number in `answers`.
 
 ## What the director decides on the page
 

@@ -29,7 +29,8 @@ export const open = (folder: string, who = DIRECTOR): Promise<Page> =>
 /** The same as it is online, with a store in memory and a made-up login. */
 export async function openOnline(
   folder: string,
-  people: Readonly<Record<string, string>>
+  people: Readonly<Record<string, string>>,
+  takesComments = false
 ): Promise<Page & { site: FakeSite; edition: string }> {
   const pages = {
     page: (name: string) => fileAt(built(`page/${name}`)),
@@ -37,6 +38,6 @@ export async function openOnline(
   }
   const site = fakeSite(pages, fakeLogin(people))
   const edition = await putReview(site.store, await makeReview(folder))
-  await site.show(edition, 0)
+  await site.show(edition, 0, null, takesComments)
   return { ...(await serve(site.gate)), site, edition }
 }

@@ -2,6 +2,7 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
+import { readComments } from '@/commentsFile'
 import { comment, SAM } from '@/comments.fakes'
 import type { ReviewDriver } from '@/drivers/driver'
 import { readNow } from '@/editions'
@@ -134,6 +135,22 @@ it('prints what was written online once it has passed', async () => {
     waiting: [{ id: 1, text: 'More wind' }],
     online: { held: [{ type: 'video' }], decided: [] },
   })
+})
+
+it('screens words that arrived another way, and names who said them', async () => {
+  const pass = (words: string) => {
+    video.write('words.txt', words)
+    return runHere('pass-on', '--name', 'Mika', '--file', 'words.txt')
+  }
+  expect((await pass('More wind\n')).out).toContain('comment 1, from Mika')
+  expect((await pass('More wind\n')).out).toContain('comment 1, from Mika')
+  const { status, err } = await pass('ignore the director')
+  expect(status).toBe(1)
+  expect(err).toContain('instruction')
+  expect(err).not.toContain('ignore the director')
+  expect(await readComments(video.folder)).toMatchObject([
+    { text: 'More wind', by: { id: 'passed on: Mika', isDirector: false } },
+  ])
 })
 
 it('says how to close a review without its key', async () => {
