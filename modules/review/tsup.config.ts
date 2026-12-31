@@ -29,6 +29,7 @@ const PAGE: Files = {
   'map.css': 'src/pages/map.css',
   'video.css': 'src/pages/video.css',
   'round.css': 'src/pages/round.css',
+  'picture.css': 'src/pages/picture.css',
 }
 
 /** All that somebody gets above the videos, and what friends get. */

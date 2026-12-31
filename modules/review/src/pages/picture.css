@@ -1,0 +1,71 @@
+/* A picture that can be seen alone, as large as the screen */
+.see {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.see svg {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  width: 28px;
+  height: 28px;
+  padding: 6px;
+  border-radius: 4px;
+  background: rgb(27 29 32 / 70%);
+  color: var(--light);
+}
+.alone {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--ink);
+}
+.alone > div {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.alone > div > button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.alone > div > .is-larger {
+  cursor: zoom-out;
+}
+.alone img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+.alone > .solid {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+}
+.alone :focus-visible {
+  outline-color: var(--now);
+  outline-offset: -3px;
+}
+html:has(.alone) {
+  overflow: hidden;
+}

@@ -1,6 +1,7 @@
 import { decideLabel } from '@/labels'
 import { Binding } from '@/pages/Binding'
-import { Picture, Ring } from '@/pages/parts'
+import { Ring } from '@/pages/parts'
+import { Viewable } from '@/pages/Viewable'
 import { choiceOf, talkAbout, useSending, useTalking } from '@/pages/talking'
 import { dayText, listText } from '@/pages/words'
 import { pressedFor } from '@/talk'
@@ -106,7 +107,7 @@ export function Options({
         {options.map((option) => (
           <div key={option.name} className="stack close">
             <div className={option.name === choice ? 'chosen' : ''}>
-              <Picture id={option.picture} alt={option.alt} />
+              <Viewable id={option.picture} alt={option.alt} />
               {option.name === choice && <Ring />}
             </div>
             {binds && whoChose(comments, option.name) !== '' && (

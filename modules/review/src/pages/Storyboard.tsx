@@ -2,14 +2,8 @@ import { Lock } from '@/pages/Binding'
 import { clock } from '@/film/clock'
 import { timeOf } from '@/pages/times'
 import { scenesOf } from '@/scenes'
-import {
-  Picture,
-  ItemLinks,
-  Ring,
-  Row,
-  StateName,
-  type ItemLink,
-} from '@/pages/parts'
+import { ItemLinks, Ring, Row, StateName, type ItemLink } from '@/pages/parts'
+import { Viewable } from '@/pages/Viewable'
 import { Respond } from '@/pages/Respond'
 import { talkAbout, useTalking } from '@/pages/talking'
 import { actText, sceneId, shotId } from '@/pages/words'
@@ -38,7 +32,7 @@ const ShotPicture = ({
       className={`stop stack close shot ${shot === found ? 'found' : ''}`}
     >
       <div className={ringed ? 'chosen' : ''}>
-        <Picture id={shot.picture} alt={shot.alt} loading="lazy" />
+        <Viewable id={shot.picture} alt={shot.alt} loading="lazy" />
         {ringed && <Ring />}
       </div>
       <div>
