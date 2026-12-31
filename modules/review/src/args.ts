@@ -22,9 +22,11 @@ const COMMANDS = {
   },
   open: {
     about: [
-      'Shows the review in your browser. Only this computer can reach it.',
-      '--tailnet lets all devices in your tailnet (Tailscale) look, too. Only',
-      'your own devices can write.',
+      'Shows the review in your browser. Only this computer can reach it. The',
+      'menu leads to all other videos that lie beside this one. With the folder',
+      'that they are in, it begins with a list of them.',
+      '--tailnet lets all devices in your tailnet (Tailscale) look at all of',
+      'them, too. Only your own devices can write.',
       '--no-open only prints the address.',
     ],
     names: FOLDER,

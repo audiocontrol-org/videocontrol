@@ -1,7 +1,7 @@
 /** Shows a review, as the gate describes it. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Bar } from '@/door/Bar'
-import { behind, useCover } from '@/door/cover'
+import { outOfReach, useCover } from '@/door/cover'
 import { mountAt } from '@/door/mount'
 import { errorMessage } from '@videocontrol/video-core'
 import { goesOnToGoal } from '@/door/goal'
@@ -161,10 +161,10 @@ function App({ first }: { first: Shown }): JSX.Element {
           Contents
         </button>
       </Bar>
-      <div className="top" {...behind(open !== undefined)}>
+      <div className="top" {...outOfReach(open !== undefined)}>
         <WorkMap review={shown} narrow={narrow} />
       </div>
-      <div className="frame" {...behind(open === 'menu')}>
+      <div className="frame" {...outOfReach(open === 'menu')}>
         <Menu
           page={page}
           pages={pagesFor(shown)}
@@ -172,7 +172,7 @@ function App({ first }: { first: Shown }): JSX.Element {
           isOpen={open === 'contents'}
           close={cover.close}
         />
-        <main {...behind(open !== undefined)}>
+        <main {...outOfReach(open !== undefined)}>
           <Page page={page} shown={shown} />
         </main>
       </div>

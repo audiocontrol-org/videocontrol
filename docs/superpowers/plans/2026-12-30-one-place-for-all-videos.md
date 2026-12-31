@@ -144,3 +144,15 @@ All pages of a review lie directly below its address. So with relative addresses
 - [ ] Empty the site for tests, tell the owner that its old link ends, and publish **two** made-up videos there. Measure how long the first picture and a jump in the video take, before and after, because each request reads one entry more.
 - [ ] The owner logs in once and opens both, and then only one of them after being removed from the other.
 - [ ] Pull request. The owner decides about the merge. Moving a real video there is a step of its own afterwards.
+
+### Task 8: One app with one menu, wherever it runs
+
+Added on 2026-12-31, after the owner had tried it. The [design](../specs/2026-12-29-review-website-design.md) says what was decided, under "One app, wherever it runs".
+
+**Files:** Create `src/library.ts` (finds the videos in a folder), `src/above.ts` (the list and the way to a video, for both gates), `src/door/Bar.tsx`, `cover.ts`, `bar.css`, `videos.css`. Modify `src/drivers/local.ts`, `src/online.ts`, `src/gate.ts` and the pages.
+
+- [x] `/videos.json` says who somebody is and the stage of each video, online and on this computer.
+- [x] `open` shows all videos of a folder at one address, and those that are broken as well.
+- [x] The bar and the menu on every page, and the list with the stages. Browser tests for closing it, for a keyboard and for a phone.
+- [ ] Break the code on purpose, run all checks, and have it reviewed by somebody fresh.
+- [ ] Show both made-up videos on the site for tests again, and the owner's own review on their computer.

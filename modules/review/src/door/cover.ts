@@ -11,7 +11,7 @@ export interface Covering {
 }
 
 /** What nobody can reach while something lies over it. */
-export const behind = (isBehind: boolean): { inert?: '' } =>
+export const outOfReach = (isBehind: boolean): { inert?: '' } =>
   isBehind ? { inert: '' } : {}
 
 export function useCover(): Covering {

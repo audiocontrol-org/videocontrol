@@ -53,6 +53,10 @@ async function enter(way: string, address = review.top, width = 1360) {
 async function picture(page: Page, name: string): Promise<void> {
   if (PICTURES === undefined) return
   mkdirSync(PICTURES, { recursive: true })
+  // The menu slides in
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((one) => one.finished))
+  )
   await page.screenshot({ path: `${PICTURES}/${name}.png` })
 }
 

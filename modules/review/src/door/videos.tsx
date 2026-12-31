@@ -1,6 +1,6 @@
 /** Lists the videos that somebody can open. */
 import { Bar } from '@/door/Bar'
-import { behind, useCover } from '@/door/cover'
+import { outOfReach, useCover } from '@/door/cover'
 import { goesOnToGoal } from '@/door/goal'
 import { NOT_NOW } from '@/door/LoggedIn'
 import { mountAt } from '@/door/mount'
@@ -11,7 +11,7 @@ function List({ me, videos }: Here): JSX.Element {
   return (
     <>
       <Bar cover={cover} me={me} videos={videos} />
-      <main {...behind(cover.open !== undefined)}>
+      <main {...outOfReach(cover.open !== undefined)}>
         <h1>Your videos</h1>
         <ul className="videos">
           {videos.map(({ name, title, stage }) => (

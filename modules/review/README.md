@@ -22,9 +22,11 @@ To look from your phone or another computer, connect both with [Tailscale](https
 pnpm exec videocontrol-review open --tailnet
 ```
 
-**Nobody logs in here, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
+**Nobody logs in here, so everybody whom your tailnet lets reach this computer can see the review, and those of all videos beside it.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
+
+**All videos in the same folder share one address.** If `paper-boat` and `night-ferry` lie beside each other, `open` in one of them shows that one, and "Menu" at the top leads to the other. Give it the folder around them, such as `open videos`, to begin with the list. A new video is in the menu as soon as it has a review. It is the same menu that people see online, where it has only the videos that they are invited to.
 
 To see a small made-up review, run `pnpm review:example` in a copy of this repository.
 
@@ -68,7 +70,7 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 
 `invite` sends nothing. Give people the address yourself. They need a Google or GitHub account with the address that you invited.
 
-**For the next video, only step 4 and `publish` are left.** Each video has its own people, comments, versions and link for friends, and all commands but `withdraw --everything` concern the video whose folder you are in. Whoever is invited to several logs in once and gets a list of them. Nobody hears of a video that they are not invited to.
+**For the next video, only step 4 and `publish` are left.** Each video has its own people, comments, versions and link for friends, and all commands but `withdraw --everything` concern the video whose folder you are in. Whoever is invited to several logs in once, gets a list of them, and changes between them in the menu. Nobody hears of a video that they are not invited to.
 
 - **`publish` tries to get in without an invitation,** before and after it shows the video, and to get from one video into another. If that works anywhere, it closes all videos at the site, because they share the login, and says what it found. The others come back with the next `publish` that finds nothing. If only the line breaks, it takes just this video offline. Whatever goes wrong, it says what people see now. This takes a few minutes, and longest when there is a new login.
 - **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out at once.
