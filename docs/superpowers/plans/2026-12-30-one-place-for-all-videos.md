@@ -154,5 +154,5 @@ Added on 2026-12-31, after the owner had tried it. The [design](../specs/2026-12
 - [x] `/videos.json` says who somebody is and the stage of each video, online and on this computer.
 - [x] `open` shows all videos of a folder at one address, and those that are broken as well.
 - [x] The bar and the menu on every page, and the list with the stages. Browser tests for closing it, for a keyboard and for a phone.
-- [ ] Break the code on purpose, run all checks, and have it reviewed by somebody fresh.
-- [ ] Show both made-up videos on the site for tests again, and the owner's own review on their computer.
+- [x] Break the code on purpose, run all checks, and have it reviewed by somebody fresh.
+- [x] Show both made-up videos on the site for tests again, and the owner's own review on their computer.
