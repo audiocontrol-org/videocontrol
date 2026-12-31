@@ -39,18 +39,24 @@ const ENTITIES: Readonly<Record<string, string>> = {
 const asText = (text: string): string =>
   text.replace(/[&<>"]/g, (one) => ENTITIES[one])
 
+/** What holds for a video. Undefined in the place of it if nothing can be shown. */
+export interface Present {
+  /** Undefined if there is no such video. */
+  now: Now | undefined
+}
+
 export interface ForFriends {
+  /** The section of the video that is asked for. */
   store: ReviewStore
   /** The files that everybody can have. */
   door: Files
-  /** What holds now. Undefined if another gate has taken over. */
-  presentNow(): Promise<Now | undefined>
+  present(): Promise<Present | undefined>
 }
 
 /** Undefined for all that is not about a link for friends. */
 export async function answerFriends(
   request: Request,
-  { store, door, presentNow }: ForFriends
+  { store, door, present }: ForFriends
 ): Promise<Response | undefined> {
   const { pathname } = new URL(request.url)
   const [, key, file = ''] =
@@ -92,9 +98,9 @@ export async function answerFriends(
 
   const id = await linkId(key)
   async function find(): Promise<Link | Notice> {
-    const [now, link] = await Promise.all([presentNow(), linkAt(store, id)])
-    if (!now) return AWAY
-    return now.edition === null || !link ? ENDED : link
+    const [there, link] = await Promise.all([present(), linkAt(store, id)])
+    if (!there) return AWAY
+    return there.now?.edition == null || !link ? ENDED : link
   }
   try {
     const found = await find()

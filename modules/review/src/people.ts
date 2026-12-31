@@ -1,4 +1,4 @@
-/** Who is invited to a review. */
+/** Who is invited to a video. */
 import { z } from 'zod'
 import { readShape } from '@videocontrol/project'
 import type { Proven } from '@/login'
@@ -82,19 +82,24 @@ export async function remove(store: ReviewStore, email: string): Promise<void> {
   for (const { id } of found) await store.delete(keyOf(id))
 }
 
+/** Whether an invitation belongs to this account, and to no other one. */
+export const isOf = (
+  { account }: Invitation,
+  { issuer, id }: Pick<Proven, 'issuer' | 'id'>
+): boolean => account?.issuer === issuer && account.id === id
+
 /**
  * The id of the invitation that an account may use, which is its own from then
  * on. Undefined if there is none.
  */
 export async function admit(
   store: ReviewStore,
-  { issuer, id, email, emailVerified }: Proven
+  proven: Proven
 ): Promise<string | undefined> {
+  const { issuer, id, email, emailVerified } = proven
   if (!emailVerified) return undefined
-  const isOwn = ({ account }: Invitation) =>
-    account?.issuer === issuer && account.id === id
   const invitations = await invitationsIn(store)
-  const own = invitations.find(({ value }) => isOwn(value))
+  const own = invitations.find(({ value }) => isOf(value, proven))
   if (own) return own.id
   const free = invitations.find(
     ({ value }) => value.account === null && value.email === written(email)
@@ -104,5 +109,5 @@ export async function admit(
   if (await store.set(keyOf(free.id), encode(taken), free.mark)) return free.id
   // Somebody was faster, perhaps the same person in another window
   const now = await invitationWith(store, free.id)
-  return now && isOwn(now) ? free.id : undefined
+  return now && isOf(now, proven) ? free.id : undefined
 }

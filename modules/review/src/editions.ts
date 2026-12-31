@@ -1,7 +1,8 @@
-/** What was published, and which of it holds now. */
+/** What was published of a video, and which of it holds now. */
 import { z } from 'zod'
 import { dropLinks } from '@/links'
-import { encode, KEYS, readEntry, type ReviewStore } from '@/store'
+import { numberedEntry } from '@/numbered'
+import { KEYS, readEntry, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
 
 /** A file is kept in pieces of this size, because a store gives no parts. */
@@ -14,8 +15,6 @@ const nowShape = z.strictObject({
   edition: z.string().nullable(),
   /** Can still be watched to the end. */
   before: z.string().nullable(),
-  /** The only gate that may answer. */
-  gate: z.string(),
   takesComments: z.boolean(),
 })
 export type Now = z.output<typeof nowShape>
@@ -41,36 +40,26 @@ export const readEdition = async (
 ): Promise<Edition | undefined> =>
   (await readEntry(store, editionKey(edition), editionShape))?.value
 
-const nowIn = (store: ReviewStore) => readEntry(store, KEYS.now, nowShape)
+const { read, change: changeNow, enforce } = numberedEntry(KEYS.now, nowShape)
 
 /** Undefined if nothing was ever published. */
-export const readNow = async (store: ReviewStore): Promise<Now | undefined> =>
-  (await nowIn(store))?.value
+export const readNow = read
 
 /** False if `seen` is not the newest number. That of a new store is 0. */
-export async function change(
+export const change = (
   store: ReviewStore,
   seen: number,
   now: Omit<Now, 'number'>
-): Promise<boolean> {
-  const found = await nowIn(store)
-  if ((found?.value.number ?? 0) !== seen) return false
-  // A link that was withdrawn stays so, even if that broke off
-  if (!found?.value.edition && now.edition !== null) await dropLinks(store)
-  const value = encode({ ...now, number: seen + 1 })
-  return store.set(KEYS.now, value, found?.mark ?? null)
-}
+): Promise<boolean> =>
+  changeNow(store, seen, now, async (before) => {
+    // A link that was withdrawn stays so, even if that broke off
+    if (!before?.edition && now.edition !== null) await dropLinks(store)
+  })
 
-/** Shows nothing any more, logs everybody out and ends all links. Wins over every change. */
+/** Shows nothing any more, and ends all links. Wins over every change. */
 export async function withdraw(store: ReviewStore): Promise<void> {
-  for (let isDone = false; !isDone; ) {
-    const now = await readNow(store)
-    if (!now) return
-    isDone = await change(store, now.number, {
-      ...{ edition: null, before: null },
-      ...{ gate: now.gate, takesComments: false },
-    })
-  }
-  await dropLinks(store)
-  for (const key of await store.list(KEYS.sessions)) await store.delete(key)
+  const isDone = await enforce(store, () => ({
+    ...{ edition: null, before: null, takesComments: false },
+  }))
+  if (isDone) await dropLinks(store)
 }

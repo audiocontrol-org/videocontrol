@@ -1,6 +1,6 @@
 /**
- * What people wrote at a place belongs to one video, which is known by its
- * title. The next one at the same place must not begin with words about it.
+ * What people wrote in a section belongs to one video, which is known by its
+ * title. The next one with the same name must not begin with words about it.
  */
 import { z } from 'zod'
 import { atOnce } from '@/atOnce'
@@ -15,7 +15,7 @@ export const titleAt = async (
 ): Promise<string | undefined> =>
   (await readEntry(store, KEYS.whose, whoseShape))?.value.title
 
-/** What to say if a place belongs to another video. Undefined if it does not. */
+/** What to say if an address belongs to another video. Undefined if it does not. */
 export const otherVideo = (
   { address }: { address: string },
   there: string | undefined,
@@ -26,7 +26,7 @@ export const otherVideo = (
     : `${address} is for "${there}", and this is "${title}"`
 
 /**
- * Makes the place belong to this video. Removes what was written about another
+ * Makes the section belong to this video. Removes what was written about another
  * one, and throws if its project does not have all of that yet.
  */
 export async function belongTo(
@@ -43,7 +43,7 @@ export async function belongTo(
       presses.some(({ value }) => value.state === 'waiting')
     ) {
       throw new Error(
-        `Not all that people wrote about "${before.value.title}" was fetched. Run "videocontrol-review comments" in the folder of that video first, or name another site for this one`
+        `Not all that people wrote about "${before.value.title}" was fetched. Run "videocontrol-review comments" in the folder of that video first, or choose another name for this one`
       )
     }
     const written = [

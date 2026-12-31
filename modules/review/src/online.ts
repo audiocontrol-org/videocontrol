@@ -1,6 +1,8 @@
 /**
- * Stands before a review that is online. A stranger gets the door, which is a
- * page to log in, and with the link for friends one video. Nothing else.
+ * Stands before the reviews that are online at one place, each below the name of
+ * its video. A stranger gets the door, which is a page to log in, and with a
+ * link for friends one video. Nothing else. Somebody who is not invited to a
+ * video gets the same, also where there is no such video.
  */
 import { z } from 'zod'
 import { readShape } from '@videocontrol/project'
@@ -13,15 +15,19 @@ import {
   sendNamed,
   type Files,
 } from '@/answers'
+import { splitPath } from '@/address'
 import { readNow, type Now } from '@/editions'
-import { answerFriends } from '@/friends'
+import { answerFriends, type Present } from '@/friends'
 import { createGate, PAGES, type Gate } from '@/gate'
 import type { LoginService, Proven } from '@/login'
 import { admit, type Invitation } from '@/people'
-import { begin, end, personOf } from '@/session'
+import { isName, isTrial, sectionOf } from '@/section'
+import { begin, end, personIn, sessionOf, type Seats } from '@/session'
+import { readSite } from '@/site'
 import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
 import { PAGE_TYPES } from '@/types'
+import { namesIn, videosIn } from '@/videos'
 import type { Account } from '@/view'
 
 export interface OnlineSite {
@@ -39,7 +45,7 @@ const NOT_NOW = 'The login does not work at the moment'
 
 const loginShape = z.strictObject({ proof: z.string() })
 
-function accountOf(
+function accountFor(
   { name, isDirector, account }: Invitation,
   mayWrite: boolean
 ): Account {
@@ -51,13 +57,31 @@ function accountOf(
   }
 }
 
-const isPage = ({ method, url }: Request): boolean =>
-  method === 'GET' && PAGES.includes(new URL(url).pathname)
-
 const answerWith = (cookie: string): Response =>
   new Response(null, { headers: { ...HEADERS, 'Set-Cookie': cookie } })
 
-/** Asks the service who somebody is, and the list whether they may come in. */
+const leadTo = (path: string): Response =>
+  new Response(null, { status: 302, headers: { ...HEADERS, Location: path } })
+
+/** All videos that somebody is invited to. */
+async function seatsFor(store: ReviewStore, proven: Proven): Promise<Seats> {
+  const names = await namesIn(store)
+  const found = await Promise.allSettled(
+    names.map(async (name) => ({
+      ...{ name, seat: await admit(sectionOf(store, name), proven) },
+    }))
+  )
+  const seats: Record<string, string> = {}
+  for (const one of found)
+    if (one.status === 'fulfilled' && one.value.seat !== undefined)
+      seats[one.value.name] = one.value.seat
+  // A list that cannot be read keeps nobody out of the other videos
+  const broken = found.find((one) => one.status === 'rejected')
+  if (broken && Object.keys(seats).length === 0) throw broken.reason
+  return seats
+}
+
+/** Asks the service who somebody is, and the lists whether they may come in. */
 async function enter(
   request: Request,
   { store, service }: OnlineSite
@@ -68,13 +92,22 @@ async function enter(
   if (sent instanceof Response) return sent
   const proven: Proven | undefined = await service.prove(sent.proof)
   if (!proven) return say(401, 'The login was not confirmed')
-  const invitation = await admit(store, proven)
-  return invitation === undefined
+  const seats = await seatsFor(store, proven)
+  // Strangers cannot fill the store
+  return Object.keys(seats).length === 0
     ? Response.json(
         { notInvited: proven.email },
         { status: 403, headers: HEADERS }
       )
-    : answerWith(await begin(store, invitation))
+    : answerWith(await begin(store, proven, seats))
+}
+
+const VIDEOS = '/videos.json'
+
+/** The same request to a video as if it were alone. */
+const inVideo = (request: Request, rest: string): Request => {
+  const { origin, search } = new URL(request.url)
+  return new Request(`${origin}${rest}${search}`, request)
 }
 
 export function createOnlineGate(site: OnlineSite): Gate {
@@ -83,74 +116,141 @@ export function createOnlineGate(site: OnlineSite): Gate {
   const doorFile = async (name: string, request: Request, status = 200) =>
     sendNamed(name, await door(name), PAGE_TYPES, request, status)
 
-  /** What holds now. Undefined if another gate has taken over. */
-  async function presentNow(): Promise<Now | undefined> {
-    const now = await readNow(store)
+  /** What holds here. Undefined if another gate has taken over. */
+  async function siteNow() {
+    const now = await readSite(store)
     return now?.gate === gate ? now : undefined
   }
 
-  /** What somebody may see now. Undefined for a stranger. */
-  async function seenBy(
-    request: Request
-  ): Promise<{ now: Now; person: Invitation } | undefined> {
-    const [now, person] = await Promise.all([
-      presentNow(),
-      personOf(store, request),
+  /**
+   * What holds for a video. Undefined while nothing can be shown: a gate that is
+   * being tried knows only what was made up, and later all but that.
+   */
+  async function presentIn(name: string): Promise<Present | undefined> {
+    const [place, now] = await Promise.all([
+      siteNow(),
+      readNow(sectionOf(store, name)),
     ])
-    return now && person && { now, person }
+    if (!place) return undefined
+    if (isTrial(name) !== place.isOpen) return { now }
+    return place.isOpen ? { now: undefined } : undefined
   }
 
-  /**
-   * What a stranger can do. Undefined for everything else. It does not look at
-   * the session, so that one that cannot be read keeps nobody out.
-   */
+  /** What somebody may see now of a video. Undefined for a stranger. */
+  async function seenBy(
+    request: Request,
+    name: string
+  ): Promise<{ now: Now; person: Invitation } | undefined> {
+    const [there, session] = await Promise.all([
+      presentIn(name),
+      sessionOf(store, request),
+    ])
+    const now = there?.now
+    if (!now || now.edition === null || !session) return undefined
+    const person = await personIn(store, session, name)
+    return person && { now, person }
+  }
+
+  /** The videos that somebody can open. None for a stranger. */
+  async function videosFor(request: Request) {
+    const [place, session] = await Promise.all([
+      siteNow(),
+      sessionOf(store, request),
+    ])
+    if (!place?.isOpen || !session) return []
+    const videos = await Promise.all(
+      (await videosIn(store)).map(async ({ name, title }) =>
+        (await personIn(store, session, name)) ? [{ name, title }] : []
+      )
+    )
+    return videos.flat()
+  }
+
+  /** What everybody gets who may not see what is there, if anything is. */
+  const refuse = (request: Request, isPage: boolean, status = 401) =>
+    isPage && request.method === 'GET'
+      ? doorFile('index.html', request, status)
+      : say(status, status === 401 ? LOG_IN_FIRST : NOT_NOW)
+
+  /** How to log in, and for the one who has: as whom. */
+  async function waysFor(request: Request): Promise<Response> {
+    if (!(await siteNow())?.isOpen) return say(503, NOT_NOW)
+    // One that cannot be read keeps nobody from logging in anew
+    const session = await sessionOf(store, request).catch(() => undefined)
+    const { ways, proofIn } = service
+    return Response.json(
+      { ways, proofIn, as: session?.value.proven.email },
+      { headers: HEADERS }
+    )
+  }
+
+  /** What a stranger can do. Undefined for everything else. */
   async function answerAnybody(
     request: Request
   ): Promise<Response | undefined> {
     const { pathname } = new URL(request.url)
     if (request.method === 'GET') {
-      const isWays = pathname === '/ways.json'
-      if (!isWays && !service.paths.includes(pathname)) return undefined
-      if (!(await presentNow())) return say(503, NOT_NOW)
-      const { ways, proofIn } = service
-      return isWays
-        ? Response.json({ ways, proofIn }, { headers: HEADERS })
-        : service.answer(request)
+      if (pathname === '/ways.json') return waysFor(request)
+      if (!service.paths.includes(pathname)) return undefined
+      return (await siteNow()) ? service.answer(request) : say(503, NOT_NOW)
     }
     if (request.method !== 'POST') return undefined
     if (pathname !== '/login' && pathname !== '/logout') return undefined
     const refused = refuseOthers(request)
     if (refused) return refused
     if (pathname === '/logout') return answerWith(await end(store, request))
-    return (await presentNow()) ? enter(request, site) : say(503, NOT_NOW)
+    return (await siteNow()) ? enter(request, site) : say(503, NOT_NOW)
+  }
+
+  /** Where no video is named: the list of those that somebody can open. */
+  async function answerAbove(
+    request: Request,
+    pathname: string
+  ): Promise<Response> {
+    const isList = pathname === VIDEOS
+    const isRead = request.method === 'GET' || request.method === 'HEAD'
+    if (!isRead || (!isList && pathname !== '/')) return refuse(request, false)
+    const videos = await videosFor(request)
+    if (videos.length === 0) return refuse(request, !isList)
+    if (isList) return Response.json(videos, { headers: HEADERS })
+    return videos.length === 1
+      ? leadTo(`/${videos[0].name}/`)
+      : doorFile('videos.html', request)
   }
 
   async function answer(request: Request, from: string): Promise<Response> {
-    const { pathname } = new URL(request.url)
+    const { pathname, search } = new URL(request.url)
     const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
     // Without the store, so that the door can say that something is wrong
     if (inDoor !== undefined) return doorFile(inDoor, request)
-    const forFriends = await answerFriends(request, { store, door, presentNow })
-    if (forFriends) return forFriends
     const forAnybody = await answerAnybody(request)
     if (forAnybody) return forAnybody
-    const seen = await seenBy(request)
-    if (!seen) {
-      return isPage(request)
-        ? doorFile('index.html', request, 401)
-        : say(401, LOG_IN_FIRST)
-    }
+
+    const asked = splitPath(pathname)
+    if (!asked || !isName(asked.name)) return answerAbove(request, pathname)
+    const { name, rest } = asked
+    // The same for every name, so that it does not tell which one is there
+    if (rest === '') return leadTo(`/${name}/${search}`)
+    const section = sectionOf(store, name)
+    const own = inVideo(request, rest)
+    const present = () => presentIn(name)
+    const forFriends = await answerFriends(own, {
+      ...{ store: section, door, present },
+    })
+    if (forFriends) return forFriends
+    const seen = await seenBy(request, name)
+    if (!seen) return refuse(request, PAGES.includes(rest))
     const { now, person } = seen
     const place = storedPlace({
-      ...{ store, now, page },
+      ...{ store: section, now, page },
       mayGoOn: async (edition) => {
-        const still = await seenBy(request)
+        const still = await seenBy(request, name)
         return still !== undefined && isOpen(still.now, edition)
       },
     })
-    const login = { whoIs: async () => accountOf(person, now.takesComments) }
+    const login = { whoIs: async () => accountFor(person, now.takesComments) }
     const tell = () => 'The review cannot be shown at the moment'
-    return createGate({ login, place, tell })(request, from)
+    return createGate({ login, place, tell })(own, from)
   }
 
   return async (request, from) => {
@@ -158,9 +258,9 @@ export function createOnlineGate(site: OnlineSite): Gate {
       return await answer(request, from)
     } catch {
       // Neither the store nor the login service tells a stranger what is wrong
-      return isPage(request)
-        ? doorFile('index.html', request, 503)
-        : say(503, NOT_NOW)
+      const { pathname } = new URL(request.url)
+      const page = splitPath(pathname)?.rest ?? pathname
+      return refuse(request, PAGES.includes(page), 503)
     }
   }
 }

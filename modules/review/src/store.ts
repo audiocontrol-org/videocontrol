@@ -23,12 +23,17 @@ export interface ReviewStore {
 
 /** Where what is kept. */
 export const KEYS = {
+  // Of the place
+  site: 'site',
+  sessions: 'sessions/',
+  gates: 'gates/',
+  names: 'names/',
+  videos: 'videos/',
+  // Of each video, in its section
   now: 'now',
   whose: 'whose',
   people: 'people/',
-  sessions: 'sessions/',
   editions: 'editions/',
-  gates: 'gates/',
   comments: 'comments/',
   presses: 'presses/',
   links: 'links/',
