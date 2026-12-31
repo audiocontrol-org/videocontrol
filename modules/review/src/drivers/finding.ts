@@ -1,9 +1,12 @@
 /** What a check of a driver says. */
 import { errorMessage } from '@videocontrol/video-core'
+import { isNoAnswer } from '@/patiently'
 
 export interface Finding {
   check: string
   problem: string
+  /** Whether it only could not be tried, because nobody answered. */
+  isUnsure: boolean
 }
 
 /** Runs one check, and says what it found instead of throwing it. */
@@ -15,7 +18,9 @@ export async function findingsOf(
     await run()
     return []
   } catch (error) {
-    return [{ check, problem: errorMessage(error) }]
+    return [
+      { check, problem: errorMessage(error), isUnsure: isNoAnswer(error) },
+    ]
   }
 }
 

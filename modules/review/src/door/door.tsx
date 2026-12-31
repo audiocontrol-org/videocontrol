@@ -1,6 +1,6 @@
 /** Lets people log in. It is all that a stranger ever gets. */
 import { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { mountAt } from '@/door/mount'
 import {
   rememberBegun,
   rememberGoal,
@@ -167,9 +167,7 @@ function Door(): JSX.Element {
   }
 }
 
-const place = document.getElementById('door')
-if (!place) throw new Error('The page has no place for the login')
-createRoot(place).render(
+mountAt('door').root.render(
   <div className="screen">
     <Door />
   </div>

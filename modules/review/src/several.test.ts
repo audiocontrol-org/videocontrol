@@ -145,6 +145,14 @@ describe('one login', () => {
     expect((await told('/boat-2/review.json', { headers })).status).toBe(200)
   })
 
+  it('says that something is wrong if nothing else can be read', async () => {
+    const headers = await cookieOf(MIKA)
+    await inside('calm').set('people/x', new Uint8Array(3), null)
+    expect((await enter(MIKA)).status).toBe(503)
+    // Whoever is in already stays in
+    expect((await told('/', { headers })).status).toBe(302)
+  })
+
   it('writes nothing for somebody who is not invited anywhere', async () => {
     const before = await site.store.list('')
     expect((await enter('other@example.com')).status).toBe(403)
@@ -169,9 +177,30 @@ describe('nobody gets from one video into another', () => {
       }
   })
 
+  it('and hears nothing of one that is broken', async () => {
+    const headers = await cookieOf()
+    for (const key of ['people/x', 'now']) {
+      const entry = await inside('calm').get(key)
+      await inside('calm').set(key, new Uint8Array(3), entry?.mark ?? null)
+      const list = await told('/videos.json', { headers })
+      expect(JSON.parse(list.text)).toHaveLength(2)
+      expect((await told('/', { headers })).status).toBe(200)
+      for (const init of [{}, { headers }])
+        expect(await told('/calm/', init)).toEqual(
+          await told('/nowhere/', init)
+        )
+    }
+    // Whoever has been in may know that it is broken
+    await inside('boat').set('people/x', new Uint8Array(3), null)
+    const entry = await inside('boat').get('now')
+    await inside('boat').set('now', new Uint8Array(3), entry?.mark ?? null)
+    expect((await told('/boat/', { headers })).status).toBe(503)
+  })
+
   it('by a name that is not there from the start', async () => {
     const headers = await cookieOf()
     // What every object has without being asked
+    await show('constructor', 'Constructor')
     for (const name of ['constructor', 'valueof', 'nowhere'])
       expect((await told(`/${name}/review.json`, { headers })).status).toBe(401)
   })

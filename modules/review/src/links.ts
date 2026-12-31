@@ -1,6 +1,6 @@
 /** The links for friends, as the store keeps them. */
 import { z } from 'zod'
-import { hashOf, KEYS, readEntry, type ReviewStore } from '@/store'
+import { hashOf, idsIn, KEYS, readEntry, type ReviewStore } from '@/store'
 
 const linkShape = z.strictObject({
   /** Ends the address. Kept, so that the same link can be told again. */
@@ -34,8 +34,8 @@ export const linkAt = async (
 ): Promise<Link | undefined> =>
   (await readEntry(store, linkKey(id), linkShape))?.value
 
-export const linkIds = async (store: ReviewStore): Promise<readonly string[]> =>
-  (await store.list(KEYS.links)).map((key) => key.slice(KEYS.links.length))
+export const linkIds = (store: ReviewStore): Promise<readonly string[]> =>
+  idsIn(store, KEYS.links)
 
 /** The link that friends have. Undefined if there is none. */
 export async function linkIn(store: ReviewStore): Promise<Link | undefined> {

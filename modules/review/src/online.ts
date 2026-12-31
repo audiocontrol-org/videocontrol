@@ -27,7 +27,7 @@ import { readSite } from '@/site'
 import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
 import { PAGE_TYPES } from '@/types'
-import { namesIn, videosIn } from '@/videos'
+import { byTitle, forEach, videoIn } from '@/videos'
 import { VIDEOS, type VideoHere } from '@/videosHere'
 import type { Account } from '@/view'
 
@@ -66,20 +66,11 @@ const leadTo = (path: string): Response =>
 
 /** All videos that somebody is invited to. */
 async function seatsFor(store: ReviewStore, proven: Proven): Promise<Seats> {
-  const names = await namesIn(store)
-  const found = await Promise.allSettled(
-    names.map(async (name) => ({
-      ...{ name, seat: await admit(sectionOf(store, name), proven) },
-    }))
-  )
-  const seats: Record<string, string> = {}
-  for (const one of found)
-    if (one.status === 'fulfilled' && one.value.seat !== undefined)
-      seats[one.value.name] = one.value.seat
-  // A list that cannot be read keeps nobody out of the other videos
-  const broken = found.find((one) => one.status === 'rejected')
-  if (broken && Object.keys(seats).length === 0) throw broken.reason
-  return seats
+  const found = await forEach(store, async (name) => {
+    const seat = await admit(sectionOf(store, name), proven)
+    return seat === undefined ? undefined : ([name, seat] as const)
+  })
+  return Object.fromEntries(found)
 }
 
 /** Asks the service who somebody is, and the lists whether they may come in. */
@@ -140,14 +131,23 @@ export function createOnlineGate(site: OnlineSite): Gate {
     request: Request,
     name: string
   ): Promise<{ now: Now; person: Invitation } | undefined> {
-    const [there, session] = await Promise.all([
-      presentIn(name),
+    const [place, session, [read]] = await Promise.all([
+      siteNow(),
       sessionOf(store, request),
+      Promise.allSettled([readNow(sectionOf(store, name))]),
     ])
-    const now = there?.now
-    if (!now || now.edition === null || !session) return undefined
-    const person = await personIn(store, session, name)
-    return person && { now, person }
+    if (!place || !session || isTrial(name) === place.isOpen) return undefined
+    try {
+      if (read.status === 'rejected') throw read.reason
+      const now = read.value
+      if (!now || now.edition === null) return undefined
+      const person = await personIn(store, session, name)
+      return person && { now, person }
+    } catch (error) {
+      // Nobody else hears that there is something, and that it is broken
+      if (Object.hasOwn(session.value.seats, name)) throw error
+      return undefined
+    }
   }
 
   /** The videos that somebody can open. None for a stranger. */
@@ -157,12 +157,12 @@ export function createOnlineGate(site: OnlineSite): Gate {
       sessionOf(store, request),
     ])
     if (!place?.isOpen || !session) return []
-    const videos = await Promise.all(
-      (await videosIn(store)).map(async ({ name, title }) =>
-        (await personIn(store, session, name)) ? [{ name, title }] : []
-      )
-    )
-    return videos.flat()
+    const videos = await forEach(store, async (name) => {
+      const video = await videoIn(store, name)
+      if (!video || !(await personIn(store, session, name))) return undefined
+      return { name, title: video.title }
+    })
+    return byTitle(videos)
   }
 
   /** What everybody gets who may not see what is there, if anything is. */

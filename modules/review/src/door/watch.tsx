@@ -2,7 +2,7 @@
  * The page for friends: a title and a video. The gate has written the title, and
  * the name of a picture if there is one.
  */
-import { createRoot } from 'react-dom/client'
+import { mountAt } from '@/door/mount'
 import { clock } from '@/film/clock'
 import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
 
@@ -47,11 +47,10 @@ const Watch = ({
   )
 }
 
-const place = document.getElementById('watch')
-if (!place) throw new Error('The page has no place for the video')
+const { root, element } = mountAt('watch')
 const own = location.pathname.replace(/\/$/, '')
-const { picture } = place.dataset
-createRoot(place).render(
+const { picture } = element.dataset
+root.render(
   <Watch
     title={document.title}
     src={`${own}/video.mp4`}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
-import { logOut } from '@/door/visitor'
+import { LoggedIn } from '@/door/LoggedIn'
 import type { PageLink, PagePath } from '@/pages/contents'
 import { useTalking } from '@/pages/talking'
 import { videosHere } from '@/videosHere'
@@ -36,8 +36,8 @@ function useInView(items: readonly MenuItem[]): string | undefined {
   return inView
 }
 
-/** Who is logged in, and the way out. */
-function LogOut(): JSX.Element | null {
+/** Who is logged in, and the ways out. */
+function Visitor(): JSX.Element | null {
   const { me } = useTalking()
   const [problem, setProblem] = useState<string>()
   const [hasOthers, setHasOthers] = useState(false)
@@ -57,16 +57,7 @@ function LogOut(): JSX.Element | null {
           Your videos
         </a>
       )}
-      <span className="small">You are logged in as {me.name}</span>
-      <button
-        type="button"
-        className="jump"
-        onClick={() =>
-          logOut().catch((error: unknown) => setProblem(errorMessage(error)))
-        }
-      >
-        Log out
-      </button>
+      <LoggedIn as={me.name} />
       {problem !== undefined && <span role="alert">{problem}</span>}
     </div>
   )
@@ -135,7 +126,7 @@ export function Menu({
               ))}
           </div>
         ))}
-        <LogOut />
+        <Visitor />
       </nav>
     </div>
   )

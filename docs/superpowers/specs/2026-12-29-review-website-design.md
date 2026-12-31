@@ -189,7 +189,7 @@ So having an account is never enough. The address of the review is not a secret,
 
 - **An account is known by the login service and its id together,** never by the id or the email address alone. Tying an invitation to an account happens once: when two accounts try at the same moment, one of them is refused.
 - **Every request that changes something** has to come from the page itself. The gate checks this, and takes the name of the writer from the login and never from what was sent.
-- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until everything is withdrawn. It belongs to one invitation: who is removed is out, and a new invitation does not bring it back.
+- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until the whole place is closed. It belongs to an account, and opens the videos that this account is invited to at that moment. So who is removed from a video is out at once, and gets in again with a new invitation.
 - **If the store does not answer, nobody gets anything. If the login service does not answer, nobody can log in,** and those who are in stay in.
 - **Of the login service, only what is needed can be reached** through the site. So nobody can make an account with a password, even if the service offers that.
 
@@ -271,7 +271,7 @@ We plan for the day on which a harmful comment passes.
 | `init`                            | Makes the folder `review` with its files, and asks for the driver                                |
 | `open`                            | Builds the review and shows it on this computer                                                  |
 | `publish`                         | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
-| `withdraw`                        | Takes everything offline at once: pages, videos and the page for friends                         |
+| `withdraw`                        | Takes the video offline at once, with its page for friends. With `--everything` all videos there |
 | `invite`, `people`, `remove`      | Lets someone in, lists who is in, and shuts someone out at once                                  |
 | `comments`                        | Fetches the comments that have passed, shows those without an answer, and says how many are held |
 | `pass-on`                         | Adds a comment that arrived another way                                                          |
@@ -348,7 +348,7 @@ The store must not show old entries, and `set` must not overwrite what somebody 
 
 A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
 
-**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. One entry in the store says which edition is shown, which one came before and can still be watched to the end, which gate may answer, and whether comments are open. Each change of it says which one it has read, and fails if there is another by now. Only `withdraw` always wins.
+**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. For each video, one entry in the store says which edition is shown, which one came before and can still be watched to the end, and whether comments are open. One entry for the whole place says which gate may answer, and whether it has passed. Each change of such an entry says which one it has read, and fails if there is another by now. Only closing always wins.
 
 **The commands reach the store through the gate,** with a key that was made on the director's computer and stays there. The gate knows only its hash, so what is deployed holds no secret. So everybody who changes something sees the same store with the same promises, and no key to the whole account is needed.
 
@@ -364,7 +364,9 @@ The first draft put everything online and tested it then. That is too late: if t
 4. **Open.** One entry in the store names the version that is shown. Changing it is the last step, and the director has allowed it.
 5. **Test again** as a stranger, with the real address.
 
-**If the gate is missing or broken, there is nothing to find,** neither at the address of today nor at an earlier one, because what was deployed holds nothing private. If a step fails, the earlier version stays as it is. If the last test fails, everything is withdrawn.
+**If the gate is missing or broken, there is nothing to find,** neither at the address of today nor at an earlier one, because what was deployed holds nothing private. If a step fails, the earlier version stays as it is. If the last test finds a way in, the place is closed with all of its videos. If it only could not be finished, because nobody answered, just the new video is taken offline.
+
+While a new gate is tried, it knows two made-up videos and none of the real ones. A gate that has passed is not tried like this again for the next video.
 
 A driver for a service that cannot keep private files apart from public ones has to show in its tests that a stranger never gets one, also while the gate is broken on purpose. Otherwise it cannot be used.
 

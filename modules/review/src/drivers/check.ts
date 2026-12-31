@@ -12,6 +12,7 @@ import {
   getsNothing as triesAll,
   WRITES,
   askAt,
+  postWith,
   type Headed,
 } from '@/drivers/nothing'
 import type { StoredFile } from '@/answers'
@@ -77,12 +78,7 @@ function checksOf(place: CheckedPlace) {
   const section = sectionOf(store, name)
   const own = { name, edition, files: [...files.keys()] }
   const ask = askAt(place)
-  const post = (
-    path: string,
-    headers: Headed,
-    body: unknown = {},
-    at = address
-  ) => ask(path, { method: 'POST', headers, body: JSON.stringify(body) }, at)
+  const post = postWith(ask)
   const below = (path: string) => `/${name}${path}`
   const fileAt = (id: string) => below(addressOf(edition, id))
   const writes = WRITES.map(below)
@@ -95,9 +91,12 @@ function checksOf(place: CheckedPlace) {
     const email = `${randomKey()}@check.invalid`
     try {
       const visitor = await letIn(store, name, email)
-      await run(visitor)
       const { cookie } = visitor
-      await end(store, new Request(address, { headers: { cookie } }))
+      try {
+        await run(visitor)
+      } finally {
+        await end(store, new Request(address, { headers: { cookie } }))
+      }
     } finally {
       if ((await peopleIn(section)).some((one) => one.email === email)) {
         await remove(section, email)

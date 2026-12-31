@@ -2,7 +2,14 @@
 import { z } from 'zod'
 import { readShape } from '@videocontrol/project'
 import type { Proven } from '@/login'
-import { encode, KEYS, randomKey, readEntry, type ReviewStore } from '@/store'
+import {
+  encode,
+  idsIn,
+  KEYS,
+  randomKey,
+  readEntry,
+  type ReviewStore,
+} from '@/store'
 
 const invitationShape = z.strictObject({
   email: z.email(),
@@ -25,11 +32,11 @@ export const invitationWith = async (
 
 /** Each is read by itself, so that a broken one is in nobody's way. */
 async function entriesIn(store: ReviewStore) {
-  const keys = await store.list(KEYS.people)
+  const ids = await idsIn(store, KEYS.people)
   return Promise.allSettled(
-    keys.map(async (key) => {
-      const entry = await readEntry(store, key, invitationShape)
-      return entry && { ...entry, id: key.slice(KEYS.people.length) }
+    ids.map(async (id) => {
+      const entry = await readEntry(store, keyOf(id), invitationShape)
+      return entry && { ...entry, id }
     })
   )
 }

@@ -26,6 +26,12 @@ export const askAt =
   (path, init = {}, at = address) =>
     ask(new Request(`${at}${path}`, { redirect: 'manual', ...init }))
 
+/** Sends something, as JSON. */
+export const postWith =
+  (ask: Ask) =>
+  (path: string, headers: Headed, body: unknown = {}, at?: string) =>
+    ask(path, { method: 'POST', headers, body: JSON.stringify(body) }, at)
+
 /** A video that is there. */
 export interface Target {
   name: string

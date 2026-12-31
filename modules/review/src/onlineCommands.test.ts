@@ -21,6 +21,7 @@ import {
   type FakeVideo,
 } from '@/review.fakes'
 import { shareFilm } from '@/share'
+import { readSite } from '@/site'
 import { takingInto } from '@/written'
 
 const KEY = /[0-9a-f]{64}/
@@ -405,8 +406,26 @@ describe('two videos at one place', () => {
     }
     const { status, err } = await runHere('withdraw', '--everything')
     expect(status).toBe(1)
-    expect(err).toContain('"Paper Boat" can still be seen')
+    expect(err).toContain('the whole place was closed')
+    expect(await readSite(place.kept)).toMatchObject({ isOpen: false })
     expect((await readNow(inside(OTHER)))?.edition).toBeNull()
+  })
+
+  it('are closed although one of them cannot be read', async () => {
+    const entry = await inside().get('now')
+    await inside().set('now', new Uint8Array(3), entry?.mark ?? null)
+    const { err } = await runHere('withdraw', '--everything')
+    expect(err).toContain('the whole place was closed')
+    expect((await readNow(inside(OTHER)))?.edition).toBeNull()
+    expect(await readSite(place.kept)).toMatchObject({ isOpen: false })
+  })
+
+  it('can be withdrawn if it is not known whose it is', async () => {
+    const entry = await inside(OTHER).get('whose')
+    await inside(OTHER).set('whose', new Uint8Array(3), entry?.mark ?? null)
+    expect((await runHere('withdraw')).status).toBe(0)
+    expect((await readNow(inside(OTHER)))?.edition).toBeNull()
+    expect((await runHere('withdraw', '--everything')).status).toBe(0)
   })
 
   it('cannot have the same name', async () => {

@@ -464,7 +464,7 @@ describe('finds a place that', () => {
       finds(
         changed(({ url, headers }) =>
           url.endsWith('/videos.json') && headers.has('cookie')
-            ? Response.json([{ name: BOAT }, { title: 'Another Boat' }])
+            ? Response.json([{ name: BOAT }, { name: OTHER }])
             : undefined
         )
       ))

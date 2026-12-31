@@ -187,14 +187,10 @@ export const publish = (whole: Whole): Promise<string> =>
 const shownThere = async ({ store }: OnlinePlace, site: Site | undefined) =>
   site ? videosIn(store) : []
 
-/** The other videos that are shown there, each with one of its files. */
-async function othersThan(
-  store: ReviewStore,
-  name: string
-): Promise<readonly OtherVideo[]> {
-  const others = (await videosIn(store)).filter((one) => one.name !== name)
+/** The videos that are shown there, each with one of its files. */
+async function targetsIn(store: ReviewStore): Promise<readonly OtherVideo[]> {
   return Promise.all(
-    others.map(async (one) => {
+    (await videosIn(store)).map(async (one) => {
       const found = await readEdition(sectionOf(store, one.name), one.edition)
       return { ...one, files: Object.keys(found?.files ?? {}).slice(0, 1) }
     })
@@ -202,7 +198,7 @@ async function othersThan(
 }
 
 /** Sees to it that the gate of this program is there, was tried and is open. */
-async function openPlace(publishing: Publishing, name: string): Promise<void> {
+async function openPlace(publishing: Publishing): Promise<void> {
   const { place, say } = publishing
   const { store } = place
   const site = await siteAt(publishing)
@@ -215,11 +211,11 @@ async function openPlace(publishing: Publishing, name: string): Promise<void> {
   if (shown.length > 0)
     say(`Nobody can watch ${listed(shown)} until the new login was tried`)
   await installAndTry(publishing, site)
-  const others = await othersThan(store, name)
+  const targets = await targetsIn(store)
   await closeIfFound(
     place,
-    await findingsOf('A stranger gets nothing of the other videos', () =>
-      strangersCannotOpen(askAt(place), others)
+    await findingsOf('A stranger gets nothing of the videos there', () =>
+      strangersCannotOpen(askAt(place), targets)
     )
   )
 }
@@ -237,20 +233,20 @@ async function publishNow({
       `${other}. Choose another name for this one in review/review.json, or withdraw that one first`
     )
   }
-  await openPlace(publishing, name)
+  await openPlace(publishing)
   // A new version does not end what people are talking about
   const now = await readNow(section)
   const seen = now?.number ?? 0
   const before = now?.edition ?? null
   const takesComments = now?.takesComments ?? false
 
-  await belongTo(section, review.title)
+  const left = await belongTo(section, review.title)
   await addName(store, name)
   say('Uploading the review')
   // All that could go wrong comes before the review is shown
   const looked = {
     ...{ earlier: await place.earlier(), files: await someOf(files) },
-    others: await othersThan(store, name),
+    others: (await targetsIn(store)).filter((one) => one.name !== name),
   }
   const edition = await putReview(section, { review, files })
   await mustChange(change(section, seen, { edition, before, takesComments }))
@@ -264,7 +260,7 @@ async function publishNow({
   const sizes: Record<string, number> =
     (await readEdition(section, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
-  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
+  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it${left === undefined ? '' : `. Whoever was invited to "${left}", which had this name before, is not invited to this one`}`
 }
 
 /** Closes a video first, and deletes it then. Those invited stay so. */

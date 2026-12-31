@@ -1,6 +1,6 @@
 /** What holds for a whole place, with all of its videos. */
 import { z } from 'zod'
-import { atOnce } from '@/atOnce'
+import { clearAll } from '@/clear'
 import { numberedEntry } from '@/numbered'
 import { KEYS, type ReviewStore } from '@/store'
 
@@ -24,6 +24,5 @@ export const {
 /** Shows none of the videos any more, and logs everybody out. */
 export async function closeSite(store: ReviewStore): Promise<void> {
   await enforce(store, ({ gate }) => ({ gate, isOpen: false }))
-  const sessions = await store.list(KEYS.sessions)
-  await atOnce(sessions, (key) => store.delete(key))
+  await clearAll(store, KEYS.sessions)
 }

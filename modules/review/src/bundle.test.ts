@@ -46,13 +46,15 @@ it('tells a stranger nothing of what the review is made of', async () => {
   expect(await ownOf('./door/door.tsx')).toEqual([
     'door/door.tsx',
     'door/goal.ts',
+    'door/mount.ts',
     'door/visitor.ts',
   ])
   expect(await ownOf('./door/videos.tsx')).toEqual([
-    ...['door/goal.ts', 'door/videos.tsx', 'door/visitor.ts', 'videosHere.ts'],
+    ...['door/LoggedIn.tsx', 'door/goal.ts', 'door/mount.ts'],
+    ...['door/videos.tsx', 'door/visitor.ts', 'videosHere.ts'],
   ])
   expect(await ownOf('./door/watch.tsx')).toEqual([
-    ...['door/watch.tsx', 'film/Film.tsx', 'film/clock.ts'],
+    ...['door/mount.ts', 'door/watch.tsx', 'film/Film.tsx', 'film/clock.ts'],
   ])
   // Neither do the files beside the scripts
   const beside = ['door/index.html', 'door/videos.html', 'door/door.css']

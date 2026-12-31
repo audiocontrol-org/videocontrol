@@ -142,7 +142,14 @@ it('keeps what was typed for one video out of the other', async () => {
       [...document.querySelectorAll('textarea')].map(({ value }) => value)
     )
   expect(await kept()).toContain('Only for the first one')
+  // Also if both have the same title
+  await page.route('**/ferry/review.json', async (route) => {
+    const answer = await route.fetch()
+    const body = (await answer.text()).replaceAll('Night Ferry', 'Three Colors')
+    await route.fulfill({ response: answer, body })
+  })
   await page.goto(`${review.top}ferry/`)
+  await heading(page, 'Three Colors').waitFor()
   await write.click()
   expect(await kept()).not.toContain('Only for the first one')
 })

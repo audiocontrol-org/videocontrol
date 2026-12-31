@@ -43,6 +43,13 @@ export const KEYS = {
 export const encode = (value: unknown): Uint8Array =>
   new TextEncoder().encode(JSON.stringify(value))
 
+/** What comes after a prefix in the keys that begin with it. */
+export const idsIn = async (
+  store: Pick<ReviewStore, 'list'>,
+  prefix: string
+): Promise<readonly string[]> =>
+  (await store.list(prefix)).map((key) => key.slice(prefix.length))
+
 /** Reads an entry that is JSON. Throws if it has another shape. */
 export async function readEntry<Shape extends z.ZodType>(
   store: ReviewStore,

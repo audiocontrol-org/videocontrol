@@ -3,7 +3,7 @@
  * whatever works with a store works with one video, and reaches no other one.
  */
 import { z } from 'zod'
-import { KEYS, type ReviewStore } from '@/store'
+import { idsIn, KEYS, type ReviewStore } from '@/store'
 
 /** What the place itself answers to. */
 const TAKEN: readonly string[] = ['door', 'login', 'logout', 'store']
@@ -32,8 +32,8 @@ export function sectionOf(store: ReviewStore, name: string): ReviewStore {
     get: (key) => store.get(`${prefix}${key}`),
     set: (key, value, mark) => store.set(`${prefix}${key}`, value, mark),
     list: async (start) =>
-      (await store.list(`${prefix}${start}`)).map((key) =>
-        key.slice(prefix.length)
+      (await idsIn(store, `${prefix}${start}`)).map(
+        (rest) => `${start}${rest}`
       ),
     delete: (key) => store.delete(`${prefix}${key}`),
   }

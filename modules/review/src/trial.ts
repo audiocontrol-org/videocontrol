@@ -1,6 +1,7 @@
 /** Tries to get into a place, with something made up instead of the videos. */
+import { errorMessage } from '@videocontrol/video-core'
 import { fileFrom } from '@/answers'
-import { atOnce } from '@/atOnce'
+import { clearAll } from '@/clear'
 import { checkPlace, FROM_INSIDE, type CheckedPlace } from '@/drivers/check'
 import { checkStore } from '@/drivers/checkStore'
 import type { OnlinePlace } from '@/drivers/driver'
@@ -37,6 +38,8 @@ export const isReady = async (
 ): Promise<boolean> =>
   site?.gate === gate &&
   site.isOpen &&
+  // An update from elsewhere may have broken off
+  (await store.gateThere()) === gate &&
   (await store.get(triedKey(gate))) !== undefined
 
 /** The titles of videos, for a sentence. */
@@ -44,8 +47,9 @@ export const listed = (videos: readonly { title: string }[]): string =>
   videos.map(({ title }) => `"${title}"`).join(', ')
 
 /**
- * Closes the place with all of its videos if a check has found something. The
- * video of `section` stays away when the others come back.
+ * Closes what a check has found something about, and tells it. That is the place
+ * with all of its videos. Only the video of `section` is closed if nothing was
+ * found open, and something could not be tried. It stays away in any case.
  */
 export async function closeIfFound(
   { store, gate }: OnlinePlace,
@@ -53,15 +57,27 @@ export async function closeIfFound(
   section?: ReviewStore
 ): Promise<void> {
   if (found.length === 0) return
-  await closeSite(store)
-  if (section) await withdraw(section)
-  await store.delete(triedKey(gate))
-  const videos = await videosIn(store)
-  const closed = videos.length === 0 ? '' : `, with ${listed(videos)}`
+  const isUnsure = found.every((one) => one.isUnsure)
+  const staysOpen = isUnsure && section !== undefined
+  // Each is done even if another one fails
+  const done = await Promise.allSettled([
+    ...(section ? [withdraw(section)] : []),
+    ...(staysOpen ? [] : [closeSite(store), store.delete(triedKey(gate))]),
+  ])
+  const failed = done.find((one) => one.status === 'rejected')
+  const what = isUnsure
+    ? 'It could not be tried to the end'
+    : 'This place is not safe'
+  let then = 'so this video was taken offline again'
+  if (failed)
+    then = `and closing it did not work: ${errorMessage(failed.reason)}. People may still get in. Run "videocontrol-review withdraw --everything" until that works`
+  else if (!staysOpen) {
+    // What was found matters more than the titles
+    const videos = await videosIn(store).catch(() => [])
+    then = `so it was closed${videos.length === 0 ? '' : `, with ${listed(videos)}`}`
+  }
   const list = found.map(({ check, problem }) => `- ${check}: ${problem}`)
-  throw new Error(
-    `This place is not safe, so it was closed${closed}\n${list.join('\n')}`
-  )
+  throw new Error(`${what}, ${then}\n${list.join('\n')}`)
 }
 
 export const notReady = (missing: readonly string[]): Error =>
@@ -77,10 +93,7 @@ export async function mustChange(isDone: Promise<boolean>): Promise<void> {
 }
 
 const clearTrials = async (store: ReviewStore): Promise<void> => {
-  for (const { name } of TRIALS) {
-    const section = sectionOf(store, name)
-    await atOnce(await section.list(''), (key) => section.delete(key))
-  }
+  for (const { name } of TRIALS) await clearAll(sectionOf(store, name), '')
 }
 
 /** Shows something made up. It is no video, but nobody plays it. */

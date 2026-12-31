@@ -49,7 +49,9 @@ export async function fakePlace(): Promise<FakePlace> {
       place.installed.push(place.gate)
     },
     earlier: async () =>
-      place.installed.slice(0, -1).map((_, index) => originOf(index)),
+      place.installed.flatMap((gate, index) =>
+        gate === place.gate ? [] : [originOf(index)]
+      ),
     missingForLogin: async () => place.missing,
   }
   return place

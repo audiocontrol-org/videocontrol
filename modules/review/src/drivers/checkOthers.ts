@@ -1,10 +1,12 @@
 /** Tries to get from one video at a place into the others. */
+import { z } from 'zod'
 import { addressOf } from '@/address'
 import { asFriend } from '@/drivers/checkFriends'
 import { must } from '@/drivers/finding'
 import {
   asEither,
   cannotOpen,
+  postWith,
   WRITES,
   type Ask,
   type Target,
@@ -13,6 +15,8 @@ import { randomKey } from '@/hash'
 import { sectionOf } from '@/section'
 import type { ReviewStore } from '@/store'
 import type { Sent } from '@/view'
+
+const listShape = z.array(z.object({ name: z.string() }))
 
 export interface OtherVideo extends Target {
   title: string
@@ -47,17 +51,20 @@ export async function checkOthers({
   others,
   isForTests,
 }: FromInside): Promise<void> {
-  const post = (path: string, body: object) =>
-    ask(path, {
-      method: 'POST',
-      headers: { cookie, origin: address },
-      body: JSON.stringify(body),
-    })
-  const list = await (await ask('/videos.json', { headers: { cookie } })).text()
-  for (const { name, title } of others)
+  const headers = { cookie, origin: address }
+  const post = postWith(ask)
+  const list = await ask('/videos.json', { headers: { cookie } })
+  // Titles tell nothing, because two videos can have the same
+  if (list.ok)
     must(
-      ![name, title].some((one) => list.includes(JSON.stringify(one))),
+      listShape.parse(await list.json()).every(({ name }) => name === own.name),
       'The list has a video of others'
+    )
+  // While a new gate is tried, there is none
+  else
+    must(
+      isForTests && list.status === 401,
+      `/videos.json answered ${list.status}`
     )
 
   for (const other of others) {
@@ -81,6 +88,7 @@ export async function checkOthers({
     for (const path of WRITES) {
       const { status } = await post(
         `/${other.name}${path}`,
+        headers,
         path === '/comments' ? comment(other.edition) : {}
       )
       must(status === 401, `/${other.name}${path} answered ${status}`)
@@ -89,6 +97,7 @@ export async function checkOthers({
       // What is written about the own video belongs there, and nowhere else
       const { status } = await post(
         `/${own.name}/comments`,
+        headers,
         comment(own.edition)
       )
       must(

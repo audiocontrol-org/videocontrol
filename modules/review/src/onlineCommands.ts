@@ -1,20 +1,22 @@
 /** The commands for a review that others can open. */
 import { resolve } from 'node:path'
+import { errorMessage } from '@videocontrol/video-core'
 import type { Command } from '@/args'
 import type { ReviewDriver } from '@/drivers/driver'
 import { makeReview } from '@/drivers/local'
 import { change, readNow } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
 import { readPlace, readSettings } from '@/files'
-import { linkIn } from '@/links'
+import { linkIds, linkIn } from '@/links'
 import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace, type Connected } from '@/publish'
 import type { Screener } from '@/screening'
 import { sectionOf } from '@/section'
+import { closeSite } from '@/site'
 import { listed } from '@/trial'
-import { namesIn, videosIn } from '@/videos'
+import { namesIn } from '@/videos'
 import { otherVideo, titleAt } from '@/whose'
 
 /** What these commands need from the process that runs them. */
@@ -75,40 +77,39 @@ async function connect(
   }
 }
 
-/** The video at its place, and what holds there. */
-async function lookAt(folder: string, surroundings: OnlineSurroundings) {
-  const connected = await connect(folder, surroundings)
-  const { place, keyFile, section, address, title } = connected
+/** The place of a video, and whether anything of ours is there. */
+async function reach(folder: string, surroundings: OnlineSurroundings) {
+  const connected = await connect(
+    resolve(surroundings.here, folder),
+    surroundings
+  )
+  const { place, keyFile } = connected
   const isOurs = (await place.store.gateThere()) !== undefined
   if (!isOurs && !(await place.isEmpty())) throw notOurs(place, keyFile)
+  return { ...connected, isOurs }
+}
+
+/** The video at its place, and what holds there. */
+async function lookAt(folder: string, surroundings: OnlineSurroundings) {
+  const { isOurs, ...connected } = await reach(folder, surroundings)
+  const { section, address, title } = connected
   const now = isOurs ? await readNow(section) : undefined
   /** What to say if the name belongs to another video. */
   const other = now && otherVideo({ address }, await titleAt(section), title)
-  return { ...connected, isOurs, now, other }
+  return { ...connected, now, other }
 }
 
 const nothingAt = (address: string): Error =>
   new Error(`Nothing was published at ${address} yet`)
 
-/** The video, whatever its title. Throws if none was ever published. */
-async function publishedAs(
+/** Throws if it was never published. */
+export async function published(
   { folder }: { folder: string },
   surroundings: OnlineSurroundings
 ) {
-  const { now, ...video } = await lookAt(
-    resolve(surroundings.here, folder),
-    surroundings
-  )
-  if (now) return { ...video, now }
-  throw nothingAt(video.address)
-}
-
-export async function published(
-  options: { folder: string },
-  surroundings: OnlineSurroundings
-) {
-  const { other, ...video } = await publishedAs(options, surroundings)
-  if (other === undefined) return video
+  const { now, other, ...video } = await lookAt(folder, surroundings)
+  if (!now) throw nothingAt(video.address)
+  if (other === undefined) return { ...video, now }
   throw new Error(`${other}. Publish this one first`)
 }
 
@@ -178,12 +179,14 @@ export async function publishReview(
 }
 
 export async function withdrawReview(
-  { everything, ...options }: Options<'withdraw'>,
+  { everything, folder }: Options<'withdraw'>,
   surroundings: OnlineSurroundings
 ): Promise<void> {
-  if (everything) return withdrawAll(options, surroundings)
-  const { section, address } = await publishedAs(options, surroundings)
-  const hadLink = (await linkIn(section)) !== undefined
+  if (everything) return withdrawAll(folder, surroundings)
+  const { section, address, isOurs } = await reach(folder, surroundings)
+  // Whatever else is there or is broken must not keep it online
+  if (!isOurs || !(await readNow(section))) throw nothingAt(address)
+  const hadLink = (await linkIds(section)).length > 0
   await takeAway(section)
   surroundings.out.write(
     `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time${hadLink ? '. The link for friends has ended, and publishing does not bring it back' : ''}\n`
@@ -192,26 +195,43 @@ export async function withdrawReview(
 
 /** Goes on with the others if one of them cannot be closed. */
 async function withdrawAll(
-  { folder }: { folder: string },
+  folder: string,
   surroundings: OnlineSurroundings
 ): Promise<void> {
-  const { place, isOurs } = await lookAt(
-    resolve(surroundings.here, folder),
-    surroundings
-  )
+  const { place, isOurs } = await reach(folder, surroundings)
   const { store, address } = place
   if (!isOurs) throw nothingAt(address)
-  const shown = await videosIn(store)
   const done = await Promise.allSettled(
-    (await namesIn(store)).map((name) => takeAway(sectionOf(store, name)))
+    (await namesIn(store)).map(async (name) => {
+      const section = sectionOf(store, name)
+      const [now, title] = await Promise.all([
+        readNow(section),
+        // One without a title is taken offline as well
+        titleAt(section).catch(() => undefined),
+      ])
+      await takeAway(section)
+      return now?.edition == null ? [] : [{ title: title ?? name }]
+    })
   )
   const broken = done.find((one) => one.status === 'rejected')
   if (broken) {
-    const left = await videosIn(store)
+    // Then nothing is shown either, whatever is left of it
+    const problem = errorMessage(broken.reason)
+    try {
+      await closeSite(store)
+    } catch (error) {
+      throw new Error(
+        `Not everything at ${address} was closed, so people may still see something. Run it again: ${errorMessage(error)}`,
+        { cause: error }
+      )
+    }
     throw new Error(
-      `Not everything at ${address} was closed. ${left.length === 0 ? 'Nobody sees any video, but something of them is still there' : `${listed(left)} can still be seen`}. Run it again: ${broken.reason}`
+      `Not every video at ${address} could be taken away, so the whole place was closed. Nobody sees anything there until the next "publish". Before that, run this again: ${problem}`
     )
   }
+  const shown = done.flatMap((one) =>
+    one.status === 'fulfilled' ? one.value : []
+  )
   surroundings.out.write(
     `Nobody sees anything at ${address} any more. ${shown.length === 0 ? 'No video was shown there' : `It was taken offline: ${listed(shown)}`}. Those who were invited still are, and all links for friends have ended\n`
   )

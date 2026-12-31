@@ -6,6 +6,7 @@ import { change, PIECE, readNow, withdraw } from '@/editions'
 import { linkIn } from '@/links'
 import { BOAT } from '@/online.fakes'
 import { invite, peopleIn } from '@/people'
+import { noAnswer } from '@/patiently'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { publish, takeAway, tryPlace } from '@/publish'
 import { comment, SAM } from '@/comments.fakes'
@@ -334,10 +335,92 @@ describe('a second video', () => {
     // Open for all but what was made up
     place.instead = (request) =>
       request.url.includes(`/${OTHER}/`) ? open(request) : undefined
-    await expect(put()).rejects.toThrow('of the other videos')
+    await expect(put()).rejects.toThrow('of the videos there')
     expect(await site()).toMatchObject({ isOpen: false })
     expect(said).not.toContain('Uploading the review')
   })
+})
+
+describe('what goes wrong at the end', () => {
+  const OTHER = 'boat-2'
+  const second = (title = 'Second') => put(described(title), OTHER)
+  const isLastLook = () => said.at(-1)?.startsWith('Trying once more')
+
+  it('may be a way from the new video into another one', async () => {
+    await put()
+    place.instead = ({ url, headers }) =>
+      isLastLook() &&
+      headers.has('cookie') &&
+      new URL(url).pathname === `/${BOAT}/review.json`
+        ? new Response('{}')
+        : undefined
+    await expect(second()).rejects.toThrow('from one video into another')
+  })
+
+  it('is not that another video has the same title', async () => {
+    await put()
+    expect(await second(EMPTY.title)).toContain('is online')
+    expect(await site()).toMatchObject({ isOpen: true })
+  })
+
+  it('takes only the new video offline if the line breaks', async () => {
+    await put()
+    const session = 'sessions/of-somebody'
+    await place.kept.set(session, new Uint8Array(1), null)
+    place.instead = ({ method, url }) => {
+      if (isLastLook() && method === 'POST' && url.endsWith('/login'))
+        throw noAnswer('review.test cannot be reached')
+      return undefined
+    }
+    const broken = second()
+    await expect(broken).rejects.toThrow('could not be tried to the end')
+    await expect(broken).rejects.not.toThrow('not safe')
+    expect(await shown(OTHER)).toBeNull()
+    expect(await shown()).not.toBeNull()
+    expect(await site()).toMatchObject({ isOpen: true })
+    expect(await place.kept.list('sessions/')).toEqual([session])
+  })
+
+  it('is told although the place cannot be closed', async () => {
+    await put()
+    place.instead = (request) => (isLastLook() ? open(request) : undefined)
+    place.kept.beforeWrite = (key) => {
+      if (key === 'site') crash()
+    }
+    const found = second()
+    await expect(found).rejects.toThrow('A stranger gets nothing')
+    await expect(found).rejects.toThrow('withdraw --everything')
+    await expect(found).rejects.not.toThrow('was closed')
+    // The next one tries the gate from the start
+    place.instead = undefined
+    place.kept.beforeWrite = () => undefined
+    said = []
+    await second()
+    expect(said).toContain('Trying to get in without an invitation')
+  })
+
+  it('does not come from an older package beside a broken update', async () => {
+    await put()
+    place.gate = 'gate-2'
+    place.kept.beforeWrite = (key) => {
+      if (key === 'site') crash()
+    }
+    await expect(second()).rejects.toThrow()
+    place.kept.beforeWrite = () => undefined
+    place.gate = 'gate-1'
+    await second()
+    expect(place.installed).toEqual(['gate-1', 'gate-2', 'gate-1'])
+    expect(await site()).toMatchObject({ gate: 'gate-1', isOpen: true })
+  })
+})
+
+it('lets nobody from the first video into the next one with its name', async () => {
+  await put()
+  await invite(inside(), { email: 's@e.st', name: 'S', isDirector: false })
+  await takeAway(sectionOf(place.store, BOAT))
+  const done = await put(described('Another'))
+  expect(await peopleIn(inside())).toEqual([])
+  expect(done).toContain('invited to "Paper Boat"')
 })
 
 describe('takeAway', () => {

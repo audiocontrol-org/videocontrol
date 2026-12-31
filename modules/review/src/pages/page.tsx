@@ -1,6 +1,6 @@
 /** Shows a review, as the gate describes it. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { mountAt } from '@/door/mount'
 import { errorMessage } from '@videocontrol/video-core'
 import { goesOnToGoal } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
@@ -151,9 +151,7 @@ async function load(): Promise<Shown> {
   return response.json()
 }
 
-const place = document.getElementById('review')
-if (!place) throw new Error('The page has no place for the review')
-const root = createRoot(place)
+const { root } = mountAt('review')
 if (!goesOnToGoal())
   load().then(
     (shown) => root.render(<App first={shown} />),

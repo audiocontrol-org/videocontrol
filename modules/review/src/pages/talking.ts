@@ -121,7 +121,9 @@ const EMPTY: Draft = { kind: undefined, text: '' }
 /** What was typed about one thing. The browser keeps it until it is sent. */
 export function useDraft(about: About) {
   const { title, me } = useTalking()
-  const key = `draft ${JSON.stringify([title, me.id])} ${aboutKey(about)}`
+  // Several videos at one place can have the same title
+  const video = [new URL('.', location.href).pathname, title]
+  const key = `draft ${JSON.stringify([...video, me.id])} ${aboutKey(about)}`
   const [draft, setDraft] = useState<Draft>(() => {
     const kept = localStorage.getItem(key)
     return kept === null ? EMPTY : JSON.parse(kept)
