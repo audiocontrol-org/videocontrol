@@ -17,6 +17,8 @@ const onlineShape = z.strictObject({
   video: videoName,
   /** The file that describes the place, seen from the folder of the video. */
   place: text,
+  /** Sends a smaller copy of the video. */
+  smaller: z.boolean().optional(),
 })
 const HOW_ONLINE =
   'names the video and a file now, which all videos share: { "video": "paper-boat", "place": "../../online.json" }. Put "driver", "site" and "ways" into that file'

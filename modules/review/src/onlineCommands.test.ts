@@ -156,9 +156,14 @@ describe('the link for friends', () => {
 
   it('is told again for the same version, and stays as it is', async () => {
     await runHere('publish')
-    const first = linkIn((await share(version)).out)
+    const made = await share(version)
+    const first = linkIn(made.out)
+    expect(made.out).not.toContain('there already')
     const films = await inside().list('films/')
-    expect(linkIn((await share(version)).out)).toBe(first)
+    const again = await share(version)
+    expect(linkIn(again.out)).toBe(first)
+    // Also after "smaller" was changed, which needs a new link
+    expect(again.out).toContain('was there already, with the same file')
     expect(await inside().list('films/')).toEqual(films)
   })
 
@@ -362,6 +367,46 @@ it('says how to write what an earlier version wrote in another way', async () =>
   rmSync(join(video.folder, 'online.json'))
   expect((await runHere('publish')).err).toContain('There is no')
   expect(connected).toEqual([])
+})
+
+describe('a smaller copy', () => {
+  const filmAt = async () => {
+    const edition = (await readNow(inside()))?.edition
+    const piece = await inside().get(`editions/${edition}/files/video.mp4/0`)
+    return new TextDecoder().decode(piece?.value)
+  }
+  const wanting = (smaller?: boolean) =>
+    video.write('review/review.json', {
+      title: 'Paper Boat',
+      online: { video: BOAT, place: 'online.json', smaller },
+    })
+  let version: string
+  beforeEach(async () => {
+    // Neither stills nor a copy have to be made, which takes ffmpeg
+    video.write('review/shots.json', [])
+    await video.keep(0, 10)
+    version = (await versionsIn(video.folder)).at(-1)?.name ?? ''
+    video.write(`versions/${version}.smaller.mp4`, 'small')
+  })
+
+  it('goes online only if the settings want it', async () => {
+    await runHere('publish')
+    expect(await filmAt()).toBe('0 to 10')
+    wanting(true)
+    expect((await runHere('publish')).out).toContain(`version ${version}`)
+    expect(await filmAt()).toBe('small')
+    wanting(false)
+    await runHere('publish')
+    expect(await filmAt()).toBe('0 to 10')
+  })
+
+  it('is what friends get, too', async () => {
+    wanting(true)
+    await runHere('publish')
+    const { out } = await runHere('share', '--version', version)
+    const film = new Request(`${out.match(LINK)?.[0]}/video.mp4`)
+    expect(await (await place.ask(film)).text()).toBe('small')
+  })
 })
 
 describe('two videos at one place', () => {

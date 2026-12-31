@@ -7,7 +7,7 @@ import { makeReview } from '@/drivers/local'
 import { change, readNow } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
 import { readPlace, readSettings } from '@/files'
-import { linkIds, linkIn } from '@/links'
+import { FILM, linkIds, linkIn } from '@/links'
 import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
@@ -15,6 +15,7 @@ import { notOurs, publish, takeAway, tryPlace, type Connected } from '@/publish'
 import type { Screener } from '@/screening'
 import { sectionOf } from '@/section'
 import { closeSite } from '@/site'
+import { fileToSend } from '@/smaller'
 import { listed } from '@/trial'
 import { namesIn } from '@/videos'
 import { otherVideo, titleAt } from '@/whose'
@@ -34,6 +35,13 @@ interface Writing {
   write(text: string): unknown
 }
 
+/** Tells a person something, on a line of its own. */
+export const lineTo =
+  (out: Writing) =>
+  (text: string): void => {
+    out.write(`${text}\n`)
+  }
+
 export interface OnlineSurroundings extends Online {
   here: string
   out: Writing
@@ -46,7 +54,7 @@ async function connect(
   folder: string,
   { drivers, keys }: Online,
   site?: string
-): Promise<Connected & { title: string }> {
+): Promise<Connected & { title: string; smaller?: boolean }> {
   const { online, title } = await readSettings(folder)
   if (!online) {
     throw new Error(
@@ -69,9 +77,9 @@ async function connect(
       return keyFor(keys, driver.name, of)
     }
   )
-  const name = online.video
+  const { video: name, smaller } = online
   return {
-    ...{ place, keyFile, name, title },
+    ...{ place, keyFile, name, title, smaller },
     section: sectionOf(place.store, name),
     address: `${place.address}/${name}`,
   }
@@ -132,7 +140,7 @@ export async function fetchIfOnline(
   const { section, now, other } = await lookAt(folder, surroundings)
   if (!now) return undefined
   const { screener, err } = surroundings
-  const say = (text: string) => err.write(`${text}\n`)
+  const say = lineTo(err)
   if (other !== undefined) {
     say(`${other}. Nothing was fetched`)
     return undefined
@@ -170,10 +178,17 @@ export async function publishReview(
   const { here, out, err, pages } = surroundings
   const folder = resolve(here, named)
   const connected = await connect(folder, surroundings)
-  err.write('Reading the video and its stills\n')
+  const say = lineTo(err)
+  say('Reading the video and its stills')
+  const { review, shown, ...described } = await makeReview(folder)
+  const files = new Map(described.files)
+  if (shown) {
+    const { version, video } = shown
+    const kept = { version: version.name, video }
+    files.set(FILM, await fileToSend(connected, kept, say))
+  }
   const done = await publish({
-    ...{ ...connected, described: await makeReview(folder), pages },
-    say: (text) => err.write(`${text}\n`),
+    ...{ ...connected, described: { review, files }, pages, say },
   })
   out.write(`${done}\n`)
 }
@@ -287,7 +302,7 @@ export async function testDriver(
 ): Promise<void> {
   const { here, out, err, pages } = surroundings
   const connected = await connect(resolve(here, folder), surroundings, site)
-  const say = (text: string) => err.write(`${text}\n`)
+  const say = lineTo(err)
   await tryPlace({ ...connected, pages, say })
   out.write(
     `Trying everything at ${connected.place.address} found nothing wrong\n`
