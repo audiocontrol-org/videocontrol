@@ -189,7 +189,7 @@ So having an account is never enough. The address of the review is not a secret,
 
 - **An account is known by the login service and its id together,** never by the id or the email address alone. Tying an invitation to an account happens once: when two accounts try at the same moment, one of them is refused.
 - **Every request that changes something** has to come from the page itself. The gate checks this, and takes the name of the writer from the login and never from what was sent.
-- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until everything is withdrawn. It belongs to one invitation: who is removed is out, and a new invitation does not bring it back.
+- **The gate remembers a login itself.** The login service vouches once, when somebody logs in. Then the gate gives the browser a random key, in a cookie that scripts cannot read, and keeps only its hash. It holds for 30 days, until somebody logs out, or until the whole place is closed. It belongs to an account, and opens the videos that this account is invited to at that moment. So who is removed from a video is out at once, and gets in again with a new invitation.
 - **If the store does not answer, nobody gets anything. If the login service does not answer, nobody can log in,** and those who are in stay in.
 - **Of the login service, only what is needed can be reached** through the site. So nobody can make an account with a password, even if the service offers that.
 
@@ -204,6 +204,28 @@ It has the title, the video and what is needed to play it, and nothing else: no 
 Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. `share` says so when it makes the link. The director can end it at any time and make another. There is one link at a time.
 
 **It shows a version that the director chose,** and not the newest one. `videocontrol-review share` makes a link for another one. So nobody shows friends something half finished by publishing a new round.
+
+### One place for all videos
+
+The owner decided on 2026-12-30 that a new video must not need a new site. The [plan](../plans/2026-12-30-one-place-for-all-videos.md) says how it is built.
+
+- **The director sets a place up once,** with its logins. Every video is published there, at an address of its own, such as `/paper-boat/`.
+- **Each video keeps its own** people, comments, rounds, versions and link for friends. Taking one offline leaves the others alone.
+- **One login is enough.** Whoever is invited to several videos gets a list of those, and hears of no others. Whoever is not invited to a video gets the same answer as for one that does not exist.
+- **All videos share one gate.** So an update of it interrupts all of them while it is tried, and if the safety test finds a way in, all of them are closed. The test also tries to get from one video into another.
+
+### One app, wherever it runs
+
+The owner decided this on 2026-12-31, after the first list of videos was hidden at the end of a menu and missing on their own computer.
+
+- **There is one set of pages and one menu.** Somebody sees the videos that they are invited to. On their own computer they direct, so they are invited to all of them.
+- **The only difference is "Log out",** which is there only for whoever has logged in. The menu says who one is in both places.
+- **On this computer one address shows all videos** that lie beside each other in a folder, each at the address that it has online, such as `/paper-boat/`. A video belongs to them as soon as it has a review, also if it was never published. If its files are broken, it is in the list all the same, and its page says what is wrong.
+
+**A bar across the top stays in view on every page.** It has the button "Menu", and the title and the stage of the video. The [drawings](https://claude.ai/artifact/3PEQCk1vss1JsK6UjHcCB3#page-site) show it.
+
+- **"Menu" is for the whole place:** all videos by name, with the one that is open marked, who one is, and "Log out". It covers the left side from the bar down, and the page behind it goes dark. A press outside of it, Escape, the button or a choice closes it. It is there for everybody who is in, also with only one video. Friends do not get it.
+- **"Contents" is for this video:** its pages and their parts. On a wide window it is the menu at the left that stays. On a phone it is a button at the other end of the bar.
 
 ## From a comment to the agent
 
@@ -260,9 +282,9 @@ We plan for the day on which a harmful comment passes.
 | Command                           | What it does                                                                                     |
 | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `init`                            | Makes the folder `review` with its files, and asks for the driver                                |
-| `open`                            | Builds the review and shows it on this computer                                                  |
+| `open`                            | Shows the review on this computer, with all videos beside it                                     |
 | `publish`                         | Makes a version ready, tests the place, and opens the version once the tests pass. See below     |
-| `withdraw`                        | Takes everything offline at once: pages, videos and the page for friends                         |
+| `withdraw`                        | Takes the video offline at once, with its page for friends. With `--everything` all videos there |
 | `invite`, `people`, `remove`      | Lets someone in, lists who is in, and shuts someone out at once                                  |
 | `comments`                        | Fetches the comments that have passed, shows those without an answer, and says how many are held |
 | `pass-on`                         | Adds a comment that arrived another way                                                          |
@@ -339,7 +361,7 @@ The store must not show old entries, and `set` must not overwrite what somebody 
 
 A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
 
-**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. One entry in the store says which edition is shown, which one came before and can still be watched to the end, which gate may answer, and whether comments are open. Each change of it says which one it has read, and fails if there is another by now. Only `withdraw` always wins.
+**What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. For each video, one entry in the store says which edition is shown, which one came before and can still be watched to the end, and whether comments are open. One entry for the whole place says which gate may answer, and whether it has passed. Each change of such an entry says which one it has read, and fails if there is another by now. Only closing always wins.
 
 **The commands reach the store through the gate,** with a key that was made on the director's computer and stays there. The gate knows only its hash, so what is deployed holds no secret. So everybody who changes something sees the same store with the same promises, and no key to the whole account is needed.
 
@@ -355,7 +377,9 @@ The first draft put everything online and tested it then. That is too late: if t
 4. **Open.** One entry in the store names the version that is shown. Changing it is the last step, and the director has allowed it.
 5. **Test again** as a stranger, with the real address.
 
-**If the gate is missing or broken, there is nothing to find,** neither at the address of today nor at an earlier one, because what was deployed holds nothing private. If a step fails, the earlier version stays as it is. If the last test fails, everything is withdrawn.
+**If the gate is missing or broken, there is nothing to find,** neither at the address of today nor at an earlier one, because what was deployed holds nothing private. If a step fails, the earlier version stays as it is. If the last test finds a way in, the place is closed with all of its videos. If it only could not be finished, because nobody answered, just the new video is taken offline.
+
+While a new gate is tried, it knows two made-up videos and none of the real ones. A gate that has passed is not tried like this again for the next video.
 
 A driver for a service that cannot keep private files apart from public ones has to show in its tests that a stranger never gets one, also while the gate is broken on purpose. Otherwise it cannot be used.
 

@@ -26,9 +26,8 @@ const described = (title: string) => ({
   files: new Map([['video.mp4', film]]),
 })
 
-const GATE = 'gate-1'
 const showing = (edition: string | null, before: string | null = null) => ({
-  ...{ edition, before, gate: GATE, takesComments: false },
+  ...{ edition, before, takesComments: false },
 })
 let store: FakeStore
 let first: string

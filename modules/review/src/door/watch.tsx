@@ -1,15 +1,26 @@
-/** The page for friends: a title and a video. The gate has written the title. */
-import { createRoot } from 'react-dom/client'
+/**
+ * The page for friends: a title and a video. The gate has written the title, and
+ * the name of a picture if there is one.
+ */
+import { mountAt } from '@/door/mount'
 import { clock } from '@/film/clock'
 import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
 
-const Watch = ({ title, src }: { title: string; src: string }): JSX.Element => {
+const Watch = ({
+  title,
+  src,
+  poster,
+}: {
+  title: string
+  src: string
+  poster: string | undefined
+}): JSX.Element => {
   const film = useFilm()
   const { time, length } = film
   return (
     <>
       <h1>{title}</h1>
-      <FilmScreen film={film} src={src} title={title} />
+      <FilmScreen film={film} src={src} poster={poster} title={title} />
       <div className="controls">
         <PlayButton film={film} />
         <input
@@ -36,11 +47,13 @@ const Watch = ({ title, src }: { title: string; src: string }): JSX.Element => {
   )
 }
 
-const place = document.getElementById('watch')
-if (!place) throw new Error('The page has no place for the video')
-createRoot(place).render(
+const { root, element } = mountAt('watch')
+const own = location.pathname.replace(/\/$/, '')
+const { picture } = element.dataset
+root.render(
   <Watch
     title={document.title}
-    src={`${location.pathname.replace(/\/$/, '')}/video.mp4`}
+    src={`${own}/video.mp4`}
+    poster={picture ? `${own}/${picture}` : undefined}
   />
 )

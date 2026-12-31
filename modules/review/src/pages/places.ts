@@ -26,13 +26,13 @@ export interface Place {
 export function placeOfAbout(review: Review, about: About): Place {
   switch (about.type) {
     case 'video':
-      return { name: 'The whole video', href: '/#video', picture: undefined }
+      return { name: 'The whole video', href: './#video', picture: undefined }
     case 'scene': {
       const scenes = scenesOf(review)
       const index = scenes.findIndex(({ name }) => name === about.scene)
       return {
         name: about.scene,
-        href: index === -1 ? '/#storyboard' : `/#${sceneId(index)}`,
+        href: index === -1 ? './#storyboard' : `./#${sceneId(index)}`,
         picture: scenes.at(index)?.shots[0]?.picture,
       }
     }
@@ -41,17 +41,17 @@ export function placeOfAbout(review: Review, about: About): Place {
       return shot
         ? {
             name: `Shot at ${clock(shot.from)}`,
-            href: `/#${shotId(shot.picture)}`,
+            href: `./#${shotId(shot.picture)}`,
             picture: shot.picture,
           }
         : {
             name: `“${about.shot}”, which the video does not show now`,
-            ...{ href: '/#storyboard', picture: undefined },
+            ...{ href: './#storyboard', picture: undefined },
           }
     }
     case 'item': {
       const item = itemOf(review.rounds, about)
-      const page = isOver(about, review.rounds) ? '/archive' : '/'
+      const page = isOver(about, review.rounds) ? 'archive' : './'
       return {
         name: `${item?.name ?? about.item}, in round ${about.round}`,
         href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,

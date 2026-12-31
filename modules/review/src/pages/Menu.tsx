@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react'
-import { errorMessage } from '@videocontrol/video-core'
 import type { PageLink, PagePath } from '@/pages/contents'
-import { logOut, useTalking } from '@/pages/talking'
-import type { Review } from '@/view'
 
 export interface MenuItem {
   /** Of the part of the page. */
@@ -14,7 +11,7 @@ export interface MenuItem {
 }
 
 /** How far below the top a part counts as the one that is read. */
-const READING = 280
+const READING = 336
 
 /** The part of the page that is in view. */
 function useInView(items: readonly MenuItem[]): string | undefined {
@@ -34,65 +31,27 @@ function useInView(items: readonly MenuItem[]): string | undefined {
   return inView
 }
 
-/** Who is logged in, and the way out. */
-function LogOut(): JSX.Element | null {
-  const { me } = useTalking()
-  const [problem, setProblem] = useState<string>()
-  if (!me.isLoggedIn) return null
-  return (
-    // The list stays open, or nobody would see what went wrong
-    <div className="menu-out" onClick={(event) => event.stopPropagation()}>
-      <span className="small">You are logged in as {me.name}</span>
-      <button
-        type="button"
-        className="jump"
-        onClick={() =>
-          logOut().catch((error: unknown) => setProblem(errorMessage(error)))
-        }
-      >
-        Log out
-      </button>
-      {problem !== undefined && <span role="alert">{problem}</span>}
-    </div>
-  )
-}
-
-/** What is on the page. It stays in view. */
+/** What is on the page. It stays in view, and on a phone the bar opens it. */
 export function Menu({
-  review,
   page,
   pages,
   items,
+  isOpen,
+  close,
 }: {
-  review: Review
   pages: readonly PageLink[]
   page: PagePath
   items: readonly MenuItem[]
+  isOpen: boolean
+  close(): void
 }): JSX.Element {
-  const [open, setOpen] = useState(false)
   const inView = useInView(items)
-  // The other pages have a main heading of its own
-  const Title = page === '/' ? 'h1' : 'div'
   return (
     <div className="side">
-      <div className="menu-head">
-        <div>
-          <Title className="menu-title">{review.title}</Title>
-          <div className="small">{review.stage}</div>
-        </div>
-        <button
-          type="button"
-          className="solid menu-button"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? 'Close' : 'Contents'}
-        </button>
-      </div>
       <nav
         aria-label="Contents"
-        className={`menu-list ${open ? 'open' : ''}`}
-        onClick={() => setOpen(false)}
+        className={`menu-list ${isOpen ? 'open' : ''}`}
+        onClick={close}
       >
         {pages.map(({ path, label, note }) => (
           <div key={path}>
@@ -120,7 +79,6 @@ export function Menu({
               ))}
           </div>
         ))}
-        <LogOut />
       </nav>
     </div>
   )

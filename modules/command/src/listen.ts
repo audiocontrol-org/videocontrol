@@ -8,7 +8,8 @@ import {
 } from 'node:http'
 import { hasCode } from './files'
 
-const LOCAL = '127.0.0.1'
+/** This computer, for itself only. */
+export const LOCAL = '127.0.0.1'
 
 export interface LocalServer {
   /** Such as http://127.0.0.1:50000. */

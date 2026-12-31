@@ -48,7 +48,7 @@ it('shows a stranger the door, and passes nothing on', async () => {
   expect(await ask('/')).toEqual({ passed: [], status: 401, text: 'the door' })
   for (const path of [
     ...['/store?prefix=', '/robots.txt', '/.netlify/identity/settings'],
-    ...['/.netlify/identity/signup', '/anything'],
+    ...['/.netlify/identity/signup', '/anything/'],
   ])
     expect(await ask(path)).toMatchObject({ passed: [], status: 401 })
 })

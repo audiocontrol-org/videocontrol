@@ -86,17 +86,17 @@ export function placeOfStop({ acts }: Review, area: Area, stop: Stop): string {
   switch (area.id) {
     case 'kickoff':
     case 'concept':
-      return '/foundations#documents'
+      return 'foundations#documents'
     case 'discovery':
     case 'directions':
-      return '/foundations#designs'
+      return 'foundations#designs'
     case 'story':
-      return '/foundations#scenes'
+      return 'foundations#scenes'
     case 'storyboard':
     case 'renders': {
       const names = scenesOf({ acts }).map(({ name }) => name)
       const index = names.indexOf(stop.name)
-      return index === -1 ? '/#storyboard' : `/#${sceneId(index)}`
+      return index === -1 ? './#storyboard' : `./#${sceneId(index)}`
     }
   }
 }

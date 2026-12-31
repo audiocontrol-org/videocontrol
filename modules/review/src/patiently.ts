@@ -1,5 +1,16 @@
 type Ask = (request: Request) => Promise<Response>
 
+const NO_ANSWER = 'NoAnswer'
+
+/** Nothing is known then, neither good nor bad. */
+export function noAnswer(message: string, cause?: unknown): Error {
+  const error = new Error(message, { cause })
+  error.name = NO_ANSWER
+  return error
+}
+export const isNoAnswer = (error: unknown): boolean =>
+  error instanceof Error && error.name === NO_ANSWER
+
 /** Asks again if the line breaks, where asking twice changes nothing. */
 export const patiently =
   (ask: Ask): Ask =>
@@ -11,7 +22,7 @@ export const patiently =
       } catch (error) {
         if (tries < most) continue
         const { host } = new URL(request.url)
-        throw new Error(`${host} cannot be reached`, { cause: error })
+        throw noAnswer(`${host} cannot be reached`, error)
       }
     }
   }

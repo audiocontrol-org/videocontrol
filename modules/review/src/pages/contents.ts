@@ -8,7 +8,8 @@ import { commentsText } from '@/pages/words'
 import { hasWritten, roundsInArchive, roundsOnPage } from '@/talk'
 import type { Round, Shown } from '@/view'
 
-export type PagePath = '/' | '/foundations' | '/archive' | '/responses'
+/** All pages lie beside each other, wherever the review is. */
+export type PagePath = './' | 'foundations' | 'archive' | 'responses'
 
 export interface PageLink {
   path: PagePath
@@ -20,13 +21,13 @@ export interface PageLink {
 export function pagesFor(shown: Shown): readonly PageLink[] {
   const waits = shown.me.isDirector ? waitingText(shown) : ''
   return [
-    { path: '/', label: 'Review' },
-    { path: '/foundations', label: 'Foundations' },
-    { path: '/archive', label: 'Archive' },
+    { path: './', label: 'Review' },
+    { path: 'foundations', label: 'Foundations' },
+    { path: 'archive', label: 'Archive' },
     ...(shown.me.isDirector
       ? [
           {
-            path: '/responses' as const,
+            path: 'responses' as const,
             ...{ label: 'Responses', note: waits || undefined },
           },
         ]
@@ -83,15 +84,15 @@ function reviewItems(shown: Shown): MenuItem[] {
 
 export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
   switch (page) {
-    case '/':
+    case './':
       return reviewItems(shown)
-    case '/foundations':
+    case 'foundations':
       return FOUNDATIONS
-    case '/archive':
+    case 'archive':
       return roundsInArchive(shown.rounds).map((round) => ({
         ...{ id: roundId(round), label: labelOf(round), note: round.title },
       }))
-    case '/responses': {
+    case 'responses': {
       const { lockable } = shown
       const held = heldIn(shown).length
       const came = cameIn(shown).length

@@ -30,7 +30,7 @@ import { findingOf, heldBy, openingsOf, sceneStateOf } from '@/opened'
 import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
-import { stillPath } from '@/stills'
+import { stillPath, timesIn } from '@/stills'
 import { endingOf, PICTURE_TYPES } from '@/types'
 import type { Agreed, Lockable, Review, Scene, Shot } from '@/view'
 
@@ -51,6 +51,9 @@ const STAGES: Record<ProjectView['state']['stage'], string> = {
   making: 'Making',
   rest: 'Finished',
 }
+
+/** What people call the stage that a video is at. */
+export const stageOf = ({ state }: ProjectView): string => STAGES[state.stage]
 
 /** Throws unless the scenes and the story on the map are the same. */
 function checkScenes(
@@ -115,13 +118,10 @@ const agreedIn = ({ state, entries }: ProjectView): Agreed[] => {
 async function shownIn(folder: string, shots: readonly PlannedShot[]) {
   const version = (await versionsIn(folder)).at(-1)
   if (!version) return undefined
-  const { from, to } = spanOf(version.pictures)
   return {
     version,
     video: await keptVideo(folder, version.name),
-    times: shots
-      .map(({ still }) => still)
-      .filter((still) => still >= from && still < to),
+    times: timesIn(version, shots),
   }
 }
 
@@ -247,7 +247,7 @@ export async function describe(folder: string): Promise<Described> {
   return {
     review: {
       edition: null,
-      ...{ title, stage: STAGES[project.state.stage], map: project.map },
+      ...{ title, stage: stageOf(project), map: project.map },
       length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
       video: span && { ...span, version: shown.version.name },
       acts: finished,

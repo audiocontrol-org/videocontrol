@@ -6,11 +6,12 @@ import { checkPlace } from '@/drivers/check'
 import { PIECE } from '@/editions'
 import { coloredVideo } from '@/e2e/colors'
 import { openOnline } from '@/e2e/open'
+import { BOAT } from '@/online.fakes'
 import { describe } from '@/review'
 
 it('finds nothing wrong with the gate as it is served', async () => {
   const video = await coloredVideo()
-  const { site, edition, url, close } = await openOnline(video.folder, {
+  const { site, edition, top, close } = await openOnline(video.folder, {
     Google: 'sam@example.com',
   })
   try {
@@ -21,8 +22,9 @@ it('finds nothing wrong with the gate as it is served', async () => {
       2 * PIECE
     )
     const found = await checkPlace({
-      ...{ address: url.replace(/\/$/, ''), earlier: [], store: site.store },
+      ...{ address: top.replace(/\/$/, ''), earlier: [], store: site.store },
       ...{ closed: ['/made-up/signup'], edition, title: review.title },
+      ...{ name: BOAT, others: [] },
       files: new Map(
         [...files].map(([id, path]) => [id, fileFrom(readFileSync(path))])
       ),

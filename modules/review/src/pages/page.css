@@ -1,7 +1,7 @@
 /* The page */
 .top {
   position: sticky;
-  top: 0;
+  top: var(--bar);
   z-index: 3;
   background: var(--ground);
   border-bottom: 2px solid var(--ink);
@@ -13,10 +13,10 @@
 }
 .side {
   position: sticky;
-  top: 116px;
+  top: calc(var(--bar) + 116px);
   flex: 0 0 268px;
   padding: 16px 0 0 24px;
-  max-height: calc(100vh - 116px);
+  max-height: calc(100vh - var(--bar) - 116px);
   overflow-y: auto;
   z-index: 2;
 }
@@ -30,7 +30,7 @@ main {
   gap: clamp(64px, 7vw, 96px);
 }
 .stop {
-  scroll-margin-top: 140px;
+  scroll-margin-top: calc(var(--bar) + 140px);
 }
 .part {
   border-top: 2px solid var(--ink);
@@ -85,24 +85,6 @@ blockquote {
 }
 
 /* The menu */
-.menu-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  line-height: 1.35;
-}
-.menu-title {
-  font-weight: 700;
-  font-size: 18px;
-  font-stretch: 100%;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-.menu-button {
-  display: none;
-  margin-left: auto;
-}
 .menu-list {
   display: flex;
   flex-direction: column;
@@ -130,14 +112,6 @@ blockquote {
 .menu-list .small {
   font-weight: 400;
   font-size: 14px;
-}
-
-.menu-out {
-  display: flex;
-  flex-direction: column;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: var(--line);
 }
 
 /* One look for each state, in the bar and beside its name */
@@ -279,23 +253,27 @@ summary .small {
     display: block;
   }
   .side {
-    top: 0;
-    padding: 4px 20px;
-    background: var(--ground);
-    border-bottom: 2px solid var(--ink);
-    max-height: 90vh;
+    position: static;
+    padding: 0;
   }
   .stop {
-    scroll-margin-top: 80px;
-  }
-  .menu-button {
-    display: block;
+    scroll-margin-top: calc(var(--bar) + 24px);
   }
   .menu-list {
     display: none;
   }
   .menu-list.open {
+    position: fixed;
+    top: var(--bar);
+    left: 0;
+    right: 0;
+    z-index: 7;
+    /* Without the toolbars that a phone lays over the page */
+    max-height: calc(100dvh - var(--bar));
+    padding: 12px 20px 16px;
     display: flex;
+    overflow-y: auto;
+    background: var(--light);
   }
   .row-name {
     flex-basis: 100%;

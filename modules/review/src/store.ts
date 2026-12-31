@@ -23,12 +23,17 @@ export interface ReviewStore {
 
 /** Where what is kept. */
 export const KEYS = {
+  // Of the place
+  site: 'site',
+  sessions: 'sessions/',
+  gates: 'gates/',
+  names: 'names/',
+  videos: 'videos/',
+  // Of each video, in its section
   now: 'now',
   whose: 'whose',
   people: 'people/',
-  sessions: 'sessions/',
   editions: 'editions/',
-  gates: 'gates/',
   comments: 'comments/',
   presses: 'presses/',
   links: 'links/',
@@ -37,6 +42,13 @@ export const KEYS = {
 
 export const encode = (value: unknown): Uint8Array =>
   new TextEncoder().encode(JSON.stringify(value))
+
+/** What comes after a prefix in the keys that begin with it. */
+export const idsIn = async (
+  store: Pick<ReviewStore, 'list'>,
+  prefix: string
+): Promise<readonly string[]> =>
+  (await store.list(prefix)).map((key) => key.slice(prefix.length))
 
 /** Reads an entry that is JSON. Throws if it has another shape. */
 export async function readEntry<Shape extends z.ZodType>(

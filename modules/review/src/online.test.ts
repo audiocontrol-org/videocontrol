@@ -2,12 +2,20 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { change, PIECE, withdraw } from '@/editions'
+import { PIECE, withdraw } from '@/editions'
 import { proofOf, proven } from '@/login.fakes'
 import { createOnlineGate } from '@/online'
-import { cookieFrom, fakeSite, fileOf, type FakeSite } from '@/online.fakes'
+import {
+  BOAT,
+  cookieFrom,
+  fakeSite,
+  fileOf,
+  GATE,
+  type FakeSite,
+} from '@/online.fakes'
 import { invite, peopleIn, remove } from '@/people'
 import { putReview } from '@/put'
+import { changeSite, closeSite } from '@/site'
 import { EMPTY } from '@/view.fakes'
 
 const SAM = 'sam@example.com'
@@ -20,12 +28,12 @@ let site: FakeSite
 let edition: string
 beforeEach(async () => {
   site = fakeSite()
-  edition = await putReview(site.store, {
+  edition = await putReview(site.video, {
     review: EMPTY,
     files: new Map([['video.mp4', film]]),
   })
   await site.show(edition, 0)
-  await invite(site.store, { email: SAM, name: 'Sam', isDirector: false })
+  await invite(site.video, { email: SAM, name: 'Sam', isDirector: false })
 })
 
 const enter = (who = proven(SAM)) =>
@@ -35,18 +43,25 @@ async function sessionOf(who = proven(SAM)): Promise<{ cookie: string }> {
   expect(answer.status).toBe(200)
   return { cookie: cookieFrom(answer) }
 }
+/** Asks for something of the video. */
 const see = (headers: HeadersInit = {}, path = '/review.json') =>
+  site.ask(`/${BOAT}${path}`, { headers })
+/** Asks for something above it. */
+const above = (path: string, headers: HeadersInit = {}) =>
   site.ask(path, { headers })
 const video = () => `/file/${edition}/video.mp4`
 
 /** All that only somebody who is in may have. */
-async function expectNothing(headers: HeadersInit = {}): Promise<void> {
+async function expectNothing(
+  headers: HeadersInit = {},
+  status = 401
+): Promise<void> {
   for (const path of [
     ...['/', '/foundations', '/archive', '/responses', '/review.json'],
     ...['/page/index.html', video(), '/file/video.mp4', '/nothing'],
   ]) {
     const answer = await see(headers, path)
-    expect([path, answer.status]).toEqual([path, 401])
+    expect([path, answer.status]).toEqual([path, status])
     const text = await answer.text()
     // The film is made of nothing but this
     for (const secret of ['Paper Boat', 'review page', '\u0007'])
@@ -129,7 +144,7 @@ describe('getting in', () => {
 
   it('makes only the one who was invited so the director', async () => {
     const robin = 'robin@example.com'
-    await invite(site.store, { email: robin, name: 'Robin', isDirector: true })
+    await invite(site.video, { email: robin, name: 'Robin', isDirector: true })
     const me = async (who = proven(SAM)) =>
       (await (await see(await sessionOf(who))).json()).me.isDirector
     expect(await me()).toBe(false)
@@ -147,7 +162,7 @@ describe('a session', () => {
 
   it('is not in the store as it is', async () => {
     const { cookie } = await sessionOf()
-    const key = cookie.split('.')[1]
+    const key = cookie.split('=')[1]
     expect(key).toHaveLength(64)
     for (const name of await site.store.list('')) {
       const { value } = (await site.store.get(name)) ?? {}
@@ -160,22 +175,10 @@ describe('a session', () => {
   it('opens nothing if it is made up or changed', async () => {
     const { cookie } = await sessionOf()
     const [name, value] = cookie.split('=')
-    const [person, key] = value.split('.')
-    const wrong = `${key.startsWith('0') ? '1' : '0'}${key.slice(1)}`
-    for (const made of [
-      ...['', 'x', person, `${person}.`, `.${key}`, `${person}.${wrong}`],
-      ...[`other.${key}`, `${person}.${key}0`, `../now.${key}`],
-    ])
+    const wrong = `${value.startsWith('0') ? '1' : '0'}${value.slice(1)}`
+    for (const made of ['', 'x', wrong, `${value}0`, `x${value}`, '../now'])
       await expectNothing({ cookie: `${name}=${made}` })
     await expectNothing({ cookie: `other=${value}` })
-  })
-
-  it('belongs to one person only', async () => {
-    await invite(site.store, { email: 'm@e.st', name: 'M', isDirector: true })
-    const mine = (await sessionOf()).cookie.split('=')[1]
-    const theirs = (await sessionOf(proven('m@e.st'))).cookie.split('=')[1]
-    const mixed = `${theirs.split('.')[0]}.${mine.split('.')[1]}`
-    await expectNothing({ cookie: `__Host-review=${mixed}` })
   })
 
   it('ends when one logs out, and only from the page', async () => {
@@ -204,22 +207,29 @@ describe('a session', () => {
     }
   })
 
-  it('ends when everything is withdrawn, also for a later review', async () => {
+  it('opens nothing while the video is withdrawn, and lasts', async () => {
     const cookie = await sessionOf()
-    await withdraw(site.store)
+    await withdraw(site.video)
     await expectNothing(cookie)
     await site.show(edition, 2)
+    expect((await see(cookie)).status).toBe(200)
+  })
+
+  it('ends for all once the place is closed', async () => {
+    const cookie = await sessionOf()
+    await closeSite(site.store)
+    await expectNothing(cookie)
+    await changeSite(site.store, 2, { gate: GATE, isOpen: true })
     await expectNothing(cookie)
     await sessionOf()
   })
 
-  it('ends at once for somebody who is removed, and does not come back', async () => {
+  it('opens nothing for somebody who is removed, until they are invited again', async () => {
     const cookie = await sessionOf()
-    await remove(site.store, 'SAM@example.com')
+    await remove(site.video, 'SAM@example.com')
     await expectNothing(cookie)
-    await invite(site.store, { email: SAM, name: 'Sam', isDirector: false })
-    await expectNothing(cookie)
-    await sessionOf()
+    await invite(site.video, { email: SAM, name: 'Sam', isDirector: false })
+    expect((await see(cookie)).status).toBe(200)
   })
 })
 
@@ -243,17 +253,13 @@ describe('a long answer', () => {
   })
 
   it('breaks off if the person or the edition is gone', async () => {
-    for (const end of [
-      () => remove(site.store, SAM),
-      () => withdraw(site.store),
-    ]) {
-      const goOn = await start()
-      await end()
-      await expect(goOn()).rejects.toThrow()
-      await site.show(edition, 2)
-      if ((await peopleIn(site.store)).length === 0)
-        await invite(site.store, { email: SAM, name: 'S', isDirector: false })
-    }
+    const withoutPerson = await start()
+    await remove(site.video, SAM)
+    await expect(withoutPerson()).rejects.toThrow()
+    await invite(site.video, { email: SAM, name: 'S', isDirector: false })
+    const withoutEdition = await start()
+    await withdraw(site.video)
+    await expect(withoutEdition()).rejects.toThrow()
   })
 
   it('goes on if a new edition is shown meanwhile', async () => {
@@ -264,9 +270,7 @@ describe('a long answer', () => {
 
   it('breaks off if another gate takes over', async () => {
     const goOn = await start()
-    await change(site.store, 1, {
-      ...{ edition, before: null, gate: 'gate-2', takesComments: false },
-    })
+    await changeSite(site.store, 1, { gate: 'gate-2', isOpen: true })
     await expect(goOn()).rejects.toThrow()
   })
 
@@ -282,11 +286,13 @@ describe('when something does not work', () => {
   it('gives out nothing without the store', async () => {
     const cookie = await sessionOf()
     site.store.answers = false
-    for (const path of ['/', '/review.json', video(), '/ways.json']) {
+    for (const path of ['/', '/review.json', video()]) {
       const answer = await see(cookie, path)
       expect(answer.status).toBe(503)
       expect(await answer.text()).not.toContain('secret')
     }
+    for (const path of ['/', '/ways.json', '/videos.json'])
+      expect((await above(path, cookie)).status).toBe(503)
     expect((await enter()).status).toBe(503)
     expect(await (await see(cookie, '/')).text()).toBe('the door')
   })
@@ -295,7 +301,7 @@ describe('when something does not work', () => {
     const cookie = await sessionOf()
     const { get } = site.store
     site.store.get = async (key) => {
-      if (key.startsWith('editions/')) throw new Error('token=secret')
+      if (key.includes('editions/')) throw new Error('token=secret')
       return get(key)
     }
     for (const path of ['/review.json', video()]) {
@@ -314,7 +320,7 @@ describe('when something does not work', () => {
     }
     const page = await see(cookie, '/')
     expect([page.status, await page.text()]).toEqual([503, 'the door'])
-    expect((await see(cookie, '/ways.json')).status).toBe(200)
+    expect((await above('/ways.json', cookie)).status).toBe(200)
     const body = { proof: proofOf(proven(SAM)) }
     const answer = await site.post('/login', body, cookie)
     expect(answer.status).toBe(200)
@@ -343,7 +349,7 @@ describe('when something does not work', () => {
         ''
       )
     for (const path of ['/', '/page/index.html', '/review.json', video()]) {
-      const answer = await ask(path)
+      const answer = await ask(`/${BOAT}${path}`)
       expect(answer.status).toBe(401)
       expect(await answer.text()).not.toContain('review page')
     }
@@ -360,24 +366,24 @@ describe('when something does not work', () => {
 
 describe('what a stranger gets', () => {
   it('is the door and the ways to log in', async () => {
-    expect(await (await see({}, '/')).text()).toBe('the door')
-    expect(await (await see({}, '/door/door.js')).text()).toBe('the door')
-    expect((await see({}, '/door/page.js')).status).toBe(404)
-    expect(await (await see({}, '/ways.json')).json()).toEqual({
+    expect(await (await above('/')).text()).toBe('the door')
+    expect(await (await above('/door/door.js')).text()).toBe('the door')
+    expect((await above('/door/page.js')).status).toBe(404)
+    expect(await (await above('/ways.json')).json()).toEqual({
       ...{ ways: site.service.ways, proofIn: 'proof' },
     })
   })
 
   it('is of the login service only what is needed', async () => {
     const answered = vi.spyOn(site.service, 'answer')
-    expect((await see({}, '/made-up/login?as=a@b.c')).status).toBe(302)
+    expect((await above('/made-up/login?as=a@b.c')).status).toBe(302)
     expect(answered).toHaveBeenCalledTimes(1)
     for (const path of [
-      ...['/made-up/signup', '/made-up/token', '/made-up/login/', '/made-up'],
+      ...['/made-up/signup', '/made-up/token', '/made-up/login/'],
       ...['//made-up/login', '/made-up//login', '/made-up/%6cogin'],
       ...['/MADE-UP/login', '/made-up/x/../login2'],
     ])
-      expect((await see({}, path)).status).toBe(401)
+      expect((await above(path)).status).toBe(401)
     for (const method of ['POST', 'PUT', 'DELETE', 'OPTIONS'])
       expect((await site.ask('/made-up/login', { method })).status).not.toBe(
         302
@@ -387,54 +393,57 @@ describe('what a stranger gets', () => {
 })
 
 it('takes no comments and no decisions, whoever sends them', async () => {
-  await invite(site.store, { email: 'r@e.st', name: 'R', isDirector: true })
+  await invite(site.video, { email: 'r@e.st', name: 'R', isDirector: true })
   const cookie = await sessionOf(proven('r@e.st'))
   const before = await site.store.list('')
   for (const path of ['/comments', '/decisions', '/review.json', '/people'])
-    expect((await site.post(path, {}, cookie)).status).toBe(405)
+    expect((await site.post(`/${BOAT}${path}`, {}, cookie)).status).toBe(405)
   for (const method of ['PUT', 'DELETE', 'PATCH'])
-    expect((await site.ask('/', { method, headers: cookie })).status).toBe(405)
+    expect(
+      (await site.ask(`/${BOAT}/`, { method, headers: cookie })).status
+    ).toBe(405)
   expect(await site.store.list('')).toEqual(before)
 })
 
 describe('the list of people', () => {
   it('has each address once, and says who is in', async () => {
     const list = async () =>
-      (await peopleIn(site.store)).map(({ name, account }) => [
+      (await peopleIn(site.video)).map(({ name, account }) => [
         ...[name, account !== null],
       ])
     expect(await list()).toEqual([['Sam', false]])
     await sessionOf()
     expect(await list()).toEqual([['Sam', true]])
     await expect(
-      invite(site.store, {
+      invite(site.video, {
         email: ' SAM@example.com',
         name: 'S',
         isDirector: false,
       })
     ).rejects.toThrow('sam@example.com is invited already')
-    await expect(remove(site.store, 'no@example.com')).rejects.toThrow(
+    await expect(remove(site.video, 'no@example.com')).rejects.toThrow(
       'no@example.com is not invited'
     )
     await expect(
-      invite(site.store, { email: 'no address', name: 'S', isDirector: false })
+      invite(site.video, { email: 'no address', name: 'S', isDirector: false })
     ).rejects.toThrow()
   })
 
   it('takes nobody without a name, who would block all others', async () => {
     await expect(
-      invite(site.store, { email: 'x@e.st', name: ' ', isDirector: false })
+      invite(site.video, { email: 'x@e.st', name: ' ', isDirector: false })
     ).rejects.toThrow('name')
-    expect(await peopleIn(site.store)).toHaveLength(1)
+    expect(await peopleIn(site.video)).toHaveLength(1)
   })
 
   it('can shut somebody out although another entry is broken', async () => {
     const cookie = await sessionOf()
-    await site.store.set('people/broken', new Uint8Array(3), null)
+    await site.video.set('people/broken', new Uint8Array(3), null)
     // The list says so instead of leaving somebody out
-    await expect(peopleIn(site.store)).rejects.toThrow('people/broken')
-    await remove(site.store, SAM)
-    await expectNothing(cookie)
-    await expect(remove(site.store, SAM)).rejects.toThrow('cannot be read')
+    await expect(peopleIn(site.video)).rejects.toThrow('people/broken')
+    await remove(site.video, SAM)
+    // It cannot be said whether there is another invitation
+    await expectNothing(cookie, 503)
+    await expect(remove(site.video, SAM)).rejects.toThrow('cannot be read')
   })
 })

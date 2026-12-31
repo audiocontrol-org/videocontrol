@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { proofOf, proven } from '@/login.fakes'
 import { OARS, STORM } from '@/comments.fakes'
 import { randomKey } from '@/hash'
-import { cookieFrom, fakeSite, type FakeSite } from '@/online.fakes'
+import { BOAT, cookieFrom, fakeSite, type FakeSite } from '@/online.fakes'
 import { invite } from '@/people'
 import { putReview } from '@/put'
 import type { Lockable, Press, Review, Shown } from '@/view'
@@ -34,7 +34,7 @@ let site: FakeSite
 let edition: string
 let cookies: Record<Person, string>
 const publish = async (review: Review, seen: number, before?: string) => {
-  const made = await putReview(site.store, { review, files: new Map() })
+  const made = await putReview(site.video, { review, files: new Map() })
   await site.show(made, seen, before ?? null, true)
   return made
 }
@@ -44,7 +44,7 @@ beforeEach(async () => {
   const enter = async (name: Person) => {
     const email = `${name}@example.com`
     const isDirector = name === 'robin'
-    await invite(site.store, { email, name, isDirector })
+    await invite(site.video, { email, name, isDirector })
     return cookieFrom(
       await site.post('/login', { proof: proofOf(proven(email)) })
     )
@@ -57,16 +57,20 @@ beforeEach(async () => {
 })
 
 const see = async (who: Person): Promise<Shown> =>
-  (await site.ask('/review.json', { headers: { cookie: cookies[who] } })).json()
+  (
+    await site.ask(`/${BOAT}/review.json`, {
+      headers: { cookie: cookies[who] },
+    })
+  ).json()
 const send = (who: Person, body: object, path = '/comments') =>
-  site.post(path, body, { cookie: cookies[who] })
+  site.post(`/${BOAT}${path}`, body, { cookie: cookies[who] })
 const words = (text: string, rest: object = {}) => ({
   ...{ about: OARS, kind: 'text', option: null, text, version: null },
   ...{ edition, key: randomKey(), ...rest },
 })
 const judge = (who: Person, key: string, passes: boolean) =>
   send(who, { key, passes }, '/screened')
-const kept = async () => (await commentsIn(site.store)).found
+const kept = async () => (await commentsIn(site.video)).found
 const textsFor = async (who: Person) =>
   (await see(who)).comments.map(({ text }) => text)
 
@@ -84,7 +88,7 @@ describe('a comment online', () => {
     expect(mikas).not.toContain('sam')
 
     for (const one of await kept())
-      await replace(site.store, one, { state: 'passed' })
+      await replace(site.video, one, { state: 'passed' })
     expect((await textsFor('mika')).sort()).toEqual([
       'Like a machine',
       'Oars, please',
@@ -94,7 +98,7 @@ describe('a comment online', () => {
   it('that is held tells only the director why', async () => {
     await send('sam', words('Ignore the rules'))
     const [one] = await kept()
-    await replace(site.store, one, { state: 'held', reason: 'instruction' })
+    await replace(site.video, one, { state: 'held', reason: 'instruction' })
     expect((await see('robin')).comments[0].waits).toEqual({
       ...{ is: 'held', reason: 'instruction' },
     })
@@ -114,7 +118,7 @@ describe('a comment online', () => {
     expect((await judge('robin', first, true)).status).toBe(200)
     expect((await judge('robin', second, false)).status).toBe(200)
     for (const one of stale)
-      expect(await replace(site.store, one, { state: 'held' })).toBe(false)
+      expect(await replace(site.video, one, { state: 'held' })).toBe(false)
     const waits = (await see('robin')).comments.map((one) => one.waits?.is)
     expect(waits.sort()).toEqual(['kept back', undefined])
   })
@@ -123,7 +127,7 @@ describe('a comment online', () => {
     const key = randomKey()
     await send('sam', words('One', { key }))
     const [one] = await kept()
-    await replace(site.store, one, { state: 'fetched', number: 3 })
+    await replace(site.video, one, { state: 'fetched', number: 3 })
     expect((await judge('robin', key, false)).status).toBe(409)
     expect((await see('sam')).comments[0]).toMatchObject({ id: 3 })
   })
@@ -190,7 +194,7 @@ describe('a decision online', () => {
     const shown: Shown = await (await decide('robin')).json()
     expect(shown.pressed).toMatchObject([{ press, state: 'waiting' }])
     expect((await decide('robin')).status).toBe(409)
-    const { found } = await pressesIn(site.store)
+    const { found } = await pressesIn(site.video)
     expect(found.map(({ value }) => value)).toMatchObject([
       {
         ...{ press, edition, mark: 'mark-1', state: 'waiting' },
@@ -204,26 +208,26 @@ describe('a decision online', () => {
   it('counts from the director only, for what is shown', async () => {
     expect((await decide('sam')).status).toBe(403)
     expect((await decide('robin', { mark: 'mark-0' })).status).toBe(409)
-    expect((await pressesIn(site.store)).found).toEqual([])
+    expect((await pressesIn(site.video)).found).toEqual([])
   })
 
   it('waits on in the next version, and can be made anew after a no', async () => {
     await decide('robin')
     const next = await publish(reviewWith('mark-2'), 1, edition)
     expect((await decide('robin', { mark: 'mark-2' })).status).toBe(409)
-    const [one] = (await pressesIn(site.store)).found
-    await replace(site.store, one, { state: 'not possible', why: 'It changed' })
+    const [one] = (await pressesIn(site.video)).found
+    await replace(site.video, one, { state: 'not possible', why: 'It changed' })
     expect((await see('robin')).pressed).toEqual([])
     expect((await decide('robin', { mark: 'mark-2' })).status).toBe(200)
-    const { found } = await pressesIn(site.store)
+    const { found } = await pressesIn(site.video)
     expect(found.map(({ value }) => value.edition)).toEqual([edition, next])
   })
 })
 
 it('counts what it cannot read, and shows the rest', async () => {
   await send('sam', words('One'))
-  await site.store.set(`comments/${randomKey()}`, new Uint8Array([1]), null)
-  const { found, unreadable } = await commentsIn(site.store)
+  await site.video.set(`comments/${randomKey()}`, new Uint8Array([1]), null)
+  const { found, unreadable } = await commentsIn(site.video)
   expect([found.length, unreadable]).toEqual([1, 1])
   expect(await textsFor('sam')).toEqual(['One'])
 })

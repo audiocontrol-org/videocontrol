@@ -23,6 +23,7 @@ const SHARED: Files = {
 /** What the review needs besides its script. */
 const PAGE: Files = {
   ...SHARED,
+  'bar.css': 'src/door/bar.css',
   'index.html': 'src/pages/index.html',
   'page.css': 'src/pages/page.css',
   'map.css': 'src/pages/map.css',
@@ -30,11 +31,14 @@ const PAGE: Files = {
   'round.css': 'src/pages/round.css',
 }
 
-/** All that somebody gets who is not logged in: the login, and the page for friends. */
+/** All that somebody gets above the videos, and what friends get. */
 const DOOR: Files = {
   ...SHARED,
   'index.html': 'src/door/index.html',
   'door.css': 'src/door/door.css',
+  'bar.css': 'src/door/bar.css',
+  'videos.html': 'src/door/videos.html',
+  'videos.css': 'src/door/videos.css',
   'watch.html': 'src/door/watch.html',
   'watch.css': 'src/door/watch.css',
   'notice.html': 'src/door/notice.html',
@@ -93,7 +97,11 @@ const builds: Options[] = [
   forBrowser('page', { page: 'src/pages/page.tsx' }, PAGE),
   forBrowser(
     'door',
-    { door: 'src/door/door.tsx', watch: 'src/door/watch.tsx' },
+    {
+      door: 'src/door/door.tsx',
+      videos: 'src/door/videos.tsx',
+      watch: 'src/door/watch.tsx',
+    },
     DOOR
   ),
 ]

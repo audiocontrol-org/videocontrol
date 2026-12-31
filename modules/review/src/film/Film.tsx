@@ -61,11 +61,14 @@ const toggle = ({ isPlaying, play, pause }: Film): void =>
 export function FilmScreen({
   film,
   src,
+  poster,
   title,
   onPlay,
 }: {
   film: Player
   src: string
+  /** A picture to show until it plays: a video often begins with an empty one. */
+  poster: string | undefined
   title: string
   onPlay?: () => void
 }): JSX.Element {
@@ -76,6 +79,7 @@ export function FilmScreen({
         <video
           ref={player}
           src={src}
+          poster={poster}
           aria-label={title}
           preload="auto"
           playsInline

@@ -1,23 +1,17 @@
 /** Lets people log in. It is all that a stranger ever gets. */
 import { useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { mountAt } from '@/door/mount'
 import {
   rememberBegun,
   rememberGoal,
   takeBegun,
   takeFromAddress,
 } from '@/door/goal'
-
-/** What the gate says about logging in. */
-interface Ways {
-  ways: readonly { name: string; address: string }[]
-  /** Where the login service puts its proof in the address. */
-  proofIn: string
-}
+import { askForWays, endLogin, type Ways } from '@/door/visitor'
 
 type State =
   | { is: 'checking' | 'login' | 'failed' | 'down' }
-  | { is: 'not invited'; as: string }
+  | { is: 'not invited' | 'not here'; as: string }
 
 async function enter(proof: string): Promise<State> {
   const answer = await fetch('/login', {
@@ -42,15 +36,17 @@ async function enter(proof: string): Promise<State> {
 async function begin(): Promise<{ state: State; ways: Ways['ways'] }> {
   const found = takeFromAddress()
   if (!found) rememberGoal()
-  const answer = await fetch('/ways.json')
-  if (!answer.ok) return { state: { is: 'down' }, ways: [] }
-  const { ways, proofIn }: Ways = await answer.json()
+  const known = await askForWays()
+  if (!known) return { state: { is: 'down' }, ways: [] }
+  const { ways, proofIn, as } = known
   const proof = found?.get(proofIn) ?? null
   if (proof !== null) {
     const state: State = takeBegun() ? await enter(proof) : { is: 'failed' }
     return { state, ways }
   }
-  return { state: { is: found?.has('error') ? 'failed' : 'login' }, ways }
+  if (found?.has('error')) return { state: { is: 'failed' }, ways }
+  // Whoever is in and sees this page all the same may not see what is here
+  return { state: as ? { is: 'not here', as } : { is: 'login' }, ways }
 }
 
 const WaysIn = ({ ways }: { ways: Ways['ways'] }): JSX.Element => (
@@ -68,12 +64,23 @@ const WaysIn = ({ ways }: { ways: Ways['ways'] }): JSX.Element => (
   </>
 )
 
-const Again = ({ label, go }: { label: string; go: () => void }) => (
-  <div className="ways">
-    <button type="button" className="way" onClick={go}>
-      {label}
-    </button>
-  </div>
+const Way = ({ label, go }: { label: string; go: () => void }) => (
+  <button type="button" className="way" onClick={go}>
+    {label}
+  </button>
+)
+
+const OtherAccount = ({ setState }: { setState: (state: State) => void }) => (
+  <Way
+    label="Use another account"
+    go={() =>
+      // Or the first page would still belong to the account before
+      endLogin().then(
+        () => setState({ is: 'login' }),
+        () => setState({ is: 'down' })
+      )
+    }
+  />
 )
 
 function Door(): JSX.Element {
@@ -121,10 +128,27 @@ function Door(): JSX.Element {
             If this is the address you want to use, tell the person who sent you
             the link.
           </p>
-          <Again
-            label="Use another account"
-            go={() => setState({ is: 'login' })}
-          />
+          <div className="ways">
+            <OtherAccount setState={setState} />
+          </div>
+        </>
+      )
+    case 'not here':
+      return (
+        <>
+          <h1>You cannot open this page</h1>
+          <p>
+            You are logged in as {state.as}. This account is not invited to what
+            is here, or it is not shown at the moment.
+          </p>
+          <div className="ways">
+            {location.pathname !== '/' && (
+              <a className="way" href="/">
+                Your videos
+              </a>
+            )}
+            <OtherAccount setState={setState} />
+          </div>
         </>
       )
     case 'down':
@@ -135,15 +159,15 @@ function Door(): JSX.Element {
             The service that checks accounts does not answer. Nothing you wrote
             is lost.
           </p>
-          <Again label="Try again" go={() => location.reload()} />
+          <div className="ways">
+            <Way label="Try again" go={() => location.reload()} />
+          </div>
         </>
       )
   }
 }
 
-const place = document.getElementById('door')
-if (!place) throw new Error('The page has no place for the login')
-createRoot(place).render(
+mountAt('door').root.render(
   <div className="screen">
     <Door />
   </div>

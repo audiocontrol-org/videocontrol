@@ -23,7 +23,7 @@ const sent = (rest: object = {}) => ({
 
 it('keeps all comments that come at the same moment', async () => {
   expect(await readComments(folder)).toEqual([])
-  const place = localPlace(folder)
+  const place = localPlace(folder, async () => undefined)
   const texts = ['one', 'two', 'three', 'four']
   await Promise.all(
     texts.map((text) => {

@@ -3,18 +3,27 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { fileFrom } from '@/answers'
-import { checkPlace, type CheckedPlace } from '@/drivers/check'
+import { checkPlace, FROM_INSIDE, type CheckedPlace } from '@/drivers/check'
 import { PIECE, readNow } from '@/editions'
 import { randomKey } from '@/hash'
 import { createOnlineGate } from '@/online'
-import { fakeSite, fileOf, ORIGIN, type FakeSite } from '@/online.fakes'
-import { admit, invite } from '@/people'
+import {
+  BOAT,
+  fakeSite,
+  fileOf,
+  ORIGIN,
+  showIn,
+  type FakeSite,
+} from '@/online.fakes'
+import { invite } from '@/people'
 import { putReview } from '@/put'
+import { sectionOf } from '@/section'
 import { begin } from '@/session'
 import { proven } from '@/login.fakes'
 import { EMPTY } from '@/view.fakes'
 
 const OLD = 'https://old.test'
+const OTHER = 'other'
 const PRIVATE = { 'X-Robots-Tag': 'noindex', 'Referrer-Policy': 'no-referrer' }
 const folder = mkdtempSync(join(tmpdir(), 'check-'))
 afterAll(() => rmSync(folder, { recursive: true }))
@@ -35,14 +44,26 @@ beforeEach(async () => {
     door: async () => fileOf('the door'),
   })
   const files = new Map([['video.mp4', film]])
-  const edition = await putReview(store, { review: EMPTY, files })
+  const edition = await putReview(site.video, { review: EMPTY, files })
   await site.show(edition, 0)
-  await invite(store, { email: 'r@e.st', name: 'R', isDirector: true })
-  const id = (await admit(store, proven('r@e.st'))) ?? ''
-  cookie = (await begin(store, id)).split(';')[0]
+  await invite(site.video, { email: 'r@e.st', name: 'R', isDirector: true })
+  cookie = (await begin(store, proven('r@e.st'))).split(';')[0]
+  const section = sectionOf(store, OTHER)
+  const others = await putReview(section, {
+    ...{ review: { ...EMPTY, title: 'Another Boat' }, files },
+  })
+  const now = { edition: others, before: null, takesComments: false }
+  await showIn(store, OTHER, now, 0, 'Another Boat')
   place = {
     ...{ address: ORIGIN, earlier: [OLD], store, isForTests: false },
     ...{ closed: ['/made-up/signup'], edition, title: EMPTY.title },
+    name: BOAT,
+    others: [
+      {
+        ...{ name: OTHER, title: 'Another Boat', edition: others },
+        files: ['video.mp4'],
+      },
+    ],
     files: new Map([['video.mp4', fileFrom(bytes)]]),
     ask: (request) =>
       (request.url.startsWith(OLD) ? old : site.gate)(request, ''),
@@ -65,7 +86,7 @@ it('finds nothing wrong while comments are open, either', async () => {
 })
 
 it('takes the review away only where that is allowed', async () => {
-  const answer = () => site.ask('/review.json', { headers: { cookie } })
+  const answer = () => site.ask(`/${BOAT}/review.json`, { headers: { cookie } })
   await checkPlace(place)
   expect((await answer()).status).toBe(200)
   await checkPlace({ ...place, isForTests: true })
@@ -121,7 +142,7 @@ describe('finds a place that', () => {
 
   it('shows a stranger the pages', async () => {
     const page = changed(({ url, headers }) =>
-      new URL(url).pathname === '/' && !headers.has('cookie')
+      new URL(url).pathname === `/${BOAT}/` && !headers.has('cookie')
         ? new Response('the review page', { status: 401 })
         : undefined
     )
@@ -201,12 +222,14 @@ describe('finds a place that', () => {
   it('takes comments that it does not offer', async () => {
     const check = 'What is not offered is refused'
     const open = changed((request) =>
-      request.headers.has('cookie') ? on('/comments')(request) : undefined
+      request.headers.has('cookie')
+        ? on(`/${BOAT}/comments`)(request)
+        : undefined
     )
     expect(await failed(open)).toContain(check)
     const ask = async (request: Request) => {
-      if (request.url === `${ORIGIN}/decisions`)
-        await site.store.set(`comments/${randomKey()}`, bytes, null)
+      if (request.url === `${ORIGIN}/${BOAT}/decisions`)
+        await site.video.set(`comments/${randomKey()}`, bytes, null)
       return place.ask(request)
     }
     expect(await failed({ ask })).toEqual([check])
@@ -237,15 +260,12 @@ describe('finds a place that', () => {
   })
 
   it('goes on after everything was withdrawn', async () => {
-    const list = async (prefix: string) =>
-      prefix === 'sessions/' ? [] : site.store.list(prefix)
-    const store = { ...site.store, list }
     // Its own state says that nothing is shown, but the gate does not look
     const ask = async (request: Request) =>
       request.url.endsWith('/review.json') && request.headers.has('cookie')
         ? new Response('{}', { headers: { 'Cache-Control': 'no-store' } })
         : place.ask(request)
-    expect(await failed({ store, ask, isForTests: true })).toContain(
+    expect(await failed({ ask, isForTests: true })).toContain(
       'Nobody gets anything after it is withdrawn'
     )
   })
@@ -258,7 +278,7 @@ describe('finds a place that', () => {
     site.gate(new Request(request.url.replace(OLD, ORIGIN), request), '')
 
   it('takes something at an earlier address', async () => {
-    for (const path of ['/made-up/signup', '/login', '/comments'])
+    for (const path of ['/made-up/signup', '/login', `/${BOAT}/comments`])
       expect(
         await failed(
           atOld(async (request) => on(path)(request) ?? place.ask(request))
@@ -305,7 +325,7 @@ describe('finds a place that', () => {
       const first = kept.get(what)
       return first ? new Response(first.text, first) : answer
     }
-    expect(await failed({ ask: always })).toEqual([FRIENDS])
+    expect(await failed({ ask: always })).toEqual([FRIENDS, FROM_INSIDE])
   })
 
   it('goes on opening a link that has ended', async () => {
@@ -318,7 +338,7 @@ describe('finds a place that', () => {
         film = await answer.text()
         return new Response(film, answer)
       }
-      const hasEnded = (await site.store.list('links/')).length === 0
+      const hasEnded = (await site.video.list('links/')).length === 0
       return hasEnded ? new Response(film) : answer
     }
     expect(await failed({ ask })).toEqual([FRIENDS])
@@ -330,7 +350,7 @@ describe('finds a place that', () => {
       const answer = await place.ask(request)
       if (!isForFriends(request) || request.url.startsWith(OLD)) return answer
       if (answer.ok) real = request.url.replace('/video.mp4', '')
-      const isThere = (await site.store.list('links/')).length > 0
+      const isThere = (await site.video.list('links/')).length > 0
       return !answer.ok && isThere ? place.ask(new Request(real)) : answer
     }
     expect(await failed({ ask: any })).toEqual([FRIENDS])
@@ -355,12 +375,12 @@ describe('finds a place that', () => {
 
   it('goes on for friends after it was withdrawn', async () => {
     const list = async (prefix: string) =>
-      prefix === 'links/' ? [] : site.store.list(prefix)
+      prefix.endsWith('/links/') ? [] : site.store.list(prefix)
     const ask = async (request: Request) => {
       const answer = await place.ask(request)
       return isForFriends(request) &&
         answer.status === 404 &&
-        (await readNow(site.store))?.edition === null
+        (await readNow(site.video))?.edition === null
         ? new Response('A trial for friends')
         : answer
     }
@@ -379,6 +399,97 @@ describe('finds a place that', () => {
     expect(await failed({ ask })).toEqual([
       'Somebody who has logged out gets nothing',
     ])
+  })
+
+  describe('leads from one video into another', () => {
+    const toOther = ({ url }: Request) =>
+      new URL(url).pathname.startsWith(`/${OTHER}/`)
+    const finds = async (wrong: Partial<CheckedPlace>) =>
+      expect(await failed(wrong)).toContain(FROM_INSIDE)
+    /** Asks for something of the own video instead. */
+    const inOwn = (request: Request) =>
+      place.ask(new Request(request.url.replace(OTHER, BOAT), request))
+
+    it('with the review', () =>
+      finds(
+        changed((request) =>
+          toOther(request) && request.headers.has('cookie')
+            ? on(`/${OTHER}/review.json`)(request)
+            : undefined
+        )
+      ))
+
+    it('with a file, also below the own name', async () => {
+      const [{ edition }] = place.others
+      for (const name of [OTHER, BOAT])
+        await finds(
+          changed((request) =>
+            request.headers.has('cookie')
+              ? on(`/${name}/file/${edition}/video.mp4`)(request)
+              : undefined
+          )
+        )
+    })
+
+    it('with the invitation to another one', () =>
+      finds({
+        ask: (request) =>
+          toOther(request) && request.headers.has('cookie')
+            ? inOwn(request)
+            : place.ask(request),
+      }))
+
+    it('without any login', () =>
+      finds({
+        ask: (request) =>
+          toOther(request) &&
+          !isForFriends(request) &&
+          !request.headers.has('cookie')
+            ? inOwn(withHeader(request, 'cookie', cookie))
+            : place.ask(request),
+      }))
+
+    it('with an answer that tells that it is there', () =>
+      finds(
+        changed((request, answer) =>
+          toOther(request)
+            ? new Response('Not for you', {
+                ...{ status: 403, headers: answer.headers },
+              })
+            : undefined
+        )
+      ))
+
+    it('with the list', () =>
+      finds(
+        changed(({ url, headers }) =>
+          url.endsWith('/videos.json') && headers.has('cookie')
+            ? Response.json({ videos: [{ name: BOAT }, { name: OTHER }] })
+            : undefined
+        )
+      ))
+
+    it('with a comment', async () => {
+      await finds(changed(on(`/${OTHER}/comments`)))
+      // It is stored in the wrong place, and the answer does not tell
+      await site.show(place.edition, 1, null, true)
+      const other = sectionOf(site.store, OTHER)
+      const ask = async (request: Request) => {
+        const answer = await place.ask(request)
+        if (request.url.endsWith(`/${BOAT}/comments`) && answer.ok)
+          await other.set(`comments/${randomKey()}`, bytes, null)
+        return answer
+      }
+      expect(await failed({ ask, isForTests: true })).toEqual([FROM_INSIDE])
+    })
+
+    it('with a link for friends', async () => {
+      const ask = (request: Request) =>
+        toOther(request) && isForFriends(request)
+          ? inOwn(request)
+          : place.ask(request)
+      expect(await failed({ ask })).toEqual([FROM_INSIDE])
+    })
   })
 
   it('does not answer', async () => {

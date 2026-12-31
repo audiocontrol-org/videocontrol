@@ -1,8 +1,10 @@
 /** Shows a review, as the gate describes it. */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createRoot } from 'react-dom/client'
+import { Bar } from '@/door/Bar'
+import { outOfReach, useCover } from '@/door/cover'
+import { mountAt } from '@/door/mount'
 import { errorMessage } from '@videocontrol/video-core'
-import { takeFromAddress } from '@/door/goal'
+import { goesOnToGoal } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
 import { Archive } from '@/pages/Archive'
 import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
@@ -23,6 +25,7 @@ import {
   sendPress,
   TalkingContext,
 } from '@/pages/talking'
+import { videosHere, type Here } from '@/videosHere'
 import type { Answer, Press, Review, Shot, Shown } from '@/view'
 
 function ReviewPage({ review }: { review: Review }): JSX.Element {
@@ -68,17 +71,17 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
   )
 }
 
-const PATHS: readonly PagePath[] = ['/foundations', '/archive', '/responses']
+const PATHS: readonly PagePath[] = ['foundations', 'archive', 'responses']
 
 function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {
-    case '/':
+    case './':
       return <ReviewPage review={shown} />
-    case '/foundations':
+    case 'foundations':
       return <Foundations review={shown} />
-    case '/archive':
+    case 'archive':
       return <Archive review={shown} />
-    case '/responses':
+    case 'responses':
       return shown.me.isDirector ? (
         <Responses shown={shown} />
       ) : (
@@ -87,10 +90,32 @@ function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   }
 }
 
+/** For the menu. The page does not wait for it. */
+function useVideosHere() {
+  const [here, setHere] = useState<Here>()
+  const [problem, setProblem] = useState<string>()
+  useEffect(() => {
+    videosHere().then(setHere, (error: unknown) =>
+      setProblem(errorMessage(error))
+    )
+  }, [])
+  return { here, problem }
+}
+
 function App({ first }: { first: Shown }): JSX.Element {
   const [shown, setShown] = useState<Shown>(first)
-  const page = PATHS.find((path) => path === location.pathname) ?? '/'
+  const page =
+    PATHS.find((path) => location.pathname.endsWith(`/${path}`)) ?? './'
   const narrow = useNarrow()
+  const cover = useCover()
+  const { open, close } = cover
+  const { here, problem } = useVideosHere()
+  // The other pages have a main heading of their own
+  const Title = page === './' ? 'h1' : 'div'
+  useEffect(() => {
+    // Beside a wide page they are there anyway
+    if (!narrow && open === 'contents') close()
+  }, [narrow, open, close])
   const items = useMemo(() => itemsOf(page, shown), [page, shown])
   useEffect(() => {
     document.title = shown.title
@@ -118,17 +143,36 @@ function App({ first }: { first: Shown }): JSX.Element {
   }
   return (
     <TalkingContext.Provider value={talking}>
-      <div className="top">
+      <Bar cover={cover} me={shown.me} videos={here?.videos} problem={problem}>
+        <div className="bar-title">
+          <Title className="bar-name">
+            <a href="./">{shown.title}</a>
+          </Title>
+          <span className="bar-stage">{shown.stage}</span>
+        </div>
+        <button
+          type="button"
+          className="to-contents"
+          aria-expanded={open === 'contents'}
+          onClick={({ currentTarget }) =>
+            cover.toggle('contents', currentTarget)
+          }
+        >
+          Contents
+        </button>
+      </Bar>
+      <div className="top" {...outOfReach(open !== undefined)}>
         <WorkMap review={shown} narrow={narrow} />
       </div>
-      <div className="frame">
+      <div className="frame" {...outOfReach(open === 'menu')}>
         <Menu
-          review={shown}
           page={page}
           pages={pagesFor(shown)}
           items={items}
+          isOpen={open === 'contents'}
+          close={cover.close}
         />
-        <main>
+        <main {...outOfReach(open !== undefined)}>
           <Page page={page} shown={shown} />
         </main>
       </div>
@@ -136,26 +180,35 @@ function App({ first }: { first: Shown }): JSX.Element {
   )
 }
 
-const Problem = ({ text }: { text: string }): JSX.Element => (
-  <div className="message stack" role="alert">
-    <h3>The review cannot be shown</h3>
-    <p className="text">{text}</p>
-    <p>Load the page again once it is put right.</p>
-  </div>
-)
+/** The others may be fine, so the menu is there as soon as it is known. */
+function Problem({ text }: { text: string }): JSX.Element {
+  const cover = useCover()
+  const { here } = useVideosHere()
+  return (
+    <>
+      {here && <Bar cover={cover} me={here.me} videos={here.videos} />}
+      <div
+        className="message stack"
+        role="alert"
+        {...outOfReach(cover.open !== undefined)}
+      >
+        <h3>The review cannot be shown</h3>
+        <p className="text">{text}</p>
+        <p>Load the page again once it is put right.</p>
+      </div>
+    </>
+  )
+}
 
 async function load(): Promise<Shown> {
-  const response = await fetch('/review.json')
+  const response = await fetch('review.json')
   if (!response.ok) throw new Error(await response.text())
   return response.json()
 }
 
-// Somebody who was in already has logged in once more, in another window
-takeFromAddress()
-const place = document.getElementById('review')
-if (!place) throw new Error('The page has no place for the review')
-const root = createRoot(place)
-load().then(
-  (shown) => root.render(<App first={shown} />),
-  (error: unknown) => root.render(<Problem text={errorMessage(error)} />)
-)
+const { root } = mountAt('review')
+if (!goesOnToGoal())
+  load().then(
+    (shown) => root.render(<App first={shown} />),
+    (error: unknown) => root.render(<Problem text={errorMessage(error)} />)
+  )

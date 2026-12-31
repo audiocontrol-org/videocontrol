@@ -22,9 +22,11 @@ To look from your phone or another computer, connect both with [Tailscale](https
 pnpm exec videocontrol-review open --tailnet
 ```
 
-**Nobody logs in here, so everybody whom your tailnet lets reach this computer can see the review.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
+**Nobody logs in here, so everybody whom your tailnet lets reach this computer can see the review, and those of all videos beside it.** Only your own devices can write on it: Tailscale says whose device it is. A device with a tag belongs to nobody, so it can only look. Nobody else can reach it. Open the address as it is printed: the name of your computer in the tailnet does not work.
 
 The page shows the newest version that `videocontrol-project keep` has kept. Load the page again to see what has changed.
+
+**All videos in the same folder share one address.** If `paper-boat` and `night-ferry` lie beside each other, `open` in one of them shows that one, and "Menu" at the top leads to the other. Give it the folder around them, such as `open videos`, to begin with the list. A new video is in the menu as soon as it has a review. If the review is open already, a second `open` in the same folder says so, with the address. It is the same menu that people see online, where it has only the videos that they are invited to.
 
 To see a small made-up review, run `pnpm review:example` in a copy of this repository.
 
@@ -32,25 +34,33 @@ To see a small made-up review, run `pnpm review:example` in a copy of this repos
 
 `publish` puts the review on a website where people log in with Google or GitHub. Only those whom you invite can see it. They can look, and [write once you allow it](#let-others-write).
 
-This uses [Netlify](https://www.netlify.com), with an account of your own. You set it up once for each video:
+This uses [Netlify](https://www.netlify.com), with an account of your own. You set it up once, and then publish as many videos there as you like:
 
 1. Install its command with `npm install -g netlify-cli`, and log in with `netlify login`.
-2. Make an empty site with `netlify sites:create --name my-review --disable-linking`. The name is part of the address, so everybody who gets the address can read it.
-3. Say in `review/review.json` where to publish:
+2. Make an empty site with `netlify sites:create --name my-videos --disable-linking`. The name is part of the address, so everybody who gets the address can read it.
+3. Describe it in a file that all your videos use, such as `online.json` at the top of your repository:
+
+   ```json
+   {
+     "driver": "netlify",
+     "site": "my-videos",
+     "ways": ["google", "github"]
+   }
+   ```
+
+4. Give the video a short name in its `review/review.json`, and say where that file is, seen from the folder of the video:
 
    ```json
    {
      "title": "Paper Boat",
-     "online": {
-       "driver": "netlify",
-       "site": "my-review",
-       "ways": ["google", "github"]
-     }
+     "online": { "video": "paper-boat", "place": "../../online.json" }
    }
    ```
 
-4. Run `publish`. The first time, it puts only the login there, and says what you still have to do on Netlify's website, with the address of the page: enable Identity, add Google and GitHub under "External providers", and set "Registration" to "Open". Open means that anybody can have an account there. Your own list decides who sees the review.
-5. Run `publish` again, and invite yourself and others:
+   The name is the end of its address, `https://my-videos.netlify.app/paper-boat/`. Keep it, or the links that people have stop working.
+
+5. Run `publish`. The first time, it puts only the login there, and says what you still have to do on Netlify's website, with the address of the page: enable Identity, add Google and GitHub under "External providers", and set "Registration" to "Open". Open means that anybody can have an account there. Your own list decides who sees the review.
+6. Run `publish` again, and invite yourself and others:
 
 ```bash
 pnpm exec videocontrol-review publish
@@ -60,11 +70,13 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 
 `invite` sends nothing. Give people the address yourself. They need a Google or GitHub account with the address that you invited.
 
-- **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a few minutes, and longest when there is a new login.
+**For the next video, only step 4 and `publish` are left.** Each video has its own people, comments, versions and link for friends, and all commands but `withdraw --everything` concern the video whose folder you are in. Whoever is invited to several logs in once, gets a list of them, and changes between them in the menu. Nobody hears of a video that they are not invited to.
+
+- **`publish` tries to get in without an invitation,** before and after it shows the video, and to get from one video into another. If that works anywhere, it closes all videos at the site, because they share the login, and says what it found. The others come back with the next `publish` that finds nothing. If only the line breaks, it takes just this video offline. Whatever goes wrong, it says what people see now. This takes a few minutes, and longest when there is a new login.
 - **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out at once.
-- **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, and what people wrote is kept, for the next time. If you publish another video at the same site then, what was written about the first one is removed. Before that, `publish` makes sure that all that passed was fetched.
-- **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch for a few minutes, because the new login is tried first.
-- **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes the review.
+- **`withdraw`** takes the video offline at once and deletes it there. `withdraw --everything` does it for all videos at the site. Those who are invited stay so, and what people wrote is kept, for the next time. If you give its name to another video then, or another title to this one, those invitations and what was written are removed, so invite people again. Before that, `publish` makes sure that all that passed was fetched.
+- **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch any of the videos for a few minutes, because the new login is tried first. If your videos are in several repositories, use the same version of this package in all of them, or each `publish` puts its own login there.
+- **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with all videos there. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes them.
 
 **What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
 
@@ -77,11 +89,11 @@ pnpm exec videocontrol-review share --version 4944850bc923
 pnpm exec videocontrol-review unshare
 ```
 
-`share` prints the address of a page with the title and the video, and `unshare` ends it at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the review first, even if nobody is invited.
+`share` prints the address of a page with the title and the video, and `unshare` ends it at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the video first, even if nobody is invited.
 
 - **Whoever has the link can watch the video, and can keep a copy.** Friends can pass it on, and you do not see who has it. The page asks search engines not to list it, and gives the link to no other website.
 - **Whenever somebody watches, it counts** towards [what Netlify sends for you](#show-it-to-others), so think about that before you post the link where many see it.
-- **Nothing on the page tells of the review,** only its address can: it begins with the name of your site.
+- **Nothing on the page tells of the review,** only its address can: it has the name of your site and the name of the video.
 - **What friends see does not change** when you publish again. For another version, end the link and make a new one. There is one link at a time, and `share` prints the same one again for the same version.
 - **`withdraw` ends the link as well,** and a new one has to be made afterwards. Somebody who is watching at that moment gets no more of the video than what their browser has loaded already.
 

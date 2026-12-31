@@ -3,6 +3,7 @@ import { clearOthers } from '@/clear'
 import {
   dropLinks,
   filmKey,
+  filmPictureKey,
   linkId,
   linkIds,
   linkKey,
@@ -21,12 +22,24 @@ export const clearFilms = async (store: ReviewStore): Promise<void> =>
  */
 export async function shareFilm(
   store: ReviewStore,
-  { path, ...about }: Pick<Link, 'title' | 'version'> & { path: string }
+  {
+    path,
+    picture,
+    ...about
+  }: Pick<Link, 'title' | 'version'> & {
+    path: string
+    /** Where the picture is that is seen before the video plays. */
+    picture: string | undefined
+  }
 ): Promise<string> {
   const key = randomKey()
   const id = await linkId(key)
   const size = await putFile(store, path, (piece) => filmKey(id, piece))
   const link: Link = { key, ...about, size }
+  if (picture !== undefined)
+    link.picture = await putFile(store, picture, (piece) =>
+      filmPictureKey(id, piece)
+    )
   await setNew(store, linkKey(id), encode(link))
   return key
 }

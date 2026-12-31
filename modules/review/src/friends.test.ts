@@ -4,10 +4,11 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { addressOf } from '@/address'
 import { otherThan } from '@/drivers/finding'
-import { change, PIECE, readNow, withdraw } from '@/editions'
-import { fakeSite, type FakeSite } from '@/online.fakes'
+import { PIECE, readNow, withdraw } from '@/editions'
+import { BOAT, fakeSite, type FakeSite } from '@/online.fakes'
 import { putReview } from '@/put'
 import { endLinks, shareFilm } from '@/share'
+import { changeSite } from '@/site'
 import { randomKey } from '@/store'
 import { EMPTY } from '@/view.fakes'
 
@@ -18,17 +19,19 @@ const film = join(folder, 'film')
 writeFileSync(film, bytes)
 const newer = join(folder, 'newer')
 writeFileSync(newer, 'another video')
+const still = join(folder, 'still')
+writeFileSync(still, 'a picture')
 
 let site: FakeSite
 let page: string
 const put = (path = film) =>
-  putReview(site.store, {
+  putReview(site.video, {
     review: EMPTY,
     files: new Map([['video.mp4', path]]),
   })
-const share = async (title = 'Paper Boat') => {
-  const from = { path: film, title, version: 'abc' }
-  return `/watch/${await shareFilm(site.store, from)}`
+const share = async (title = 'Paper Boat', picture?: string) => {
+  const from = { path: film, picture, title, version: 'abc' }
+  return `/${BOAT}/watch/${await shareFilm(site.video, from)}`
 }
 beforeEach(async () => {
   site = fakeSite()
@@ -43,7 +46,7 @@ const textOf = async (path: string, init?: RequestInit) => {
 
 describe('the link for friends', () => {
   it('opens a page with the title, for a stranger', async () => {
-    expect(page).toMatch(/^\/watch\/[0-9a-f]{64}$/)
+    expect(page).toMatch(/^\/boat\/watch\/[0-9a-f]{64}$/)
     expect(await textOf(page)).toEqual({
       ...{ status: 200, text: '<title>Paper Boat</title>' },
     })
@@ -79,10 +82,31 @@ describe('the link for friends', () => {
     expect((await rest.arrayBuffer()).byteLength).toBe(PIECE - 9)
   })
 
+  it('opens a picture to be seen before the video plays', async () => {
+    const withPicture = await share('Paper Boat', still)
+    expect((await textOf(withPicture)).text).toBe(
+      '<title>Paper Boat</title>picture.jpg'
+    )
+    const picture = `${withPicture}/picture.jpg`
+    expect((await site.ask(picture)).headers.get('content-type')).toBe(
+      'image/jpeg'
+    )
+    expect((await textOf(picture)).text).toBe('a picture')
+    const whole = await site.ask(`${withPicture}/video.mp4`)
+    expect((await whole.arrayBuffer()).byteLength).toBe(bytes.length)
+    await endLinks(site.video)
+    expect((await textOf(picture)).status).toBe(404)
+    expect(await site.video.list('films/')).toEqual([])
+  })
+
+  it('has no picture if the video came without one', async () => {
+    expect((await textOf(`${page}/picture.jpg`)).status).toBe(404)
+  })
+
   it('opens nothing else', async () => {
-    const edition = (await readNow(site.store))?.edition ?? ''
+    const edition = (await readNow(site.video))?.edition ?? ''
     for (const path of ['/', '/review.json', addressOf(edition, 'video.mp4')])
-      expect((await site.ask(path)).status).toBe(401)
+      expect((await site.ask(`/${BOAT}${path}`)).status).toBe(401)
     for (const path of ['/review.json', '/still-1.jpg', '/video.mp4/0'])
       expect((await site.ask(`${page}${path}`)).status).toBe(401)
     expect((await site.ask(page, { method: 'POST' })).status).toBe(401)
@@ -119,23 +143,24 @@ describe('nothing is opened', () => {
 
   it('by a link that was made up', async () => {
     for (const made of [
-      `/watch/${randomKey()}`,
+      `/${BOAT}/watch/${randomKey()}`,
+      page.replace(BOAT, 'other'),
       otherThan(page),
       page.slice(0, -1),
-      '/watch/',
+      `/${BOAT}/watch/`,
     ])
       await expectClosed(made)
   })
 
   it('after the link was ended, and nothing of the video is left', async () => {
-    await endLinks(site.store)
+    await endLinks(site.video)
     await expectClosed()
-    expect(await site.store.list('links/')).toEqual([])
-    expect(await site.store.list('films/')).toEqual([])
+    expect(await site.video.list('links/')).toEqual([])
+    expect(await site.video.list('films/')).toEqual([])
   })
 
   it('after all was withdrawn, also when a review is shown again', async () => {
-    await withdraw(site.store)
+    await withdraw(site.video)
     await expectClosed()
     await site.show(await put(), 2)
     await expectClosed()
@@ -143,9 +168,9 @@ describe('nothing is opened', () => {
 
   it('after a withdrawal that broke off, also when something is shown again', async () => {
     site.store.beforeWrite = (key) => {
-      if (key.startsWith('links/')) throw new Error('The line broke')
+      if (key.includes('/links/')) throw new Error('The line broke')
     }
-    await expect(withdraw(site.store)).rejects.toThrow('The line broke')
+    await expect(withdraw(site.video)).rejects.toThrow('The line broke')
     site.store.beforeWrite = () => undefined
     await expectClosed()
     await site.show(await put(), 2)
@@ -154,13 +179,13 @@ describe('nothing is opened', () => {
 
   it('as soon as nothing is shown, even if the link is still there', async () => {
     await site.show(null, 1)
-    expect(await site.store.list('links/')).toHaveLength(1)
+    expect(await site.video.list('links/')).toHaveLength(1)
     await expectClosed()
   })
 
   for (const [how, close] of [
-    ['ended', () => endLinks(site.store)],
-    ['withdrawn', () => withdraw(site.store)],
+    ['ended', () => endLinks(site.video)],
+    ['withdrawn', () => withdraw(site.video)],
   ] as const)
     it(`of a video that is playing while it is ${how}`, async () => {
       const reader = (await site.ask(video())).body?.getReader()
@@ -172,9 +197,7 @@ describe('nothing is opened', () => {
     })
 
   it('by another gate than the one that holds', async () => {
-    const now = await readNow(site.store)
-    if (!now) throw new Error('Nothing is shown')
-    await change(site.store, now.number, { ...now, gate: 'gate-2' })
+    await changeSite(site.store, 1, { gate: 'gate-2', isOpen: true })
     const { status, text } = await textOf(page)
     expect(status).toBe(503)
     expect(text).toContain('cannot be shown right now')

@@ -51,7 +51,7 @@ export const PlaceRow = ({
       {name}
       <br />
       <a href={href}>
-        {href.startsWith('/archive')
+        {href.startsWith('archive')
           ? 'Open in the archive'
           : 'Open on the review page'}
       </a>

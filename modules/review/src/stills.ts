@@ -3,7 +3,7 @@ import { mkdir, stat } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { stepNumber } from '@videocontrol/animation'
 import { ifThere, startFfmpeg, writeWhole } from '@videocontrol/command'
-import type { Version } from '@videocontrol/project'
+import { shotsIn, spanOf, type Version } from '@videocontrol/project'
 import { reviewIn } from '@/files'
 
 /** Wide enough for a big screen that shows two beside each other. */
@@ -30,6 +30,17 @@ export function seekTo(
 ): number {
   const picture = stepNumber(still, frameRate) - first
   return Math.max(0, (picture - 0.5) / frameRate)
+}
+
+/** The times of those that a version can show, in the order of the storyboard. */
+export function timesIn(
+  { pictures }: Version,
+  shots: readonly { still: number }[]
+): readonly number[] {
+  const { from, to } = spanOf(pictures)
+  return shots
+    .map(({ still }) => still)
+    .filter((still) => still >= from && still < to)
 }
 
 /** Makes those that are not there yet. Returns how many it made. */
@@ -61,4 +72,16 @@ export async function takeStills(
   }
   await Promise.all(Array.from({ length: AT_ONCE }, work))
   return missing.length
+}
+
+/** Where the first one is that a version shows. Undefined if it shows none. */
+export async function firstStill(
+  folder: string,
+  version: Version,
+  video: string
+): Promise<string | undefined> {
+  const [first] = timesIn(version, await shotsIn(folder))
+  if (first === undefined) return undefined
+  await takeStills(folder, version, video, [first])
+  return stillPath(folder, version.name, first)
 }

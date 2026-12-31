@@ -22,9 +22,11 @@ const COMMANDS = {
   },
   open: {
     about: [
-      'Shows the review in your browser. Only this computer can reach it.',
-      '--tailnet lets all devices in your tailnet (Tailscale) look, too. Only',
-      'your own devices can write.',
+      'Shows the review in your browser. Only this computer can reach it. The',
+      'menu leads to all other videos that lie beside this one. With the folder',
+      'that they are in, it begins with a list of them.',
+      '--tailnet lets all devices in your tailnet (Tailscale) look at all of',
+      'them, too. Only your own devices can write.',
       '--no-open only prints the address.',
     ],
     names: FOLDER,
@@ -70,7 +72,8 @@ const COMMANDS = {
   },
   publish: {
     about: [
-      'Puts the review online, where "online" in review/review.json says. Only',
+      'Puts the review online, where "online" in review/review.json says. Several',
+      'videos can share a place, each at an address of its own. Only',
       'those who are invited can see it, after they have logged in. It tries to',
       'get in without an invitation first, and shows nothing if that works.',
     ],
@@ -83,19 +86,21 @@ const COMMANDS = {
   },
   withdraw: {
     about: [
-      'Takes everything offline at once, and deletes the videos there. What',
-      'people wrote is kept, and who is invited stays so.',
+      'Takes the video offline at once, and deletes it there. What people wrote',
+      'is kept, and who is invited stays so. --everything does it for all videos',
+      'at the same place.',
     ],
     names: FOLDER,
-    options: {},
+    options: { everything: {} },
     read: (words: Words) => ({
       name: 'withdraw' as const,
       folder: words.named ?? '.',
+      everything: words.has('everything'),
     }),
   },
   invite: {
     about: [
-      'Lets somebody see what is online. They log in with the account that has',
+      'Lets somebody see the video online. They log in with the account that has',
       'this address. Nothing is sent to them. --me is for whoever directs.',
     ],
     names: FOLDER,

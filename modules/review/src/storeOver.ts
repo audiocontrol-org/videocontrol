@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import { HEADERS, say } from '@/answers'
+import { noAnswer } from '@/patiently'
 import { hashOf, type ReviewStore } from '@/store'
 
 export const STORE_PATH = '/store'
@@ -71,7 +72,7 @@ export const answerStore =
   }
 
 const silent = ({ status }: Response): Error =>
-  new Error(`The store did not answer (${status})`)
+  noAnswer(`The store did not answer (${status})`)
 
 /** A request that the gate takes for one of the director's commands. */
 export const requestWith = (

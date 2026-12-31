@@ -1,45 +1,63 @@
-/** Puts a review online, step by step. Nothing is shown before it was tried. */
+/** Puts a video online, step by step. Nothing is shown before it was tried. */
 import { readFile } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
 import { clearOthers } from '@/clear'
 import type { OnlinePlace } from '@/drivers/driver'
 import { fileAt } from '@/drivers/local'
-import { readEdition, readNow, withdraw } from '@/editions'
+import { change, readEdition, readNow, withdraw } from '@/editions'
 import { pageKey } from '@/pagesIn'
 import { putReview } from '@/put'
 import type { Described } from '@/review'
 import { clearFilms } from '@/share'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
+import { sectionOf } from '@/section'
+import { readSite, type Site } from '@/site'
+import { addName, videosIn } from '@/videos'
 import { belongTo, otherVideo } from '@/whose'
+import { checkPlace } from '@/drivers/check'
+import { strangersCannotOpen, type OtherVideo } from '@/drivers/checkOthers'
+import { findingsOf } from '@/drivers/finding'
+import { askAt } from '@/drivers/nothing'
 import {
-  closeIfOpen,
+  closeIfFound,
   isReady,
+  listed,
   mustChange,
   notReady,
-  TRIAL,
   tryPlaceWithTrial,
 } from '@/trial'
 
 type Files = ReadonlyMap<string, string>
 type Say = (text: string) => void
 
-export interface Publishing {
+/** A video at a place online. */
+export interface Connected {
   place: OnlinePlace
-  /** The files of the review's own pages, by their names. */
-  pages: Files
+  name: string
+  /** What the place keeps of it. */
+  section: ReviewStore
+  /** Where people open it, without a slash at the end. */
+  address: string
   /** Where the key to the place is kept. */
   keyFile: string
+}
+
+export interface Publishing extends Omit<
+  Connected,
+  'name' | 'section' | 'address'
+> {
+  /** The files of the review's own pages, by their names. */
+  pages: Files
   say: Say
 }
 
-/** Removes all editions, pages and videos that nobody can see any more. */
-async function clearOld(store: ReviewStore): Promise<void> {
-  const now = await readNow(store)
+/** Removes all editions and videos for friends that nobody can see any more. */
+async function clearOld(section: ReviewStore): Promise<void> {
+  const now = await readNow(section)
   const kept = [now?.edition, now?.before].filter((one) => one != null)
-  await clearOthers(store, KEYS.editions, kept)
-  if (now) await clearOthers(store, KEYS.gates, [now.gate])
-  await clearFilms(store)
+  await clearOthers(section, KEYS.editions, kept)
+  await clearFilms(section)
 }
 
 /** The video, and some of the pictures: all go the same way. */
@@ -55,28 +73,30 @@ const someOf = async (files: Files) =>
   )
 
 /** What is shown. Undefined if nothing is. */
-async function shownAt(store: ReviewStore) {
-  const edition = (await readNow(store))?.edition ?? null
+async function shownAt(section: ReviewStore) {
+  const edition = (await readNow(section))?.edition ?? null
   return edition === null
     ? undefined
-    : (await readEdition(store, edition))?.review
+    : (await readEdition(section, edition))?.review
 }
 
 const versionOf = ({ video }: Review): string =>
   video ? `version ${video.version}` : 'no video'
 
 /** What people see at a place after something went wrong. */
-async function seenAt({ store }: OnlinePlace): Promise<string> {
+async function seenAt({ store }: OnlinePlace, section?: ReviewStore) {
   try {
     const there = await store.gateThere()
     if (there === undefined) return 'Nothing was changed there'
-    const review = await shownAt(store)
-    if (!review || (await readNow(store))?.gate !== there) {
-      return 'Nobody sees anything there now'
+    const site = await readSite(store)
+    if (site?.gate !== there || !site.isOpen) {
+      const videos = await videosIn(store)
+      return `Nobody sees anything there now${videos.length === 0 ? '' : `. ${listed(videos)} can be seen again after a "publish" that finds nothing wrong`}`
     }
-    return review.title === TRIAL.title
-      ? 'Only a trial without your video is there'
-      : `People see "${review.title}" there, with ${versionOf(review)}`
+    const review = section && (await shownAt(section))
+    return review
+      ? `People see "${review.title}" there, with ${versionOf(review)}`
+      : 'Nobody sees this video there now'
   } catch {
     return 'It is not known what people see there now. "withdraw" closes it'
   }
@@ -84,14 +104,15 @@ async function seenAt({ store }: OnlinePlace): Promise<string> {
 
 /** Adds what people see now to whatever goes wrong. */
 async function tellingWhatIsSeen<Result>(
-  place: OnlinePlace,
+  { place, section }: Pick<Connected, 'place'> & { section?: ReviewStore },
   run: () => Promise<Result>
 ): Promise<Result> {
   try {
     return await run()
   } catch (error) {
     const problem = error instanceof Error ? error.message : String(error)
-    throw new Error(`${problem}\n${await seenAt(place)}`, { cause: error })
+    const seen = await seenAt(place, section)
+    throw new Error(`${problem}\n${seen}`, { cause: error })
   }
 }
 
@@ -102,13 +123,9 @@ export const notOurs = ({ address }: OnlinePlace, keyFile: string): Error =>
   )
 
 /** What holds at a place. Throws if it belongs to something else. */
-async function nowAt({ place, keyFile }: Publishing) {
+async function siteAt({ place, keyFile }: Publishing) {
   const { store } = place
-  if ((await store.gateThere()) !== undefined) {
-    // Left there by a trial that broke off
-    if ((await shownAt(store))?.title === TRIAL.title) await withdraw(store)
-    return readNow(store)
-  }
+  if ((await store.gateThere()) !== undefined) return readSite(store)
   if (await place.isEmpty()) return undefined
   throw notOurs(place, keyFile)
 }
@@ -129,82 +146,125 @@ async function installAt({ place, pages, say }: Publishing): Promise<void> {
 const sizeOf = (bytes: number): string =>
   `${(bytes / 1024 / 1024).toFixed(1)} MB`
 
-/** Tries a place that nobody uses, and leaves it closed. */
-export const tryPlace = (publishing: Publishing): Promise<void> =>
-  tellingWhatIsSeen(publishing.place, () => tryNow(publishing))
-
-async function tryNow(publishing: Publishing): Promise<void> {
+/** Installs the gate of this program and opens the place once it has passed. */
+async function installAndTry(
+  publishing: Publishing,
+  site: Site | undefined
+): Promise<void> {
   const { place, say } = publishing
-  const now = await nowAt(publishing)
-  if (now?.edition != null) {
-    throw new Error(
-      `A review is shown at ${place.address}. Trying everything would withdraw it, so use a site that nobody needs, or withdraw it first`
-    )
-  }
+  const { store, gate } = place
   await installAt(publishing)
   say('Trying to get in without an invitation')
-  await tryPlaceWithTrial(place, now)
-  await clearOld(place.store)
+  await tryPlaceWithTrial(place, site)
+  await clearOthers(store, KEYS.gates, [gate])
 }
 
-type Whole = Publishing & { described: Pick<Described, 'review' | 'files'> }
+/** Tries a place that nobody uses, and leaves nothing there but the login. */
+export const tryPlace = (publishing: Publishing): Promise<void> =>
+  tellingWhatIsSeen(publishing, async () => {
+    const { place } = publishing
+    const site = await siteAt(publishing)
+    const shown = await shownThere(place, site)
+    if (shown.length > 0) {
+      throw new Error(
+        `${listed(shown)} can be seen at ${place.address}. Trying everything would interrupt that, so use a site that nobody needs`
+      )
+    }
+    await installAndTry(publishing, site)
+  })
+
+type Whole = Publishing &
+  Connected & { described: Pick<Described, 'review' | 'files'> }
 
 /**
- * Shows a review instead of the one before, and returns what to say about it. If
- * it fails, the error says what people see.
+ * Shows a video instead of the version before, and returns what to say about it.
+ * If it fails, the error says what people see.
  */
 export const publish = (whole: Whole): Promise<string> =>
-  tellingWhatIsSeen(whole.place, () => publishNow(whole))
+  tellingWhatIsSeen(whole, () => publishNow(whole))
 
-async function ready(store: ReviewStore) {
-  const now = await readNow(store)
-  if (now) return now
-  throw new Error('The place has forgotten that it was tried')
+/** The videos that are shown at a place. Without a gate it has no store yet. */
+const shownThere = async ({ store }: OnlinePlace, site: Site | undefined) =>
+  site ? videosIn(store) : []
+
+/** The videos that are shown there, each with one of its files. */
+async function targetsIn(store: ReviewStore): Promise<readonly OtherVideo[]> {
+  return Promise.all(
+    (await videosIn(store)).map(async (one) => {
+      const found = await readEdition(sectionOf(store, one.name), one.edition)
+      return { ...one, files: Object.keys(found?.files ?? {}).slice(0, 1) }
+    })
+  )
+}
+
+/** Sees to it that the gate of this program is there, was tried and is open. */
+async function openPlace(publishing: Publishing): Promise<void> {
+  const { place, say } = publishing
+  const { store } = place
+  const site = await siteAt(publishing)
+  if (await isReady(place, site)) {
+    const missing = await place.missingForLogin()
+    if (missing.length > 0) throw notReady(missing)
+    return
+  }
+  const shown = await shownThere(place, site)
+  if (shown.length > 0)
+    say(`Nobody can watch ${listed(shown)} until the new login was tried`)
+  await installAndTry(publishing, site)
+  const targets = await targetsIn(store)
+  await closeIfFound(
+    place,
+    await findingsOf('A stranger gets nothing of the videos there', () =>
+      strangersCannotOpen(askAt(place), targets)
+    )
+  )
 }
 
 async function publishNow({
   described: { review, files },
   ...publishing
 }: Whole): Promise<string> {
-  const { place, say } = publishing
-  const { store, gate, address } = place
-  const now = await nowAt(publishing)
-  const shown = now?.edition ?? null
-  const there = shown === null ? undefined : (await shownAt(store))?.title
-  const other = otherVideo(place, there, review.title)
+  const { place, name, section, address, say } = publishing
+  const { store, closed, ask } = place
+  const there = (await siteAt(publishing)) && (await shownAt(section))?.title
+  const other = otherVideo({ address }, there, review.title)
   if (other !== undefined) {
-    throw new Error(`${other}. Name another site, or withdraw that one first`)
+    throw new Error(
+      `${other}. Choose another name for this one in review/review.json, or withdraw that one first`
+    )
   }
-  if (!(await isReady(place, now))) {
-    await installAt(publishing)
-    say('Trying to get in without an invitation')
-    await tryPlaceWithTrial(place, now)
-  } else {
-    const missing = await place.missingForLogin()
-    if (missing.length > 0) throw notReady(missing)
-  }
+  await openPlace(publishing)
   // A new version does not end what people are talking about
-  const { number, edition: before, takesComments } = await ready(store)
+  const now = await readNow(section)
+  const seen = now?.number ?? 0
+  const before = now?.edition ?? null
+  const takesComments = now?.takesComments ?? false
 
-  await belongTo(store, review.title)
+  const left = await belongTo(section, review.title)
+  await addName(store, name)
   say('Uploading the review')
   // All that could go wrong comes before the review is shown
-  const looked = { earlier: await place.earlier(), files: await someOf(files) }
-  const edition = await putReview(store, { review, files })
-  await mustChange(store, number, {
-    ...{ edition, before, gate, takesComments },
-  })
+  const looked = {
+    ...{ earlier: await place.earlier(), files: await someOf(files) },
+    others: (await targetsIn(store)).filter((one) => one.name !== name),
+  }
+  const edition = await putReview(section, { review, files })
+  await mustChange(change(section, seen, { edition, before, takesComments }))
   say('Trying once more to get in without an invitation')
-  await closeIfOpen(place, { ...looked, edition, title: review.title })
-  await clearOld(store)
+  const found = await checkPlace({
+    ...{ address: place.address, store, closed, ask, name, isForTests: false },
+    ...{ ...looked, edition, title: review.title },
+  })
+  await closeIfFound(place, found, section)
+  await clearOld(section)
   const sizes: Record<string, number> =
-    (await readEdition(store, edition))?.files ?? {}
+    (await readEdition(section, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
-  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it`
+  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it${left === undefined ? '' : `. Whoever was invited to "${left}", which had this name before, is not invited to this one`}`
 }
 
-/** Closes the review first, and deletes it then. Those invited stay so. */
-export async function takeAway(store: ReviewStore): Promise<void> {
-  await withdraw(store)
-  await clearOld(store)
+/** Closes a video first, and deletes it then. Those invited stay so. */
+export async function takeAway(section: ReviewStore): Promise<void> {
+  await withdraw(section)
+  await clearOld(section)
 }

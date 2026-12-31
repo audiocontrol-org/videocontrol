@@ -185,6 +185,6 @@ it('refuses settings that it does not understand', async () => {
     { ways: ['password'] },
     { color: 'red' },
   ])
-    await expect(connect(changed)).rejects.toThrow('review.json')
+    await expect(connect(changed)).rejects.toThrow('describes the place')
   expect(commands).toEqual([])
 })

@@ -3,7 +3,15 @@ import { rmSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Page as OpenReview } from '@videocontrol/command'
 import { chromium, type Browser, type Page } from 'playwright'
-import { afterAll, beforeAll, describe as group, expect, it, vi } from 'vitest'
+import {
+  afterAll,
+  beforeAll,
+  describe as group,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from 'vitest'
 import { COLORS, colorOf, coloredVideo, START } from '@/e2e/colors'
 import { open } from '@/e2e/open'
 import { describe } from '@/review'
@@ -83,6 +91,15 @@ group('the page', () => {
     }))
   const button = (page: Page, name: string | RegExp) =>
     page.getByRole('button', { name })
+
+  it('shows the first picture of the storyboard until the video plays', async () => {
+    const page = await look()
+    const poster = await page.locator('video').getAttribute('poster')
+    const shot = await page.locator('.strip img').first().getAttribute('src')
+    expect(poster).toBe(shot)
+    expect(poster).toContain('still-1.jpg')
+    await page.close()
+  })
 
   it('leads from shots and scenes to their time in the video', async () => {
     const page = await look()
@@ -216,6 +233,8 @@ it('is a command that shows the review until it is ended', async () => {
     [from('../dist/cli.js'), 'open', video.folder, '--no-open'],
     { stdio: ['ignore', 'pipe', 'inherit'] }
   )
+  // Or a test that fails would never end
+  onTestFinished(() => void child.kill())
   const closed = new Promise((done) => child.on('close', done))
   const address = await new Promise<string>((found) =>
     child.stdout.on('data', (data) => {
@@ -227,7 +246,7 @@ it('is a command that shows the review until it is ended', async () => {
   expect(await response.json()).toMatchObject({
     ...{ title: 'Three Colors', video: { from: START, to: START + 3 } },
   })
-  expect(await (await fetch(address)).text()).toContain('/page/page.js')
+  expect(await (await fetch(address)).text()).toContain('page/page.js')
   child.kill('SIGINT')
   expect(await closed).toBe(0)
 })

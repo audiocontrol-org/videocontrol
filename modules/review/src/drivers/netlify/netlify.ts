@@ -85,7 +85,7 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
     const { site, ways } = readShape(
       settingsShape,
       given,
-      '"online" in review/review.json'
+      'The file that describes the place'
     )
     const { program, run, ask, wait } = outside
     const api = async <Shape extends z.ZodType>(
