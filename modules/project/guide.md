@@ -67,7 +67,9 @@ Nobody is asked for a list of what they want from their videos. Listen for it, s
 - **Your own sketches and try-outs go there, too,** also those that nobody chose. Then everybody can come back to them.
 - **If you cannot tell an idea from a wish,** put it there and ask whether it is meant for the video. A wish still goes the way above.
 - **Take nothing out, and change no words, unless the director says which.** The files are not in Git, so what is deleted is gone.
-- **Only the director sees all of it.** Guests see what a round or a design in `foundations.json` names from there, and what the director shows them on the page. Say so, and wait for a yes, before you name something there for the first time.
+- **Everybody who is invited sees it,** online after the next `publish`, because they work on the video together. Say so when you put something there.
+- **Some things are only for the director.** If they say so, or if something seems private, such as a rough recording or a story about somebody, add it with `--keep`, and say that. Nobody else sees it then, and it never goes online. The director can share it on the page. Do not share it for them, and do not name it in a round or in `foundations.json`.
+- **An idea from a comment** goes there only when the director says so.
 - **To choose from it, make a round** whose options name what is in there with `scrap`. The README of `@videocontrol/review` shows how. Films can be compared there.
 
 ## The map of the work

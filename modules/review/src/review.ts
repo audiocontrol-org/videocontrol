@@ -311,6 +311,7 @@ export async function describe(folder: string): Promise<Described> {
         }))
       ),
       ...{ assets, questions },
+      keptBack: 0,
       scrapbook: await describeScraps(folder, groups, add, (id) =>
         knownOf(id, rounds, questions)
       ),

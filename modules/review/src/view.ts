@@ -104,12 +104,10 @@ export interface Scrap {
     | { type: 'note'; text: string }
     /** Its file is not on this computer. */
     | { type: 'missing'; path: string }
-  /** Why guests see it. Undefined if they do not. */
-  seen:
-    | { by: 'round'; round: number }
-    | { by: 'foundations' }
-    | { by: 'director' }
-    | undefined
+  /** Only the director sees it then. */
+  isKept: boolean
+  /** What shows it besides the scrapbook. */
+  namedIn: { by: 'round'; round: number } | { by: 'foundations' } | undefined
   /** Undefined if nobody was asked about it. */
   fate: Fate | undefined
 }
@@ -142,6 +140,8 @@ export interface Review {
   questions: readonly Question[]
   /** The newest first. */
   scrapbook: readonly ScrapGroup[]
+  /** How many scraps are not in this copy. Only the director learns of it. */
+  keptBack: number
   /** The oldest first. */
   rounds: readonly Round[]
   /** What the director can lock on the page now. */

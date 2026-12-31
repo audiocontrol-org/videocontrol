@@ -32,6 +32,8 @@ export interface NewScrap {
   alt: string | undefined
   /** The time of the picture of a film. */
   still: number | undefined
+  /** Only the director sees it then. */
+  keep: boolean
 }
 
 /** A name for files and addresses that nothing has yet. */
@@ -116,11 +118,12 @@ export async function addScrap(
       about.type === 'scrap' ? [about.scrap] : []
     ),
   ])
-  const { group, title, note, is } = scrap
-  const added: WrittenScrap =
+  const { group, title, note, is, keep } = scrap
+  const made: WrittenScrap =
     'text' in is
       ? { id: newId(title, taken), name: title, note, text: is.text }
       : await keepFile(folder, resolve(here, is.file), scrap, taken)
+  const added = keep ? { ...made, kept: true } : made
   const isThere = groups.some(({ name }) => name === group)
   const at = new Date().toISOString().slice(0, 10)
   await writeScrapbook(

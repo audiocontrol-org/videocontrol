@@ -37,7 +37,7 @@ export interface CheckedPlace {
   edition: string
   title: string
   files: ReadonlyMap<string, StoredFile>
-  /** The ids of files that guests may not see. They must not be there. */
+  /** The ids of files that only the director may see. They must not be there. */
   hidden: readonly string[]
   /** Whether nobody uses it, so that the video can be withdrawn. */
   isForTests: boolean

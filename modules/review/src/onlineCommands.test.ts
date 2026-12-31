@@ -401,14 +401,14 @@ describe('a smaller copy', () => {
     expect(await filmAt()).toBe('0 to 10')
   })
 
-  it('is what goes online of a film in the scrapbook, if guests see it', async () => {
+  it('is what goes online of a film in the scrapbook, if it is not kept', async () => {
     const films = ['boat', 'secret'].map((id) => {
       const file = `review/scrapbook/${id}.mp4`
       const still = `review/scrapbook/${id}.jpg`
       video.write(file, `the film ${id}`)
       video.write(still, 'a still')
-      const shown = id === 'boat' || undefined
-      return { id, name: id, file, still, length: 3, shown }
+      const kept = id === 'secret' || undefined
+      return { id, name: id, file, still, length: 3, kept }
     })
     video.write('review/scrapbook.json', [
       { name: 'Ideas', at: '2027-01-02', scraps: films },
@@ -426,6 +426,20 @@ describe('a smaller copy', () => {
     const film = await inside().get(key)
     expect(new TextDecoder().decode(film?.value)).toBe('small boat')
     expect((await inside().list('')).join()).not.toContain('secret')
+  })
+
+  it('says which films of the scrapbook could not go along', async () => {
+    const lost = { id: 'gone', name: 'The far shore', length: 3 }
+    const file = 'review/scrapbook/gone.mp4'
+    video.write('review/scrapbook.json', [
+      {
+        ...{ name: 'Ideas', at: '2027-01-02' },
+        scraps: [{ ...lost, file, still: 'review/scrapbook/gone.jpg' }],
+      },
+    ])
+    const { status, err } = await runHere('publish')
+    expect(status).toBe(0)
+    expect(err).toMatch(/Not on this computer.*"The far shore"/)
   })
 
   it('is what friends get, too', async () => {

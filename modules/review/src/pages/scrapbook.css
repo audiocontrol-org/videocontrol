@@ -31,7 +31,7 @@
   gap: 0;
 }
 .scrap .respond > .controls .solid,
-.showing .plain {
+.keeping .plain {
   border: 0;
   padding: 0;
   min-width: 0;
@@ -42,10 +42,10 @@
   text-underline-offset: 4px;
 }
 /* A finger needs more than the height of the words */
-.showing .plain {
+.keeping .plain {
   min-height: 44px;
 }
-.showing {
+.keeping {
   display: flex;
   flex-wrap: wrap;
   align-items: center;

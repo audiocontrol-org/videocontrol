@@ -183,8 +183,13 @@ export async function publishReview(
   say('Reading the video and its stills')
   const { review, shown, ...described } = await makeReview(folder)
   // No copy is made of what stays here
-  const sent = toSend({ review, files: described.files }).files
-  const films = await filmsToSend(connected, sent, say)
+  const sent = toSend({ review, files: described.files })
+  if (sent.missing.length > 0) {
+    say(
+      `Not on this computer, so nobody sees it online: ${listed(sent.missing.map((title) => ({ title })))}`
+    )
+  }
+  const films = await filmsToSend(connected, sent.files, say)
   const files = new Map([...described.files, ...films])
   if (shown) {
     const { version, video } = shown

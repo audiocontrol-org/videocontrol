@@ -20,6 +20,7 @@ const TRIAL: Omit<Review, 'title'> = {
   ...{ video: undefined, acts: [], map: [], openings: [], agreed: [] },
   ...{ documents: [], assets: [], questions: [], rounds: [], lockable: [] },
   scrapbook: [],
+  keptBack: 0,
   ...{ entry: 0, edition: null },
 }
 

@@ -72,8 +72,9 @@ const COMMANDS = {
     about: [
       'Puts something into the scrapbook that is not part of the video: a film,',
       'a picture, a sound or a note. Nothing in there counts as decided, and',
-      'only the director sees it. The page plays a film from its beginning, and',
-      'shows one picture of it before, from the middle or from --still.',
+      'everybody who is invited sees it, online after the next "publish". With',
+      '--keep only the director does, until they share it on the page. A film',
+      'has a picture from its middle, or from --still.',
     ],
     names: FOLDER,
     options: {
@@ -84,9 +85,11 @@ const COMMANDS = {
       note: { example: '"Too dark at the end"' },
       alt: { example: '"A boat on dark water"' },
       still: { example: '12.5' },
+      keep: {},
     },
     read: (words: Words) => ({
       name: 'scrap' as const,
+      keep: words.has('keep'),
       folder: words.named ?? '.',
       group: words.need('group'),
       title: words.need('name'),

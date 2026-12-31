@@ -23,11 +23,12 @@ export const findScrap = <One extends { id: string }>(
 export const scrapOf = ({ scrapbook }: Book, id: string): Scrap | undefined =>
   findScrap(scrapbook, id)
 
-/** What shows a scrap to guests, so that the director cannot hide it alone. */
-export function shownIn({ seen }: Pick<Scrap, 'seen'>): string | undefined {
-  if (!seen || seen.by === 'director') return undefined
-  return seen.by === 'round' ? `round ${seen.round}` : 'the foundations'
-}
+/** What else shows a scrap, so that the director cannot keep it. */
+export const shownIn = ({
+  namedIn,
+}: Pick<Scrap, 'namedIn'>): string | undefined =>
+  namedIn &&
+  (namedIn.by === 'round' ? `round ${namedIn.round}` : 'the foundations')
 
 export const filesOf = ({ is }: Scrap): readonly string[] => {
   switch (is.type) {
@@ -46,18 +47,18 @@ export const filesOf = ({ is }: Scrap): readonly string[] => {
 export const isInBook = (book: Book, about: About): boolean =>
   about.type !== 'scrap' || scrapOf(book, about.scrap) !== undefined
 
-/** What guests may see of a review. They do not learn that there is more. */
-function forGuests(review: Review): Review {
+/** What others may see of a review. They do not learn that there is more. */
+function forOthers(review: Review): Review {
   const scrapbook = review.scrapbook
     .map((group) => ({
       ...group,
       scraps: group.scraps.filter(
-        ({ seen, is }) => seen !== undefined && is.type !== 'missing'
+        ({ isKept, is }) => !isKept && is.type !== 'missing'
       ),
     }))
     .filter(({ scraps }) => scraps.length > 0)
   return {
-    ...{ ...review, scrapbook },
+    ...{ ...review, scrapbook, keptBack: 0 },
     rounds: review.rounds.map((round) => ({
       ...round,
       items: round.items.map((item) => ({
@@ -73,7 +74,7 @@ function forGuests(review: Review): Review {
 export const reviewFor = (
   { isDirector }: Pick<Account, 'isDirector'>,
   review: Review
-): Review => (isDirector ? review : forGuests(review))
+): Review => (isDirector ? review : forOthers(review))
 
 /** Whether a file can be given out with a review as somebody sees it. */
 const goesWith = (review: Review): ((id: string) => boolean) => {
@@ -92,30 +93,40 @@ export async function maySeeFile(
   return review !== undefined && goesWith(reviewFor(me, review))(id)
 }
 
+/** What leaves this computer. */
+export interface Sending {
+  review: Review
+  files: ReadonlyMap<string, string>
+  /** The names of scraps that others would see if their files were here. */
+  missing: readonly string[]
+}
+
 /**
- * What of a review leaves this computer: only what guests may see. Throws if
- * something of that is not there.
+ * What of a review leaves this computer: only what others may see. Throws if a
+ * round or a design shows something that is not there.
  */
 export function toSend({
   review,
   files,
-}: {
-  review: Review
-  files: ReadonlyMap<string, string>
-}): { review: Review; files: ReadonlyMap<string, string> } {
-  for (const scrap of scrapsOf(review.scrapbook)) {
-    const { name, is } = scrap
+}: Pick<Sending, 'review' | 'files'>): Sending {
+  const all = scrapsOf(review.scrapbook)
+  const missing = []
+  for (const scrap of all) {
+    const { name, is, isKept } = scrap
+    if (is.type !== 'missing' || isKept) continue
     const where = shownIn(scrap)
-    // One that only the director shows is left out, and nobody misses it
-    if (is.type !== 'missing' || where === undefined) continue
-    throw new Error(
-      `Guests see "${name}" in ${where}, and its file is not on this computer: ${is.path}. Put it there, or take it out of there`
-    )
+    if (where !== undefined) {
+      throw new Error(
+        `"${name}" is in ${where}, and its file is not on this computer: ${is.path}. Put it there, or take it out of there`
+      )
+    }
+    missing.push(name)
   }
-  const shown = forGuests(review)
-  const goes = goesWith(shown)
+  const sent = forOthers(review)
+  const goes = goesWith(sent)
   return {
-    review: shown,
+    review: { ...sent, keptBack: all.filter(({ isKept }) => isKept).length },
     files: new Map([...files].filter(([id]) => goes(id))),
+    missing,
   }
 }
