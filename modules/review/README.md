@@ -59,6 +59,8 @@ This uses [Netlify](https://www.netlify.com), with an account of your own. You s
 
    The name is the end of its address, `https://my-videos.netlify.app/paper-boat/`. Keep it, or the links that people have stop working.
 
+   A large video takes long to load on a phone, and costs more to send. With `"smaller": true` beside the name, a smaller copy of the same version goes online, and friends get it as well. It is made once, with ffmpeg, and lies beside the original in `versions`. On your own computer you still see the original.
+
 5. Run `publish`. The first time, it puts only the login there, and says what you still have to do on Netlify's website, with the address of the page: enable Identity, add Google and GitHub under "External providers", and set "Registration" to "Open". Open means that anybody can have an account there. Your own list decides who sees the review.
 6. Run `publish` again, and invite yourself and others:
 

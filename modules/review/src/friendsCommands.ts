@@ -10,6 +10,7 @@ import {
 } from '@/onlineCommands'
 import { clearFilms, endLinks, shareFilm } from '@/share'
 import { readSite } from '@/site'
+import { fileToSend } from '@/smaller'
 import { firstStill } from '@/stills'
 import { isReady } from '@/trial'
 
@@ -19,7 +20,7 @@ export async function shareVersion(
 ): Promise<void> {
   const { here, out, err } = surroundings
   const folder = resolve(here, named)
-  const { place, section, address, title } = await shownNow(
+  const { place, section, address, title, ...online } = await shownNow(
     { folder },
     surroundings
   )
@@ -28,7 +29,7 @@ export async function shareVersion(
       `What is at ${address} was put there by another version of this package, or with other settings. Publish it once more first`
     )
   }
-  const path = await keptVideo(folder, version)
+  const video = await keptVideo(folder, version)
   const link = await linkIn(section)
   if (link && link.version !== version) {
     throw new Error(
@@ -39,9 +40,11 @@ export async function shareVersion(
   if (key === undefined) {
     // Left there by an upload that broke off
     await clearFilms(section)
-    err.write('Uploading the video\n')
+    const say = (text: string) => err.write(`${text}\n`)
+    const path = await fileToSend(online, { folder, version, video }, say)
+    say('Uploading the video')
     const kept = (await versionsIn(folder)).find(({ name }) => name === version)
-    const picture = kept && (await firstStill(folder, kept, path))
+    const picture = kept && (await firstStill(folder, kept, video))
     key = await shareFilm(section, { path, picture, title, version })
   }
   out.write(
