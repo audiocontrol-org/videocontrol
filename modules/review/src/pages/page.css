@@ -189,7 +189,7 @@ blockquote {
   gap: 16px;
   align-items: flex-start;
 }
-.thing img {
+.thing > .see {
   flex: 0 0 128px;
   width: 128px;
 }
@@ -237,7 +237,9 @@ summary .small {
 .chosen {
   position: relative;
 }
-.chosen svg {
+.chosen > svg {
+  /* The picture below it can be opened */
+  pointer-events: none;
   position: absolute;
   inset: 0;
   width: 100%;
