@@ -5,6 +5,7 @@
   padding: clamp(20px, 5vw, 68px);
 }
 .screen {
+  --rule: 1.5px solid #85898d;
   min-height: min(554px, calc(100vh - 40px));
   padding: clamp(28px, 6vw, 80px);
   display: flex;
@@ -58,4 +59,42 @@
   .way {
     max-width: none;
   }
+}
+.videos {
+  margin-top: 14px;
+  border-top: var(--rule);
+}
+.videos li {
+  border-bottom: var(--rule);
+}
+.videos a {
+  display: block;
+  padding: 16px 0 18px;
+  font-size: clamp(28px, 3vw, 40px);
+  font-stretch: 75%;
+  font-weight: 650;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+.videos a:hover {
+  text-decoration: underline;
+}
+.visitor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  font-size: 15px;
+  color: #d6d8d7;
+  overflow-wrap: anywhere;
+}
+.visitor button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--light);
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }

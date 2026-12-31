@@ -18,7 +18,7 @@ beforeAll(async () => {
   video = await coloredVideo()
   review = await openOnline(video.folder, {})
   const [{ name }] = await versionsIn(video.folder)
-  const key = await shareFilm(review.site.store, {
+  const key = await shareFilm(review.site.video, {
     ...{ path: await keptVideo(video.folder, name), version: name },
     picture: join(video.folder, STILLS, name, `${START}.jpg`),
     title: 'Boats & "Waves"',
@@ -130,7 +130,7 @@ it('says that the link has ended, and that something is wrong', async () => {
   await page.reload()
   await heading('The video cannot be shown right now')
   review.site.store.answers = true
-  await endLinks(review.site.store)
+  await endLinks(review.site.video)
   await page.reload()
   await heading('This link has ended')
   await page.getByText('can give you a new one').waitFor()

@@ -18,6 +18,16 @@ export function takeFromAddress(): URLSearchParams | undefined {
   return new URLSearchParams(hash.slice(1))
 }
 
+/**
+ * For a page that somebody sees who was in already, and has logged in once more
+ * in another window. Whether it leaves for where they wanted to go.
+ */
+export function goesOnToGoal(): boolean {
+  if (!takeFromAddress()) return false
+  location.reload()
+  return true
+}
+
 /** Shared by all windows, because a login may come back in another one. */
 const BEGUN = 'login begun'
 /** In milliseconds. Longer than anybody needs to log in. */

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { errorMessage } from '@videocontrol/video-core'
-import { takeFromAddress } from '@/door/goal'
+import { goesOnToGoal } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
 import { Archive } from '@/pages/Archive'
 import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
@@ -68,17 +68,17 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
   )
 }
 
-const PATHS: readonly PagePath[] = ['/foundations', '/archive', '/responses']
+const PATHS: readonly PagePath[] = ['foundations', 'archive', 'responses']
 
 function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {
-    case '/':
+    case './':
       return <ReviewPage review={shown} />
-    case '/foundations':
+    case 'foundations':
       return <Foundations review={shown} />
-    case '/archive':
+    case 'archive':
       return <Archive review={shown} />
-    case '/responses':
+    case 'responses':
       return shown.me.isDirector ? (
         <Responses shown={shown} />
       ) : (
@@ -89,7 +89,8 @@ function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
 
 function App({ first }: { first: Shown }): JSX.Element {
   const [shown, setShown] = useState<Shown>(first)
-  const page = PATHS.find((path) => path === location.pathname) ?? '/'
+  const page =
+    PATHS.find((path) => location.pathname.endsWith(`/${path}`)) ?? './'
   const narrow = useNarrow()
   const items = useMemo(() => itemsOf(page, shown), [page, shown])
   useEffect(() => {
@@ -145,17 +146,16 @@ const Problem = ({ text }: { text: string }): JSX.Element => (
 )
 
 async function load(): Promise<Shown> {
-  const response = await fetch('/review.json')
+  const response = await fetch('review.json')
   if (!response.ok) throw new Error(await response.text())
   return response.json()
 }
 
-// Somebody who was in already has logged in once more, in another window
-takeFromAddress()
 const place = document.getElementById('review')
 if (!place) throw new Error('The page has no place for the review')
 const root = createRoot(place)
-load().then(
-  (shown) => root.render(<App first={shown} />),
-  (error: unknown) => root.render(<Problem text={errorMessage(error)} />)
-)
+if (!goesOnToGoal())
+  load().then(
+    (shown) => root.render(<App first={shown} />),
+    (error: unknown) => root.render(<Problem text={errorMessage(error)} />)
+  )

@@ -6,7 +6,7 @@ import { fileAt, localPlace, makeReview } from '@/drivers/local'
 import { createGate, type Gate } from '@/gate'
 import { listenerOf } from '@/http'
 import { fakeLogin } from '@/login.fakes'
-import { fakeSite, type FakeSite } from '@/online.fakes'
+import { BOAT, fakeSite, type FakeSite } from '@/online.fakes'
 import { putReview } from '@/put'
 
 const built = (path: string): string =>
@@ -31,13 +31,14 @@ export async function openOnline(
   folder: string,
   people: Readonly<Record<string, string>>,
   takesComments = false
-): Promise<Page & { site: FakeSite; edition: string }> {
+): Promise<Page & { top: string; site: FakeSite; edition: string }> {
   const pages = {
     page: (name: string) => fileAt(built(`page/${name}`)),
     door: (name: string) => fileAt(built(`door/${name}`)),
   }
   const site = fakeSite(pages, fakeLogin(people))
-  const edition = await putReview(site.store, await makeReview(folder))
+  const edition = await putReview(site.video, await makeReview(folder))
   await site.show(edition, 0, null, takesComments)
-  return { ...(await serve(site.gate)), site, edition }
+  const { url: top, close } = await serve(site.gate)
+  return { url: `${top}${BOAT}/`, top, close, site, edition }
 }

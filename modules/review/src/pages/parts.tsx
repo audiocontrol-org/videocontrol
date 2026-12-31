@@ -8,7 +8,7 @@ import type { SceneState } from '@/view'
 /** Gives the address of a file of the review, in the edition that is shown. */
 export function useFileUrl(): (id: string) => string {
   const { edition } = useTalking()
-  return (id) => addressOf(edition, id)
+  return (id) => `.${addressOf(edition, id)}`
 }
 
 /** A picture of the review, by the id of its file. */

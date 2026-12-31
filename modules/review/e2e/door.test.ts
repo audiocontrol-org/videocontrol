@@ -16,7 +16,7 @@ beforeAll(async () => {
   review = await openOnline(video.folder, {
     ...{ Google: 'sam@example.com', GitHub: 'sam.other@example.com' },
   })
-  await invite(review.site.store, {
+  await invite(review.site.video, {
     ...{ email: 'sam@example.com', name: 'Sam', isDirector: false },
   })
   browser = await chromium.launch()

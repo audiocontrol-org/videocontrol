@@ -69,7 +69,7 @@ beforeAll(async () => {
     [people.Google, 'Sam', false],
     [people.GitHub, 'Robin', true],
   ] as const)
-    await invite(review.site.store, { email, name, isDirector })
+    await invite(review.site.video, { email, name, isDirector })
   browser = await chromium.launch()
   sam = await enter('Google')
   robin = await enter('GitHub', 'responses')
@@ -82,7 +82,7 @@ afterAll(async () => {
 
 const fetchIt = () =>
   fetchWritten({
-    ...{ folder: video.folder, store: review.site.store },
+    ...{ folder: video.folder, store: review.site.video },
     screener: {
       screen: async (text) => (text === HARMFUL ? 'instruction' : 'pass'),
     },
@@ -148,8 +148,10 @@ it('shows what became of a decision at each point', async () => {
 it('shows the answer in the next version, and what was decided', async () => {
   const answer = { id: 'wind', name: 'More wind', answers: [1] }
   video.write('review/rounds.json', [round(storm), round(answer, 'Wind')])
-  const { store } = review.site
-  const next = await putReview(store, await makeReview(video.folder))
+  const next = await putReview(
+    review.site.video,
+    await makeReview(video.folder)
+  )
   await review.site.show(next, 1, review.edition, true)
   await sam.reload()
   await sam.locator('#round-2').getByText('“More wind”').waitFor()

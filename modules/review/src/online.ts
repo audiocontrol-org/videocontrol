@@ -28,6 +28,7 @@ import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
 import { PAGE_TYPES } from '@/types'
 import { namesIn, videosIn } from '@/videos'
+import { VIDEOS, type VideoHere } from '@/videosHere'
 import type { Account } from '@/view'
 
 export interface OnlineSite {
@@ -102,8 +103,6 @@ async function enter(
     : answerWith(await begin(store, proven, seats))
 }
 
-const VIDEOS = '/videos.json'
-
 /** The same request to a video as if it were alone. */
 const inVideo = (request: Request, rest: string): Request => {
   const { origin, search } = new URL(request.url)
@@ -152,7 +151,7 @@ export function createOnlineGate(site: OnlineSite): Gate {
   }
 
   /** The videos that somebody can open. None for a stranger. */
-  async function videosFor(request: Request) {
+  async function videosFor(request: Request): Promise<readonly VideoHere[]> {
     const [place, session] = await Promise.all([
       siteNow(),
       sessionOf(store, request),

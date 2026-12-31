@@ -43,7 +43,7 @@ export const Archive = ({ review }: { review: Review }): JSX.Element => {
       {rounds.length > 0 && (
         <p>
           Do you want to come back to one of these?{' '}
-          <a href="/#video">Write about the whole video</a> on the review page.
+          <a href="./#video">Write about the whole video</a> on the review page.
         </p>
       )}
     </>

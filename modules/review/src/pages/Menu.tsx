@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
+import { logOut } from '@/door/visitor'
 import type { PageLink, PagePath } from '@/pages/contents'
-import { logOut, useTalking } from '@/pages/talking'
+import { useTalking } from '@/pages/talking'
+import { videosHere } from '@/videosHere'
 import type { Review } from '@/view'
 
 export interface MenuItem {
@@ -38,10 +40,23 @@ function useInView(items: readonly MenuItem[]): string | undefined {
 function LogOut(): JSX.Element | null {
   const { me } = useTalking()
   const [problem, setProblem] = useState<string>()
+  const [hasOthers, setHasOthers] = useState(false)
+  useEffect(() => {
+    if (!me.isLoggedIn) return
+    videosHere().then(
+      (videos) => setHasOthers(videos.length > 1),
+      (error: unknown) => setProblem(errorMessage(error))
+    )
+  }, [me.isLoggedIn])
   if (!me.isLoggedIn) return null
   return (
     // The list stays open, or nobody would see what went wrong
     <div className="menu-out" onClick={(event) => event.stopPropagation()}>
+      {hasOthers && (
+        <a className="jump" href="/">
+          Your videos
+        </a>
+      )}
       <span className="small">You are logged in as {me.name}</span>
       <button
         type="button"
@@ -72,7 +87,7 @@ export function Menu({
   const [open, setOpen] = useState(false)
   const inView = useInView(items)
   // The other pages have a main heading of its own
-  const Title = page === '/' ? 'h1' : 'div'
+  const Title = page === './' ? 'h1' : 'div'
   return (
     <div className="side">
       <div className="menu-head">

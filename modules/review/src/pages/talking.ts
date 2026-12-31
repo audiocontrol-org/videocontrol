@@ -49,25 +49,19 @@ async function post(path: string, body: object): Promise<Response> {
   return response
 }
 
-/** Ends the login of this browser. */
-export async function logOut(): Promise<void> {
-  await post('/logout', {})
-  location.assign('/')
-}
-
 /** Sends a comment, and returns what one may read from then on. */
 export const sendComment = async (sent: Sent): Promise<Talk> =>
-  (await post('/comments', sent)).json()
+  (await post('comments', sent)).json()
 
 /** Decides whether others get a comment, and returns the same. */
 export const sendJudgement = async (
   key: string,
   passes: boolean
-): Promise<Talk> => (await post('/screened', { key, passes })).json()
+): Promise<Talk> => (await post('screened', { key, passes })).json()
 
 /** Sends a decision, and returns the review as it is then. */
 export const sendPress = async (sent: SentPress): Promise<Shown> =>
-  (await post('/decisions', sent)).json()
+  (await post('decisions', sent)).json()
 
 /** Sends, and says that it is on its way or why it did not work. */
 export function useSending() {

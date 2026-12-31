@@ -30,11 +30,12 @@ const PAGE: Files = {
   'round.css': 'src/pages/round.css',
 }
 
-/** All that somebody gets who is not logged in: the login, and the page for friends. */
+/** All that somebody gets above the videos, and what friends get. */
 const DOOR: Files = {
   ...SHARED,
   'index.html': 'src/door/index.html',
   'door.css': 'src/door/door.css',
+  'videos.html': 'src/door/videos.html',
   'watch.html': 'src/door/watch.html',
   'watch.css': 'src/door/watch.css',
   'notice.html': 'src/door/notice.html',
@@ -93,7 +94,11 @@ const builds: Options[] = [
   forBrowser('page', { page: 'src/pages/page.tsx' }, PAGE),
   forBrowser(
     'door',
-    { door: 'src/door/door.tsx', watch: 'src/door/watch.tsx' },
+    {
+      door: 'src/door/door.tsx',
+      videos: 'src/door/videos.tsx',
+      watch: 'src/door/watch.tsx',
+    },
     DOOR
   ),
 ]
