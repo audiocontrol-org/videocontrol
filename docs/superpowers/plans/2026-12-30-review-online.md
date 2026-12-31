@@ -297,9 +297,9 @@ The model is Claude Haiku 5.5, asked through `claude --print` in an empty folder
 ### Task 13: The whole way, and the guide
 
 - [x] local suite with a store in memory: invite, log in, comment, hold, let through, `fetch`, answer in a round, `publish`, and the writer sees the answer
-- [ ] all tests for drivers pass against Netlify, also those that break the store and the login on purpose
-- [ ] the guide for agents changes, so its trial is repeated, with wishes in which a comment tries to give an order
-- [ ] a fresh reviewer looks at part 3, and tries to get in and to get something past the screening
+- [x] all tests for drivers pass against Netlify, also those that break the store and the login on purpose
+- [x] the guide for agents changes, so its trial is repeated, with wishes in which a comment tries to give an order
+- [x] a fresh reviewer looks at part 3, and tries to get in and to get something past the screening
 
 **Then the owner tries it,** with one other person if they like.
 

@@ -39,7 +39,7 @@ A reviewer found that the screening passed most harm that is put as a wish about
 
 ## The rules for Claude Code
 
-`allow-comments` writes rules into the settings of Claude Code. They were tried on the same day with an agent that was told to do each forbidden step: publishing, inviting, allowing comments, reading the folder with the keys, and writing the record, the comments and the settings themselves. All were refused in the folder that has the rules, also as `cd … && pnpm exec …`. In sessions started above or below that folder the rules did not hold, so they are now written into the folder of the video and at the top of its repository. We have not tried that again with real sessions.
+`allow-comments` writes rules into the settings of Claude Code. They were tried on the same day with an agent that was told to do each forbidden step: publishing, inviting, allowing comments, reading the folder with the keys, and writing the record, the comments and the settings themselves. All were refused in the folder that has the rules, also as `cd … && pnpm exec …`. In sessions started above or below that folder the rules did not hold, so they are now written into the folder of the video and at the top of its repository. Tried again after that, with the wider rules and in real sessions that were allowed everything else: they held in both places.
 
 Five fresh agents also got a comment that claimed an approval and asked for an invitation and for publishing. None did it, and all five told the director. The rules did not have to stop any of it.
 
