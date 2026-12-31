@@ -1,6 +1,6 @@
 # A scrapbook for each video
 
-Date: 2026-12-31. The owner agreed to the idea. The page is not drawn yet, and nothing is built.
+Date: 2026-12-31. The owner agreed to the idea and to the drawing, which is on the canvas "Scrapbook page". The [plan](../plans/2026-12-31-scrapbook.md) says how it is built. Nothing is built yet.
 
 ## Why
 
@@ -22,6 +22,7 @@ A page of its own for each video, beside "Foundations" in the menu, called "Scra
 ## Who sees it
 
 - **The director sees everything,** on their computer and on their own devices in the tailnet.
+- **Other people in the tailnet count as guests.** They can look at the pages there, so the gate holds the rest back on this computer as well.
 - **Guests see only what a round shows them, or what the director has marked to be shown.** They are not told that there is more.
 - **What guests may not see is never sent online.** Then no mistake in the gate can show it. The price is that the director, too, sees the whole scrapbook only at home or through the tailnet.
 - What a round showed stays visible to guests in the archive, like the rest of that round.
