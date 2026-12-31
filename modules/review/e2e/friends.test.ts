@@ -1,6 +1,5 @@
 /** The page for friends, in a browser. */
 import { rmSync } from 'node:fs'
-import { join } from 'node:path'
 import { keptVideo, versionsIn } from '@videocontrol/project'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
@@ -80,7 +79,7 @@ it('goes to a place in the video, with the keyboard too', async () => {
   await page.getByText('0:01 of 0:03').waitFor()
 })
 
-it('fits on a phone, upright and lying', async () => {
+it('fits on a phone with all its controls, upright and lying', async () => {
   for (const [width, height] of [
     [390, 844],
     [844, 390],
@@ -89,11 +88,26 @@ it('fits on a phone, upright and lying', async () => {
     await page.getByText('0:00 of 0:03').waitFor()
     const wide = await page.evaluate(() => document.body.scrollWidth)
     expect(wide).toBeLessThanOrEqual(width)
-    if (process.env.PICTURES)
-      await page.screenshot({
-        path: join(process.env.PICTURES, `friends-${width}.png`),
-      })
+    // Something that a finger can move
+    const slider = await page.getByRole('slider').boundingBox()
+    expect(slider?.width).toBeGreaterThan(100)
   }
+})
+
+it('fills the screen on an iPhone, which can only do it with the video', async () => {
+  const context = await browser.newContext()
+  await context.addInitScript(() => {
+    Object.defineProperty(document, 'fullscreenEnabled', { value: false })
+    Object.defineProperty(HTMLVideoElement.prototype, 'webkitEnterFullscreen', {
+      value(this: HTMLVideoElement) {
+        document.title = `${this.tagName} fills the screen`
+      },
+    })
+  })
+  const page = await context.newPage()
+  await page.goto(link)
+  await page.getByRole('button', { name: 'Full screen' }).click()
+  expect(await page.title()).toBe('VIDEO fills the screen')
 })
 
 it('says that the link has ended, and that something is wrong', async () => {

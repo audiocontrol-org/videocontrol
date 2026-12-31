@@ -307,15 +307,15 @@ The model is Claude Haiku 5.5, asked through `claude --print` in an empty folder
 
 ### Task 14: One link, one video
 
-**Files:** `src/friends.ts`, `src/pages/Friends.tsx`, `src/commands/share.ts` and tests.
+**Files:** `src/friends.ts`, `src/share.ts`, `src/friendsCommands.ts`, `src/door/watch.tsx`, `src/film`, `src/drivers/checkFriends.ts` and tests. The page lies beside the login, which everybody can have. The player is shared with the review.
 
 As drawn: the title, the video and what is needed to play it.
 
-- [ ] the link has 32 random bytes and opens the chosen version only. Nothing in what it opens names the review
-- [ ] a new `publish` does not change what friends see
-- [ ] after `unshare` and after `withdraw` it opens nothing, also not the next piece of a video that is playing
-- [ ] the page asks search engines not to list it, and passes the link on to no other site
-- [ ] `share` says that whoever has the link can watch, and can keep a copy
+- [x] the link has 32 random bytes and opens the chosen version only. Nothing in what it opens names the review
+- [x] a new `publish` does not change what friends see
+- [x] after `unshare` and after `withdraw` it opens nothing, also not the next piece of a video that is playing
+- [x] the page asks search engines not to list it, and passes the link on to no other site
+- [x] `share` says that whoever has the link can watch, and can keep a copy
 
 **Then the owner tries it,** and the pull request is made when they like it.
 

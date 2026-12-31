@@ -19,14 +19,13 @@
   min-height: 180px;
 }
 #watch .controls {
-  flex-wrap: nowrap;
   gap: 16px;
 }
 #watch .time {
   white-space: nowrap;
 }
 #watch input {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
   height: 44px;
   margin: 0;

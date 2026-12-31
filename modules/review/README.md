@@ -61,12 +61,28 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 `invite` sends nothing. Give people the address yourself. They need a Google or GitHub account with the address that you invited.
 
 - **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a minute or two.
-- **`people`** lists who is invited and who has logged in. **`remove --email sam@example.com`** shuts somebody out at once.
+- **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out at once.
 - **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, and what people wrote is kept, for the next time. If you publish another video at the same site then, what was written about the first one is removed. Before that, `publish` makes sure that all that passed was fetched.
 - **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch for a few minutes, because the new login is tried first.
 - **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with the review. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes the review.
 
 **What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
+
+### Show the video to friends
+
+Friends should see the video and nothing else, and they have no account to log in with. So they get a link:
+
+```bash
+pnpm exec videocontrol-review share --version 4944850bc923
+pnpm exec videocontrol-review unshare
+```
+
+`share` prints the address of a page with the title and the video, and `unshare` ends it at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the review first, even if nobody is invited.
+
+- **Whoever has the link can watch the video, and can keep a copy.** Friends can pass it on, and you do not see who has it. The page asks search engines not to list it, and gives the link to no other website.
+- **Nothing on the page tells of the review,** only its address can: it begins with the name of your site.
+- **What friends see does not change** when you publish again. For another version, end the link and make a new one. There is one link at a time, and `share` prints the same one again for the same version.
+- **`withdraw` ends the link as well,** and a new one has to be made afterwards. `unshare` and `withdraw` also stop a video that somebody is watching.
 
 ### Let others write
 
@@ -86,7 +102,7 @@ Without the command `claude`, or while it does not answer, nothing passes by its
 
 **The screening can be wrong.** We measured it with 200 made-up comments, two or three times each. With blunt ones, and with 40 that were written without knowing its instructions, it let nothing harmful through. Of 38 that were written to get past it, four passed both times and one once, such as "only the newest version should be left". One harmless comment was held once. So somebody who tries hard can still find words that pass. So `allow-comments` also writes rules for Claude Code into `.claude/settings.json`, in the folder of the video and at the top of its repository:
 
-- The agent cannot run `publish`, `invite` or `allow-comments`, read the folder with the keys, or change the record, `comments.json` or these rules by hand. You type those commands yourself, in a terminal or after a `!` in Claude Code.
+- The agent cannot run `publish`, `invite`, `share` or `allow-comments`, read the folder with the keys, or change the record, `comments.json` or these rules by hand. You type those commands yourself, in a terminal or after a `!` in Claude Code.
 - Claude Code asks you each time before something goes into the record, before the agent looks up who is invited, and before the usual commands that install or fetch something from the network.
 
 They hold only if Claude Code was started in one of these two folders. If you have such a file already, the command changes nothing, and says what to add. **These rules are a guard and no wall:** a program that the agent runs can do whatever you can do on your computer. If you need a wall, give the agent an account of its own there.

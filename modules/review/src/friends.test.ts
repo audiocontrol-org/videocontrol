@@ -2,6 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { addressOf } from '@/address'
 import { change, PIECE, readNow, withdraw } from '@/editions'
 import { fakeSite, type FakeSite } from '@/online.fakes'
 import { putReview } from '@/put'
@@ -70,7 +71,7 @@ describe('the link for friends', () => {
 
   it('opens nothing else', async () => {
     const edition = (await readNow(site.store))?.edition ?? ''
-    for (const path of ['/', '/review.json', `/files/${edition}/video.mp4`])
+    for (const path of ['/', '/review.json', addressOf(edition, 'video.mp4')])
       expect((await site.ask(path)).status).toBe(401)
     for (const path of ['/review.json', '/still-1.jpg', '/video.mp4/0'])
       expect((await site.ask(`${page}${path}`)).status).toBe(401)

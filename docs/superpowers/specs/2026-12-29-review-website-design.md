@@ -201,7 +201,7 @@ The director invites themselves with `invite --me`, which tells the page which a
 
 It has the title, the video and what is needed to play it, and nothing else: no map, no menu, no comments and no word about a review.
 
-Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. The page says so to the director when the link is made. The director can end it at any time and make another.
+Friends get one link that works many times, because sharing it is what it is for. So the link itself is the key: it is long and random, belongs to one version, opens that video and nothing else, and is not passed on to other sites. Whoever has it can watch, and can keep a copy. `share` says so when it makes the link. The director can end it at any time and make another. There is one link at a time.
 
 **It shows a version that the director chose,** and not the newest one. `videocontrol-review share` makes a link for another one. So nobody shows friends something half finished by publishing a new round.
 

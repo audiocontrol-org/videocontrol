@@ -117,7 +117,15 @@ export const PlayButton = ({ film }: { film: Film }): JSX.Element => (
   </button>
 )
 
-/** Not there where the browser cannot do it, as on an iPhone. */
+const OF_IPHONE = 'webkitEnterFullscreen'
+
+/** An iPhone cannot do it with a page, but with a video it can. */
+function fillScreen(video: HTMLVideoElement): void {
+  if (document.fullscreenEnabled) void video.requestFullscreen()
+  else Reflect.apply(Reflect.get(video, OF_IPHONE), video, [])
+}
+
+/** Not there where the browser cannot do it. */
 export const FullScreen = ({
   film: { player },
   className,
@@ -125,11 +133,11 @@ export const FullScreen = ({
   film: Film
   className: string
 }): JSX.Element | null =>
-  document.fullscreenEnabled ? (
+  document.fullscreenEnabled || OF_IPHONE in HTMLVideoElement.prototype ? (
     <button
       type="button"
       className={className}
-      onClick={() => void player.current?.requestFullscreen()}
+      onClick={() => player.current && fillScreen(player.current)}
     >
       Full screen
     </button>
