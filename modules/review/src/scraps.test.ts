@@ -59,7 +59,7 @@ it('refuses to send a round that shows something whose file is gone', () => {
       },
     })
   expect(sending({ by: 'round', round: 2 })).toThrow(
-    /Round 2 .*"The lost film".*review\/scrapbook\/lost\.mp4/
+    /"The lost film" in round 2.*review\/scrapbook\/lost\.mp4/
   )
   expect(sending({ by: 'foundations' })).toThrow('"The lost film"')
   expect(sending({ by: 'director' })).not.toThrow()

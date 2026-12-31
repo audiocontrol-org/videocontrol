@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { change, PIECE, readNow, withdraw } from '@/editions'
+import { change, PIECE, readEdition, readNow, withdraw } from '@/editions'
 import { linkIn } from '@/links'
 import { BOAT } from '@/online.fakes'
 import { invite, peopleIn } from '@/people'
@@ -89,14 +89,37 @@ describe('publish', () => {
     expect(everything).not.toMatch(/secret|hush|lost/i)
   })
 
-  it('goes offline if somebody gets such a scrap all the same', async () => {
+  it('asks the place for no scrap that stays here, not even by its name', async () => {
+    const asked: string[] = []
+    place.instead = ({ url }) => void asked.push(url)
     const files = new Map([...SHOWN, ...HIDDEN].map((id) => [id, film]))
-    place.instead = ({ url }) =>
-      url.endsWith('/scrap-secret.mp4') ? new Response('it') : undefined
-    await expect(put({ review: WITH_SCRAPS, files })).rejects.toThrow(
-      'Nobody gets what was not shown'
-    )
-    expect((await now())?.edition ?? null).toBe(null)
+    await put({ review: WITH_SCRAPS, files })
+    expect(asked.join()).toContain('scrap-boat.mp4')
+    expect(asked.join()).not.toMatch(/secret|hush|lost/i)
+  })
+
+  it('takes a scrap away at once that guests do not see any more', async () => {
+    const files = new Map(['video.mp4', ...SHOWN].map((id) => [id, film]))
+    await put({ review: WITH_SCRAPS, files })
+    const before = await shown()
+    await put({ review: EMPTY, files: new Map([['video.mp4', film]]) })
+    expect(await now()).toMatchObject({ before })
+    const keys = (await inside().list('editions/')).join('\n')
+    // What they watch is still there to the end
+    expect(keys).toContain(`${before}/files/video.mp4/0`)
+    expect(keys).not.toContain('scrap-boat')
+    const earlier = await readEdition(inside(), before ?? '')
+    expect(Object.keys(earlier?.files ?? {})).toEqual(['video.mp4'])
+    expect(JSON.stringify(earlier)).not.toContain('About boat')
+  })
+
+  it('keeps one of the version before that guests still see', async () => {
+    const files = new Map(SHOWN.map((id) => [id, film]))
+    await put({ review: WITH_SCRAPS, files })
+    const before = await shown()
+    await put({ review: WITH_SCRAPS, files })
+    const keys = (await inside().list('editions/')).join('\n')
+    expect(keys).toContain(`${before}/files/scrap-boat.mp4/0`)
   })
 
   it('says so if it is not known what people see', async () => {

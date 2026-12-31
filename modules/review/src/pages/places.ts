@@ -3,7 +3,8 @@ import { clock } from '@/film/clock'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
 import { scrapOf } from '@/scraps'
-import { isOver, itemOf, roundsInArchive } from '@/talk'
+import type { PagePath } from '@/paths'
+import { itemOf, roundsInArchive } from '@/talk'
 import type {
   About,
   Item,
@@ -16,9 +17,13 @@ import type {
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
   `round-${number}`
-/** The address of a round, on the page or in the archive. */
+/** The page with a round, which is the archive once it is over. */
+const pageOf = (number: number, rounds: readonly Round[]): PagePath =>
+  roundsInArchive(rounds).some((one) => one.number === number)
+    ? 'archive'
+    : './'
 export const roundHref = (number: number, rounds: readonly Round[]): string =>
-  `${roundsInArchive(rounds).some((one) => one.number === number) ? 'archive' : './'}#${roundId({ number })}`
+  `${pageOf(number, rounds)}#${roundId({ number })}`
 export const itemId = (
   round: Pick<Round, 'number'>,
   { id }: Pick<Item, 'id'>
@@ -92,7 +97,7 @@ export function placeOfAbout(review: Review, about: About): Place {
     }
     case 'item': {
       const item = itemOf(review.rounds, about)
-      const page = isOver(about, review.rounds) ? 'archive' : './'
+      const page = pageOf(about.round, review.rounds)
       return {
         name: `${item?.name ?? about.item}, in round ${about.round}`,
         href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,

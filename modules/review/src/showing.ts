@@ -1,6 +1,6 @@
 /** What stands for something on the page: a picture, or a scrap. */
 import type { WrittenSeen } from '@/seenShape'
-import { scrapsOf } from '@/scraps'
+import { findScrap } from '@/scraps'
 import { SCRAPBOOK, type WrittenGroup } from '@/scrapbook'
 import type { Question, Round, Scrap, Seen } from '@/view'
 
@@ -17,7 +17,7 @@ export function seenIn(
       `${who} needs a "picture" with its "alt", or a "scrap", and not both`
     )
   }
-  if (scrapsOf(groups).some(({ id }) => id === scrap)) return { scrap }
+  if (findScrap(groups, scrap)) return { scrap }
   throw new Error(
     `${who} names the scrap "${scrap}", which is not in review/${SCRAPBOOK}`
   )

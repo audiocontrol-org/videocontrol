@@ -55,6 +55,7 @@ it('answers for the file of a hidden scrap as for none', async () => {
       expect(none[0]).toBe(404)
       for (const id of HIDDEN) {
         expect(await told(await ask(SAM, `/file/${id}`, init))).toEqual(none)
+        expect(await told(await ask(SAM, `/file/e/${id}`, init))).toEqual(none)
         expect((await ask(ROBIN, `/file/${id}`, init)).status).not.toBe(404)
       }
       for (const id of SHOWN)

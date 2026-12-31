@@ -3,18 +3,18 @@
  * opens the review, so every driver has to pass this.
  */
 import { addressOf } from '@/address'
-import { readNow, withdraw } from '@/editions'
+import { readEdition, readNow, withdraw } from '@/editions'
 import { asFriend, checkFriends } from '@/drivers/checkFriends'
 import { checkOthers, type OtherVideo } from '@/drivers/checkOthers'
 import { findingsOf, must, otherThan, type Finding } from '@/drivers/finding'
 import {
   asEither,
   getsNothing as triesAll,
-  WRITES,
   askAt,
   postWith,
   type Headed,
 } from '@/drivers/nothing'
+import { WRITES } from '@/gate'
 import type { StoredFile } from '@/answers'
 import { admit, invite, peopleIn, remove } from '@/people'
 import { sectionOf } from '@/section'
@@ -37,7 +37,7 @@ export interface CheckedPlace {
   edition: string
   title: string
   files: ReadonlyMap<string, StoredFile>
-  /** The ids of files that guests may not see, which were not published. */
+  /** The ids of files that guests may not see. They must not be there. */
   hidden: readonly string[]
   /** Whether nobody uses it, so that the video can be withdrawn. */
   isForTests: boolean
@@ -177,12 +177,13 @@ function checksOf(place: CheckedPlace) {
         const headers = { cookie }
         const review = await ask(below('/review.json'), { headers })
         const text = await review.text()
-        for (const id of [...place.hidden, 'scrap-none.mp4']) {
-          must(!text.includes(id), `The review names ${id}`)
-          const answer = await ask(fileAt(id), { headers })
-          await answer.body?.cancel()
-          must(answer.status === 404, `${id} answered ${answer.status}`)
-        }
+        // Their names stay here as well, so the place is not asked for them
+        const sent = (await readEdition(section, edition))?.files ?? {}
+        for (const id of place.hidden)
+          must(!Object.hasOwn(sent, id) && !text.includes(id), `It has ${id}`)
+        const answer = await ask(fileAt(`${randomKey()}.mp4`), { headers })
+        await answer.body?.cancel()
+        must(answer.status === 404, `A made-up file answered ${answer.status}`)
       }),
     'An earlier address lets nobody in': () =>
       asVisitor(async ({ cookie }) => {

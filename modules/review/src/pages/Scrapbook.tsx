@@ -4,6 +4,7 @@ import { Respond } from '@/pages/Respond'
 import { ScrapThing } from '@/pages/Thing'
 import { dayText, FATES } from '@/pages/words'
 import { useSending, useTalking } from '@/pages/talking'
+import { shownIn } from '@/scraps'
 import type { Scrap, Shown } from '@/view'
 
 /** For the director, and only where the scrapbook itself is. */
@@ -11,9 +12,8 @@ function Showing({ scrap }: { scrap: Scrap }): JSX.Element | null {
   const { me, edition } = useTalking()
   const { sending, problem, show } = useSending()
   const { id, name, is, seen } = scrap
-  const isAsked = seen !== undefined && seen.by !== 'director'
   if (!me.isDirector || !me.mayWrite || edition !== null) return null
-  if (isAsked || is.type === 'missing') return null
+  if (shownIn(scrap) !== undefined || is.type === 'missing') return null
   const isShown = seen !== undefined
   const label = isShown ? 'Hide from guests' : 'Show to guests'
   return (

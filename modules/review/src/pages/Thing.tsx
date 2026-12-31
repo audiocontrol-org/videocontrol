@@ -1,24 +1,10 @@
 /** What stands for something: a picture, or whatever is in the scrapbook. */
-import type { ReactNode } from 'react'
-import { Ring } from '@/pages/parts'
+import { Ringed } from '@/pages/parts'
 import { ScrapFilm, ScrapSound } from '@/pages/ScrapFilm'
 import { useTalking } from '@/pages/talking'
 import { Viewable } from '@/pages/Viewable'
 import { scrapOf } from '@/scraps'
 import type { Scrap, Seen } from '@/view'
-
-const Ringed = ({
-  isChosen,
-  children,
-}: {
-  isChosen: boolean
-  children: ReactNode
-}): JSX.Element => (
-  <div className={isChosen ? 'chosen' : ''}>
-    {children}
-    {isChosen && <Ring />}
-  </div>
-)
 
 export function ScrapThing({
   scrap: { name, is },

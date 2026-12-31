@@ -4,12 +4,12 @@ import {
   FilmScreen,
   following,
   FullScreen,
+  PlayButton,
   Seek,
-  toggle,
   useFilm,
-  type Film,
+  type Playing,
 } from '@/film/Film'
-import { Ring, useFileUrl } from '@/pages/parts'
+import { Ringed, useFileUrl } from '@/pages/parts'
 import { Corners } from '@/pages/Viewable'
 import type { Scrap } from '@/view'
 
@@ -23,23 +23,21 @@ const PlayIcon = ({
   name,
   hasWord = false,
 }: {
-  film: Pick<Film, 'isPlaying' | 'play' | 'pause'>
+  film: Playing
   name: string
   hasWord?: boolean
 }): JSX.Element => {
-  const word = film.isPlaying ? 'Pause' : 'Play'
   return (
-    <button
-      type="button"
-      className="play-scrap"
-      aria-label={`${word} ${name}`}
-      onClick={() => toggle(film)}
-    >
-      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
-        <path d={film.isPlaying ? PAUSE : PLAY} fill="currentColor" />
-      </svg>
-      {hasWord && word}
-    </button>
+    <PlayButton film={film} className="play-scrap" name={name}>
+      {(word) => (
+        <>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18">
+            <path d={film.isPlaying ? PAUSE : PLAY} fill="currentColor" />
+          </svg>
+          {hasWord && word}
+        </>
+      )}
+    </PlayButton>
   )
 }
 
@@ -63,7 +61,8 @@ export function ScrapFilm({
   const { time, isPlaying } = film
   return (
     <div className="scrap-film">
-      <div className={isChosen ? 'chosen' : ''}>
+      {/* Nothing lies over a film while somebody watches it */}
+      <Ringed isChosen={isChosen && !isPlaying}>
         <FilmScreen
           film={film}
           src={urlOf(file)}
@@ -71,9 +70,7 @@ export function ScrapFilm({
           title={name}
           isSmall
         />
-        {/* Nothing lies over a film while somebody watches it */}
-        {isChosen && !isPlaying && <Ring />}
-      </div>
+      </Ringed>
       <div className="scrap-strip">
         <PlayIcon film={film} name={name} hasWord />
         <Time now={time} length={length} />

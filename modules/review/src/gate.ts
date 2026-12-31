@@ -14,8 +14,9 @@ import {
 } from '@/answers'
 import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
+import { PATHS } from '@/paths'
 import { scenesOf, shotsOf } from '@/scenes'
-import { isInBook, maySeeFile, reviewFor, scrapOf } from '@/scraps'
+import { isInBook, maySeeFile, reviewFor, scrapOf, shownIn } from '@/scraps'
 import { commentsFor, isChoice, isOver, itemOf, versionIn } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type {
@@ -77,7 +78,8 @@ export interface ReviewPlace {
 
 /** The addresses that show a page. All of them are the same file. */
 export const PAGES: readonly string[] = [
-  ...['/', '/scrapbook', '/foundations', '/archive', '/responses'],
+  '/',
+  ...PATHS.map((path) => `/${path}`),
 ]
 
 const NONE = 'There is no review here at the moment'
@@ -237,11 +239,8 @@ async function takeShowing(
   const review = await place.review()
   const scrap = review && scrapOf(review, sent.scrap)
   if (!scrap) return say(409, CHANGED)
-  if (scrap.seen && scrap.seen.by !== 'director') {
-    const { seen } = scrap
-    const by = seen.by === 'round' ? `round ${seen.round}` : 'the foundations'
-    return say(409, `Guests see this because ${by} shows it`)
-  }
+  const where = shownIn(scrap)
+  if (where !== undefined) return say(409, `Guests see this in ${where}`)
   if (!(await takes.showScrap(sent.scrap, sent.isShown))) {
     return say(409, CHANGED)
   }
@@ -274,6 +273,9 @@ const WRITING: ReadonlyMap<string, Address> = new Map([
   ['/scrapbook', { isForDirector: true, takeIt: takeShowing }],
   ['/screened', { isForDirector: true, takeIt: takeJudgement }],
 ])
+
+/** Where people write, as far as they may. */
+export const WRITES: readonly string[] = [...WRITING.keys()]
 
 /** Takes something from somebody who may write, and from the page only. */
 async function take(

@@ -3,18 +3,11 @@ import { cameIn, heldIn } from '@/pages/Held'
 import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
 import { aboutItem, groupId, itemId, roundId } from '@/pages/places'
+import type { PagePath } from '@/paths'
 import { openDecisions, waitingText } from '@/pages/Responses'
 import { commentsText } from '@/pages/words'
 import { hasWritten, roundsInArchive, roundsOnPage } from '@/talk'
 import type { Round, Shown } from '@/view'
-
-/** All pages lie beside each other, wherever the review is. */
-export type PagePath =
-  | './'
-  | 'scrapbook'
-  | 'foundations'
-  | 'archive'
-  | 'responses'
 
 export interface PageLink {
   path: PagePath

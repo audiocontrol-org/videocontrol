@@ -30,3 +30,9 @@ export const PAGE_TYPES: Readonly<Record<string, string>> = {
 
 export const endingOf = (name: string): string =>
   name.slice(name.lastIndexOf('.') + 1).toLowerCase()
+
+/** Such as ".mp4, .webm". */
+export const endingsOf = (types: Readonly<Record<string, string>>): string =>
+  Object.keys(types)
+    .map((one) => `.${one}`)
+    .join(', ')

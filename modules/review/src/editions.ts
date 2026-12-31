@@ -32,14 +32,20 @@ export type Edition = z.output<typeof editionShape>
 
 export const editionKey = (edition: string): string =>
   `${KEYS.editions}${edition}/review.json`
+/** All pieces of a file are below it. */
+export const filesKey = (edition: string, id: string): string =>
+  `${KEYS.editions}${edition}/files/${id}/`
 export const pieceKey = (edition: string, id: string, piece: number): string =>
-  `${KEYS.editions}${edition}/files/${id}/${piece}`
+  `${filesKey(edition, id)}${piece}`
+
+/** The same, with the mark that is needed to change it. */
+export const editionEntry = (store: ReviewStore, edition: string) =>
+  readEntry(store, editionKey(edition), editionShape)
 
 export const readEdition = async (
   store: ReviewStore,
   edition: string
-): Promise<Edition | undefined> =>
-  (await readEntry(store, editionKey(edition), editionShape))?.value
+): Promise<Edition | undefined> => (await editionEntry(store, edition))?.value
 
 /** The stage that a video was at when this was published. */
 export async function stageIn(

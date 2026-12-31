@@ -15,10 +15,21 @@ export const scrapsOf = <One>(
   groups: readonly { scraps: readonly One[] }[]
 ): readonly One[] => groups.flatMap(({ scraps }) => scraps)
 
-export const scrapOf = ({ scrapbook }: Book, id: string): Scrap | undefined =>
-  scrapsOf(scrapbook).find((scrap) => scrap.id === id)
+export const findScrap = <One extends { id: string }>(
+  groups: readonly { scraps: readonly One[] }[],
+  id: string
+): One | undefined => scrapsOf(groups).find((scrap) => scrap.id === id)
 
-const filesOf = ({ is }: Scrap): readonly string[] => {
+export const scrapOf = ({ scrapbook }: Book, id: string): Scrap | undefined =>
+  findScrap(scrapbook, id)
+
+/** What shows a scrap to guests, so that the director cannot hide it alone. */
+export function shownIn({ seen }: Pick<Scrap, 'seen'>): string | undefined {
+  if (!seen || seen.by === 'director') return undefined
+  return seen.by === 'round' ? `round ${seen.round}` : 'the foundations'
+}
+
+export const filesOf = ({ is }: Scrap): readonly string[] => {
   switch (is.type) {
     case 'film':
       return [is.file, is.still]
@@ -92,13 +103,13 @@ export function toSend({
   review: Review
   files: ReadonlyMap<string, string>
 }): { review: Review; files: ReadonlyMap<string, string> } {
-  for (const { name, is, seen } of scrapsOf(review.scrapbook)) {
+  for (const scrap of scrapsOf(review.scrapbook)) {
+    const { name, is } = scrap
+    const where = shownIn(scrap)
     // One that only the director shows is left out, and nobody misses it
-    if (is.type !== 'missing' || !seen || seen.by === 'director') continue
-    const where =
-      seen.by === 'round' ? `Round ${seen.round} shows` : 'The foundations show'
+    if (is.type !== 'missing' || where === undefined) continue
     throw new Error(
-      `${where} "${name}" from the scrapbook, and its file is not on this computer: ${is.path}. Put it there, or take it out of there`
+      `Guests see "${name}" in ${where}, and its file is not on this computer: ${is.path}. Put it there, or take it out of there`
     )
   }
   const shown = forGuests(review)

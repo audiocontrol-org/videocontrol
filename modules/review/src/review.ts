@@ -31,11 +31,11 @@ import { markOf } from '@/marks'
 import { readRounds } from '@/rounds'
 import { scenesOf } from '@/scenes'
 import { describeScraps, readScrapbook } from '@/scrapbook'
-import { scrapsOf } from '@/scraps'
+import { findScrap } from '@/scraps'
 import type { WrittenSeen } from '@/seenShape'
 import { knownOf, seenIn } from '@/showing'
 import { stillPath, timesIn } from '@/stills'
-import { endingOf, PICTURE_TYPES } from '@/types'
+import { endingOf, endingsOf, PICTURE_TYPES } from '@/types'
 import type {
   Agreed,
   Lockable,
@@ -218,9 +218,8 @@ export async function describe(folder: string): Promise<Described> {
     const place = await placeOf(folder, path)
     const ending = endingOf(path)
     if (!Object.hasOwn(PICTURE_TYPES, ending)) {
-      const endings = Object.keys(PICTURE_TYPES).map((one) => `.${one}`)
       throw new Error(
-        `review/${file}: the page cannot show ${path}. A picture ends in ${endings.join(', ')}`
+        `review/${file}: the page cannot show ${path}. A picture ends in ${endingsOf(PICTURE_TYPES)}`
       )
     }
     return add(`picture-${files.size}.${ending}`, place)
@@ -276,8 +275,8 @@ export async function describe(folder: string): Promise<Described> {
     ...{ shots: drawn, comments, show },
     decisionOn: (proposal) => decisionOn(project, proposal),
     markOf(value, seen) {
-      const own = scrapsOf(groups).filter(({ id }) =>
-        seen.some(({ scrap }) => scrap === id)
+      const own = seen.flatMap(({ scrap }) =>
+        scrap === undefined ? [] : (findScrap(groups, scrap) ?? [])
       )
       const paths = [
         ...seen.map(({ picture: path }) => path),

@@ -67,8 +67,9 @@ export function useFilm<
   }
 }
 
-type Any = Pick<Film, 'isPlaying' | 'play' | 'pause'>
-export const toggle = ({ isPlaying, play, pause }: Any): void =>
+/** What a button needs, for a film as for a sound. */
+export type Playing = Pick<Film, 'isPlaying' | 'play' | 'pause'>
+const toggle = ({ isPlaying, play, pause }: Playing): void =>
   isPlaying ? pause() : play()
 
 /** Only one plays at a time. */
@@ -168,11 +169,30 @@ export function FilmScreen({
   )
 }
 
-export const PlayButton = ({ film }: { film: Film }): JSX.Element => (
-  <button type="button" className="solid dark" onClick={() => toggle(film)}>
-    {film.isPlaying ? 'Pause' : 'Play'}
-  </button>
-)
+export function PlayButton({
+  film,
+  className = 'solid dark',
+  name,
+  children = (word) => word,
+}: {
+  film: Playing
+  className?: string
+  /** Needed if there are several on a page. */
+  name?: string
+  children?: (word: string) => ReactNode
+}): JSX.Element {
+  const word = film.isPlaying ? 'Pause' : 'Play'
+  return (
+    <button
+      type="button"
+      className={className}
+      aria-label={name && `${word} ${name}`}
+      onClick={() => toggle(film)}
+    >
+      {children(word)}
+    </button>
+  )
+}
 
 declare global {
   interface HTMLVideoElement {

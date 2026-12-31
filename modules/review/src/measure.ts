@@ -53,10 +53,14 @@ async function probe(file: string) {
   }
 }
 
-const cannotPlay = (file: string, options: string, ending: string): Error =>
-  new Error(
-    `Not every browser can play ${file}. This makes a copy that all can play: ffmpeg -i "${file}" ${options} new.${ending}`
-  )
+/** Says how to convert a film. */
+export const filmFor = (file: string): string =>
+  copyFor(file, '-c:v libx264 -pix_fmt yuv420p -c:a aac', 'mp4')
+const copyFor = (file: string, options: string, ending: string): string =>
+  `This makes a copy that all can play: ffmpeg -i "${file}" ${options} new.${ending}`
+
+const cannotPlay = (file: string, how: string): Error =>
+  new Error(`Not every browser can play ${file}. ${how}`)
 
 const isKnown = (names: readonly string[], name: string | undefined): boolean =>
   name !== undefined && names.includes(name)
@@ -70,7 +74,7 @@ export async function measureFilm(file: string): Promise<number> {
     (!sound || isKnown(SOUNDS, sound.codec_name))
   )
     return length
-  throw cannotPlay(file, '-c:v libx264 -pix_fmt yuv420p -c:a aac', 'mp4')
+  throw cannotPlay(file, filmFor(file))
 }
 
 /** The strongest value in each of equal parts, from 0 to 100. */
@@ -93,7 +97,7 @@ export async function measureSound(
 ): Promise<{ length: number; loudness: readonly number[] }> {
   const { length, sound } = await probe(file)
   if (!isKnown(SOUNDS, sound?.codec_name)) {
-    throw cannotPlay(file, '-vn -c:a aac', 'm4a')
+    throw cannotPlay(file, copyFor(file, '-vn -c:a aac', 'm4a'))
   }
   const loudness = await inNewFolder(async (folder) => {
     const values = join(folder, 'values')

@@ -5,6 +5,7 @@ import { ifThere } from '@videocontrol/command'
 import { openProject } from '@videocontrol/project'
 import { readSettings, reviewIn } from '@/files'
 import { stageOf } from '@/review'
+import { freeName, plainName } from '@/names'
 import { isName, LONGEST_NAME } from '@/section'
 import { byTitle } from '@/videos'
 import type { VideoHere } from '@/videosHere'
@@ -26,20 +27,11 @@ export const libraryOf = async (folder: string): Promise<string> =>
 
 /** A name for the address of a video that was given none. */
 export function nameFor(folder: string, taken: readonly string[]): string {
-  const plain = folder
-    .normalize('NFKD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
+  const plain = plainName(folder)
   const name = isName(plain.slice(0, LONGEST_NAME))
     ? plain
     : ['video', plain].filter(Boolean).join('-')
-  for (let count = 1; ; count += 1) {
-    const end = count === 1 ? '' : `-${count}`
-    const free = `${name.slice(0, LONGEST_NAME - end.length)}${end}`
-    if (!taken.includes(free)) return free
-  }
+  return freeName(name, (free) => taken.includes(free), LONGEST_NAME)
 }
 
 /** The folders of all videos that have a review, by their names. */

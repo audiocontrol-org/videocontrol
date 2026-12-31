@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { PageLink, PagePath } from '@/pages/contents'
+import type { PageLink } from '@/pages/contents'
+import type { PagePath } from '@/paths'
 
 export interface MenuItem {
   /** Of the part of the page. */

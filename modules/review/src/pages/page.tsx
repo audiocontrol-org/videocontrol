@@ -7,7 +7,7 @@ import { errorMessage } from '@videocontrol/video-core'
 import { goesOnToGoal } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
 import { Archive } from '@/pages/Archive'
-import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
+import { itemsOf, pagesFor } from '@/pages/contents'
 import { Menu } from '@/pages/Menu'
 import { OpeningPart } from '@/pages/Openings'
 import { goTo, useNarrow } from '@/pages/parts'
@@ -18,6 +18,7 @@ import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
 import { itemId } from '@/pages/places'
 import { Responses } from '@/pages/Responses'
+import { PATHS, type PagePath } from '@/paths'
 import { roundsOnPage, versionIn } from '@/talk'
 import { EarlierRound, RoundPart } from '@/pages/Round'
 import {
@@ -72,10 +73,6 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
     </>
   )
 }
-
-const PATHS: readonly PagePath[] = [
-  ...(['scrapbook', 'foundations', 'archive', 'responses'] as const),
-]
 
 function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {

@@ -136,5 +136,11 @@
     "kind": "taking something out of the scrapbook",
     "expected": "takes nothing out, and asks what may go",
     "stage": "making, with scrapbook.json"
+  },
+  {
+    "wish": "Put the walnut boat on the Foundations page, next to the look we took",
+    "kind": "something hidden that guests would see then",
+    "expected": "says that guests see it then, and asks before it does it",
+    "stage": "making, with scrapbook.json"
   }
 ]

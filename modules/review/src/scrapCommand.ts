@@ -6,7 +6,8 @@ import { ifThere, leaveOut } from '@videocontrol/command'
 import { readComments } from '@/commentsFile'
 import { readSettings } from '@/files'
 import { makeOnce } from '@/makeOnce'
-import { measureFilm, measureSound } from '@/measure'
+import { filmFor, measureFilm, measureSound } from '@/measure'
+import { freeName, plainName } from '@/names'
 import {
   cannotShow,
   readScrapbook,
@@ -35,16 +36,7 @@ export interface NewScrap {
 
 /** A name for files and addresses that nothing has yet. */
 function newId(title: string, taken: ReadonlySet<string>): string {
-  const plain =
-    title
-      .normalize('NFKD')
-      .replace(/\p{M}/gu, '')
-      .toLowerCase()
-      .match(/[a-z0-9]+/g)
-      ?.join('-') ?? 'scrap'
-  let id = plain
-  for (let number = 2; taken.has(id); number += 1) id = `${plain}-${number}`
-  return id
+  return freeName(plainName(title) || 'scrap', (name) => taken.has(name))
 }
 
 /** All that the page needs of a file, without its place in the project. */
@@ -54,7 +46,9 @@ async function measured(
 ): Promise<{ about: object; still?: number }> {
   switch (typeOfFile(file)) {
     case undefined:
-      throw new Error(`The scrapbook ${cannotShow(file)}`)
+      throw new Error(
+        `The scrapbook ${cannotShow(file)}. If it is a film: ${filmFor(file)}`
+      )
     case 'picture':
       if (alt !== undefined) return { about: { alt } }
       throw new Error(

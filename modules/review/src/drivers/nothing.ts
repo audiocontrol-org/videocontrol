@@ -40,9 +40,6 @@ export interface Target {
   files: readonly string[]
 }
 
-/** Where people write, as far as they may. */
-export const WRITES = ['/comments', '/decisions', '/scrapbook', '/screened']
-
 /** As a stranger, and as somebody with this session. */
 export const asEither = (cookie: string): readonly Headed[] => [{}, { cookie }]
 

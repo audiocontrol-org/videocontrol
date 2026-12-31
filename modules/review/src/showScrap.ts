@@ -1,5 +1,5 @@
 /** Marks what the director shows to guests. */
-import { scrapsOf } from '@/scraps'
+import { findScrap } from '@/scraps'
 import { readScrapbook, writeScrapbook, type WrittenScrap } from '@/scrapbook'
 
 /** False if it is not in the scrapbook. One at a time. */
@@ -9,7 +9,7 @@ export async function showScrap(
   isShown: boolean
 ): Promise<boolean> {
   const groups = await readScrapbook(folder)
-  if (!scrapsOf(groups).some((scrap) => scrap.id === id)) return false
+  if (!findScrap(groups, id)) return false
   const mark = (scrap: WrittenScrap): WrittenScrap =>
     // Without a mark it is hidden, and is not written down then
     scrap.id === id ? { ...scrap, shown: isShown || undefined } : scrap

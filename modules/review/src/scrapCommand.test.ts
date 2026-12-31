@@ -91,7 +91,10 @@ it('says what is missing, and writes nothing then', async () => {
   video.write('a.png', 'a')
   expect(await refused('--file', 'a.png')).toContain('--alt')
   video.write('a.mov', 'a')
-  expect(await refused('--file', 'a.mov')).toContain('.mp4')
+  // What editing programs and phones make
+  expect(await refused('--file', 'a.mov')).toMatch(
+    /\.mp4.*ffmpeg -i ".*a\.mov" -c:v libx264 .*new\.mp4/s
+  )
   expect(await refused('--file', 'a.png', '--still', 'x')).toContain('--still')
   expect(existsSync(here('review/scrapbook.json'))).toBe(false)
   expect(existsSync(here('review/scrapbook'))).toBe(false)

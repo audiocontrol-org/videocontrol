@@ -2,6 +2,7 @@
 import { readFile } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
 import { clearOthers } from '@/clear'
+import { dropHidden } from '@/dropHidden'
 import type { OnlinePlace } from '@/drivers/driver'
 import { fileAt } from '@/drivers/local'
 import { change, readEdition, readNow, withdraw } from '@/editions'
@@ -260,6 +261,7 @@ async function publishNow({
     ...{ ...looked, hidden, edition, title: review.title },
   })
   await closeIfFound(place, found, section)
+  if (before !== null) await dropHidden(section, before, review)
   await clearOld(section)
   const sizes: Record<string, number> =
     (await readEdition(section, edition))?.files ?? {}

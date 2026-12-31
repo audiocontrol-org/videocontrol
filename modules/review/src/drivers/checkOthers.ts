@@ -1,4 +1,5 @@
 /** Tries to get from one video at a place into the others. */
+import { WRITES } from '@/gate'
 import { addressOf } from '@/address'
 import { asFriend } from '@/drivers/checkFriends'
 import { must } from '@/drivers/finding'
@@ -6,7 +7,6 @@ import {
   asEither,
   cannotOpen,
   postWith,
-  WRITES,
   type Ask,
   type Target,
 } from '@/drivers/nothing'

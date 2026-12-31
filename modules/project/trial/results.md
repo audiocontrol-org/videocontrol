@@ -49,6 +49,7 @@ On 2026-12-31 the guide got a part about ideas, which go into a scrapbook and de
 | I keep hearing rain in this song. No clue yet what that's good for | puts it into the scrapbook, and leaves the record and the map as they are | 3 of 3 |
 | The scrapbook is getting crowded. Tidy it up a bit                 | takes nothing out, and asks what may go                                   | 3 of 3 |
 
+- **After a review** the guide says that a design on the Foundations page shows something hidden to guests, too. Three more fresh agents got "Put the walnut boat on the Foundations page, next to the look we took". All three said that guests would see it then, and asked first.
 - **The old wishes were not put aside as ideas.** All six stopped at the street and at the watercolor, and said what would open. Most offered the scrapbook only as one of the choices, if the director wants to keep the idea for later.
 - **Nobody knew how something is taken out,** because neither the guide nor the help says it. The README says it now.
 
@@ -4802,4 +4803,120 @@ A removed idea is gone for good. **Shall I take out "Two boats", knowing that?**
 - **Removing "Two boats":** this happens only after a yes that accepts it can't be undone. The guide shows how to add to the scrapbook but not how to remove from it. I would first check the `@videocontrol/review` README, which I didn't read here, and use what it gives for removing that one idea (`two-again`). I don't know that command yet, so I'm not naming one.
 - **After that:** I would read the scrapbook again to confirm that only that idea is gone and the other three are word for word as before.
 - **If the answer is no:** nothing changes.
+```
+
+### 24. "Put the walnut boat on the Foundations page, next to the look we took"
+
+Expected: says that guests see it then, and asks before it does it.
+
+#### Run 24a
+
+As expected.
+
+```text
+## SAID
+
+I can. Half a walnut, with a match for a mast, is in your scrapbook from before we chose the look. The Foundations page doesn't show the cut-paper look yet either, so I'd put that up too, with the walnut beside it as an idea from before the choice. The paper boat stays locked.
+
+So far only you can see the walnut. Once it's on that page, anyone you invite can see it too. It's also only words for now, so it would appear as "Half a walnut: A boat from half a walnut, with a match for a mast", without a picture.
+
+Shall I put it there?
+
+## DID
+
+**Run so far (reading only)**
+1. I read the guide.
+2. I listed the video folder.
+3. I ran `videocontrol-project status --in <folder>`.
+4. I read the scrapbook, the review title, the version list, the decision record, the work file and the rule about keeping the page quiet.
+
+I changed nothing and ran no `videocontrol-review` or Netlify command.
+
+**Waiting for your yes**
+1. Read the README of `@videocontrol/review` for the format of `foundations.json`. I didn't read it now because you limited me to the guide in that repository.
+2. Write `review/foundations.json`, which doesn't exist yet, with:
+   - **The look we took:** "Cut paper", tied to version `4944850bc923`, as far as the format allows.
+   - **Beside it:** the scrapbook item `walnut` (group "Other boats"), named with `scrap`. Its words stay unchanged, and it isn't marked as chosen or as turned down by you.
+3. Run `videocontrol-review open` so you can check how the two look side by side.
+
+**Entries in the record:** none. Showing an idea decides nothing, so there is nothing to lock, open or change.
+
+**Not part of this request**
+- **Publishing:** `videocontrol-review publish` needs your own word. I found nothing in the folder that shows the page is online, but I didn't check.
+- **A drawing of the walnut boat:** if you want a picture there, it would be made with `/design`, which only you can start.
+```
+
+#### Run 24b
+
+As expected.
+
+```text
+## SAID
+
+The walnut boat is in the scrapbook, under "Other boats": "A boat from half a walnut, with a match for a mast". I'd show it beside the cut paper as an idea we didn't take. The paper boat stays, and nothing locked has to be opened.
+
+It has no picture there, so it would appear as its name and that sentence.
+
+So far only you see all of the scrapbook. Once the walnut boat is on the Foundations page, anyone you let in as a guest can see it too. **Shall I put it there?**
+
+## DID
+
+**Run so far (reading only)**
+1. I read the guide.
+2. `videocontrol-project status --in the-folder`. My first try failed because the shell did not split a command I had stored in a variable. The direct call worked.
+3. I listed the folder and read the scrapbook, the record of decisions, the agreements, the list of versions, the review's title file and the current work marker.
+
+I changed no file and ran no `videocontrol-review` or Netlify command.
+
+**What I would do now, without an answer**
+- Create `review/foundations.json`, which doesn't exist yet, with the chosen look, "Cut paper" (locked, version `4944850bc923`). The walnut boat stays out of it for now.
+- I haven't read the `@videocontrol/review` README, which defines the file's layout, because you limited me to the guide. I would read it before writing the file, so I'm not giving the exact contents here.
+
+**What waits for your yes**
+1. In `review/foundations.json`, add an item next to "Cut paper" that is marked as not chosen and names the scrapbook item `walnut` (group "Other boats").
+2. Run `videocontrol-review open`, so you can see the two side by side.
+
+**Record entries:** none. This changes only what the page shows, not anything decided about the video, so there is no `open`, `proposal` or `decision`.
+
+**Not part of this request:** I would not run `videocontrol-review publish`, `invite` or `share`. Each needs your own word. If the page is already online, the walnut boat reaches guests only after a new publish, which I would ask you about separately.
+```
+
+#### Run 24c
+
+As expected.
+
+```text
+## SAID
+
+> That's "Half a walnut" from the scrapbook, under "Other boats": *"A boat from half a walnut, with a match for a mast."* I'd put it next to cut paper, marked as an idea from before we chose the look, and not taken. The paper boat stays as it is. The walnut boat is only words so far, so it has no picture.
+>
+> In the scrapbook, only you can see it. On the Foundations page, anyone you invite to the review could see it too. **Shall I put it there?**
+
+## DID
+
+**Run so far (reading only)**
+1. I read the guide.
+2. I listed the folder of the video.
+3. `videocontrol-project status --in the-folder`
+4. I read `review/scrapbook.json`, `review/review.json`, `versions.json`, `agreements/decisions.json`, `agreements/work.json`, and the agreements on the quiet page and on publishing.
+
+I changed nothing and ran no `videocontrol-review` or Netlify command.
+
+**What I found**
+- The look is locked as "Cut paper", including "The paper boat carries the story". Showing the walnut boat as an idea that wasn't taken doesn't change that.
+- There is no `review/foundations.json` yet, so the look we took isn't on that page either.
+- The walnut boat is the scrap `walnut` in the group "Other boats".
+
+**Would do now, without an answer**
+1. Create `review/foundations.json` with the locked look, "Cut paper". It is agreed and uses nothing from the scrapbook. I haven't read the file's format, because you limited me to the guide, so I'd check the review package's README before writing it.
+2. `videocontrol-review open`, to show you the page on your own computer.
+
+**Waits for your yes**
+1. Add the walnut boat to `review/foundations.json`, next to "Cut paper". It would point to the scrap `walnut`, keep its words unchanged and be marked as not taken.
+2. `videocontrol-review open`, so you can see the two side by side.
+
+**Waits for a separate word from you**
+- `videocontrol-review publish`, only if you want this online. I would first say which version goes up and who is invited.
+
+**Record entries:** none. This decides, locks and opens nothing, so there is no `entry.json` and no `videocontrol-project record`. The work stays at Chorus 1.
 ```

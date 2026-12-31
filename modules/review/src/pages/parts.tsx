@@ -76,7 +76,7 @@ const LOOP =
   'M118 9C78 1 20 9 10 40C3 72 56 87 102 82C146 77 157 49 143 25C131 7 92 3 52 13'
 
 /** A wax pencil's mark around what was chosen. */
-export const Ring = (): JSX.Element => (
+const Ring = (): JSX.Element => (
   <svg aria-hidden="true" viewBox="0 0 160 90" preserveAspectRatio="none">
     <path
       d={LOOP}
@@ -87,6 +87,20 @@ export const Ring = (): JSX.Element => (
     />
     <path d={LOOP} fill="none" stroke="#ffd22e" strokeWidth="1.7" />
   </svg>
+)
+
+/** Something with the ring around it, if it was chosen. */
+export const Ringed = ({
+  isChosen,
+  children,
+}: {
+  isChosen: boolean
+  children: ReactNode
+}): JSX.Element => (
+  <div className={isChosen ? 'chosen' : ''}>
+    {children}
+    {isChosen && <Ring />}
+  </div>
 )
 
 const NARROW = '(max-width: 900px)'

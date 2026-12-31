@@ -113,20 +113,17 @@ describe('finds a place that', () => {
       new URL(url).pathname === path ? new Response('', { status }) : undefined
 
   it('gives those who are invited something that was not shown', async () => {
-    const hidden = ['scrap-secret.mp4']
-    expect(await failed({ hidden })).toEqual([])
-    const file = `/${BOAT}/file/${place.edition}/scrap-secret.mp4`
     const only = ['Nobody gets what was not shown']
-    expect(await failed({ hidden, ...changed(on(file)) })).toEqual(only)
-    const naming = changed(({ url }, answer) =>
-      url.endsWith(`/${BOAT}/review.json`) && answer.status === 200
-        ? new Response(
-            JSON.stringify([EMPTY.title, place.edition, ...hidden]),
-            { headers: answer.headers }
-          )
+    // It answers for whatever is asked for
+    const anything = changed(({ url }, answer) =>
+      url.includes('/file/') && answer.status === 404
+        ? new Response('it', { headers: answer.headers })
         : undefined
     )
-    expect(await failed({ hidden, ...naming })).toEqual(only)
+    expect(await failed(anything)).toContain(only[0])
+    expect(await failed({ hidden: ['scrap-secret.mp4'] })).toEqual([])
+    // It was sent all the same
+    expect(await failed({ hidden: ['video.mp4'] })).toEqual(only)
   })
 
   it('gives a stranger a part of a file', async () => {

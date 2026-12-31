@@ -6,7 +6,13 @@ import { z } from 'zod'
 import { placeIfThere, readFrom, reviewIn } from '@/files'
 import { idShape, text } from '@/seenShape'
 import { scrapFile, scrapsOf, scrapStill } from '@/scraps'
-import { endingOf, FILM_TYPES, PICTURE_TYPES, SOUND_TYPES } from '@/types'
+import {
+  endingOf,
+  endingsOf,
+  FILM_TYPES,
+  PICTURE_TYPES,
+  SOUND_TYPES,
+} from '@/types'
 import type { Scrap, ScrapGroup } from '@/view'
 
 export const SCRAPBOOK = 'scrapbook.json'
@@ -71,11 +77,7 @@ export function typeOfFile(
 
 /** Says which files a scrapbook takes. */
 export const cannotShow = (path: string): string =>
-  `cannot show ${path}. A film ends in ${endings(FILM_TYPES)}, a picture in ${endings(PICTURE_TYPES)}, a sound in ${endings(SOUND_TYPES)}`
-const endings = (types: Readonly<Record<string, string>>): string =>
-  Object.keys(types)
-    .map((one) => `.${one}`)
-    .join(', ')
+  `cannot show ${path}. A film ends in ${endingsOf(FILM_TYPES)}, a picture in ${endingsOf(PICTURE_TYPES)}, a sound in ${endingsOf(SOUND_TYPES)}`
 
 /** Makes a file available to the page, and returns its id. */
 type Add = (id: string, place: string) => string

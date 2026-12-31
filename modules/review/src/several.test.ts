@@ -1,5 +1,5 @@
 /** Several videos at one place: nobody gets from one into another. */
-import { WRITES } from '@/drivers/nothing'
+import { WRITES } from '@/gate'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
