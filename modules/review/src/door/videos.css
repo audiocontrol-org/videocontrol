@@ -1,0 +1,36 @@
+/* The list of videos */
+#videos main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(36px, 5vw, 64px) clamp(20px, 3.4vw, 48px) 112px;
+}
+#videos h1 {
+  font-size: clamp(38px, 4.6vw, 60px);
+  line-height: 1;
+}
+.videos {
+  margin-top: 28px;
+  border-top: 2px solid var(--ink);
+}
+.videos li {
+  border-bottom: 2px solid var(--ink);
+}
+.videos a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 24px;
+  padding: 16px 0 18px;
+  text-decoration: none;
+}
+.videos b {
+  font-size: clamp(30px, 3vw, 40px);
+  font-stretch: 75%;
+  font-weight: 650;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+.videos a:hover b {
+  text-decoration: underline;
+}

@@ -16,7 +16,7 @@ import { sectionOf } from '@/section'
 import type { ReviewStore } from '@/store'
 import type { Sent } from '@/view'
 
-const listShape = z.array(z.object({ name: z.string() }))
+const listShape = z.object({ videos: z.array(z.object({ name: z.string() })) })
 
 export interface OtherVideo extends Target {
   title: string
@@ -57,7 +57,9 @@ export async function checkOthers({
   // Titles tell nothing, because two videos can have the same
   if (list.ok)
     must(
-      listShape.parse(await list.json()).every(({ name }) => name === own.name),
+      listShape
+        .parse(await list.json())
+        .videos.every(({ name }) => name === own.name),
       'The list has a video of others'
     )
   // While a new gate is tried, there is none

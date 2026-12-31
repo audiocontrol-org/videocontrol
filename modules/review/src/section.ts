@@ -17,6 +17,9 @@ export const videoName = z
   )
   .refine((name) => !TAKEN.includes(name), 'is a name that the place needs')
 
+/** Of the name of a video. */
+export const LONGEST_NAME = 60
+
 const TRIAL_NAME = /^_[a-z0-9-]{1,60}$/
 
 /** Whether it is made up, to try a place. No video of a person has such a name. */

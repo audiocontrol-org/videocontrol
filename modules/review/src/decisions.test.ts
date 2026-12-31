@@ -58,7 +58,7 @@ const ask = (who: Account, init?: RequestInit, path = '/review.json') =>
   createGate({
     login: { whoIs: async () => who },
     place: {
-      ...localPlace(video.folder),
+      ...localPlace(video.folder, async () => undefined),
       review,
       takes: {
         add: async (one) => {

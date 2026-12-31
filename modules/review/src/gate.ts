@@ -250,16 +250,13 @@ async function take(
 
 export type Gate = (request: Request, from: string) => Promise<Response>
 
-export function createGate({
-  login,
-  place,
-  tell = errorMessage,
-}: {
-  login: Login
-  place: ReviewPlace
+/** Lets nobody through whom the login does not know. */
+export function behind(
+  login: Login,
+  answer: (request: Request, me: Account, from: string) => Promise<Response>,
   /** What people may read about an error. */
-  tell?: (error: unknown) => string
-}): Gate {
+  tell: (error: unknown) => string = errorMessage
+): Gate {
   return async (request, from) => {
     let me: Account | undefined
     try {
@@ -270,17 +267,34 @@ export function createGate({
     }
     if (!me) return say(401, LOG_IN_FIRST)
     try {
-      switch (request.method) {
-        case 'GET':
-        case 'HEAD':
-          return await answer(request, place, me)
-        case 'POST':
-          return await take(request, place, me)
-        default:
-          return say(405, 'This can only be looked at')
-      }
+      return await answer(request, me, from)
     } catch (error) {
       return say(500, tell(error))
     }
   }
 }
+
+export const createGate = ({
+  login,
+  place,
+  tell,
+}: {
+  login: Login
+  place: ReviewPlace
+  tell?: (error: unknown) => string
+}): Gate =>
+  behind(
+    login,
+    async (request, me) => {
+      switch (request.method) {
+        case 'GET':
+        case 'HEAD':
+          return answer(request, place, me)
+        case 'POST':
+          return take(request, place, me)
+        default:
+          return say(405, 'This can only be looked at')
+      }
+    },
+    tell
+  )

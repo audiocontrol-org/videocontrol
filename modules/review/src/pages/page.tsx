@@ -1,5 +1,7 @@
 /** Shows a review, as the gate describes it. */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Bar } from '@/door/Bar'
+import { behind, useCover } from '@/door/cover'
 import { mountAt } from '@/door/mount'
 import { errorMessage } from '@videocontrol/video-core'
 import { goesOnToGoal } from '@/door/goal'
@@ -23,6 +25,7 @@ import {
   sendPress,
   TalkingContext,
 } from '@/pages/talking'
+import { videosHere, type Here } from '@/videosHere'
 import type { Answer, Press, Review, Shot, Shown } from '@/view'
 
 function ReviewPage({ review }: { review: Review }): JSX.Element {
@@ -87,11 +90,32 @@ function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   }
 }
 
+/** For the menu. The page does not wait for it. */
+function useVideosHere() {
+  const [here, setHere] = useState<Here>()
+  const [problem, setProblem] = useState<string>()
+  useEffect(() => {
+    videosHere().then(setHere, (error: unknown) =>
+      setProblem(errorMessage(error))
+    )
+  }, [])
+  return { here, problem }
+}
+
 function App({ first }: { first: Shown }): JSX.Element {
   const [shown, setShown] = useState<Shown>(first)
   const page =
     PATHS.find((path) => location.pathname.endsWith(`/${path}`)) ?? './'
   const narrow = useNarrow()
+  const cover = useCover()
+  const { open, close } = cover
+  const { here, problem } = useVideosHere()
+  // The other pages have a main heading of their own
+  const Title = page === './' ? 'h1' : 'div'
+  useEffect(() => {
+    // Beside a wide page they are there anyway
+    if (!narrow && open === 'contents') close()
+  }, [narrow, open, close])
   const items = useMemo(() => itemsOf(page, shown), [page, shown])
   useEffect(() => {
     document.title = shown.title
@@ -119,17 +143,36 @@ function App({ first }: { first: Shown }): JSX.Element {
   }
   return (
     <TalkingContext.Provider value={talking}>
-      <div className="top">
+      <Bar cover={cover} me={shown.me} videos={here?.videos} problem={problem}>
+        <div className="bar-title">
+          <Title className="bar-name">
+            <a href="./">{shown.title}</a>
+          </Title>
+          <span className="bar-stage">{shown.stage}</span>
+        </div>
+        <button
+          type="button"
+          className="to-contents"
+          aria-expanded={open === 'contents'}
+          onClick={({ currentTarget }) =>
+            cover.toggle('contents', currentTarget)
+          }
+        >
+          Contents
+        </button>
+      </Bar>
+      <div className="top" {...behind(open !== undefined)}>
         <WorkMap review={shown} narrow={narrow} />
       </div>
-      <div className="frame">
+      <div className="frame" {...behind(open === 'menu')}>
         <Menu
-          review={shown}
           page={page}
           pages={pagesFor(shown)}
           items={items}
+          isOpen={open === 'contents'}
+          close={cover.close}
         />
-        <main>
+        <main {...behind(open !== undefined)}>
           <Page page={page} shown={shown} />
         </main>
       </div>

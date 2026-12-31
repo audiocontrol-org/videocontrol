@@ -3,6 +3,7 @@ import { rmSync } from 'node:fs'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { coloredVideo } from '@/e2e/colors'
+import { isIn, openMenu } from '@/e2e/menu'
 import { openOnline } from '@/e2e/open'
 import { proofOf, proven } from '@/login.fakes'
 import { invite } from '@/people'
@@ -42,7 +43,7 @@ it('lets an invited person in, to where they wanted to go', async () => {
   expect(await page.title()).toBe('Log in')
   await page.keyboard.press('Tab')
   await page.keyboard.press('Enter')
-  await page.getByText('You are logged in as Sam').waitFor()
+  await isIn(page)
   expect(page.url()).toBe(`${review.url}foundations#documents`)
   expect(await page.title()).toBe('Three Colors')
   // Scripts cannot read the session, and nothing is left of the proof
@@ -80,7 +81,7 @@ it('tells somebody who is not invited, and lets them try another account', async
   await page.getByText('sam.other@example.com').waitFor()
   await page.getByRole('button', { name: 'Use another account' }).click()
   await page.getByRole('link', { name: 'Google' }).click()
-  await page.getByText('You are logged in as Sam').waitFor()
+  await isIn(page)
 })
 
 it('logs nobody in with a link that somebody else has sent', async () => {
@@ -90,7 +91,7 @@ it('logs nobody in with a link that somebody else has sent', async () => {
   expect(page.url()).not.toContain('proof')
   // Each login that was begun counts once
   await page.getByRole('link', { name: 'Google' }).click()
-  await page.getByText('You are logged in as Sam').waitFor()
+  await isIn(page)
   await page.context().clearCookies()
   await page.goto(`${review.url}?again#proof=${proof}`)
   await heading(page, 'The login did not work').waitFor()
@@ -102,7 +103,7 @@ it('leaves nothing of a login in the address, also in a second window', async ()
   await second.goto(`${review.url}archive`)
   for (const window of [page, second]) {
     await window.getByRole('link', { name: 'Google' }).click()
-    await window.getByText('You are logged in as Sam').waitFor()
+    await isIn(window)
     expect(window.url()).not.toContain('proof')
   }
   expect(second.url()).toBe(`${review.url}archive`)
@@ -132,7 +133,7 @@ it('plays a video of several pieces to its end, and from the middle', async () =
 it('says when somebody could not be logged out', async () => {
   const page = await visit('', 390)
   await page.getByRole('link', { name: 'Google' }).click()
-  await page.getByRole('button', { name: 'Contents' }).click()
+  await openMenu(page)
   review.site.store.answers = false
   await page.getByRole('button', { name: 'Log out' }).click()
   await page.getByRole('alert').waitFor()
@@ -149,7 +150,7 @@ it('says when the login does not work', async () => {
   review.site.service.answers = true
   await page.getByRole('button', { name: 'Try again' }).click()
   await page.getByRole('link', { name: 'Google' }).click()
-  await page.getByText('You are logged in as Sam').waitFor()
+  await isIn(page)
   const refused = await visit('foundations')
   await heading(refused, 'Log in to the review').waitFor()
   await refused.goto(`${review.url}?again#error=access_denied`)
@@ -157,14 +158,14 @@ it('says when the login does not work', async () => {
   // Loading it again does not lose where one wanted to go
   await refused.reload()
   await refused.getByRole('link', { name: 'Google' }).click()
-  await refused.getByText('You are logged in as Sam').waitFor()
+  await isIn(refused)
   expect(refused.url()).toBe(`${review.url}foundations`)
 })
 
 it('lets somebody log out, on a phone too', async () => {
   const page = await visit('', 390)
   await page.getByRole('link', { name: 'Google' }).click()
-  await page.getByRole('button', { name: 'Contents' }).click()
+  await openMenu(page)
   await page.getByRole('button', { name: 'Log out' }).click()
   await heading(page, 'Log in to the review').waitFor()
   await page.reload()

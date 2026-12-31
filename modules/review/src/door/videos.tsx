@@ -1,43 +1,42 @@
-/** Lists the videos that somebody is invited to, once they are logged in. */
+/** Lists the videos that somebody can open. */
+import { Bar } from '@/door/Bar'
+import { behind, useCover } from '@/door/cover'
 import { goesOnToGoal } from '@/door/goal'
-import { LoggedIn, NOT_NOW } from '@/door/LoggedIn'
+import { NOT_NOW } from '@/door/LoggedIn'
 import { mountAt } from '@/door/mount'
-import { askForWays } from '@/door/visitor'
-import { videosHere, type VideoHere } from '@/videosHere'
+import { videosHere, type Here } from '@/videosHere'
 
-function List({
-  videos,
-  as,
-}: {
-  videos: readonly VideoHere[]
-  as: string | undefined
-}): JSX.Element {
+function List({ me, videos }: Here): JSX.Element {
+  const cover = useCover()
   return (
     <>
-      <ul className="videos">
-        {videos.map(({ name, title }) => (
-          <li key={name}>
-            <a href={`/${name}/`}>{title}</a>
-          </li>
-        ))}
-      </ul>
-      <div className="visitor">
-        <LoggedIn as={as} />
-      </div>
+      <Bar cover={cover} me={me} videos={videos} />
+      <main {...behind(cover.open !== undefined)}>
+        <h1>Your videos</h1>
+        <ul className="videos">
+          {videos.map(({ name, title, stage }) => (
+            <li key={name}>
+              <a href={`/${name}/`}>
+                <b>{title}</b>
+                <span>{stage}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </main>
     </>
   )
 }
 
-const { root } = mountAt('door')
-const show = (content: JSX.Element) =>
-  root.render(
-    <div className="screen">
-      <h1>Your videos</h1>
-      {content}
-    </div>
-  )
+const { root } = mountAt('videos')
 if (!goesOnToGoal())
-  Promise.all([videosHere(), askForWays()]).then(
-    ([videos, ways]) => show(<List videos={videos} as={ways?.as} />),
-    () => show(<p role="alert">{NOT_NOW}</p>)
+  videosHere().then(
+    (here) => root.render(<List {...here} />),
+    () =>
+      root.render(
+        <main>
+          <h1>Your videos</h1>
+          <p role="alert">{NOT_NOW}</p>
+        </main>
+      )
   )

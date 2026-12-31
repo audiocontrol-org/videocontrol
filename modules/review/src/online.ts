@@ -12,11 +12,11 @@ import {
   LOG_IN_FIRST,
   refuseOthers,
   say,
-  sendNamed,
   type Files,
 } from '@/answers'
+import { answerAbove, doorPage, inVideo, isAbove, leadTo } from '@/above'
 import { splitPath } from '@/address'
-import { readNow, type Now } from '@/editions'
+import { readNow, stageIn, type Now } from '@/editions'
 import { answerFriends, type Present } from '@/friends'
 import { createGate, PAGES, type Gate } from '@/gate'
 import type { LoginService, Proven } from '@/login'
@@ -26,9 +26,8 @@ import { begin, end, personIn, sessionOf, type Seats } from '@/session'
 import { readSite } from '@/site'
 import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
-import { PAGE_TYPES } from '@/types'
 import { byTitle, forEach, videoIn } from '@/videos'
-import { VIDEOS, type VideoHere } from '@/videosHere'
+import { VIDEOS, type Here } from '@/videosHere'
 import type { Account } from '@/view'
 
 export interface OnlineSite {
@@ -61,9 +60,6 @@ function accountFor(
 const answerWith = (cookie: string): Response =>
   new Response(null, { headers: { ...HEADERS, 'Set-Cookie': cookie } })
 
-const leadTo = (path: string): Response =>
-  new Response(null, { status: 302, headers: { ...HEADERS, Location: path } })
-
 /** All videos that somebody is invited to. */
 async function seatsFor(store: ReviewStore, proven: Proven): Promise<Seats> {
   const found = await forEach(store, async (name) => {
@@ -94,17 +90,8 @@ async function enter(
     : answerWith(await begin(store, proven, seats))
 }
 
-/** The same request to a video as if it were alone. */
-const inVideo = (request: Request, rest: string): Request => {
-  const { origin, search } = new URL(request.url)
-  return new Request(`${origin}${rest}${search}`, request)
-}
-
 export function createOnlineGate(site: OnlineSite): Gate {
   const { store, service, gate, page, door } = site
-
-  const doorFile = async (name: string, request: Request, status = 200) =>
-    sendNamed(name, await door(name), PAGE_TYPES, request, status)
 
   /** What holds here. Undefined if another gate has taken over. */
   async function siteNow() {
@@ -150,25 +137,35 @@ export function createOnlineGate(site: OnlineSite): Gate {
     }
   }
 
-  /** The videos that somebody can open. None for a stranger. */
-  async function videosFor(request: Request): Promise<readonly VideoHere[]> {
+  /** Who somebody is, and the videos that they can open. */
+  async function hereFor(request: Request): Promise<Here | undefined> {
     const [place, session] = await Promise.all([
       siteNow(),
       sessionOf(store, request),
     ])
-    if (!place?.isOpen || !session) return []
-    const videos = await forEach(store, async (name) => {
+    if (!place?.isOpen || !session) return undefined
+    const found = await forEach(store, async (name) => {
       const video = await videoIn(store, name)
-      if (!video || !(await personIn(store, session, name))) return undefined
-      return { name, title: video.title }
+      const person = video && (await personIn(store, session, name))
+      if (!person) return undefined
+      const { title, edition } = video
+      const stage = await stageIn(sectionOf(store, name), edition)
+      return { name, title, stage, me: accountFor(person, false) }
     })
-    return byTitle(videos)
+    if (found.length === 0) return undefined
+    const [{ me }] = byTitle(found)
+    return {
+      me: { name: me.name, isDirector: me.isDirector, isLoggedIn: true },
+      videos: byTitle(found).map(({ name, title, stage }) => ({
+        ...{ name, title, stage },
+      })),
+    }
   }
 
   /** What everybody gets who may not see what is there, if anything is. */
   const refuse = (request: Request, isPage: boolean, status = 401) =>
     isPage && request.method === 'GET'
-      ? doorFile('index.html', request, status)
+      ? doorPage(door, 'index.html', request, status)
       : say(status, status === 401 ? LOG_IN_FIRST : NOT_NOW)
 
   /** How to log in, and for the one who has: as whom. */
@@ -202,31 +199,27 @@ export function createOnlineGate(site: OnlineSite): Gate {
   }
 
   /** Where no video is named: the list of those that somebody can open. */
-  async function answerAbove(
+  async function answerFirst(
     request: Request,
     pathname: string
   ): Promise<Response> {
-    const isList = pathname === VIDEOS
-    const isRead = request.method === 'GET' || request.method === 'HEAD'
-    if (!isRead || (!isList && pathname !== '/')) return refuse(request, false)
-    const videos = await videosFor(request)
-    if (videos.length === 0) return refuse(request, !isList)
-    if (isList) return Response.json(videos, { headers: HEADERS })
-    return videos.length === 1
-      ? leadTo(`/${videos[0].name}/`)
-      : doorFile('videos.html', request)
+    if (!isAbove(request, pathname)) return refuse(request, false)
+    const here = await hereFor(request)
+    return here
+      ? answerAbove(request, here, door)
+      : refuse(request, pathname !== VIDEOS)
   }
 
   async function answer(request: Request, from: string): Promise<Response> {
     const { pathname, search } = new URL(request.url)
     const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
     // Without the store, so that the door can say that something is wrong
-    if (inDoor !== undefined) return doorFile(inDoor, request)
+    if (inDoor !== undefined) return doorPage(door, inDoor, request)
     const forAnybody = await answerAnybody(request)
     if (forAnybody) return forAnybody
 
     const asked = splitPath(pathname)
-    if (!asked || !isName(asked.name)) return answerAbove(request, pathname)
+    if (!asked || !isName(asked.name)) return answerFirst(request, pathname)
     const { name, rest } = asked
     // The same for every name, so that it does not tell which one is there
     if (rest === '') return leadTo(`/${name}/${search}`)

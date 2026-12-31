@@ -23,6 +23,7 @@ const SHARED: Files = {
 /** What the review needs besides its script. */
 const PAGE: Files = {
   ...SHARED,
+  'bar.css': 'src/door/bar.css',
   'index.html': 'src/pages/index.html',
   'page.css': 'src/pages/page.css',
   'map.css': 'src/pages/map.css',
@@ -35,7 +36,9 @@ const DOOR: Files = {
   ...SHARED,
   'index.html': 'src/door/index.html',
   'door.css': 'src/door/door.css',
+  'bar.css': 'src/door/bar.css',
   'videos.html': 'src/door/videos.html',
+  'videos.css': 'src/door/videos.css',
   'watch.html': 'src/door/watch.html',
   'watch.css': 'src/door/watch.css',
   'notice.html': 'src/door/notice.html',

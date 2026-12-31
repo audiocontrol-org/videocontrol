@@ -52,6 +52,9 @@ const STAGES: Record<ProjectView['state']['stage'], string> = {
   rest: 'Finished',
 }
 
+/** What people call the stage that a video is at. */
+export const stageOf = ({ state }: ProjectView): string => STAGES[state.stage]
+
 /** Throws unless the scenes and the story on the map are the same. */
 function checkScenes(
   scenes: readonly PlannedScene[],
@@ -244,7 +247,7 @@ export async function describe(folder: string): Promise<Described> {
   return {
     review: {
       edition: null,
-      ...{ title, stage: STAGES[project.state.stage], map: project.map },
+      ...{ title, stage: stageOf(project), map: project.map },
       length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
       video: span && { ...span, version: shown.version.name },
       acts: finished,

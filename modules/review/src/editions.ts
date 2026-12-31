@@ -40,6 +40,16 @@ export const readEdition = async (
 ): Promise<Edition | undefined> =>
   (await readEntry(store, editionKey(edition), editionShape))?.value
 
+/** The stage that a video was at when this was published. */
+export async function stageIn(
+  store: ReviewStore,
+  edition: string
+): Promise<string> {
+  const found = await readEdition(store, edition)
+  if (!found) throw new Error('The review that is shown is missing')
+  return found.review.stage
+}
+
 const { read, change: changeNow, enforce } = numberedEntry(KEYS.now, nowShape)
 
 /** Undefined if nothing was ever published. */

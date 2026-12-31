@@ -1,4 +1,4 @@
-/** A small video of a paper boat for tests, in a folder of its own. */
+/** A small video of a paper boat for tests. */
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -21,8 +21,11 @@ export interface FakeVideo {
   keep(from: number, to: number, content?: Uint8Array): Promise<void>
 }
 
-export function fakeVideo(): FakeVideo {
-  const folder = mkdtempSync(join(tmpdir(), 'review-'))
+/** In this folder, or in one that nothing else is beside. */
+export function fakeVideo(
+  folder = join(mkdtempSync(join(tmpdir(), 'review-')), 'boat')
+): FakeVideo {
+  mkdirSync(folder, { recursive: true })
   const write = (path: string, content: unknown) => {
     const file = join(folder, path)
     mkdirSync(dirname(file), { recursive: true })

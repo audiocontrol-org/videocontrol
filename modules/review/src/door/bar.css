@@ -1,0 +1,177 @@
+/* The bar across the top of every page, and the menu that opens from it */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  height: var(--bar);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: var(--ink);
+  color: var(--light);
+}
+.bar > button {
+  flex: 0 0 auto;
+  min-height: 44px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 16px;
+  font-weight: 650;
+}
+.bar > button[aria-expanded='true'] {
+  background: var(--light);
+  color: var(--ink);
+}
+.bar :focus-visible {
+  outline-color: var(--now);
+  outline-offset: 1px;
+}
+.bar .panel :focus-visible {
+  outline-color: #1746a2;
+}
+.bar > .to-menu {
+  margin-left: -12px;
+  padding: 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bar > .to-contents {
+  display: none;
+  padding: 0 14px;
+  border: 1.5px solid var(--light);
+  font-size: 15px;
+}
+.bar-title {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0 14px;
+  line-height: 1.2;
+}
+.bar-title > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-name {
+  font-size: 18px;
+  font-stretch: 100%;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+.bar-name a {
+  text-decoration: none;
+}
+.bar-stage {
+  flex: 0 1 auto;
+  font-size: 15px;
+  color: #d6d8d7;
+}
+.panel {
+  position: fixed;
+  z-index: 1;
+  top: var(--bar);
+  bottom: 0;
+  left: 0;
+  width: 360px;
+  padding: 16px 24px;
+  overflow-y: auto;
+  background: var(--light);
+  color: var(--ink);
+  animation: come 0.18s ease-out;
+}
+@keyframes come {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.panel a,
+.panel .all {
+  min-height: 44px;
+  margin: 0 -12px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-radius: 4px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.panel a:hover {
+  text-decoration: underline;
+}
+.panel .all {
+  font-weight: 700;
+}
+.panel a[aria-current] {
+  background: #d6d8d7;
+  font-weight: 650;
+}
+.panel a small {
+  font-size: 14px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.visitor {
+  min-height: 44px;
+  margin-top: 14px;
+  padding-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+  border-top: var(--line);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.visitor button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.shade {
+  position: fixed;
+  inset: var(--bar) 0 0;
+  z-index: 5;
+  background: rgb(27 29 32 / 60%);
+}
+html:has(.shade) {
+  overflow: hidden;
+}
+
+@media (max-width: 900px) {
+  .bar {
+    padding: 0 20px;
+  }
+  .bar > .to-contents {
+    display: block;
+  }
+  .bar-title {
+    flex-direction: column;
+  }
+  .bar-title > * {
+    max-width: 100%;
+  }
+  .bar-stage {
+    font-size: 13px;
+  }
+  .panel {
+    width: min(320px, calc(100vw - 48px));
+    padding: 16px 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .panel {
+    animation: none;
+  }
+}

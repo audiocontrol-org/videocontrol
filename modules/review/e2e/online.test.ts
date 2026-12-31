@@ -42,7 +42,7 @@ const enter = async (way: string, path = ''): Promise<Page> => {
   page.setDefaultTimeout(5000)
   await page.goto(`${review.url}${path}`)
   await page.getByRole('link', { name: way }).click()
-  await page.getByText('You are logged in as').waitFor()
+  await page.getByRole('button', { name: 'Menu' }).waitFor()
   return page
 }
 beforeAll(async () => {

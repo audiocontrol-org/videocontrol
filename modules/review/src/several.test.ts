@@ -183,7 +183,7 @@ describe('nobody gets from one video into another', () => {
       const entry = await inside('calm').get(key)
       await inside('calm').set(key, new Uint8Array(3), entry?.mark ?? null)
       const list = await told('/videos.json', { headers })
-      expect(JSON.parse(list.text)).toHaveLength(2)
+      expect(JSON.parse(list.text).videos).toHaveLength(2)
       expect((await told('/', { headers })).status).toBe(200)
       for (const init of [{}, { headers }])
         expect(await told('/calm/', init)).toEqual(
@@ -286,7 +286,7 @@ describe('the first page', () => {
   }
   const list = async (headers: HeadersInit) => {
     const { status, text } = await told('/videos.json', { headers })
-    return status === 200 ? JSON.parse(text) : status
+    return status === 200 ? JSON.parse(text).videos : status
   }
 
   it('is the login for a stranger', async () => {
@@ -299,9 +299,16 @@ describe('the first page', () => {
     const headers = await cookieOf()
     expect(await first(headers)).toEqual([200, 'the list'])
     expect(await list(headers)).toEqual([
-      { name: 'boat', title: 'Paper Boat' },
-      { name: 'boat-2', title: 'Second Boat' },
+      { name: 'boat', title: 'Paper Boat', stage: EMPTY.stage },
+      { name: 'boat-2', title: 'Second Boat', stage: EMPTY.stage },
     ])
+  })
+
+  it('says who somebody is, and not what the invitation has besides', async () => {
+    const { text } = await told('/videos.json', { headers: await cookieOf() })
+    const me = { name: 'sam', isDirector: false, isLoggedIn: true }
+    expect(JSON.parse(text).me).toEqual(me)
+    expect(text).not.toContain(SAM)
   })
 
   it('has only what is shown', async () => {

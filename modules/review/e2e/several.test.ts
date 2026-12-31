@@ -3,6 +3,7 @@ import { mkdirSync, rmSync } from 'node:fs'
 import { chromium, type Browser, type Page } from 'playwright'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { coloredVideo } from '@/e2e/colors'
+import { isIn, menuOf, openMenu } from '@/e2e/menu'
 import { openOnline } from '@/e2e/open'
 import { showIn } from '@/online.fakes'
 import { invite } from '@/people'
@@ -58,31 +59,70 @@ async function picture(page: Page, name: string): Promise<void> {
 it('lists them after the login, and leads to one and back', async () => {
   const page = await enter('Google')
   await heading(page, 'Your videos').waitFor()
-  await page.getByText(`You are logged in as ${SAM}`).waitFor()
-  expect(await page.getByRole('listitem').allInnerTexts()).toEqual([
+  await isIn(page)
+  const listed = await page.getByRole('listitem').allInnerTexts()
+  expect(listed.map((text) => text.split('\n')[0])).toEqual([
     ...['Night Ferry', 'Paper Boat'],
   ])
   await picture(page, 'list')
   await page.getByRole('link', { name: 'Night Ferry' }).click()
   await heading(page, 'Night Ferry').waitFor()
   expect(page.url()).toBe(`${review.top}ferry/`)
+  await openMenu(page)
   await page.getByRole('link', { name: 'Your videos' }).click()
   await heading(page, 'Your videos').waitFor()
+  await openMenu(page)
   await page.getByRole('button', { name: 'Log out' }).click()
   await heading(page, 'Log in to the review').waitFor()
   expect(page.url()).toBe(review.top)
 })
 
-it('shows no way to a list that has only one', async () => {
-  const listed: string[] = []
+it('has the menu with only one, but no way to a list', async () => {
   const page = await enter('GitHub')
-  page.on('response', (one) => void listed.push(new URL(one.url()).pathname))
   await heading(page, 'Night Ferry').waitFor()
-  await page.reload()
-  await page.getByText('You are logged in as Robin').waitFor()
-  await page.waitForLoadState('networkidle')
-  expect(listed).toContain('/videos.json')
-  expect(await page.getByRole('link', { name: 'Your videos' }).count()).toBe(0)
+  await isIn(page, 'Robin')
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: 'Night Ferry' }).waitFor()
+  await menu.getByText('Your videos').waitFor()
+  expect(await menu.getByRole('link').count()).toBe(1)
+})
+
+it('switches from one to another in the menu', async () => {
+  const page = await enter('Google', `${review.top}ferry/`)
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: 'Paper Boat' }).waitFor()
+  const current = menu.locator('[aria-current=page]')
+  expect(await current.innerText()).toMatch(/^Night Ferry\s+You are here$/)
+  await picture(page, 'menu')
+  await menu.getByRole('link', { name: 'Paper Boat' }).click()
+  await page.waitForURL(review.url)
+  await openMenu(page)
+  expect(await current.innerText()).toContain('Paper Boat')
+})
+
+it('closes the menu, and lets nobody reach the page before', async () => {
+  const page = await enter('Google', review.url)
+  const button = page.getByRole('button', { name: 'Menu' })
+  const main = page.locator('main')
+  const isBehind = () => main.evaluate((part) => part.matches('[inert]'))
+  const closings = [
+    () => button.click(),
+    () => page.keyboard.press('Escape'),
+    () => page.mouse.click(1000, 500),
+  ]
+  for (const close of closings) {
+    await openMenu(page)
+    expect(await isBehind()).toBe(true)
+    await close()
+    await menuOf(page).waitFor({ state: 'detached' })
+    expect(await isBehind()).toBe(false)
+  }
+  await openMenu(page)
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('Escape')
+  expect(await page.evaluate(() => document.activeElement?.textContent)).toBe(
+    'Menu'
+  )
 })
 
 it('stays in the video with every link and file', async () => {
@@ -93,15 +133,16 @@ it('stays in the video with every link and file', async () => {
   page.on('request', (request) => asked.push(request.url()))
   for (const path of ['', 'foundations', 'archive']) {
     await page.goto(`${review.top}ferry/${path}`)
-    await page.getByText('You are logged in as Sam').waitFor()
+    await isIn(page)
     const links = await page.evaluate(() =>
       [...document.links].map(({ href }) => href)
     )
     expect(links.length).toBeGreaterThan(5)
+    // The menu is closed, and all that is left is the video's own
     const outside = links.filter(
       (one) => !one.startsWith(`${review.top}ferry/`)
     )
-    expect(new Set(outside)).toEqual(new Set([review.top]))
+    expect(outside).toEqual([])
   }
   const above = asked.filter((one) => !one.startsWith(`${review.top}ferry/`))
   expect(new Set(above)).toEqual(new Set([`${review.top}videos.json`]))
@@ -132,7 +173,7 @@ it('keeps what was typed for one video out of the other', async () => {
   await write.click()
   await video.getByRole('textbox').fill('Only for the first one')
   await page.reload()
-  await page.getByText('You are logged in as Sam').waitFor()
+  await isIn(page)
   await video
     .getByRole('button', { name: /^(Respond|Write)/ })
     .first()
@@ -169,7 +210,7 @@ it('arrives where a second window wanted to go', async () => {
     await window.getByRole('link', { name: 'Google' }).click()
   // The first page there is the list by now, which was not asked for
   await heading(second, 'Archive').waitFor()
-  await second.getByText('You are logged in as Sam').waitFor()
+  await isIn(second)
   expect(second.url()).toBe(`${review.top}ferry/archive`)
 })
 
@@ -177,9 +218,26 @@ it('fits on a phone', async () => {
   const page = await enter('Google', review.top, 390)
   await heading(page, 'Your videos').waitFor()
   await picture(page, 'list-phone')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
-    390
-  )
+  const width = () => page.evaluate(() => document.documentElement.scrollWidth)
+  expect(await width()).toBe(390)
+  await page.goto(review.url)
+  await heading(page, 'Three Colors').waitFor()
+  await picture(page, 'video-phone')
+  const menu = await openMenu(page)
+  await menu.getByRole('link', { name: 'Paper Boat' }).waitFor()
+  await picture(page, 'menu-phone')
+  // Only one of the two is open
+  await page.getByRole('button', { name: 'Contents' }).click()
+  await menu.waitFor({ state: 'detached' })
+  await picture(page, 'contents-phone')
+  await page.getByRole('link', { name: 'Storyboard' }).click()
+  await page.waitForURL(/#storyboard$/)
+  expect(await width()).toBe(390)
+  // The bar stays, and covers nothing of what was asked for
+  const topOf = (part: string) =>
+    page.locator(part).evaluate((one) => one.getBoundingClientRect().top)
+  expect(await topOf('.bar')).toBe(0)
+  expect(await topOf('#storyboard')).toBeGreaterThanOrEqual(56)
   await page.goto(`${review.top}nowhere/`)
   await heading(page, 'You cannot open this page').waitFor()
   await picture(page, 'closed-phone')
