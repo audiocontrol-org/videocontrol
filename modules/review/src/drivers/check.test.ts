@@ -296,6 +296,18 @@ describe('finds a place that', () => {
     expect(await failed(always)).toEqual([FRIENDS])
   })
 
+  it('opens a video with a link that was made up', async () => {
+    let real = ''
+    const any = async (request: Request) => {
+      const answer = await place.ask(request)
+      if (!isForFriends(request) || request.url.startsWith(OLD)) return answer
+      if (answer.ok) real = request.url.replace('/video.mp4', '')
+      const isThere = (await site.store.list('links/')).length > 0
+      return !answer.ok && isThere ? place.ask(new Request(real)) : answer
+    }
+    expect(await failed({ ask: any })).toEqual([FRIENDS])
+  })
+
   it('opens a link at an earlier address', async () => {
     const ask = (request: Request) =>
       isForFriends(request) && request.url.startsWith(OLD)

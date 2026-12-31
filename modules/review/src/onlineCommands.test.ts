@@ -12,6 +12,7 @@ import { proven } from '@/login.fakes'
 import { admit } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import { shareFilm } from '@/share'
 import { takingInto } from '@/written'
 
 const KEY = /[0-9a-f]{64}/
@@ -152,7 +153,8 @@ describe('the link for friends', () => {
     const link = linkIn((await share(version)).out)
     await keep(20)
     for (let times = 0; times < 3; times += 1) await runHere('publish')
-    expect(await statusOf(`${link}/video.mp4`)).toBe(200)
+    const film = await place.ask(new Request(`${link}/video.mp4`))
+    expect(await film.text()).toBe('0 to 10')
     const { out } = await runHere('people')
     expect(out).toContain(`link for friends can watch version ${version}`)
     expect(out).not.toMatch(LINK)
@@ -181,6 +183,11 @@ describe('the link for friends', () => {
     expect((await runHere('share')).err).toContain('--version')
     await runHere('publish')
     expect((await share('nothing')).err).toContain('There is no version')
+    // One that a check has left behind is none
+    await shareFilm(place.kept, {
+      ...{ path: join(video.folder, 'video.mp4'), title: 'x', version: null },
+    })
+    expect((await runHere('people')).out).not.toContain('friends')
     expect((await runHere('unshare')).err).toContain('There is no link')
     await runHere('withdraw')
     expect((await share(version)).err).toContain('Publish it first')

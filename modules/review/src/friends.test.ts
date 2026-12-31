@@ -67,6 +67,9 @@ describe('the link for friends', () => {
     expect(new Uint8Array(await part.arrayBuffer())).toEqual(
       bytes.slice(PIECE + 2, PIECE + 5)
     )
+    // The rest of a piece is enough for one answer
+    const rest = await site.ask(video(), { headers: { range: 'bytes=9-' } })
+    expect((await rest.arrayBuffer()).byteLength).toBe(PIECE - 9)
   })
 
   it('opens nothing else', async () => {
@@ -129,6 +132,12 @@ describe('nothing is opened', () => {
     await withdraw(site.store)
     await expectClosed()
     await site.show(await put(), 2)
+    await expectClosed()
+  })
+
+  it('as soon as nothing is shown, even if the link is still there', async () => {
+    await site.show(null, 1)
+    expect(await site.store.list('links/')).toHaveLength(1)
     await expectClosed()
   })
 
