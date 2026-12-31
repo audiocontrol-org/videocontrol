@@ -1,4 +1,5 @@
 /** What the menu lists for each page. */
+import { heldIn } from '@/pages/Held'
 import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
 import { aboutItem, itemId, roundId } from '@/pages/places'
@@ -98,7 +99,10 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
       }))
     case '/responses': {
       const { lockable, comments, rounds } = shown
-      const came = waiting(comments, answeredIn(rounds)).length
+      const held = heldIn(shown).length
+      const came = waiting(comments, answeredIn(rounds)).filter(
+        ({ waits }) => !waits
+      ).length
       return [
         ...openDecisions(shown).map(({ round, item }) => ({
           id: `decide-${itemId(round, item)}`,
@@ -106,6 +110,14 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
         })),
         ...(lockable.length > 0
           ? [{ id: 'lock', label: 'Ready to lock' }]
+          : []),
+        ...(held > 0
+          ? [
+              {
+                ...{ id: 'held', label: 'Not passed on yet' },
+                note: commentsText(held),
+              },
+            ]
           : []),
         {
           ...{ id: 'came', label: 'What the agent has' },

@@ -40,12 +40,15 @@ const NOT_NOW = 'The login does not work at the moment'
 
 const loginShape = z.strictObject({ proof: z.string() })
 
-function accountOf({ name, isDirector, account }: Invitation): Account {
+function accountOf(
+  { name, isDirector, account }: Invitation,
+  mayWrite: boolean
+): Account {
   if (!account) throw new Error('Nobody has logged in with this invitation')
   return {
     // Two services could give out the same id
     id: `${account.issuer}:${account.id}`,
-    ...{ name, isDirector, mayWrite: false, isLoggedIn: true },
+    ...{ name, isDirector, mayWrite, isLoggedIn: true },
   }
 }
 
@@ -144,7 +147,7 @@ export function createOnlineGate(site: OnlineSite): Gate {
         return still !== undefined && isOpen(still.now, edition)
       },
     })
-    const login = { whoIs: async () => accountOf(person) }
+    const login = { whoIs: async () => accountOf(person, now.takesComments) }
     const tell = () => 'The review cannot be shown at the moment'
     return createGate({ login, place, tell })(request, from)
   }

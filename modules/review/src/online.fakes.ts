@@ -37,10 +37,11 @@ export function fakeSite(pages = fakePages, service = fakeLogin()) {
     show: (
       edition: string | null,
       seen: number,
-      before: string | null = null
+      before: string | null = null,
+      takesComments = false
     ) =>
       change(store, seen, {
-        ...{ edition, before, gate: GATE, takesComments: false },
+        ...{ edition, before, gate: GATE, takesComments },
       }),
   }
 }

@@ -1,6 +1,7 @@
 /** Answers every request. It decides who may see what, wherever it runs. */
-import type { Pressed } from '@videocontrol/project'
+import { readShape, type Pressed } from '@videocontrol/project'
 import { errorMessage } from '@videocontrol/video-core'
+import { z } from 'zod'
 import {
   bodyOf,
   HEADERS,
@@ -11,12 +12,20 @@ import {
   sendNamed,
   type StoredFile,
 } from '@/answers'
-import { readSent } from '@/comments'
+import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
 import { commentsFor, isChoice, isOver, itemOf } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
-import type { Account, Comment, Review, Sent, Shown } from '@/view'
+import type {
+  Account,
+  Comment,
+  Pressing,
+  Review,
+  Sent,
+  SentPress,
+  Shown,
+} from '@/view'
 
 export interface Login {
   /**
@@ -28,16 +37,29 @@ export interface Login {
 
 /** Keeps what people send. */
 export interface Taking {
-  /** Keeps a comment, also if another one comes at the same moment. */
-  add(comment: Omit<Comment, 'id'>): Promise<void>
-  /** Writes a decision into the record. Throws if it is refused. */
-  record(pressed: Pressed): Promise<void>
+  /**
+   * Keeps a comment, also if another one comes at the same moment. `edition` is
+   * the one that its writer has seen. "taken": its key is that of another one.
+   */
+  add(
+    comment: Omit<Comment, 'id' | 'waits'>,
+    edition: string | null
+  ): Promise<'kept' | 'too many' | 'taken'>
+  /**
+   * Lets a comment that waits through, or keeps it back. False if that is not
+   * possible any more. Undefined where nothing is screened.
+   */
+  judge?(key: string, passes: boolean): Promise<boolean>
+  /** Keeps a decision. False if it was made already. Throws if it is refused. */
+  record(pressed: Pressed, sent: SentPress, opens: string): Promise<boolean>
 }
 
 /** Where a review is kept. */
 export interface ReviewPlace {
-  /** Undefined if none is shown. */
-  review(): Promise<Review | undefined>
+  /** Undefined if none is shown, or not this one. */
+  review(edition?: string | null): Promise<Review | undefined>
+  /** What the director has decided and the review does not show yet. */
+  pressed(): Promise<readonly Pressing[]>
   comments(): Promise<readonly Comment[]>
   /** Undefined where nobody can write. */
   takes?: Taking
@@ -58,7 +80,8 @@ async function shownTo(me: Account, place: ReviewPlace): Promise<Response> {
   const review = await place.review()
   if (!review) return say(404, NONE)
   const talk = commentsFor(me, await place.comments(), review.rounds)
-  const shown: Shown = { ...review, ...talk, me }
+  const pressed = me.isDirector ? await place.pressed() : []
+  const shown: Shown = { ...review, ...talk, pressed, me }
   return Response.json(shown, { headers: HEADERS })
 }
 
@@ -127,14 +150,58 @@ async function takeComment(
   const sent = await bodyOf(request, readSent)
   if (sent instanceof Response) return sent
   const review = await place.review()
-  if (!review || !isPossible(sent, review)) return say(409, CHANGED)
-  await takes.add({
-    ...sent,
-    at: new Date().toISOString(),
-    by: { id: me.id, name: me.name, isDirector: me.isDirector },
+  if (!review) return say(409, CHANGED)
+  const { edition, ...comment } = sent
+  // Words still count if a new one was published while somebody wrote them
+  const seen =
+    edition === review.edition || isChoice(sent)
+      ? review
+      : await place.review(edition)
+  if (!seen || edition !== seen.edition || !isPossible(sent, seen)) {
+    return say(409, CHANGED)
+  }
+  const kept = await takes.add(
+    {
+      ...comment,
+      at: new Date().toISOString(),
+      by: { id: me.id, name: me.name, isDirector: me.isDirector },
+    },
+    edition
+  )
+  if (kept === 'too many') {
+    return say(429, 'That was a lot in one hour. Send it again later')
+  }
+  if (kept === 'taken') return say(409, CHANGED)
+  return talkFor(me, place, review)
+}
+
+const talkFor = async (
+  me: Account,
+  place: ReviewPlace,
+  { rounds }: Review
+): Promise<Response> =>
+  Response.json(commentsFor(me, await place.comments(), rounds), {
+    headers: HEADERS,
   })
-  const talk = commentsFor(me, await place.comments(), review.rounds)
-  return Response.json(talk, { headers: HEADERS })
+
+const judgedShape = z.strictObject({ key: keyShape, passes: z.boolean() })
+
+/** Lets a comment through that was not, or keeps it back. */
+async function takeJudgement(
+  request: Request,
+  { place, takes, me }: Writing
+): Promise<Response> {
+  if (!me.isDirector) return say(403, 'Only the director can decide this')
+  if (!takes.judge) return say(405, 'Nothing is screened here')
+  const sent = await bodyOf(request, (value) =>
+    readShape(judgedShape, value, 'The decision')
+  )
+  if (sent instanceof Response) return sent
+  const review = await place.review()
+  if (!review || !(await takes.judge(sent.key, sent.passes))) {
+    return say(409, CHANGED)
+  }
+  return talkFor(me, place, review)
 }
 
 /** Records what the director pressed, and shows the review as it is then. */
@@ -146,11 +213,22 @@ async function takePress(
   const sent = await bodyOf(request, readPress)
   if (sent instanceof Response) return sent
   const review = await place.review()
-  const pressed = review && pressedOn(review, sent)
-  if (!pressed) return say(409, CHANGED)
-  await takes.record(pressed)
+  const offered = review && pressedOn(review, sent)
+  if (!offered) return say(409, CHANGED)
+  if (!(await takes.record(offered.pressed, sent, offered.opens))) {
+    return say(409, 'This was decided already. Load the page again')
+  }
   return shownTo(me, place)
 }
+
+const WRITING: ReadonlyMap<
+  string,
+  (request: Request, writing: Writing) => Promise<Response>
+> = new Map([
+  ['/comments', takeComment],
+  ['/decisions', takePress],
+  ['/screened', takeJudgement],
+])
 
 /** Takes something from somebody who may write, and from the page only. */
 async function take(
@@ -159,15 +237,13 @@ async function take(
   me: Account
 ): Promise<Response> {
   const { pathname } = new URL(request.url)
-  const takeIt = { '/comments': takeComment, '/decisions': takePress }
   const { takes } = place
-  if (!takes || (pathname !== '/comments' && pathname !== '/decisions')) {
-    return say(405, 'This can only be looked at')
-  }
+  const takeIt = WRITING.get(pathname)
+  if (!takes || !takeIt) return say(405, 'This can only be looked at')
   const refused = refuseOthers(request)
   if (refused) return refused
   if (!me.mayWrite) return say(403, 'You can look at this review, not write')
-  return takeIt[pathname](request, { place, takes, me })
+  return takeIt(request, { place, takes, me })
 }
 
 export type Gate = (request: Request, from: string) => Promise<Response>

@@ -64,18 +64,23 @@ export async function makeReview(folder: string): Promise<Described> {
 export function localPlace(folder: string, pages = PAGES): ReviewPlace {
   let latest: Promise<Described> | undefined
   let reading: Promise<Described> | undefined
-  let writing: Promise<void> = Promise.resolve()
+  let writing: Promise<unknown> = Promise.resolve()
   return {
     comments: () => readComments(folder),
+    // They are in the review at once
+    pressed: async () => [],
     takes: {
-      add(comment) {
+      async add(comment) {
         // One after the other, or one of two would be lost
         const written = writing.then(() => addComment(folder, comment))
         writing = written.catch(() => undefined)
-        return written
+        await written
+        return 'kept'
       },
-      record: (pressed) =>
-        recordPressed(folder, pressed, new Date().toISOString()),
+      async record(pressed) {
+        await recordPressed(folder, pressed, new Date().toISOString())
+        return true
+      },
     },
     async review() {
       // Two loads at the same moment share one reading, and its stills

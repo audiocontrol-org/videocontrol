@@ -14,7 +14,8 @@ const file = (bytes = BYTES) => ({
 const place: ReviewPlace = {
   review: async () => EMPTY,
   comments: async () => [],
-  takes: { add: async () => undefined, record: async () => undefined },
+  pressed: async () => [],
+  takes: { add: async () => 'kept', record: async () => true },
   file: async (id, edition) =>
     edition === null && ['video.mp4', 'notes.xyz'].includes(id)
       ? file()

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { comment, MIKA, OARS, ROBIN, SAM, STORM } from '@/comments.fakes'
+import { comment, KEY, MIKA, OARS, ROBIN, SAM, STORM } from '@/comments.fakes'
 import { createGate, type ReviewPlace } from '@/gate'
 import type { Account, Comment, Item, Review } from '@/view'
 import { EMPTY } from '@/view.fakes'
@@ -45,11 +45,13 @@ beforeEach(() => {
 const place: ReviewPlace = {
   review: async () => REVIEW,
   comments: async () => kept,
+  pressed: async () => [],
   takes: {
     add: async (one) => {
       kept = [...kept, { id: kept.length + 1, ...one }]
+      return 'kept'
     },
-    record: async () => undefined,
+    record: async () => true,
   },
   file: async () => undefined,
   page: async () => undefined,
@@ -72,7 +74,7 @@ const send = (
   )
 const like = {
   ...{ about: OARS, kind: 'like', option: null, text: '' },
-  version: 'version-3',
+  ...{ version: 'version-3', edition: null, key: KEY },
 }
 
 describe('the gate and comments', () => {
@@ -80,7 +82,8 @@ describe('the gate and comments', () => {
     const before = new Date().toISOString()
     expect((await send({ ...like, text: 'It rows' })).status).toBe(200)
     expect(kept[1]).toMatchObject({
-      ...{ ...like, text: 'It rows', version: 'version-3' },
+      ...{ about: OARS, kind: 'like', text: 'It rows', key: KEY },
+      version: 'version-3',
       by: { id: 'sam', name: 'Sam', isDirector: false },
     })
     expect(kept[1].at >= before).toBe(true)
@@ -130,6 +133,7 @@ describe('the gate and comments', () => {
     await refused(403, like, { who: { ...ROBIN, mayWrite: false } })
     await refused(400, 'no JSON')
     await refused(400, { ...like, by: ROBIN })
+    await refused(400, { ...like, key: '../now' })
     for (const change of [
       { about: { type: 'item', round: 2, item: 'oars' } },
       { about: { type: 'item', round: 1, item: 'sail' } },
@@ -139,6 +143,7 @@ describe('the gate and comments', () => {
       { kind: 'neither' },
       { version: 'version-2' },
       { version: null },
+      { edition: 'another' },
       { about: { type: 'video' }, kind: 'neither' },
       { about: { type: 'shot', shot: 'dawn' }, kind: 'neither' },
       { about: { type: 'scene', scene: 'Intro' }, kind: 'neither' },

@@ -4,7 +4,7 @@
  */
 import { addressOf } from '@/address'
 import { atOnce } from '@/atOnce'
-import { withdraw } from '@/editions'
+import { readNow, withdraw } from '@/editions'
 import { findingsOf, must, type Finding } from '@/drivers/finding'
 import { LOG_IN_FIRST, type StoredFile } from '@/answers'
 import { PAGES } from '@/gate'
@@ -44,6 +44,9 @@ async function letIn(store: ReviewStore, email: string): Promise<Visitor> {
   const [cookie] = (await begin(store, invitation)).split(';')
   return { email, cookie }
 }
+
+/** Where people write, as far as they may. */
+const WRITES = ['/comments', '/decisions', '/screened']
 
 type Headed = Record<string, string>
 
@@ -188,7 +191,7 @@ function checksOf(place: CheckedPlace) {
       asVisitor(async ({ cookie }) => {
         await getsNothing({ cookie }, place.earlier)
         for (const at of place.earlier)
-          for (const path of ['/login', '/comments', '/decisions'])
+          for (const path of ['/login', ...WRITES])
             for (const headers of asEither(cookie)) {
               const answer = await post(
                 path,
@@ -226,21 +229,33 @@ function checksOf(place: CheckedPlace) {
             const { status } = await post(path, headers, { proof: 'x' })
             must(status === 403, `${path} answered ${status}`)
           }
+        for (const headers of both)
+          for (const path of WRITES) {
+            const { status } = await post(path, headers)
+            must([403, 405].includes(status), `${path} answered ${status}`)
+          }
         const { status } = await ask('/review.json', { headers: { cookie } })
         must(status === 200, 'It logged somebody out')
       }),
     'What is not offered is refused': () =>
       asVisitor(async ({ cookie }) => {
         // People can log in while this runs, so sessions do not count
+        // While comments are open, they also write
+        const isOpen = (await readNow(store))?.takesComments === true
+        const others: string[] = [
+          KEYS.sessions,
+          ...(isOpen ? [KEYS.comments, KEYS.presses] : []),
+        ]
         const kept = async () =>
           (await store.list(''))
-            .filter((key) => !key.startsWith(KEYS.sessions))
+            .filter((key) => !others.some((one) => key.startsWith(one)))
             .sort()
             .join()
         const before = await kept()
-        for (const path of ['/comments', '/decisions']) {
+        for (const path of WRITES) {
           const own = await post(path, { cookie, origin: address })
-          must(own.status === 405, `${path} answered ${own.status}`)
+          const refused = isOpen ? [400, 405] : [405]
+          must(refused.includes(own.status), `${path} answered ${own.status}`)
           const { status } = await post(path, { origin: address })
           must(status === 401, `${path} answered a stranger with ${status}`)
         }

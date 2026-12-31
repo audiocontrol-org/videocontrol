@@ -10,8 +10,9 @@ import {
   type Body,
 } from '../../project/src/entries.fakes'
 import { renderTo } from '../../project/src/versions.fakes'
-import { addComment, readComments } from '@/commentsFile'
-import { comment, ROBIN, SAM } from '@/comments.fakes'
+import { addComment } from '@/commentsFile'
+import { comment, KEY, ROBIN, SAM } from '@/comments.fakes'
+import { localPlace } from '@/drivers/local'
 import { createGate } from '@/gate'
 import { describe } from '@/review'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
@@ -57,12 +58,17 @@ const ask = (who: Account, init?: RequestInit, path = '/review.json') =>
   createGate({
     login: { whoIs: async () => who },
     place: {
+      ...localPlace(video.folder),
       review,
-      comments: () => readComments(video.folder),
       takes: {
-        add: (one) => addComment(video.folder, one),
-        record: (pressed) =>
-          recordPressed(video.folder, pressed, '2027-01-02T12:00:00.000Z'),
+        add: async (one) => {
+          await addComment(video.folder, one)
+          return 'kept'
+        },
+        async record(pressed) {
+          await recordPressed(video.folder, pressed, '2027-01-02T12:00:00.000Z')
+          return true
+        },
       },
       file: async () => undefined,
       page: async () => undefined,
@@ -176,7 +182,10 @@ it('decides between the options of a proposal, once', async () => {
       SAM,
       {
         ...{ method: 'POST', headers: { origin: ORIGIN } },
-        body: JSON.stringify({ about, kind, option, text: '', version: null }),
+        body: JSON.stringify({
+          ...{ about, kind, option, text: '', version: null },
+          ...{ edition: null, key: KEY },
+        }),
       },
       '/comments'
     )
@@ -292,7 +301,10 @@ it('has everybody read the archive, and nobody write there', async () => {
   expect(await forSam()).toMatchObject({ comments: [], hidden: [{}] })
   video.write('review/rounds.json', rounds)
   expect(await forSam()).toMatchObject({ comments: [{ id: 1 }], hidden: [] })
-  const like = { about, kind: 'like', option: null, text: '', version: null }
+  const like = {
+    ...{ about, kind: 'like', option: null, text: '', version: null },
+    ...{ edition: null, key: KEY },
+  }
   const response = await ask(
     SAM,
     {

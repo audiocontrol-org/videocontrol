@@ -2,7 +2,10 @@
 import { run } from '@/commands'
 import type { Online } from '@/onlineCommands'
 
-const NOTHING: Online = { drivers: [], keys: '/nowhere', pages: new Map() }
+const NOTHING: Online = {
+  ...{ drivers: [], keys: '/nowhere', pages: new Map() },
+  screener: { screen: () => Promise.reject(new Error('It must not screen')) },
+}
 
 export async function runIn(
   here: string,

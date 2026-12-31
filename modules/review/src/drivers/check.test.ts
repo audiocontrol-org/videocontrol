@@ -5,6 +5,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { fileFrom } from '@/answers'
 import { checkPlace, type CheckedPlace } from '@/drivers/check'
 import { PIECE } from '@/editions'
+import { randomKey } from '@/hash'
 import { createOnlineGate } from '@/online'
 import { fakeSite, fileOf, ORIGIN, type FakeSite } from '@/online.fakes'
 import { admit, invite } from '@/people'
@@ -54,6 +55,11 @@ it('finds nothing wrong with a sound place, and leaves nothing there', async () 
   const keys = await site.store.list('')
   expect(await checkPlace(place)).toEqual([])
   expect(await site.store.list('')).toEqual(keys)
+  expect(await checkPlace({ ...place, isForTests: true })).toEqual([])
+})
+
+it('finds nothing wrong while comments are open, either', async () => {
+  await site.show(place.edition, 1, null, true)
   expect(await checkPlace({ ...place, isForTests: true })).toEqual([])
 })
 
@@ -199,7 +205,7 @@ describe('finds a place that', () => {
     expect(await failed(open)).toContain(check)
     const ask = async (request: Request) => {
       if (request.url === `${ORIGIN}/decisions`)
-        await site.store.set('comments/1', bytes.slice(0, 1), null)
+        await site.store.set(`comments/${randomKey()}`, bytes, null)
       return place.ask(request)
     }
     expect(await failed({ ask })).toEqual([check])

@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { readSent } from '@/comments'
 import { readComments } from '@/commentsFile'
-import { comment, OARS, SAM } from '@/comments.fakes'
+import { comment, KEY, OARS, SAM } from '@/comments.fakes'
 import { localPlace } from '@/drivers/local'
 import { LONGEST_TEXT } from '@/talk'
 import { fakeVideo } from '@/review.fakes'
@@ -17,6 +17,7 @@ afterEach(() => rmSync(folder, { recursive: true }))
 
 const sent = (rest: object = {}) => ({
   ...{ about: OARS, kind: 'like', option: null, text: '', version: null },
+  ...{ edition: null, key: KEY },
   ...rest,
 })
 
@@ -27,7 +28,7 @@ it('keeps all comments that come at the same moment', async () => {
   await Promise.all(
     texts.map((text) => {
       const { id: _, ...rest } = comment(9, SAM, OARS, { text })
-      return place.takes?.add(rest)
+      return place.takes?.add(rest, null)
     })
   )
   expect(await readComments(folder)).toEqual(

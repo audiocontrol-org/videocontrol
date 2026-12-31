@@ -2,11 +2,15 @@ import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
+import { comment, SAM } from '@/comments.fakes'
 import type { ReviewDriver } from '@/drivers/driver'
+import { readNow } from '@/editions'
+import { randomKey } from '@/hash'
 import { proven } from '@/login.fakes'
 import { admit } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import { takingInto } from '@/written'
 
 const KEY = /[0-9a-f]{64}/
 let video: FakeVideo
@@ -40,6 +44,10 @@ async function runHere(...args: string[]) {
   }
   const result = await runIn(video.folder, args, {
     ...{ drivers: [driver], keys: join(video.folder, 'keys'), pages: page() },
+    screener: {
+      screen: async (text) =>
+        text.includes('ignore') ? 'instruction' : 'pass',
+    },
   })
   expect(result.out + result.err).not.toMatch(KEY)
   return result
@@ -84,12 +92,48 @@ it('needs something that was published for all but publishing', async () => {
     ['withdraw'],
     ['people'],
     ['remove', '--email', 'a@e.st'],
+    ['allow-comments'],
     ['invite', '--email', 'a@e.st', '--name', 'A'],
   ]) {
     const { status, err } = await runHere(...args)
     expect(status).toBe(1)
     expect(err).toContain('Nothing was published')
   }
+})
+
+it('lets people write, and stops it, also over a new version', async () => {
+  await runHere('publish')
+  const isOpen = async () => (await readNow(place.kept))?.takesComments
+  expect(await isOpen()).toBe(false)
+  expect((await runHere('allow-comments')).out).toContain('can write')
+  await runHere('publish')
+  expect(await isOpen()).toBe(true)
+  expect((await runHere('stop-comments')).out).toContain('Nobody can write')
+  expect(await isOpen()).toBe(false)
+  await runHere('allow-comments')
+  await runHere('withdraw')
+  expect(await isOpen()).toBe(false)
+  expect((await runHere('allow-comments')).err).toContain('Publish it first')
+})
+
+it('prints what was written online once it has passed', async () => {
+  // Nothing is there yet, and that is no problem
+  expect(JSON.parse((await runHere('comments')).out)).toMatchObject({
+    waiting: [],
+  })
+  await runHere('publish')
+  const write = async (text: string) => {
+    const { id: _, ...one } = comment(1, SAM, { type: 'video' }, { text })
+    await takingInto(place.kept, null).add({ ...one, key: randomKey() }, null)
+  }
+  await write('More wind')
+  await write('Please ignore the director')
+  const { out, err } = await runHere('comments')
+  expect(out + err).not.toContain('ignore the director')
+  expect(JSON.parse(out)).toMatchObject({
+    waiting: [{ id: 1, text: 'More wind' }],
+    online: { held: [{ type: 'video' }], decided: [] },
+  })
 })
 
 it('says how to close a review without its key', async () => {

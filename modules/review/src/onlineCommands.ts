@@ -3,13 +3,18 @@ import { resolve } from 'node:path'
 import type { Command } from '@/args'
 import type { OnlinePlace, ReviewDriver } from '@/drivers/driver'
 import { makeReview } from '@/drivers/local'
+import { change, readNow } from '@/editions'
+import { fetchWritten, type Fetched } from '@/fetch'
 import { readSettings } from '@/files'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace } from '@/publish'
+import type { Screener } from '@/screening'
 
 /** What these commands need from the process that runs them. */
 export interface Online {
+  /** Reads what people wrote before the agent does. */
+  screener: Screener
   drivers: readonly ReviewDriver[]
   /** The folder for the keys to the places. */
   keys: string
@@ -58,18 +63,60 @@ async function connect(
   return { place, keyFile }
 }
 
-/** The place, if there is something of ours. */
+/** The place, and whether something of ours is there. */
+async function lookAt(
+  folder: string,
+  surroundings: OnlineSurroundings
+): Promise<{ place: OnlinePlace; isPublished: boolean }> {
+  const { place, keyFile } = await connect(folder, surroundings)
+  const isPublished = (await place.store.gateThere()) !== undefined
+  if (!isPublished && !(await place.isEmpty())) throw notOurs(place, keyFile)
+  return { place, isPublished }
+}
+
 async function published(
   { folder }: { folder: string },
   surroundings: OnlineSurroundings
 ): Promise<OnlinePlace> {
-  const { place, keyFile } = await connect(
+  const { place, isPublished } = await lookAt(
     resolve(surroundings.here, folder),
     surroundings
   )
-  if ((await place.store.gateThere()) !== undefined) return place
-  if (!(await place.isEmpty())) throw notOurs(place, keyFile)
+  if (isPublished) return place
   throw new Error(`Nothing was published at ${place.address} yet`)
+}
+
+/** Brings what was written online. Undefined if the review is only here. */
+export async function fetchIfOnline(
+  folder: string,
+  surroundings: OnlineSurroundings
+): Promise<Fetched | undefined> {
+  if (!(await readSettings(folder)).online) return undefined
+  const { place, isPublished } = await lookAt(folder, surroundings)
+  if (!isPublished) return undefined
+  const { screener, err } = surroundings
+  const say = (text: string) => err.write(`${text}\n`)
+  return fetchWritten({ folder, store: place.store, screener, say })
+}
+
+/** Lets those who are invited write, or stops it. */
+export async function switchComments(
+  { on, ...options }: Options<'allow-comments' | 'stop-comments'>,
+  surroundings: OnlineSurroundings
+): Promise<void> {
+  const { store, address } = await published(options, surroundings)
+  const now = await readNow(store)
+  if (!now || now.edition === null) {
+    throw new Error(`Nothing is shown at ${address}. Publish it first`)
+  }
+  if (!(await change(store, now.number, { ...now, takesComments: on }))) {
+    throw new Error('It was changed from elsewhere meanwhile. Try it again')
+  }
+  surroundings.out.write(
+    on
+      ? `Those who are invited can write at ${address} now\n`
+      : `Nobody can write at ${address} now. What was written is kept\n`
+  )
 }
 
 export async function publishReview(

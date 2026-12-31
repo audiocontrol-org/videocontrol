@@ -17,7 +17,12 @@ import { itemId } from '@/pages/places'
 import { Responses } from '@/pages/Responses'
 import { roundsOnPage } from '@/talk'
 import { EarlierRound, RoundPart } from '@/pages/Round'
-import { sendComment, sendPress, TalkingContext } from '@/pages/talking'
+import {
+  sendComment,
+  sendJudgement,
+  sendPress,
+  TalkingContext,
+} from '@/pages/talking'
 import type { Answer, Press, Review, Shot, Shown } from '@/view'
 
 function ReviewPage({ review }: { review: Review }): JSX.Element {
@@ -97,8 +102,13 @@ function App({ first }: { first: Shown }): JSX.Element {
   const version = shown.video?.version ?? null
   const talking = {
     ...shown,
-    send: async (answer: Answer) => {
-      const talk = await sendComment({ ...answer, version })
+    send: async (answer: Answer, key: string) => {
+      const { edition } = shown
+      const talk = await sendComment({ ...answer, version, edition, key })
+      setShown((before) => ({ ...before, ...talk }))
+    },
+    judge: async (key: string, passes: boolean) => {
+      const talk = await sendJudgement(key, passes)
       setShown((before) => ({ ...before, ...talk }))
     },
     press: async (press: Press, mark: string) => {

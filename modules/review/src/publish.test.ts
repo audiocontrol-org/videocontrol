@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { PIECE, readNow, withdraw } from '@/editions'
+import { change, PIECE, readNow, withdraw } from '@/editions'
 import { invite, peopleIn } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { publish, takeAway, tryPlace } from '@/publish'
@@ -94,6 +94,16 @@ describe('publish', () => {
     }
     await expect(put()).rejects.toThrow('People see "Paper Boat"')
     expect(await now()).toMatchObject({ edition: first, gate: 'gate-2' })
+  })
+
+  it('keeps comments open, also behind a new gate', async () => {
+    await put()
+    const open = await now()
+    if (!open) throw new Error('Nothing is shown')
+    await change(place.kept, open.number, { ...open, takesComments: true })
+    place.gate = 'gate-2'
+    await put()
+    expect(await now()).toMatchObject({ gate: 'gate-2', takesComments: true })
   })
 
   it('leaves no trial behind if that breaks off', async () => {

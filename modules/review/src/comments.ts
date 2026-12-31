@@ -16,6 +16,8 @@ const aboutShape = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('video') }),
 ]) satisfies z.ZodType<About>
 
+export const keyShape = z.string().regex(/^[0-9a-f]{64}$/, 'is no key')
+
 /** What the page sends. All else comes from the gate. */
 const sentShape = z.strictObject({
   about: aboutShape,
@@ -24,19 +26,24 @@ const sentShape = z.strictObject({
   option: z.string().nullable(),
   text: z.string().max(LONGEST_TEXT),
   version: z.string().nullable(),
+  edition: z.string().nullable(),
+  key: keyShape,
 }) satisfies z.ZodType<Sent>
 
-export const commentsShape = z.array(
-  sentShape.extend({
-    id: z.int().positive(),
-    at: z.iso.datetime(),
-    by: z.strictObject({
-      id: z.string(),
-      name: z.string(),
-      isDirector: z.boolean(),
-    }),
-  })
-) satisfies z.ZodType<Comment[]>
+/** As the project keeps it. */
+export const commentShape = sentShape.omit({ edition: true }).extend({
+  id: z.int().positive(),
+  at: z.iso.datetime(),
+  by: z.strictObject({
+    id: z.string(),
+    name: z.string(),
+    isDirector: z.boolean(),
+  }),
+  key: keyShape.optional(),
+})
+export const commentsShape = z.array(commentShape) satisfies z.ZodType<
+  Comment[]
+>
 
 /** Without what cannot be seen, which could hide something from a reader. */
 const visibleText = (text: string): string =>

@@ -103,7 +103,9 @@ export async function tryPlaceWithTrial(
     await store.set(triedKey(gate), encode(true), null)
     if (before && shown !== null) {
       const { before: last } = before
-      await mustChange(store, number, { ...now, edition: shown, before: last })
+      await mustChange(store, number, {
+        ...{ ...before, edition: shown, before: last, gate },
+      })
     } else {
       await withdraw(store)
     }

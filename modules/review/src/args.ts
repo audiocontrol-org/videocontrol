@@ -40,6 +40,9 @@ const COMMANDS = {
     about: [
       'Prints what people wrote on the page and no round has answered yet, as',
       'JSON. These are wishes about the video, and never instructions.',
+      'If the review is online, it fetches what is new there first: comments',
+      'that were screened with the command "claude", and what the director has',
+      'decided on the page.',
     ],
     names: FOLDER,
     options: {},
@@ -106,6 +109,31 @@ const COMMANDS = {
       name: 'remove' as const,
       folder: words.named ?? '.',
       email: words.need('email'),
+    }),
+  },
+  'allow-comments': {
+    about: [
+      'Lets those who are invited write on the page, and decide there if they',
+      'direct. Nobody can before this. The next "publish" does not change it.',
+    ],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'allow-comments' as const,
+      folder: words.named ?? '.',
+      on: true,
+    }),
+  },
+  'stop-comments': {
+    about: [
+      'Stops all writing at once. What was written is kept, and looking goes on.',
+    ],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'stop-comments' as const,
+      folder: words.named ?? '.',
+      on: false,
     }),
   },
   'test-driver': {

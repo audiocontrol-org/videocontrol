@@ -9,6 +9,9 @@ export const ROBIN = person('Robin', true)
 export const SAM = person('Sam')
 export const MIKA = person('Mika')
 
+/** What a page makes for each comment. */
+export const KEY = 'a'.repeat(64)
+
 export const OARS: About = { type: 'item', round: 1, item: 'oars' }
 export const STORM: About = { type: 'item', round: 1, item: 'storm' }
 

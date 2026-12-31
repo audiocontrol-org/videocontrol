@@ -188,14 +188,15 @@ async function publishNow({
     const missing = await place.missingForLogin()
     if (missing.length > 0) throw notReady(missing)
   }
-  const { number, edition: before } = await ready(store)
+  // A new version does not end what people are talking about
+  const { number, edition: before, takesComments } = await ready(store)
 
   say('Uploading the review')
   // All that could go wrong comes before the review is shown
   const looked = { earlier: await place.earlier(), files: await someOf(files) }
   const edition = await putReview(store, { review, files })
   await mustChange(store, number, {
-    ...{ edition, before, gate, takesComments: false },
+    ...{ edition, before, gate, takesComments },
   })
   say('Trying once more to get in without an invitation')
   await closeIfOpen(place, { ...looked, edition, title: review.title })

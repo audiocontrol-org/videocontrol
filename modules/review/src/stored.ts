@@ -4,6 +4,7 @@ import { streamOf } from '@/bytes'
 import { PIECE, pieceKey, readEdition, type Now } from '@/editions'
 import type { ReviewPlace } from '@/gate'
 import type { ReviewStore } from '@/store'
+import { shownComments, shownPresses, takingInto } from '@/written'
 
 /** One request sees one state of the store, whatever changes meanwhile. */
 export interface Seen {
@@ -41,14 +42,17 @@ async function* piecesOf(
 }
 
 export const storedPlace = (seen: Seen): ReviewPlace => ({
-  async review() {
-    const { edition } = seen.now
-    if (edition === null) return undefined
+  async review(edition = seen.now.edition) {
+    if (!isOpen(seen.now, edition)) return undefined
     const found = await readEdition(seen.store, edition)
     if (!found) throw new Error('The review that is shown is missing')
     return found.review
   },
-  comments: async () => [],
+  comments: () => shownComments(seen.store),
+  pressed: () => shownPresses(seen.store, seen.now.edition),
+  takes: seen.now.takesComments
+    ? takingInto(seen.store, seen.now.edition)
+    : undefined,
   async file(id, edition) {
     if (!isOpen(seen.now, edition)) return undefined
     const files = (await readEdition(seen.store, edition))?.files ?? {}

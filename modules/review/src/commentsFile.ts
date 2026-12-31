@@ -19,12 +19,19 @@ export async function readComments(
     : readShape(commentsShape, readJson(text, file), file)
 }
 
-/** Adds one at the end, with the next number. One at a time. */
+/**
+ * Adds one at the end, and returns its number. One at a time. One that is there
+ * already keeps its number.
+ */
 export async function addComment(
   folder: string,
   comment: Omit<Comment, 'id'>
-): Promise<void> {
+): Promise<number> {
   const comments = await readComments(folder)
+  const { key } = comment
+  const there = comments.find((one) => key !== undefined && one.key === key)
+  if (there) return there.id
   const id = Math.max(0, ...comments.map((one) => one.id)) + 1
   await writeJson(fileIn(folder), [...comments, { id, ...comment }])
+  return id
 }

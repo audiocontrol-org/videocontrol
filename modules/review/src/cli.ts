@@ -8,6 +8,7 @@ import { openInBrowser, watchInterrupts } from '@videocontrol/command'
 import { run } from '@/commands'
 import { netlifyDriver } from '@/drivers/netlify/netlify'
 import { runNetlify } from '@/drivers/netlify/outside'
+import { claudeScreener } from '@/screeners/claude'
 import { keysFolder } from '@/keys'
 import { patiently } from '@/patiently'
 
@@ -41,5 +42,6 @@ const result = await run(process.argv.slice(2), {
   stop,
   openInBrowser,
   ...{ drivers: [netlify], keys: keysFolder(process.env), pages },
+  screener: claudeScreener,
 })
 process.exit(result === 0 ? 0 : (status() ?? result))
