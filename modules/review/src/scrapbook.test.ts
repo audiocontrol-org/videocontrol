@@ -62,14 +62,14 @@ it('has films, pictures and sounds, with all their files', async () => {
   expect(review.scrapbook[0].scraps.map(({ is }) => is)).toEqual([
     {
       ...{ type: 'film', file: 'scrap-film.mp4', length: 3 },
-      still: 'scrap-film-still.jpg',
+      still: 'scrap-film.still.jpg',
     },
     { type: 'picture', file: 'scrap-sketch.png', alt: 'A boat' },
     { type: 'sound', file: 'scrap-hum.mp3', length: 2, loudness: [0, 100] },
   ])
   const placeOf = (id: string) => files.get(id)
   expect(placeOf('scrap-film.mp4')).toMatch(/film\.mp4$/)
-  expect(placeOf('scrap-film-still.jpg')).toMatch(/film\.jpg$/)
+  expect(placeOf('scrap-film.still.jpg')).toMatch(/film\.jpg$/)
   expect(placeOf('scrap-sketch.png')).toMatch(/sketch\.png$/)
   expect(placeOf('scrap-hum.mp3')).toMatch(/hum\.mp3$/)
 })

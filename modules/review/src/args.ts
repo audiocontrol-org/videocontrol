@@ -5,6 +5,21 @@ const PROGRAM = 'videocontrol-review'
 
 const FOLDER = { what: 'folder', example: 'folder' }
 
+function fileOrText(words: Words): { file: string } | { text: string } {
+  const [file, text] = [words.get('file'), words.get('text')]
+  if (file !== undefined && text === undefined) return { file }
+  if (text !== undefined && file === undefined) return { text }
+  throw new Error('"scrap" needs either --file or --text')
+}
+
+function timeIn(words: Words, option: string): number | undefined {
+  const given = words.get(option)
+  if (given === undefined) return undefined
+  const time = Number(given)
+  if (time >= 0 && Number.isFinite(time)) return time
+  throw new Error(`--${option} needs a time in seconds, not "${given}"`)
+}
+
 /** All there is to know of each command: its help, options and result. */
 const COMMANDS = {
   init: {
@@ -51,6 +66,34 @@ const COMMANDS = {
     read: (words: Words) => ({
       name: 'comments' as const,
       folder: words.named ?? '.',
+    }),
+  },
+  scrap: {
+    about: [
+      'Puts something into the scrapbook that is not part of the video: a film,',
+      'a picture, a sound or a note. Nothing in there counts as decided, and',
+      'only the director sees it. The page plays a film from its beginning, and',
+      'shows one picture of it before, from the middle or from --still.',
+    ],
+    names: FOLDER,
+    options: {
+      group: { example: '"Four looks"', needed: true },
+      name: { example: '"Charcoal"', needed: true },
+      file: { example: 'charcoal.mp4' },
+      text: { example: '"Two boats?"' },
+      note: { example: '"Too dark at the end"' },
+      alt: { example: '"A boat on dark water"' },
+      still: { example: '12.5' },
+    },
+    read: (words: Words) => ({
+      name: 'scrap' as const,
+      folder: words.named ?? '.',
+      group: words.need('group'),
+      title: words.need('name'),
+      is: fileOrText(words),
+      note: words.get('note'),
+      alt: words.get('alt'),
+      still: timeIn(words, 'still'),
     }),
   },
   'pass-on': {

@@ -28,6 +28,7 @@ import {
 } from '@/onlineCommands'
 import { passOn } from '@/passOn'
 import { describe } from '@/review'
+import { addScrap } from '@/scrapCommand'
 import { STILLS } from '@/stills'
 import { answeredIn, waiting } from '@/talk'
 
@@ -89,6 +90,17 @@ async function comments(
   out.write(`${JSON.stringify(told, undefined, 2)}\n`)
 }
 
+async function scrap(
+  { folder, ...given }: Options<'scrap'>,
+  { here, out }: Surroundings
+): Promise<void> {
+  const { id, hasFile } = await addScrap(resolve(here, folder), here, given)
+  const kept = hasFile
+    ? '\nThe list is in Git, but the file is not. Keep a copy of review/scrapbook if you do not want to lose it'
+    : ''
+  out.write(`It is in the scrapbook as "${id}"${kept}\n`)
+}
+
 async function passOnWords(
   { folder, file, person }: Options<'pass-on'>,
   { here, out, screener }: Surroundings
@@ -112,6 +124,8 @@ async function runCommand(
       return open(command, surroundings)
     case 'comments':
       return comments(command, surroundings)
+    case 'scrap':
+      return scrap(command, surroundings)
     case 'pass-on':
       return passOnWords(command, surroundings)
     case 'publish':

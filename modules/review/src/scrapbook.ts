@@ -107,7 +107,7 @@ async function whatIs(
       if (picture === undefined) return { type: 'missing', path }
       return {
         ...{ type, length, file: own() },
-        still: add(`scrap-${id}-still.${endingOf(path)}`, picture),
+        still: add(`scrap-${id}.still.${endingOf(path)}`, picture),
       }
     }
   }
