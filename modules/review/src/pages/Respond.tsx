@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Picture } from '@/pages/parts'
+import { Viewable } from '@/pages/Viewable'
 import type { Place } from '@/pages/places'
 import {
   talkAbout,
@@ -45,7 +45,7 @@ export const PlaceRow = ({
   children: ReactNode
 }): JSX.Element => (
   <div className="came">
-    {picture === undefined ? <span /> : <Picture id={picture} alt="" />}
+    {picture === undefined ? <span /> : <Viewable id={picture} alt={name} />}
     {children}
     <div>
       {name}

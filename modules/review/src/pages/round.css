@@ -139,7 +139,7 @@
   .archived {
     grid-template-columns: minmax(0, 1fr);
   }
-  .came img {
+  .came > .see {
     width: 144px;
   }
   .came > span:empty {
