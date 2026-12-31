@@ -205,6 +205,15 @@ Friends get one link that works many times, because sharing it is what it is for
 
 **It shows a version that the director chose,** and not the newest one. `videocontrol-review share` makes a link for another one. So nobody shows friends something half finished by publishing a new round.
 
+### One place for all videos
+
+The owner decided on 2026-12-30 that a new video must not need a new site. **This is [planned](../plans/2026-12-30-one-place-for-all-videos.md) and not built yet:** until then a site holds one video.
+
+- **The director sets a place up once,** with its logins. Every video is published there, at an address of its own, such as `/paper-boat/`.
+- **Each video keeps its own** people, comments, rounds, versions and link for friends. Taking one offline leaves the others alone.
+- **One login is enough.** Whoever is invited to several videos gets a list of those, and hears of no others. Whoever is not invited to a video gets the same answer as for one that does not exist.
+- **All videos share one gate.** So an update of it interrupts all of them while it is tried, and if the safety test finds a way in, all of them are closed. The test also tries to get from one video into another.
+
 ## From a comment to the agent
 
 The owner decided on 2026-12-29 that whatever people have to say comes in here and nowhere else, in a structured form, and that it is screened for prompt injection before an agent gets it. Channels such as Slack only [carry updates out](2026-12-29-updates-design.md).
