@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 import { timeOf } from '@/pages/times'
-import { Ring, Row, StateName } from '@/pages/parts'
+import { Row, StateName } from '@/pages/parts'
+import { SeenThing } from '@/pages/Thing'
 import { Viewable } from '@/pages/Viewable'
 import { actText, blocksOf, dayText, FATES } from '@/pages/words'
 import type { Fate, Review } from '@/view'
@@ -76,16 +77,13 @@ function Designs({ questions }: Pick<Review, 'questions'>): JSX.Element {
           <h3>{about}</h3>
           <p className="text">{why}</p>
           <div className="pictures">
-            {designs.map(({ name, alt, fate, picture }) => (
-              <figure key={name} className="stack close">
-                <div className={fate === 'chosen' ? 'chosen' : ''}>
-                  <Viewable id={picture} alt={alt} />
-                  {fate === 'chosen' && <Ring />}
-                </div>
+            {designs.map((design) => (
+              <figure key={design.name} className="stack close">
+                <SeenThing seen={design} isChosen={design.fate === 'chosen'} />
                 <figcaption>
-                  <b>{name}</b>
+                  <b>{design.name}</b>
                   <br />
-                  {FATES[fate]}
+                  {FATES[design.fate]}
                 </figcaption>
               </figure>
             ))}

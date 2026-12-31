@@ -9,7 +9,7 @@ const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
 it('shows files that can be read as they are', async () => {
   const { folder, write, record, keep } = fakeVideo()
   const blocks = [...readme.matchAll(/```json (\S+)\n([^]*?)```/g)]
-  expect(blocks).toHaveLength(5)
+  expect(blocks).toHaveLength(6)
   for (const [, name, content] of blocks) write(`review/${name}`, content)
   for (const name of ['brief.md', 'art/boat.png', 'art/paper.png'])
     write(name, 'content')
@@ -21,6 +21,7 @@ it('shows files that can be read as they are', async () => {
     ...{ title: 'Paper Boat', documents: [{}], assets: [{}] },
     rounds: [{ items: [{ now: {} }, { options: [{}, {}] }] }],
     questions: [{ designs: [{ fate: 'chosen' }] }],
+    scrapbook: [{ scraps: [{ is: { type: 'note' } }] }],
   })
   rmSync(folder, { recursive: true })
 })

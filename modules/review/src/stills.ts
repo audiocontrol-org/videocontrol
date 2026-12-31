@@ -42,6 +42,12 @@ export function timesIn(
     .filter((still) => still >= from && still < to)
 }
 
+/** Has ffmpeg take one picture of a film, at a time of its file in seconds. */
+export const pictureAt = (film: string, time: number): readonly string[] => [
+  ...['-ss', String(time), '-i', film, '-frames:v', '1'],
+  ...['-vf', `scale='min(${WIDTH},iw)':-2`, '-q:v', '3'],
+]
+
 /** Makes those that are not there yet. Returns how many it made. */
 export async function takeStills(
   folder: string,
@@ -53,11 +59,10 @@ export async function takeStills(
   let made = 0
   async function work(): Promise<void> {
     for (let still = waiting.shift(); still !== undefined; ) {
-      const at = String(seekTo(still, pictures))
-      const isNew = await makeOnce(stillPath(folder, name, still), [
-        ...['-ss', at, '-i', video, '-frames:v', '1'],
-        ...['-vf', `scale='min(${WIDTH},iw)':-2`, '-q:v', '3'],
-      ])
+      const isNew = await makeOnce(
+        stillPath(folder, name, still),
+        pictureAt(video, seekTo(still, pictures))
+      )
       if (isNew) made += 1
       still = waiting.shift()
     }

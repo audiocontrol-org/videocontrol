@@ -1,0 +1,21 @@
+[
+  {
+    "name": "Before the look",
+    "at": "2026-12-28",
+    "says": "Tried on the way, and not in the video.",
+    "scraps": [
+      {
+        "id": "big-lantern",
+        "name": "A larger lantern",
+        "note": "It lights the water, but the boat gets lost.",
+        "file": "review/pictures/lantern-big.svg",
+        "alt": "A small boat below a very large lantern"
+      },
+      {
+        "id": "nobody",
+        "name": "Nobody on the pier",
+        "text": "What if the boat arrives, and nobody is there to see it?"
+      }
+    ]
+  }
+]

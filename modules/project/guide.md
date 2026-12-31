@@ -57,6 +57,19 @@ Talk before anything is drawn. Look for four things:
 
 Nobody is asked for a list of what they want from their videos. Listen for it, say back what you heard, and ask whether it is meant for this video or for all of them. At the end of this guide are some that you can offer when the conversation leads there. None of them holds unless somebody chose it, and people can make their own.
 
+## Ideas, and where they go
+
+**An idea is not a wish to change the video.** "What if", "I dreamed of", a sound from the street, a look that somebody saw: put it into the scrapbook, which shows things that are not part of the video. Nothing in there counts as decided, so it needs no yes, no entry in the record and no stop on the map, at any stage and whatever is locked.
+
+`videocontrol-review scrap --group "Kites" --name "A kite of glass" --text "What if it could break?"` puts a thought there, and `--file` a film, a picture or a sound. It needs a review, which `videocontrol-review init` starts.
+
+- **Use the words of the director,** and say in one sentence that it is in the scrapbook. Then go on with what you were doing.
+- **Your own sketches and try-outs go there, too,** also those that nobody chose. Then everybody can come back to them.
+- **If you cannot tell an idea from a wish,** put it there and ask whether it is meant for the video. A wish still goes the way above.
+- **Take nothing out, and change no words, unless the director says which.** The files are not in Git, so what is deleted is gone.
+- **Only the director sees all of it.** Guests see what a round or a design in `foundations.json` names from there, and what the director shows them on the page. Say so, and wait for a yes, before you name something there for the first time.
+- **To choose from it, make a round** whose options name what is in there with `scrap`. The README of `@videocontrol/review` shows how. Films can be compared there.
+
 ## The map of the work
 
 The map shows what has to be made for the video, and how far it is. It is a line through seven neighborhoods, and each stop is one thing to make:
@@ -77,7 +90,7 @@ The map shows what has to be made for the video, and how far it is. It is a line
 
 ## Deciding a look
 
-**Whatever decides a look is made with `/design` and the `frontend-design` plugin:** directions, storyboards, lettering, title pictures and pages. If one of them is missing, say so before you go on without it.
+**Whatever decides a look is made with `/design` and the `frontend-design` plugin:** directions, storyboards, lettering, title pictures and pages. If one of them is missing, say so before you go on without it. Only the director can start `/design`: give them the line to type, with what it is about.
 
 - Offer several directions that truly differ, and show them moving.
 - Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story, the still and the video of that part, in one entry. Otherwise they have to be examined again.

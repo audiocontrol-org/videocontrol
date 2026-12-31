@@ -4,10 +4,10 @@ import { join, relative } from 'node:path'
 import { ifThere, pathInside, readIfThere } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
+import { seenShape, text } from '@/seenShape'
 import { scenesOf } from '@/scenes'
 import { videoName } from '@/section'
 
-export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
 
 export const FOUNDATIONS = 'foundations.json'
@@ -48,13 +48,13 @@ const actsShape = z.array(
 export type PlannedAct = z.output<typeof actsShape>[number]
 export type PlannedScene = z.output<typeof sceneShape>
 
-export const seen = { picture: text, alt: text }
-const pictured = { name: text, ...seen }
 const foundationsShape = z.strictObject({
   documents: z.array(
     z.strictObject({ name: text, note: text.optional(), file: text })
   ),
-  assets: z.array(z.strictObject({ ...pictured, what: text })),
+  assets: z.array(
+    z.strictObject({ name: text, picture: text, alt: text, what: text })
+  ),
   /** Each question with all designs that were looked at for it. */
   designs: z.array(
     z.strictObject({
@@ -63,7 +63,7 @@ const foundationsShape = z.strictObject({
       options: z
         .array(
           z.strictObject({
-            ...pictured,
+            ...{ name: text, ...seenShape },
             fate: z.enum(['chosen', 'not chosen', 'open']),
           })
         )
@@ -142,18 +142,27 @@ export const readFoundations = async (folder: string): Promise<Foundations> =>
 /**
  * The real place of a file that a review names. Whatever is named can be seen on
  * the page, so it has to lie in the folder of the video, also behind a link.
+ * Undefined if it is not there.
  */
-export async function placeOf(folder: string, path: string): Promise<string> {
+export async function placeIfThere(
+  folder: string,
+  path: string
+): Promise<string | undefined> {
   const place = await ifThere(realpath(join(folder, path)))
   const root = await realpath(folder)
   if (pathInside(folder, path) === undefined) {
     throw new Error(`"${path}" lies outside of ${folder}. Put it there first`)
   }
-  if (place === undefined) {
-    throw new Error(`The review names ${path}, which is not in ${folder}`)
-  }
+  if (place === undefined) return undefined
   if (pathInside(root, relative(root, place)) !== undefined) return place
   throw new Error(`"${path}" is a link that leads out of ${folder}`)
+}
+
+/** The same, for a file that has to be there. */
+export async function placeOf(folder: string, path: string): Promise<string> {
+  const place = await placeIfThere(folder, path)
+  if (place !== undefined) return place
+  throw new Error(`The review names ${path}, which is not in ${folder}`)
 }
 
 export const readDocument = async (

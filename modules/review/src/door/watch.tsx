@@ -4,7 +4,7 @@
  */
 import { mountAt } from '@/door/mount'
 import { clock } from '@/film/clock'
-import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
+import { FilmScreen, FullScreen, PlayButton, Seek, useFilm } from '@/film/Film'
 
 const Watch = ({
   title,
@@ -23,19 +23,13 @@ const Watch = ({
       <FilmScreen film={film} src={src} poster={poster} title={title} />
       <div className="controls">
         <PlayButton film={film} />
-        <input
-          type="range"
-          aria-label="Place in the video"
-          aria-valuetext={clock(time)}
-          min={0}
-          max={length ?? 0}
-          step={0.1}
-          value={time}
-          disabled={length === undefined}
+        <Seek
+          film={film}
+          length={length}
+          label="Place in the video"
           style={{
             backgroundSize: `${length ? (time / length) * 100 : 0}% 6px, 100% 6px`,
           }}
-          onChange={({ target }) => film.goTo(target.valueAsNumber)}
         />
         <span className="time">
           {clock(time)}

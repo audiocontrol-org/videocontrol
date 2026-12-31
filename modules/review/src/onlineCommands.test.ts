@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { versionsIn } from '@videocontrol/project'
@@ -398,6 +399,33 @@ describe('a smaller copy', () => {
     wanting(false)
     await runHere('publish')
     expect(await filmAt()).toBe('0 to 10')
+  })
+
+  it('is what goes online of a film in the scrapbook, if guests see it', async () => {
+    const films = ['boat', 'secret'].map((id) => {
+      const file = `review/scrapbook/${id}.mp4`
+      const still = `review/scrapbook/${id}.jpg`
+      video.write(file, `the film ${id}`)
+      video.write(still, 'a still')
+      const shown = id === 'boat' || undefined
+      return { id, name: id, file, still, length: 3, shown }
+    })
+    video.write('review/scrapbook.json', [
+      { name: 'Ideas', at: '2027-01-02', scraps: films },
+    ])
+    const print = createHash('sha256').update('the film boat').digest('hex')
+    // One of the hidden film would have to be made, which fails here
+    const copy = `review/scrapbook/boat.${print.slice(0, 12)}.smaller.mp4`
+    video.write(copy, 'small boat')
+    wanting(true)
+    expect(await runHere('publish')).toMatchObject({ status: 0 })
+    const edition = (await readNow(inside()))?.edition
+    const [key] = await inside().list(
+      `editions/${edition}/files/scrap-boat.mp4`
+    )
+    const film = await inside().get(key)
+    expect(new TextDecoder().decode(film?.value)).toBe('small boat')
+    expect((await inside().list('')).join()).not.toContain('secret')
   })
 
   it('is what friends get, too', async () => {

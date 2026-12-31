@@ -1,0 +1,35 @@
+[
+  {
+    "name": "Sounds",
+    "at": "2026-12-20",
+    "scraps": [
+      {
+        "id": "creek",
+        "name": "A creek at night",
+        "text": "Water that you hear before you see it"
+      }
+    ]
+  },
+  {
+    "name": "Other boats",
+    "at": "2026-12-22",
+    "says": "Before the look was chosen",
+    "scraps": [
+      {
+        "id": "walnut",
+        "name": "Half a walnut",
+        "text": "A boat from half a walnut, with a match for a mast"
+      },
+      {
+        "id": "two",
+        "name": "Two of them",
+        "text": "What if a second boat follows, and never catches up?"
+      },
+      {
+        "id": "two-again",
+        "name": "Two boats",
+        "text": "A second boat, far behind"
+      }
+    ]
+  }
+]

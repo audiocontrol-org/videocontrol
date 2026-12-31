@@ -21,5 +21,8 @@ it('is an example of every state, with one scene open again', async () => {
   )
   expect([...states].sort()).toEqual([...STATE_ORDER].sort())
   expect(review.openings).toMatchObject([{ what: 'Lantern', isNew: false }])
+  expect(review.scrapbook[0].scraps.map(({ is }) => is.type)).toEqual([
+    ...['picture', 'note'],
+  ])
   rmSync(folder, { recursive: true })
 })

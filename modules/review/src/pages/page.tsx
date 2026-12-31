@@ -7,22 +7,25 @@ import { errorMessage } from '@videocontrol/video-core'
 import { goesOnToGoal } from '@/door/goal'
 import { Foundations } from '@/pages/Foundations'
 import { Archive } from '@/pages/Archive'
-import { itemsOf, pagesFor, type PagePath } from '@/pages/contents'
+import { itemsOf, pagesFor } from '@/pages/contents'
 import { Menu } from '@/pages/Menu'
 import { OpeningPart } from '@/pages/Openings'
 import { goTo, useNarrow } from '@/pages/parts'
 import { Player, type PlayerHandle } from '@/pages/Player'
+import { Scrapbook } from '@/pages/Scrapbook'
 import { Storyboard } from '@/pages/Storyboard'
 import { WorkMap } from '@/pages/WorkMap'
 import { shotId } from '@/pages/words'
 import { itemId } from '@/pages/places'
 import { Responses } from '@/pages/Responses'
+import { PATHS, type PagePath } from '@/paths'
 import { roundsOnPage, versionIn } from '@/talk'
 import { EarlierRound, RoundPart } from '@/pages/Round'
 import {
   sendComment,
   sendJudgement,
   sendPress,
+  sendShowing,
   TalkingContext,
 } from '@/pages/talking'
 import { videosHere, type Here } from '@/videosHere'
@@ -71,12 +74,12 @@ function ReviewPage({ review }: { review: Review }): JSX.Element {
   )
 }
 
-const PATHS: readonly PagePath[] = ['foundations', 'archive', 'responses']
-
 function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {
     case './':
       return <ReviewPage review={shown} />
+    case 'scrapbook':
+      return <Scrapbook shown={shown} />
     case 'foundations':
       return <Foundations review={shown} />
     case 'archive':
@@ -136,6 +139,8 @@ function App({ first }: { first: Shown }): JSX.Element {
       const talk = await sendJudgement(key, passes)
       setShown((before) => ({ ...before, ...talk }))
     },
+    show: async (scrap: string, isShown: boolean) =>
+      setShown(await sendShowing(scrap, isShown)),
     press: async (press: Press, mark: string) => {
       const { entry } = shown
       setShown(await sendPress({ press, version, entry, mark }))

@@ -64,14 +64,15 @@ They live in a new package, `modules/review`, with its own command `videocontrol
 
 In a folder `review` beside the animation, which is the file that draws the video:
 
-| File               | What it holds                                                                                                                           | Who writes it         |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent |
-| `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent             |
-| `rounds.json`      | The rounds with their answers                                                                                                           | The agent             |
-| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Each scene is a stop in the story on the map    | The agent             |
-| `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent             |
-| `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only      |
+| File               | What it holds                                                                                                                           | Who writes it             |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| `review.json`      | The title, the driver, the settings, and the file of the rendered video                                                                 | A person or the agent     |
+| `shots.json`       | For each shot: name, start and end, the time of its still, the words sung, what happens, and a description for people who cannot see it | The agent                 |
+| `rounds.json`      | The rounds with their answers                                                                                                           | The agent                 |
+| `acts.json`        | The acts and scenes of the video in order: name, start and end, and what happens there. Each scene is a stop in the story on the map    | The agent                 |
+| `foundations.json` | The documents, the assets and the pictures of designs that the page "Foundations" shows                                                 | The agent                 |
+| `scrapbook.json`   | Films, pictures, sounds and notes that are not part of the video. See the [design of the scrapbook](2026-12-31-scrapbook-design.md)     | The agent and the command |
+| `comments.json`    | All comments that were fetched or passed on                                                                                             | The command only          |
 
 A comment has an id, its time, who wrote it, the text, what it is about (a shot, an answer, a scene or the whole video), and the version that the person saw, which the gate fills in. Comments that arrive another way are added with a command and are marked as passed on.
 
@@ -97,7 +98,7 @@ Comments can hold private things. The guide says so, because some people keep th
 
 ## What is on the page
 
-The page made by hand is the model. From top to bottom: the stage, the whole video with its scenes, the newest round, the storyboard and the round before. The foundations and the archive are pages of their own, and the director has one more, with the responses.
+The page made by hand is the model. From top to bottom: the stage, the whole video with its scenes, the newest round, the storyboard and the round before. The foundations, the scrapbook and the archive are pages of their own, and the director has one more, with the responses.
 
 The owner looked at designs of these pages on 2026-12-29 and decided:
 
@@ -122,6 +123,7 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 - **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
 
+- **Ideas have a place of their own.** The page "Scrapbook" holds what is not part of the video, and nothing in it counts as decided. Guests see only what a round or a design shows and what the director shows them, and do not hear of the rest. The [design of the scrapbook](2026-12-31-scrapbook-design.md) says more.
 - **It is easy to refer back.** The page "Foundations" holds, by subject and not by time: what is settled and in whose words, the documents (the brief, how the video builds, the words of the song, what may be used for what), the assets as they are now, and every design that was looked at. Designs stand together by what they are about, as chosen, not chosen or not decided yet, with the reason and a link to the round. An answer that relies on something settled leads there.
 
 ### Where the map comes from

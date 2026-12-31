@@ -14,7 +14,9 @@ import {
 } from '@/answers'
 import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
+import { PATHS } from '@/paths'
 import { scenesOf, shotsOf } from '@/scenes'
+import { isInBook, maySeeFile, reviewFor, scrapOf, shownIn } from '@/scraps'
 import { commentsFor, isChoice, isOver, itemOf, versionIn } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type {
@@ -50,6 +52,11 @@ export interface Taking {
    * possible any more. Undefined where nothing is screened.
    */
   judge?(key: string, passes: boolean): Promise<boolean>
+  /**
+   * Shows a scrap to guests, or hides it. False if there is none. Undefined
+   * where the scrapbook is only a copy.
+   */
+  showScrap?(id: string, isShown: boolean): Promise<boolean>
   /** Keeps a decision. False if it was made already. Throws if it is refused. */
   record(pressed: Pressed, sent: SentPress, opens: string): Promise<boolean>
 }
@@ -71,15 +78,17 @@ export interface ReviewPlace {
 
 /** The addresses that show a page. All of them are the same file. */
 export const PAGES: readonly string[] = [
-  ...['/', '/foundations', '/archive', '/responses'],
+  '/',
+  ...PATHS.map((path) => `/${path}`),
 ]
 
 const NONE = 'There is no review here at the moment'
 
 async function shownTo(me: Account, place: ReviewPlace): Promise<Response> {
-  const review = await place.review()
-  if (!review) return say(404, NONE)
-  const talk = commentsFor(me, await place.comments(), review.rounds)
+  const found = await place.review()
+  if (!found) return say(404, NONE)
+  const review = reviewFor(me, found)
+  const talk = commentsFor(me, await place.comments(), review)
   const pressed = me.isDirector ? await place.pressed() : []
   const shown: Shown = { ...review, ...talk, pressed, me }
   return Response.json(shown, { headers: HEADERS })
@@ -99,9 +108,12 @@ async function answer(
   if (shown === undefined || (!isFile && edition !== undefined)) {
     return say(404, NOTHING)
   }
-  const file = await (isFile
-    ? place.file(shown, edition ?? null)
-    : place.page(shown))
+  const of = edition ?? null
+  const file = !isFile
+    ? await place.page(shown)
+    : (await maySeeFile(me, shown, () => place.review(of)))
+      ? await place.file(shown, of)
+      : undefined
   return sendNamed(shown, file, isFile ? FILE_TYPES : PAGE_TYPES, request)
 }
 
@@ -123,6 +135,8 @@ function isPossible(sent: Sent, review: Review): boolean {
         !isChoice(sent) &&
         shotsOf(review).some(({ name }) => name === about.shot)
       )
+    case 'scrap':
+      return !isChoice(sent) && isInBook(review, about)
     case 'item': {
       const item = itemOf(review.rounds, about)
       if (!item || isOver(about, review.rounds)) return false
@@ -157,7 +171,11 @@ async function takeComment(
     edition === review.edition || isChoice(sent)
       ? review
       : await place.review(edition)
-  if (!seen || edition !== seen.edition || !isPossible(sent, seen)) {
+  if (
+    !seen ||
+    edition !== seen.edition ||
+    !isPossible(sent, reviewFor(me, seen))
+  ) {
     return say(409, CHANGED)
   }
   const kept = await takes.add(
@@ -178,11 +196,12 @@ async function takeComment(
 const talkFor = async (
   me: Account,
   place: ReviewPlace,
-  { rounds }: Review
+  review: Review
 ): Promise<Response> =>
-  Response.json(commentsFor(me, await place.comments(), rounds), {
-    headers: HEADERS,
-  })
+  Response.json(
+    commentsFor(me, await place.comments(), reviewFor(me, review)),
+    { headers: HEADERS }
+  )
 
 const judgedShape = z.strictObject({ key: keyShape, passes: z.boolean() })
 
@@ -201,6 +220,31 @@ async function takeJudgement(
     return say(409, CHANGED)
   }
   return talkFor(me, place, review)
+}
+
+const shownShape = z.strictObject({ scrap: z.string(), isShown: z.boolean() })
+
+/** Shows a scrap to guests, or hides it from them. */
+async function takeShowing(
+  request: Request,
+  { place, takes, me }: Writing
+): Promise<Response> {
+  if (!takes.showScrap) {
+    return say(405, 'This can only be done on the computer of the director')
+  }
+  const sent = await bodyOf(request, (value) =>
+    readShape(shownShape, value, 'The choice')
+  )
+  if (sent instanceof Response) return sent
+  const review = await place.review()
+  const scrap = review && scrapOf(review, sent.scrap)
+  if (!scrap) return say(409, CHANGED)
+  const where = shownIn(scrap)
+  if (where !== undefined) return say(409, `Guests see this in ${where}`)
+  if (!(await takes.showScrap(sent.scrap, sent.isShown))) {
+    return say(409, CHANGED)
+  }
+  return shownTo(me, place)
 }
 
 /** Records what the director pressed, and shows the review as it is then. */
@@ -226,8 +270,12 @@ interface Address {
 const WRITING: ReadonlyMap<string, Address> = new Map([
   ['/comments', { isForDirector: false, takeIt: takeComment }],
   ['/decisions', { isForDirector: true, takeIt: takePress }],
+  ['/scrapbook', { isForDirector: true, takeIt: takeShowing }],
   ['/screened', { isForDirector: true, takeIt: takeJudgement }],
 ])
+
+/** Where people write, as far as they may. */
+export const WRITES: readonly string[] = [...WRITING.keys()]
 
 /** Takes something from somebody who may write, and from the page only. */
 async function take(

@@ -253,6 +253,25 @@ it('records nothing if what stood beside the button is not the same any more', a
   expect((await press(torn)).status).toBe(200)
 })
 
+it('records nothing if a film was replaced after somebody saw it', async () => {
+  begin(propose('waves'))
+  const film = 'review/scrapbook/torn.mp4'
+  const scrap = { id: 'torn', name: 'Torn', file: film, length: 3 }
+  video.write(film, 'one film')
+  video.write('review/scrapbook/torn.jpg', 'its still')
+  const still = 'review/scrapbook/torn.jpg'
+  video.write('review/scrapbook.json', [
+    { name: 'Ideas', at: '2027-01-02', scraps: [{ ...scrap, still }] },
+  ])
+  const options = [{ name: 'Torn', scrap: 'torn' }, optionOf('Folded')]
+  video.write('review/rounds.json', [storm({ proposal: 5, options })])
+  const before = await markFor(torn)
+  expect(await markFor(torn)).toBe(before)
+  video.write(film, 'another film')
+  expect((await press(torn, { mark: before })).status).toBe(409)
+  expect((await press(torn)).status).toBe(200)
+})
+
 it('refuses a round with a proposal that is not there, or without options', async () => {
   begin(propose('waves'))
   video.write('review/rounds.json', [storm({ proposal: 4 })])

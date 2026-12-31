@@ -36,6 +36,7 @@ const ask = (path: string, init: RequestInit = {}, login = director) =>
 const EVERYTHING = [
   ...[
     '/',
+    '/scrapbook',
     '/foundations',
     '/archive',
     '/responses',

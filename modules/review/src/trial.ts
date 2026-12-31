@@ -19,6 +19,7 @@ const TRIAL: Omit<Review, 'title'> = {
   ...{ stage: 'Trial', length: 1 },
   ...{ video: undefined, acts: [], map: [], openings: [], agreed: [] },
   ...{ documents: [], assets: [], questions: [], rounds: [], lockable: [] },
+  scrapbook: [],
   ...{ entry: 0, edition: null },
 }
 
@@ -134,7 +135,7 @@ export async function tryPlaceWithTrial(
     const missing = await place.missingForLogin()
     if (missing.length > 0) throw notReady(missing)
     const common = {
-      ...{ address, store, closed, ask, isForTests: true },
+      ...{ address, store, closed, ask, isForTests: true, hidden: [] },
       earlier: await place.earlier(),
       files: new Map([['video.mp4', fileFrom(bytes)]]),
     }

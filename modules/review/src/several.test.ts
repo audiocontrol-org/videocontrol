@@ -1,4 +1,5 @@
 /** Several videos at one place: nobody gets from one into another. */
+import { WRITES } from '@/gate'
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -222,7 +223,7 @@ describe('nobody gets from one video into another', () => {
   it('by writing', async () => {
     const headers = await cookieOf()
     const before = await site.store.list('videos/')
-    for (const path of ['/comments', '/decisions', '/screened']) {
+    for (const path of WRITES) {
       const body = written(editions.calm)
       expect((await site.post(`/calm${path}`, body, headers)).status).toBe(401)
     }

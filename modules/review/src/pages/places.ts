@@ -2,11 +2,28 @@
 import { clock } from '@/film/clock'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
-import { isOver, itemOf } from '@/talk'
-import type { About, Item, Review, Round } from '@/view'
+import { scrapOf } from '@/scraps'
+import type { PagePath } from '@/paths'
+import { itemOf, roundsInArchive } from '@/talk'
+import type {
+  About,
+  Item,
+  Review,
+  Round,
+  Scrap,
+  ScrapGroup,
+  Seen,
+} from '@/view'
 
 export const roundId = ({ number }: Pick<Round, 'number'>): string =>
   `round-${number}`
+/** The page with a round, which is the archive once it is over. */
+const pageOf = (number: number, rounds: readonly Round[]): PagePath =>
+  roundsInArchive(rounds).some((one) => one.number === number)
+    ? 'archive'
+    : './'
+export const roundHref = (number: number, rounds: readonly Round[]): string =>
+  `${pageOf(number, rounds)}#${roundId({ number })}`
 export const itemId = (
   round: Pick<Round, 'number'>,
   { id }: Pick<Item, 'id'>
@@ -14,6 +31,23 @@ export const itemId = (
 export const aboutItem = ({ number }: Round, { id }: Item): About => ({
   ...{ type: 'item', round: number, item: id },
 })
+
+export const groupId = (group: ScrapGroup, { scrapbook }: Review): string =>
+  // The oldest keeps its number when new ones come
+  `group-${scrapbook.length - scrapbook.indexOf(group)}`
+export const scrapId = ({ id }: Pick<Scrap, 'id'>): string => `scrap-${id}`
+/** What stands for a scrap, if there is a picture of it. */
+export function pictureOf({ is }: Scrap): string | undefined {
+  if (is.type === 'film') return is.still
+  return is.type === 'picture' ? is.file : undefined
+}
+
+/** The same, for whatever stands for something. */
+function pictureIn(seen: Seen | undefined, review: Review): string | undefined {
+  if (!seen || 'picture' in seen) return seen?.picture
+  const scrap = scrapOf(review, seen.scrap)
+  return scrap && pictureOf(scrap)
+}
 
 export interface Place {
   name: string
@@ -49,13 +83,25 @@ export function placeOfAbout(review: Review, about: About): Place {
             ...{ href: './#storyboard', picture: undefined },
           }
     }
+    case 'scrap': {
+      const scrap = scrapOf(review, about.scrap)
+      if (!scrap)
+        return {
+          name: `“${about.scrap}”, which is not in the scrapbook now`,
+          ...{ href: 'scrapbook', picture: undefined },
+        }
+      return {
+        name: `${scrap.name}, in the scrapbook`,
+        ...{ href: `scrapbook#${scrapId(scrap)}`, picture: pictureOf(scrap) },
+      }
+    }
     case 'item': {
       const item = itemOf(review.rounds, about)
-      const page = isOver(about, review.rounds) ? 'archive' : './'
+      const page = pageOf(about.round, review.rounds)
       return {
         name: `${item?.name ?? about.item}, in round ${about.round}`,
         href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,
-        picture: item?.now?.picture,
+        picture: pictureIn(item?.now, review),
       }
     }
   }

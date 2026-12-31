@@ -82,12 +82,46 @@ export type Fate = 'chosen' | 'not chosen' | 'open'
 export interface Question {
   about: string
   why: string
-  designs: readonly {
-    name: string
-    alt: string
-    fate: Fate
-    picture: string
-  }[]
+  designs: readonly (Seen & { name: string; fate: Fate })[]
+}
+
+/** Something in the scrapbook, which is not part of the video. */
+export interface Scrap {
+  /** Never changes, because comments and rounds name it. */
+  id: string
+  name: string
+  note: string | undefined
+  is:
+    | { type: 'picture'; file: string; alt: string }
+    | { type: 'film'; file: string; still: string; length: number }
+    | {
+        type: 'sound'
+        file: string
+        length: number
+        /** From 0 to 100, at equal distances. */
+        loudness: readonly number[]
+      }
+    | { type: 'note'; text: string }
+    /** Its file is not on this computer. */
+    | { type: 'missing'; path: string }
+  /** Why guests see it. Undefined if they do not. */
+  seen:
+    | { by: 'round'; round: number }
+    | { by: 'foundations' }
+    | { by: 'director' }
+    | undefined
+  /** Undefined if nobody was asked about it. */
+  fate: Fate | undefined
+}
+
+/** What stands for something: a picture by its file, or a scrap by its id. */
+export type Seen = { picture: string; alt: string } | { scrap: string }
+
+export interface ScrapGroup {
+  name: string
+  at: string
+  says: string | undefined
+  scraps: readonly Scrap[]
 }
 
 export interface Review {
@@ -106,6 +140,8 @@ export interface Review {
   documents: readonly { name: string; note: string | undefined; text: string }[]
   assets: readonly Picture[]
   questions: readonly Question[]
+  /** The newest first. */
+  scrapbook: readonly ScrapGroup[]
   /** The oldest first. */
   rounds: readonly Round[]
   /** What the director can lock on the page now. */
@@ -171,6 +207,7 @@ export type About =
   | { type: 'item'; round: number; item: string }
   | { type: 'shot'; shot: string }
   | { type: 'scene'; scene: string }
+  | { type: 'scrap'; scrap: string }
   | { type: 'video' }
 
 export type Remark = (typeof REMARKS)[number]
@@ -224,11 +261,6 @@ export interface Pressing {
 export interface Hidden {
   about: About
   names: readonly string[]
-}
-
-interface Seen {
-  picture: string
-  alt: string
 }
 
 export interface Item {

@@ -2,7 +2,7 @@ import { Lock } from '@/pages/Binding'
 import { clock } from '@/film/clock'
 import { timeOf } from '@/pages/times'
 import { scenesOf } from '@/scenes'
-import { ItemLinks, Ring, Row, StateName, type ItemLink } from '@/pages/parts'
+import { ItemLinks, Ringed, Row, StateName, type ItemLink } from '@/pages/parts'
 import { Viewable } from '@/pages/Viewable'
 import { Respond } from '@/pages/Respond'
 import { talkAbout, useTalking } from '@/pages/talking'
@@ -31,10 +31,9 @@ const ShotPicture = ({
       tabIndex={-1}
       className={`stop stack close shot ${shot === found ? 'found' : ''}`}
     >
-      <div className={ringed ? 'chosen' : ''}>
+      <Ringed isChosen={ringed}>
         <Viewable id={shot.picture} alt={shot.alt} loading="lazy" />
-        {ringed && <Ring />}
-      </div>
+      </Ringed>
       <div>
         <b className="time">{clock(shot.from)}</b>&ensp;{shot.what}
         {shot.words !== undefined && (

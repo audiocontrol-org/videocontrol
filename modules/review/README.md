@@ -178,9 +178,9 @@ You or your agent write these in the folder `review`. Only the first one is need
 - `scenes` is empty if it is about the whole video.
 - `asks` is the question that people should answer.
 - `answers` has the numbers of the comments that it answers.
-- `shot` names the shot that shows it. `sketch` is a picture that is not from the video, with its `picture` and `alt`. An item has one of them, or neither.
-- `before` shows how it was. Keep that picture as a file of its own, because the next video replaces the stills.
-- `options` are pictures of which people can choose one, or none.
+- `shot` names the shot that shows it. `sketch` is a picture that is not from the video, with its `picture` and `alt`, or the `id` of something in the scrapbook as `scrap`. An item has one of them, or neither.
+- `before` shows how it was, written in the same way. Keep that picture as a file of its own, because the next video replaces the stills.
+- `options` are pictures, or films and other things from the scrapbook with `scrap`, of which people can choose one, or none. The designs in `foundations.json` take the same.
 - `proposal` is the number of the entry with the proposal that the options belong to. Only one item can have it. With it, the choice of the director is the decision. Give each option a `name` that says what holds then, because it goes into the record.
 
 All but `id`, `name`, `scenes` and `says` can be left out:
@@ -253,6 +253,34 @@ All but `id`, `name`, `scenes` and `says` can be left out:
     }
   ]
 }
+```
+
+`scrapbook.json` has films, pictures, sounds and notes that are not part of the video. `videocontrol-review scrap` adds to it:
+
+```bash
+pnpm exec videocontrol-review scrap --group "Three looks" --name "Folded from a map" --file look.mp4 --note "Too busy"
+pnpm exec videocontrol-review scrap --group "Three looks" --name "Two boats" --text "Why not two?"
+```
+
+It copies the file into `review/scrapbook`, takes a picture from the middle of a film, or from `--still`, and measures how loud a sound is. A film or a sound that not every browser can play is refused, and it says how to change that. **The list is in Git, but the files are not, because they are large. Keep a copy of `review/scrapbook` elsewhere.** If a file is missing, the page says so and shows the rest.
+
+The page has the newest group first. You can change the words in the file by hand, but keep each `id`, because comments name it. To take something out, delete its part there, and its files in `review/scrapbook`. Nothing in there counts as decided. Guests see only what a round or a design shows, and what you show them with "Show to guests" on the page. They do not hear of the rest, and `publish` leaves it on your computer:
+
+```json scrapbook.json
+[
+  {
+    "name": "Three looks",
+    "at": "2026-12-28",
+    "says": "The same ten seconds in each.",
+    "scraps": [
+      {
+        "id": "two-boats",
+        "name": "Two boats",
+        "text": "Why not two?"
+      }
+    ]
+  }
+]
 ```
 
 `comments.json` has what people wrote, and only the page writes it. **It can hold private things, so think about it if others can see the repository of your video.**

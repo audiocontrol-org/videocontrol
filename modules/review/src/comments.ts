@@ -13,6 +13,7 @@ const aboutShape = z.discriminatedUnion('type', [
   }),
   z.strictObject({ type: z.literal('shot'), shot: z.string() }),
   z.strictObject({ type: z.literal('scene'), scene: z.string() }),
+  z.strictObject({ type: z.literal('scrap'), scrap: z.string() }),
   z.strictObject({ type: z.literal('video') }),
 ]) satisfies z.ZodType<About>
 

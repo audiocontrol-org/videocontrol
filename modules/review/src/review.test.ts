@@ -337,7 +337,8 @@ group('a review', () => {
     expect(found.documents).toMatchObject([{ text: 'A calm song.' }])
     expect(found.assets[0].picture).toMatch(/\.png$/)
     expect(files.get(found.assets[0].picture)).toMatch(/art\/boat\.PNG$/)
-    expect(files.has(found.questions[0].designs[0].picture)).toBe(true)
+    const [design] = found.questions[0].designs
+    expect('picture' in design && files.has(design.picture)).toBe(true)
 
     video.write('art/boat.tiff', 'picture')
     foundations('art/boat.tiff')

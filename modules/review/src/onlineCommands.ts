@@ -12,10 +12,11 @@ import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace, type Connected } from '@/publish'
+import { toSend } from '@/scraps'
 import type { Screener } from '@/screening'
 import { sectionOf } from '@/section'
 import { closeSite } from '@/site'
-import { fileToSend } from '@/smaller'
+import { fileToSend, filmsToSend } from '@/smaller'
 import { listed } from '@/trial'
 import { namesIn } from '@/videos'
 import { otherVideo, titleAt } from '@/whose'
@@ -181,7 +182,10 @@ export async function publishReview(
   const say = lineTo(err)
   say('Reading the video and its stills')
   const { review, shown, ...described } = await makeReview(folder)
-  const files = new Map(described.files)
+  // No copy is made of what stays here
+  const sent = toSend({ review, files: described.files }).files
+  const films = await filmsToSend(connected, sent, say)
+  const files = new Map([...described.files, ...films])
   if (shown) {
     const { version, video } = shown
     const kept = { version: version.name, video }

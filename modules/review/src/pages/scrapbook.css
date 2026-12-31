@@ -1,0 +1,190 @@
+/* The scrapbook, and films wherever there are several */
+.scraps {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 44px 28px;
+  align-items: start;
+  padding-top: 4px;
+}
+.scrap {
+  grid-column: span 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  outline-offset: 10px;
+}
+.scrap-is-film,
+.scrap-is-picture {
+  grid-column: span 3;
+}
+.scrap-is-note {
+  grid-column: span 2;
+}
+.scrap h3 {
+  font-size: 20px;
+  line-height: 1.35;
+  font-weight: 700;
+  font-stretch: 100%;
+}
+.scrap .respond {
+  gap: 0;
+}
+.scrap .respond > .controls .solid,
+.showing .plain {
+  border: 0;
+  padding: 0;
+  min-width: 0;
+  background: none;
+  font-size: 16px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+/* A finger needs more than the height of the words */
+.showing .plain {
+  min-height: 44px;
+}
+.showing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+}
+.in-round {
+  align-self: start;
+  font-size: 16px;
+}
+.scrap-note {
+  background: var(--light);
+  border-radius: 2px;
+  padding: 24px 26px 28px;
+  font-size: 21px;
+  line-height: 1.4;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.scrap-missing {
+  border: 1.5px dashed var(--ahead);
+  border-radius: 2px;
+  padding: 18px 22px;
+  overflow-wrap: anywhere;
+}
+
+/* A film, with its controls below it so that they cover nothing */
+.scrap-film {
+  background: var(--ink);
+  color: var(--light);
+  border-radius: 2px;
+}
+.scrap-film video {
+  cursor: pointer;
+}
+.scrap-film :focus-visible {
+  outline-color: var(--now);
+  outline-offset: -4px;
+}
+.scrap-film [role='alert'] {
+  padding: 10px 14px 0;
+}
+.scrap-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  font-size: 15px;
+}
+.scrap-strip input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 44px;
+  margin: 0 14px 0 0;
+  accent-color: var(--now);
+}
+.play-scrap,
+.fill {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+.scrap-strip .play-scrap {
+  flex: 0 0 96px;
+  height: 48px;
+  padding-left: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.fill {
+  flex: 0 0 44px;
+  height: 44px;
+  padding: 12px;
+}
+.fill svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+/* A sound */
+.scrap-sound {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.scrap-sound .play-scrap {
+  flex: 0 0 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.scrap-sound .time {
+  font-size: 15px;
+}
+.wave {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 80px;
+}
+.wave:has(:focus-visible) {
+  outline: 3px solid #1746a2;
+  outline-offset: 3px;
+}
+.wave svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.wave-now {
+  stroke: var(--now);
+  stroke-width: 6;
+}
+.wave input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+@media (max-width: 900px) {
+  .scraps {
+    gap: 36px;
+  }
+  .scraps > .scrap {
+    grid-column: 1 / -1;
+  }
+  .scrap-sound {
+    gap: 12px;
+  }
+}
