@@ -24,6 +24,7 @@ import {
   sendComment,
   sendJudgement,
   sendPress,
+  sendShowing,
   TalkingContext,
 } from '@/pages/talking'
 import { videosHere, type Here } from '@/videosHere'
@@ -141,6 +142,8 @@ function App({ first }: { first: Shown }): JSX.Element {
       const talk = await sendJudgement(key, passes)
       setShown((before) => ({ ...before, ...talk }))
     },
+    show: async (scrap: string, isShown: boolean) =>
+      setShown(await sendShowing(scrap, isShown)),
     press: async (press: Press, mark: string) => {
       const { entry } = shown
       setShown(await sendPress({ press, version, entry, mark }))

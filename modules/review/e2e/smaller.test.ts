@@ -1,11 +1,11 @@
 import { execFileSync } from 'node:child_process'
-import { readFileSync, rmSync, statSync } from 'node:fs'
+import { copyFileSync, readFileSync, rmSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { coloredVideo } from '@/e2e/colors'
 import { describe } from '@/review'
 import type { FakeVideo } from '@/review.fakes'
-import { fileToSend } from '@/smaller'
+import { fileToSend, filmsToSend } from '@/smaller'
 
 let video: FakeVideo
 beforeAll(async () => {
@@ -52,4 +52,31 @@ it('has every picture and the sound of the original, and is made once', async ()
   expect(await make()).toBe(copy)
   expect(statSync(copy).mtimeMs).toBe(mtimeMs)
   expect(said).toHaveLength(1)
+})
+
+it('makes one of a film in the scrapbook, and another of another film', async () => {
+  const path = join(video.folder, 'boat.mp4')
+  copyFileSync(join(video.folder, 'video.mp4'), path)
+  const others = [
+    ['scrap-boat.still.jpg', '/a/still.jpg'],
+    ['video.mp4', '/a/video.mp4'],
+  ] as const
+  const make = (smaller?: boolean) =>
+    filmsToSend(
+      { smaller },
+      new Map([['scrap-boat.mp4', path], ...others]),
+      () => undefined
+    )
+  expect((await make()).get('scrap-boat.mp4')).toBe(path)
+  const first = await make(true)
+  const copy = first.get('scrap-boat.mp4') ?? ''
+  expect(copy).not.toBe(path)
+  expect(about(copy)).toBe(about(path))
+  for (const [id, own] of others) expect(first.get(id)).toBe(own)
+  execFileSync('ffmpeg', [
+    ...['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:d=1', path],
+  ])
+  const second = (await make(true)).get('scrap-boat.mp4') ?? ''
+  expect(second).not.toBe(copy)
+  expect(about(second)).toBe(about(path))
 })

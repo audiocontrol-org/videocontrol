@@ -2,16 +2,16 @@
 import { constants } from 'node:fs'
 import { copyFile, mkdir, readdir, stat } from 'node:fs/promises'
 import { join, parse, resolve } from 'node:path'
-import { ifThere, leaveOut, writeJson } from '@videocontrol/command'
+import { ifThere, leaveOut } from '@videocontrol/command'
 import { readComments } from '@/commentsFile'
-import { readSettings, reviewIn } from '@/files'
+import { readSettings } from '@/files'
 import { makeOnce } from '@/makeOnce'
 import { measureFilm, measureSound } from '@/measure'
 import {
   cannotShow,
   readScrapbook,
-  SCRAPBOOK,
   typeOfFile,
+  writeScrapbook,
   type WrittenScrap,
 } from '@/scrapbook'
 import { scrapsOf } from '@/scraps'
@@ -129,8 +129,8 @@ export async function addScrap(
       : await keepFile(folder, resolve(here, is.file), scrap, taken)
   const isThere = groups.some(({ name }) => name === group)
   const at = new Date().toISOString().slice(0, 10)
-  await writeJson(
-    join(reviewIn(folder), SCRAPBOOK),
+  await writeScrapbook(
+    folder,
     isThere
       ? groups.map((one) =>
           one.name === group ? { ...one, scraps: [...one.scraps, added] } : one

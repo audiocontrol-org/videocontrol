@@ -3,8 +3,37 @@ import { groupId, roundHref, scrapId } from '@/pages/places'
 import { Respond } from '@/pages/Respond'
 import { ScrapThing } from '@/pages/Thing'
 import { dayText, FATES } from '@/pages/words'
-import { useTalking } from '@/pages/talking'
+import { useSending, useTalking } from '@/pages/talking'
 import type { Scrap, Shown } from '@/view'
+
+/** For the director, and only where the scrapbook itself is. */
+function Showing({ scrap }: { scrap: Scrap }): JSX.Element | null {
+  const { me, edition } = useTalking()
+  const { sending, problem, show } = useSending()
+  const { id, name, is, seen } = scrap
+  const isAsked = seen !== undefined && seen.by !== 'director'
+  if (!me.isDirector || !me.mayWrite || edition !== null) return null
+  if (isAsked || is.type === 'missing') return null
+  const isShown = seen !== undefined
+  const label = isShown ? 'Hide from guests' : 'Show to guests'
+  return (
+    <div className="showing">
+      <button
+        type="button"
+        className="plain"
+        aria-label={`${label}: ${name}`}
+        disabled={sending}
+        onClick={() => void show(id, !isShown)}
+      >
+        {label}
+      </button>
+      <span role="status" className="small">
+        {isShown && 'Guests see this, online after the next “publish”.'}
+      </span>
+      {problem !== undefined && <p role="alert">{problem}</p>}
+    </div>
+  )
+}
 
 function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
   const { id, name, note, is, seen, fate } = scrap
@@ -30,6 +59,7 @@ function ScrapPart({ scrap }: { scrap: Scrap }): JSX.Element {
           In round {seen.round}
         </a>
       )}
+      <Showing scrap={scrap} />
     </article>
   )
 }
@@ -38,7 +68,7 @@ function lead({ me, edition }: Shown): string {
   const all = 'Nothing here is part of it.'
   // Online there is nothing else, for the director as well
   return me.isDirector && edition === null
-    ? `Ideas for this video, as they came. ${all} Guests see only what a round shows them.`
+    ? `Ideas for this video, as they came. ${all} Guests see only what a round shows them, or what you show them here.`
     : `Ideas from the way to this video. ${all}`
 }
 

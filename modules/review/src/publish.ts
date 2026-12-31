@@ -227,6 +227,7 @@ async function publishNow({
 }: Whole): Promise<string> {
   // Whatever it was given, nothing else goes any further
   const { review, files } = toSend(described)
+  const hidden = [...described.files.keys()].filter((id) => !files.has(id))
   const { place, name, section, address, say } = publishing
   const { store, closed, ask } = place
   const there = (await siteAt(publishing)) && (await shownAt(section))?.title
@@ -256,7 +257,7 @@ async function publishNow({
   say('Trying once more to get in without an invitation')
   const found = await checkPlace({
     ...{ address: place.address, store, closed, ask, name, isForTests: false },
-    ...{ ...looked, edition, title: review.title },
+    ...{ ...looked, hidden, edition, title: review.title },
   })
   await closeIfFound(place, found, section)
   await clearOld(section)

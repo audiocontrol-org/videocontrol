@@ -15,7 +15,7 @@ import {
 import { keyShape, readSent } from '@/comments'
 import { pressedOn, readPress } from '@/decisions'
 import { scenesOf, shotsOf } from '@/scenes'
-import { isInBook, maySeeFile, reviewFor } from '@/scraps'
+import { isInBook, maySeeFile, reviewFor, scrapOf } from '@/scraps'
 import { commentsFor, isChoice, isOver, itemOf, versionIn } from '@/talk'
 import { FILE_TYPES, PAGE_TYPES } from '@/types'
 import type {
@@ -51,6 +51,11 @@ export interface Taking {
    * possible any more. Undefined where nothing is screened.
    */
   judge?(key: string, passes: boolean): Promise<boolean>
+  /**
+   * Shows a scrap to guests, or hides it. False if there is none. Undefined
+   * where the scrapbook is only a copy.
+   */
+  showScrap?(id: string, isShown: boolean): Promise<boolean>
   /** Keeps a decision. False if it was made already. Throws if it is refused. */
   record(pressed: Pressed, sent: SentPress, opens: string): Promise<boolean>
 }
@@ -215,6 +220,34 @@ async function takeJudgement(
   return talkFor(me, place, review)
 }
 
+const shownShape = z.strictObject({ scrap: z.string(), isShown: z.boolean() })
+
+/** Shows a scrap to guests, or hides it from them. */
+async function takeShowing(
+  request: Request,
+  { place, takes, me }: Writing
+): Promise<Response> {
+  if (!takes.showScrap) {
+    return say(405, 'This can only be done on the computer of the director')
+  }
+  const sent = await bodyOf(request, (value) =>
+    readShape(shownShape, value, 'The choice')
+  )
+  if (sent instanceof Response) return sent
+  const review = await place.review()
+  const scrap = review && scrapOf(review, sent.scrap)
+  if (!scrap) return say(409, CHANGED)
+  if (scrap.seen && scrap.seen.by !== 'director') {
+    const { seen } = scrap
+    const by = seen.by === 'round' ? `round ${seen.round}` : 'the foundations'
+    return say(409, `Guests see this because ${by} shows it`)
+  }
+  if (!(await takes.showScrap(sent.scrap, sent.isShown))) {
+    return say(409, CHANGED)
+  }
+  return shownTo(me, place)
+}
+
 /** Records what the director pressed, and shows the review as it is then. */
 async function takePress(
   request: Request,
@@ -238,6 +271,7 @@ interface Address {
 const WRITING: ReadonlyMap<string, Address> = new Map([
   ['/comments', { isForDirector: false, takeIt: takeComment }],
   ['/decisions', { isForDirector: true, takeIt: takePress }],
+  ['/scrapbook', { isForDirector: true, takeIt: takeShowing }],
   ['/screened', { isForDirector: true, takeIt: takeJudgement }],
 ])
 

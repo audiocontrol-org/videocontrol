@@ -26,6 +26,8 @@ interface Talking extends Talk, Pick<Shown, 'rounds' | 'scrapbook'> {
   send(answer: Answer, key: string): Promise<void>
   /** Lets a comment through that waits, or keeps it back. */
   judge(key: string, passes: boolean): Promise<void>
+  /** Shows a scrap to guests, or hides it, if one is the director. */
+  show(scrap: string, isShown: boolean): Promise<void>
   pressed: readonly Pressing[]
   /** Decides something, if one is the director. */
   press(press: Press, mark: string): Promise<void>
@@ -63,9 +65,15 @@ export const sendJudgement = async (
 export const sendPress = async (sent: SentPress): Promise<Shown> =>
   (await post('decisions', sent)).json()
 
+/** Shows a scrap to guests, or hides it, and returns the review as it is then. */
+export const sendShowing = async (
+  scrap: string,
+  isShown: boolean
+): Promise<Shown> => (await post('scrapbook', { scrap, isShown })).json()
+
 /** Sends, and says that it is on its way or why it did not work. */
 export function useSending() {
-  const { send, press, judge } = useTalking()
+  const { send, press, judge, show } = useTalking()
   const [sending, setSending] = useState(false)
   const [problem, setProblem] = useState<string>()
   /** Whether it has arrived. */
@@ -87,6 +95,7 @@ export function useSending() {
     send: (answer: Answer, key = randomKey()) => arrives(send(answer, key)),
     judge: (key: string, passes: boolean) => arrives(judge(key, passes)),
     press: (one: Press, mark: string) => arrives(press(one, mark)),
+    show: (scrap: string, isShown: boolean) => arrives(show(scrap, isShown)),
   }
 }
 

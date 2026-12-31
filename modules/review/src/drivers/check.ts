@@ -37,6 +37,8 @@ export interface CheckedPlace {
   edition: string
   title: string
   files: ReadonlyMap<string, StoredFile>
+  /** The ids of files that guests may not see, which were not published. */
+  hidden: readonly string[]
   /** Whether nobody uses it, so that the video can be withdrawn. */
   isForTests: boolean
   ask(request: Request): Promise<Response>
@@ -168,6 +170,18 @@ function checksOf(place: CheckedPlace) {
             ),
             `${id} is another one`
           )
+        }
+      }),
+    'Nobody gets what was not shown': () =>
+      asVisitor(async ({ cookie }) => {
+        const headers = { cookie }
+        const review = await ask(below('/review.json'), { headers })
+        const text = await review.text()
+        for (const id of [...place.hidden, 'scrap-none.mp4']) {
+          must(!text.includes(id), `The review names ${id}`)
+          const answer = await ask(fileAt(id), { headers })
+          await answer.body?.cancel()
+          must(answer.status === 404, `${id} answered ${answer.status}`)
         }
       }),
     'An earlier address lets nobody in': () =>

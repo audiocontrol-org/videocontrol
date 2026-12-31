@@ -29,6 +29,7 @@ it('finds nothing wrong with the gate as it is served', async () => {
         [...files].map(([id, path]) => [id, fileFrom(readFileSync(path))])
       ),
       isForTests: true,
+      hidden: [],
       ask: fetch,
     })
     expect(found).toEqual([])

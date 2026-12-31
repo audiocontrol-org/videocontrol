@@ -1,7 +1,9 @@
 /** The scrapbook: things that are not part of the video. */
+import { join } from 'node:path'
+import { writeJson } from '@videocontrol/command'
 import { repeated } from '@videocontrol/project'
 import { z } from 'zod'
-import { placeIfThere, readFrom } from '@/files'
+import { placeIfThere, readFrom, reviewIn } from '@/files'
 import { idShape, text } from '@/seenShape'
 import { scrapFile, scrapsOf, scrapStill } from '@/scraps'
 import { endingOf, FILM_TYPES, PICTURE_TYPES, SOUND_TYPES } from '@/types'
@@ -50,6 +52,11 @@ export async function readScrapbook(
   if (twice === undefined) return groups
   throw new Error(`review/${SCRAPBOOK} has two scraps "${twice}"`)
 }
+
+export const writeScrapbook = (
+  folder: string,
+  groups: readonly WrittenGroup[]
+): Promise<void> => writeJson(join(reviewIn(folder), SCRAPBOOK), groups)
 
 /** What a file can be here. Undefined if the page cannot show it. */
 export function typeOfFile(

@@ -229,6 +229,34 @@ describe('the page of the scrapbook', () => {
     await page.close()
   })
 
+  it('lets the director show something to guests, and hide it again', async () => {
+    const page = await look()
+    const guest = await open(video.folder, SAM)
+    const theirs = await look(guest.url)
+    expect(await scrapIn(theirs, 'Two boats').count()).toBe(0)
+    expect(await theirs.getByRole('button', { name: /guests/ }).count()).toBe(0)
+    await button(page, 'Two boats', 'Show to guests: Two boats').click()
+    await scrapIn(page, 'Two boats')
+      .getByText(/^Guests see this/)
+      .waitFor()
+    await theirs.reload()
+    await scrapIn(theirs, 'Two boats').getByText('Why not two?').waitFor()
+    // What a round shows cannot be hidden here, and what is missing not shown
+    for (const name of ['First', 'Gone'])
+      expect(
+        await scrapIn(page, name)
+          .getByRole('button', { name: /guests/ })
+          .count()
+      ).toBe(0)
+    await button(page, 'Two boats', 'Hide from guests: Two boats').click()
+    await button(page, 'Two boats', 'Show to guests: Two boats').waitFor()
+    await theirs.reload()
+    await scrapIn(theirs, 'First').waitFor()
+    expect(await scrapIn(theirs, 'Two boats').count()).toBe(0)
+    for (const one of [page, theirs]) await one.close()
+    await guest.close()
+  })
+
   it('says how to begin when it is empty, and is not there for guests', async () => {
     const { url, close } = await open(empty.folder)
     const page = await look(url)

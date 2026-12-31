@@ -89,6 +89,16 @@ describe('publish', () => {
     expect(everything).not.toMatch(/secret|hush|lost/i)
   })
 
+  it('goes offline if somebody gets such a scrap all the same', async () => {
+    const files = new Map([...SHOWN, ...HIDDEN].map((id) => [id, film]))
+    place.instead = ({ url }) =>
+      url.endsWith('/scrap-secret.mp4') ? new Response('it') : undefined
+    await expect(put({ review: WITH_SCRAPS, files })).rejects.toThrow(
+      'Nobody gets what was not shown'
+    )
+    expect((await now())?.edition ?? null).toBe(null)
+  })
+
   it('says so if it is not known what people see', async () => {
     place.kept.beforeWrite = async () => {
       place.kept.answers = false

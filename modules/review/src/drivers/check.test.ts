@@ -57,7 +57,7 @@ beforeEach(async () => {
   place = {
     ...{ address: ORIGIN, earlier: [OLD], store, isForTests: false },
     ...{ closed: ['/made-up/signup'], edition, title: EMPTY.title },
-    name: BOAT,
+    ...{ name: BOAT, hidden: [] },
     others: [
       {
         ...{ name: OTHER, title: 'Another Boat', edition: others },
@@ -111,6 +111,23 @@ describe('finds a place that', () => {
     (path: string, status = 200) =>
     ({ url }: Request) =>
       new URL(url).pathname === path ? new Response('', { status }) : undefined
+
+  it('gives those who are invited something that was not shown', async () => {
+    const hidden = ['scrap-secret.mp4']
+    expect(await failed({ hidden })).toEqual([])
+    const file = `/${BOAT}/file/${place.edition}/scrap-secret.mp4`
+    const only = ['Nobody gets what was not shown']
+    expect(await failed({ hidden, ...changed(on(file)) })).toEqual(only)
+    const naming = changed(({ url }, answer) =>
+      url.endsWith(`/${BOAT}/review.json`) && answer.status === 200
+        ? new Response(
+            JSON.stringify([EMPTY.title, place.edition, ...hidden]),
+            { headers: answer.headers }
+          )
+        : undefined
+    )
+    expect(await failed({ hidden, ...naming })).toEqual(only)
+  })
 
   it('gives a stranger a part of a file', async () => {
     const ask = (request: Request) =>

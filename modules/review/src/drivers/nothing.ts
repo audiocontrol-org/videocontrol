@@ -41,7 +41,7 @@ export interface Target {
 }
 
 /** Where people write, as far as they may. */
-export const WRITES = ['/comments', '/decisions', '/screened']
+export const WRITES = ['/comments', '/decisions', '/scrapbook', '/screened']
 
 /** As a stranger, and as somebody with this session. */
 export const asEither = (cookie: string): readonly Headed[] => [{}, { cookie }]

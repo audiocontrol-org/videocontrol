@@ -30,7 +30,8 @@
 .scrap .respond {
   gap: 0;
 }
-.scrap .respond > .controls .solid {
+.scrap .respond > .controls .solid,
+.showing .plain {
   border: 0;
   padding: 0;
   min-width: 0;
@@ -39,6 +40,16 @@
   font-weight: 400;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+/* A finger needs more than the height of the words */
+.showing .plain {
+  min-height: 44px;
+}
+.showing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
 }
 .in-round {
   align-self: start;
