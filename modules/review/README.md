@@ -60,7 +60,7 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 
 `invite` sends nothing. Give people the address yourself. They need a Google or GitHub account with the address that you invited.
 
-- **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a minute or two.
+- **`publish` tries to get in without an invitation,** before and after it shows the video. If that works anywhere, it closes everything and says what it found. If something else goes wrong, it says what people see now. This takes a few minutes, and longest when there is a new login.
 - **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out at once.
 - **`withdraw`** takes everything offline at once and deletes the videos there. Those who are invited stay so, and what people wrote is kept, for the next time. If you publish another video at the same site then, what was written about the first one is removed. Before that, `publish` makes sure that all that passed was fetched.
 - **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch for a few minutes, because the new login is tried first.
