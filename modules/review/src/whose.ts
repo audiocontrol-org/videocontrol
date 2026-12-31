@@ -15,6 +15,16 @@ export const titleAt = async (
 ): Promise<string | undefined> =>
   (await readEntry(store, KEYS.whose, whoseShape))?.value.title
 
+/** What to say if a place belongs to another video. Undefined if it does not. */
+export const otherVideo = (
+  { address }: { address: string },
+  there: string | undefined,
+  title: string
+): string | undefined =>
+  there === undefined || there === title
+    ? undefined
+    : `${address} is for "${there}", and this is "${title}"`
+
 /**
  * Makes the place belong to this video. Removes what was written about another
  * one, and throws if its project does not have all of that yet.

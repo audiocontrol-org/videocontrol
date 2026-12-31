@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  clock,
-  latestAt,
-  placeIn,
-  shareAt,
-  startIn,
-  videoText,
-} from '@/pages/times'
+import { clock } from '@/film/clock'
+import { latestAt, placeIn, shareAt, startIn, videoText } from '@/pages/times'
 
 const video = { from: 60, to: 90, version: 'aaaaaaaaaaaa' }
 

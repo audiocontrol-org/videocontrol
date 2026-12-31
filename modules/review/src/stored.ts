@@ -1,5 +1,5 @@
 /** Gives the gate a review that was published into a store. */
-import { wholeOf, type Part } from '@/answers'
+import { wholeOf, type Part, type StoredFile } from '@/answers'
 import { streamOf } from '@/bytes'
 import { PIECE, pieceKey, readEdition, type Now } from '@/editions'
 import type { ReviewPlace } from '@/gate'
@@ -21,10 +21,17 @@ export const isOpen = (
   asked: string | null
 ): asked is string => asked !== null && (asked === edition || asked === before)
 
+/** A file that is kept in pieces. */
+interface InPieces {
+  store: ReviewStore
+  keyOf(piece: number): string
+  /** Asked before each further piece. */
+  mayGoOn(): Promise<boolean>
+}
+
 async function* piecesOf(
-  { store, mayGoOn }: Seen,
-  [edition, id]: readonly [edition: string, id: string],
-  { first, last }: Part
+  { first, last }: Part,
+  { store, keyOf, mayGoOn }: InPieces
 ): AsyncGenerator<Uint8Array> {
   for (
     let piece = Math.floor(first / PIECE);
@@ -32,14 +39,19 @@ async function* piecesOf(
     piece += 1
   ) {
     const start = piece * PIECE
-    if (start > first && !(await mayGoOn(edition))) {
+    if (start > first && !(await mayGoOn())) {
       throw new Error('This cannot be seen any more')
     }
-    const stored = await store.get(pieceKey(edition, id, piece))
-    if (!stored) throw new Error(`A piece of ${id} is missing`)
+    const stored = await store.get(keyOf(piece))
+    if (!stored) throw new Error(`Piece ${piece} is missing`)
     yield stored.value.subarray(Math.max(first - start, 0), last + 1 - start)
   }
 }
+
+export const fileInPieces = (size: number, pieces: InPieces): StoredFile => ({
+  ...{ size, piece: PIECE },
+  read: (part = wholeOf(size)) => streamOf(piecesOf(part, pieces)),
+})
 
 export const storedPlace = (seen: Seen): ReviewPlace => ({
   async review(edition = seen.now.edition) {
@@ -57,12 +69,11 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     if (!isOpen(seen.now, edition)) return undefined
     const files = (await readEdition(seen.store, edition))?.files ?? {}
     if (!Object.hasOwn(files, id)) return undefined
-    const size = files[id]
-    return {
-      ...{ size, piece: PIECE },
-      read: (part = wholeOf(size)) =>
-        streamOf(piecesOf(seen, [edition, id], part)),
-    }
+    return fileInPieces(files[id], {
+      store: seen.store,
+      keyOf: (piece) => pieceKey(edition, id, piece),
+      mayGoOn: () => seen.mayGoOn(edition),
+    })
   },
   page: seen.page,
 })

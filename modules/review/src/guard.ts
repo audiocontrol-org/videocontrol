@@ -10,7 +10,7 @@ import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
 
 /** Only the director lets somebody see, write or be read. */
-const DIRECTORS = ['publish', 'invite', 'allow-comments']
+const DIRECTORS = ['publish', 'invite', 'share', 'allow-comments']
 
 /** Programs that bring something from the network, or send it there. */
 const FETCHING = [

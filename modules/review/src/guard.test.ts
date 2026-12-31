@@ -42,6 +42,11 @@ it('changes no settings of the user, and says what to add', async () => {
   expect(await guard(folder)).toEqual([folder])
 })
 
+it('keeps all commands that let somebody see something from the agent', () => {
+  for (const name of ['publish', 'invite', 'share', 'allow-comments'])
+    expect(GUARD.deny).toContain(`Bash(*videocontrol-review ${name}*)`)
+})
+
 it('writes them at the top of the repository, too', async () => {
   await git(folder, ['init', '--quiet'])
   const video = join(folder, 'videos/boat')

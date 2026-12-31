@@ -40,13 +40,18 @@ const PACKAGES: Readonly<Record<string, Expected>> = {
     files: [
       'README.md',
       ...['door', 'page'].flatMap((folder) =>
-        ['archivo.woff2', 'archivo-LICENSE', 'icon.svg', 'base.css'].map(
-          (file) => `dist/${folder}/${file}`
-        )
+        [
+          ...['archivo.woff2', 'archivo-LICENSE', 'icon.svg'],
+          ...['base.css', 'film.css'],
+        ].map((file) => `dist/${folder}/${file}`)
       ),
       'dist/door/door.css',
       'dist/door/door.js',
       'dist/door/index.html',
+      'dist/door/notice.html',
+      'dist/door/watch.css',
+      'dist/door/watch.html',
+      'dist/door/watch.js',
       'dist/gate/gate.js',
       'dist/page/index.html',
       'dist/page/map.css',

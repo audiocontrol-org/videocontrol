@@ -3,15 +3,16 @@ import { resolve } from 'node:path'
 import type { Command } from '@/args'
 import type { OnlinePlace, ReviewDriver } from '@/drivers/driver'
 import { makeReview } from '@/drivers/local'
-import { change, readNow } from '@/editions'
+import { change, readNow, type Now } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
 import { readSettings } from '@/files'
+import { linkIn } from '@/links'
 import { guard } from '@/guard'
 import { keyFileFor, keyFor } from '@/keys'
 import { invite, peopleIn, remove } from '@/people'
 import { notOurs, publish, takeAway, tryPlace } from '@/publish'
 import type { Screener } from '@/screening'
-import { titleAt } from '@/whose'
+import { otherVideo, titleAt } from '@/whose'
 
 /** What these commands need from the process that runs them. */
 export interface Online {
@@ -34,7 +35,7 @@ export interface OnlineSurroundings extends Online {
   err: Writing
 }
 
-type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
+export type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
 async function connect(
   folder: string,
@@ -76,7 +77,7 @@ async function lookAt(
   return { place, isPublished }
 }
 
-async function published(
+export async function published(
   { folder }: { folder: string },
   surroundings: OnlineSurroundings
 ): Promise<OnlinePlace> {
@@ -86,6 +87,17 @@ async function published(
   )
   if (isPublished) return place
   throw new Error(`Nothing was published at ${place.address} yet`)
+}
+
+/** The place, and what holds there. Throws if nothing is shown. */
+export async function shownNow(
+  options: { folder: string },
+  surroundings: OnlineSurroundings
+): Promise<{ place: OnlinePlace; now: Now }> {
+  const place = await published(options, surroundings)
+  const now = await readNow(place.store)
+  if (now && now.edition !== null) return { place, now }
+  throw new Error(`Nothing is shown at ${place.address}. Publish it first`)
 }
 
 /** Brings what was written online. Undefined if the review is only here. */
@@ -99,11 +111,9 @@ export async function fetchIfOnline(
   if (!isPublished) return undefined
   const { screener, err } = surroundings
   const say = (text: string) => err.write(`${text}\n`)
-  const there = await titleAt(place.store)
-  if (there !== undefined && there !== title) {
-    say(
-      `What people wrote at ${place.address} is about "${there}", and this is "${title}". Nothing was fetched`
-    )
+  const other = otherVideo(place, await titleAt(place.store), title)
+  if (other !== undefined) {
+    say(`${other}. Nothing was fetched`)
     return undefined
   }
   return fetchWritten({ folder, store: place.store, screener, say })
@@ -114,11 +124,8 @@ export async function switchComments(
   { on, ...options }: Options<'allow-comments' | 'stop-comments'>,
   surroundings: OnlineSurroundings
 ): Promise<void> {
-  const { store, address } = await published(options, surroundings)
-  const now = await readNow(store)
-  if (!now || now.edition === null) {
-    throw new Error(`Nothing is shown at ${address}. Publish it first`)
-  }
+  const { place, now } = await shownNow(options, surroundings)
+  const { store, address } = place
   const { out, here } = surroundings
   if (on) {
     const places = await guard(resolve(here, options.folder))
@@ -156,9 +163,10 @@ export async function withdrawReview(
   surroundings: OnlineSurroundings
 ): Promise<void> {
   const { store, address } = await published(options, surroundings)
+  const hadLink = (await linkIn(store)) !== undefined
   await takeAway(store)
   surroundings.out.write(
-    `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time\n`
+    `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time${hadLink ? '. The link for friends has ended, and publishing does not bring it back' : ''}\n`
   )
 }
 
@@ -188,7 +196,13 @@ export async function listPeople(
       `${account ? 'has logged in' : 'has not logged in yet'}${isDirector ? ', directs' : ''}`,
     ].join('  ')
   )
-  surroundings.out.write(`${lines.join('\n') || 'Nobody is invited'}\n`)
+  const link = await linkIn(store)
+  const friends = link
+    ? `\nWhoever has the link for friends can watch version ${link.version}`
+    : ''
+  surroundings.out.write(
+    `${lines.join('\n') || 'Nobody is invited'}${friends}\n`
+  )
 }
 
 export async function removePerson(

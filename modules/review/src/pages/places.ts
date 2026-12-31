@@ -1,5 +1,5 @@
 /** Where things are on the pages, and how they are called there. */
-import { clock } from '@/pages/times'
+import { clock } from '@/film/clock'
 import { sceneId, shotId } from '@/pages/words'
 import { scenesOf, shotsOf } from '@/scenes'
 import { isOver, itemOf } from '@/talk'

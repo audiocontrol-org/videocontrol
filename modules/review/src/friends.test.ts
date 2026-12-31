@@ -1,0 +1,194 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
+import { addressOf } from '@/address'
+import { otherThan } from '@/drivers/finding'
+import { change, PIECE, readNow, withdraw } from '@/editions'
+import { fakeSite, type FakeSite } from '@/online.fakes'
+import { putReview } from '@/put'
+import { endLinks, shareFilm } from '@/share'
+import { randomKey } from '@/store'
+import { EMPTY } from '@/view.fakes'
+
+const folder = mkdtempSync(join(tmpdir(), 'friends-'))
+afterAll(() => rmSync(folder, { recursive: true }))
+const bytes = Uint8Array.from({ length: 3 * PIECE + 9 }, (_, at) => at % 251)
+const film = join(folder, 'film')
+writeFileSync(film, bytes)
+const newer = join(folder, 'newer')
+writeFileSync(newer, 'another video')
+
+let site: FakeSite
+let page: string
+const put = (path = film) =>
+  putReview(site.store, {
+    review: EMPTY,
+    files: new Map([['video.mp4', path]]),
+  })
+const share = async (title = 'Paper Boat') => {
+  const from = { path: film, title, version: 'abc' }
+  return `/watch/${await shareFilm(site.store, from)}`
+}
+beforeEach(async () => {
+  site = fakeSite()
+  await site.show(await put(), 0)
+  page = await share()
+})
+const video = () => `${page}/video.mp4`
+const textOf = async (path: string, init?: RequestInit) => {
+  const answer = await site.ask(path, init)
+  return { status: answer.status, text: await answer.text() }
+}
+
+describe('the link for friends', () => {
+  it('opens a page with the title, for a stranger', async () => {
+    expect(page).toMatch(/^\/watch\/[0-9a-f]{64}$/)
+    expect(await textOf(page)).toEqual({
+      ...{ status: 200, text: '<title>Paper Boat</title>' },
+    })
+    expect((await site.ask(page, { method: 'HEAD' })).status).toBe(200)
+  })
+
+  it('shows a title as text, whatever is in it', async () => {
+    const { text } = await textOf(await share(`<b>"Fish" & $& Chips</b>`))
+    expect(text).toBe(
+      '<title>&lt;b&gt;&quot;Fish&quot; &amp; $&amp; Chips&lt;/b&gt;</title>'
+    )
+  })
+
+  it('fills in each word once, and forgives a slash at the end', async () => {
+    const { text } = await textOf(await share('Its {{line}} & {{title}}'))
+    expect(text).toBe('<title>Its {{line}} &amp; {{title}}</title>')
+    expect((await textOf(`${page}/`)).status).toBe(200)
+  })
+
+  it('opens the video, whole and in parts', async () => {
+    const whole = await site.ask(video())
+    expect(whole.headers.get('content-type')).toBe('video/mp4')
+    // Comparing millions of numbers one by one takes seconds
+    expect(Buffer.from(await whole.arrayBuffer()).equals(bytes)).toBe(true)
+    const headers = { range: `bytes=${PIECE + 2}-${PIECE + 4}` }
+    const part = await site.ask(video(), { headers })
+    expect(part.status).toBe(206)
+    expect(new Uint8Array(await part.arrayBuffer())).toEqual(
+      bytes.slice(PIECE + 2, PIECE + 5)
+    )
+    // The rest of a piece is enough for one answer
+    const rest = await site.ask(video(), { headers: { range: 'bytes=9-' } })
+    expect((await rest.arrayBuffer()).byteLength).toBe(PIECE - 9)
+  })
+
+  it('opens nothing else', async () => {
+    const edition = (await readNow(site.store))?.edition ?? ''
+    for (const path of ['/', '/review.json', addressOf(edition, 'video.mp4')])
+      expect((await site.ask(path)).status).toBe(401)
+    for (const path of ['/review.json', '/still-1.jpg', '/video.mp4/0'])
+      expect((await site.ask(`${page}${path}`)).status).toBe(401)
+    expect((await site.ask(page, { method: 'POST' })).status).toBe(401)
+  })
+
+  it('is asked to stay out of search engines and of other sites', async () => {
+    for (const path of [page, video()]) {
+      const { headers, body } = await site.ask(path)
+      await body?.cancel()
+      expect(headers.get('x-robots-tag')).toBe('noindex')
+      expect(headers.get('referrer-policy')).toBe('no-referrer')
+      expect(headers.get('cache-control')).toBe('no-store')
+    }
+  })
+
+  it('still shows the same after others were published', async () => {
+    await site.show(await put(newer), 1)
+    await site.show(await put(newer), 2)
+    expect((await textOf(page)).status).toBe(200)
+    const answer = await site.ask(video())
+    expect((await answer.arrayBuffer()).byteLength).toBe(bytes.length)
+  })
+})
+
+describe('nothing is opened', () => {
+  const ENDED = 'This link has ended: '
+  const expectClosed = async (path = page) => {
+    const { status, text } = await textOf(path)
+    expect(status).toBe(404)
+    expect(text).toContain(ENDED)
+    expect(text).not.toContain('Paper Boat')
+    expect((await textOf(`${path}/video.mp4`)).status).toBe(404)
+  }
+
+  it('by a link that was made up', async () => {
+    for (const made of [
+      `/watch/${randomKey()}`,
+      otherThan(page),
+      page.slice(0, -1),
+      '/watch/',
+    ])
+      await expectClosed(made)
+  })
+
+  it('after the link was ended, and nothing of the video is left', async () => {
+    await endLinks(site.store)
+    await expectClosed()
+    expect(await site.store.list('links/')).toEqual([])
+    expect(await site.store.list('films/')).toEqual([])
+  })
+
+  it('after all was withdrawn, also when a review is shown again', async () => {
+    await withdraw(site.store)
+    await expectClosed()
+    await site.show(await put(), 2)
+    await expectClosed()
+  })
+
+  it('after a withdrawal that broke off, also when something is shown again', async () => {
+    site.store.beforeWrite = (key) => {
+      if (key.startsWith('links/')) throw new Error('The line broke')
+    }
+    await expect(withdraw(site.store)).rejects.toThrow('The line broke')
+    site.store.beforeWrite = () => undefined
+    await expectClosed()
+    await site.show(await put(), 2)
+    await expectClosed()
+  })
+
+  it('as soon as nothing is shown, even if the link is still there', async () => {
+    await site.show(null, 1)
+    expect(await site.store.list('links/')).toHaveLength(1)
+    await expectClosed()
+  })
+
+  for (const [how, close] of [
+    ['ended', () => endLinks(site.store)],
+    ['withdrawn', () => withdraw(site.store)],
+  ] as const)
+    it(`of a video that is playing while it is ${how}`, async () => {
+      const reader = (await site.ask(video())).body?.getReader()
+      expect((await reader?.read())?.value?.length).toBe(PIECE)
+      await close()
+      // One piece was on its way already
+      expect((await reader?.read())?.value?.length).toBe(PIECE)
+      await expect(reader?.read()).rejects.toThrow('cannot be seen')
+    })
+
+  it('by another gate than the one that holds', async () => {
+    const now = await readNow(site.store)
+    if (!now) throw new Error('Nothing is shown')
+    await change(site.store, now.number, { ...now, gate: 'gate-2' })
+    const { status, text } = await textOf(page)
+    expect(status).toBe(503)
+    expect(text).toContain('cannot be shown right now')
+    expect((await textOf(video())).status).toBe(503)
+  })
+
+  it('while the store does not answer, and the page says so', async () => {
+    site.store.answers = false
+    const { status, text } = await textOf(page)
+    expect(status).toBe(503)
+    expect(text).toContain('cannot be shown right now')
+    expect(text).not.toContain('secret')
+    const closed = await textOf(video())
+    expect(closed.status).toBe(503)
+    expect(closed.text).not.toMatch(/login|review|secret/i)
+  })
+})

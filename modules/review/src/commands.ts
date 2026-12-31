@@ -14,6 +14,7 @@ import { HELP, readCommand, type Command } from '@/args'
 import { readComments } from '@/commentsFile'
 import { openLocally } from '@/drivers/local'
 import { reviewIn } from '@/files'
+import { endShare, shareVersion } from '@/friendsCommands'
 import {
   fetchIfOnline,
   invitePerson,
@@ -126,6 +127,10 @@ async function runCommand(
     case 'allow-comments':
     case 'stop-comments':
       return switchComments(command, surroundings)
+    case 'share':
+      return shareVersion(command, surroundings)
+    case 'unshare':
+      return endShare(command, surroundings)
     case 'test-driver':
       return testDriver(command, surroundings)
   }

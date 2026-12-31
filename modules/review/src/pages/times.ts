@@ -1,11 +1,8 @@
 /** Times of the song, and what is there at each. */
+import { clock } from '@/film/clock'
 import type { Review } from '@/view'
 
 type Span = { from: number; to: number }
-
-/** Such as "2:05". */
-export const clock = (seconds: number): string =>
-  `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
 export const timeOf = ({ from, to }: Span): string =>
   `${clock(from)} to ${clock(to)}`

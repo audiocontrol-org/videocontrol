@@ -31,6 +31,8 @@ export const KEYS = {
   gates: 'gates/',
   comments: 'comments/',
   presses: 'presses/',
+  links: 'links/',
+  films: 'films/',
 } as const
 
 export const encode = (value: unknown): Uint8Array =>

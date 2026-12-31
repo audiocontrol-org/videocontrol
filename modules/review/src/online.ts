@@ -1,6 +1,6 @@
 /**
  * Stands before a review that is online. A stranger gets the door, which is a
- * page to log in, and nothing else.
+ * page to log in, and with the link for friends one video. Nothing else.
  */
 import { z } from 'zod'
 import { readShape } from '@videocontrol/project'
@@ -11,9 +11,10 @@ import {
   refuseOthers,
   say,
   sendNamed,
-  type StoredFile,
+  type Files,
 } from '@/answers'
 import { readNow, type Now } from '@/editions'
+import { answerFriends } from '@/friends'
 import { createGate, PAGES, type Gate } from '@/gate'
 import type { LoginService, Proven } from '@/login'
 import { admit, type Invitation } from '@/people'
@@ -22,8 +23,6 @@ import type { ReviewStore } from '@/store'
 import { isOpen, storedPlace } from '@/stored'
 import { PAGE_TYPES } from '@/types'
 import type { Account } from '@/view'
-
-type Files = (name: string) => Promise<StoredFile | undefined>
 
 export interface OnlineSite {
   store: ReviewStore
@@ -131,6 +130,8 @@ export function createOnlineGate(site: OnlineSite): Gate {
     const [, inDoor] = /^\/door\/([^/]+)$/.exec(pathname) ?? []
     // Without the store, so that the door can say that something is wrong
     if (inDoor !== undefined) return doorFile(inDoor, request)
+    const forFriends = await answerFriends(request, { store, door, presentNow })
+    if (forFriends) return forFriends
     const forAnybody = await answerAnybody(request)
     if (forAnybody) return forAnybody
     const seen = await seenBy(request)

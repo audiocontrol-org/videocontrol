@@ -156,6 +156,29 @@ const COMMANDS = {
       on: false,
     }),
   },
+  share: {
+    about: [
+      'Makes a link for friends, who need no login. It opens this version of the',
+      'video and nothing of the review. Whoever has it can watch, and can keep a',
+      'copy. "publish" does not change what it opens.',
+    ],
+    names: FOLDER,
+    options: { version: { example: '4944850bc923', needed: true } },
+    read: (words: Words) => ({
+      name: 'share' as const,
+      folder: words.named ?? '.',
+      version: words.need('version'),
+    }),
+  },
+  unshare: {
+    about: ['Ends the link for friends at once.'],
+    names: FOLDER,
+    options: {},
+    read: (words: Words) => ({
+      name: 'unshare' as const,
+      folder: words.named ?? '.',
+    }),
+  },
   'test-driver': {
     about: [
       'Tries everything that a stranger could try, at a site that nobody uses.',

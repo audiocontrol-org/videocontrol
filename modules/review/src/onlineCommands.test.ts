@@ -1,6 +1,7 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { afterEach, beforeEach, expect, it } from 'vitest'
+import { versionsIn } from '@videocontrol/project'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runIn } from '@/commands.fakes'
 import { readComments } from '@/commentsFile'
 import { comment, SAM } from '@/comments.fakes'
@@ -11,9 +12,11 @@ import { proven } from '@/login.fakes'
 import { admit } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { BEGUN, fakeVideo, writeReview, type FakeVideo } from '@/review.fakes'
+import { shareFilm } from '@/share'
 import { takingInto } from '@/written'
 
 const KEY = /[0-9a-f]{64}/
+const LINK = /https:\/\/review\.test\/watch\/[0-9a-f]{64}/g
 let video: FakeVideo
 let place: FakePlace
 let connected: unknown[]
@@ -50,7 +53,9 @@ async function runHere(...args: string[]) {
         text.includes('ignore') ? 'instruction' : 'pass',
     },
   })
-  expect(result.out + result.err).not.toMatch(KEY)
+  // The link for friends is made to be passed on
+  const told = (result.out + result.err).replaceAll(LINK, '')
+  expect(told).not.toMatch(KEY)
   return result
 }
 
@@ -93,10 +98,120 @@ it('withdraws the review, and says that people stay invited', async () => {
   expect(await place.kept.list('editions/')).toEqual([])
 })
 
+describe('the link for friends', () => {
+  const share = (version: string, ...more: string[]) =>
+    runHere('share', '--version', version, ...more)
+  const linkIn = (out: string) => out.match(LINK)?.[0]
+  const statusOf = async (link = '') =>
+    (await place.ask(new Request(link))).status
+  const keep = async (to: number): Promise<string> => {
+    await video.keep(0, to)
+    return (await versionsIn(video.folder)).at(-1)?.name ?? ''
+  }
+  let version: string
+  beforeEach(async () => {
+    // No stills, which are taken with ffmpeg
+    video.write('review/shots.json', [])
+    version = await keep(10)
+  })
+
+  it('is made for one version, and says what it means', async () => {
+    await runHere('publish')
+    const { status, out } = await share(version)
+    expect(status).toBe(0)
+    expect(out).toContain(version)
+    expect(out).toContain('can watch')
+    expect(out).toContain('keep a copy')
+    expect(await statusOf(linkIn(out))).toBe(200)
+  })
+
+  it('is told again for the same version, and stays as it is', async () => {
+    await runHere('publish')
+    const first = linkIn((await share(version)).out)
+    const films = await place.kept.list('films/')
+    expect(linkIn((await share(version)).out)).toBe(first)
+    expect(await place.kept.list('films/')).toEqual(films)
+  })
+
+  it('is not replaced unasked by one for another version', async () => {
+    await runHere('publish')
+    const first = linkIn((await share(version)).out)
+    const other = await keep(20)
+    const refused = await share(other)
+    expect(refused.status).toBe(1)
+    expect(refused.err).toContain(version)
+    expect(refused.err).toContain('unshare')
+    expect(await statusOf(first)).toBe(200)
+    expect((await runHere('unshare')).out).toContain('opens nothing any more')
+    expect(await statusOf(first)).toBe(404)
+    expect(await place.kept.list('films/')).toEqual([])
+    expect(await statusOf(linkIn((await share(other)).out))).toBe(200)
+  })
+
+  it('outlives the next versions, and nobody else sees it', async () => {
+    await runHere('publish')
+    expect((await runHere('people')).out).not.toContain('friends')
+    const link = linkIn((await share(version)).out)
+    await keep(20)
+    for (let times = 0; times < 3; times += 1) await runHere('publish')
+    const film = await place.ask(new Request(`${link}/video.mp4`))
+    expect(await film.text()).toBe('0 to 10')
+    const { out } = await runHere('people')
+    expect(out).toContain(`link for friends can watch version ${version}`)
+    expect(out).not.toMatch(LINK)
+  })
+
+  it('ends when all is withdrawn, and its video is deleted', async () => {
+    await runHere('publish')
+    const link = linkIn((await share(version)).out)
+    expect((await runHere('withdraw')).out).toContain('link for friends')
+    expect(await statusOf(link)).toBe(404)
+    expect(await place.kept.list('films/')).toEqual([])
+  })
+
+  it('leaves nothing of an upload that broke off', async () => {
+    await runHere('publish')
+    place.kept.beforeWrite = (key) => {
+      if (key.startsWith('links/')) throw new Error('The line broke')
+    }
+    expect((await share(version)).status).toBe(1)
+    place.kept.beforeWrite = () => undefined
+    await share(version)
+    expect(await place.kept.list('films/')).toHaveLength(1)
+  })
+
+  it('is not made for what is not there', async () => {
+    expect((await runHere('share')).err).toContain('--version')
+    await runHere('publish')
+    expect((await share('nothing')).err).toContain('There is no version')
+    // One that a check has left behind is none
+    await shareFilm(place.kept, {
+      ...{ path: join(video.folder, 'video.mp4'), title: 'x', version: null },
+    })
+    expect((await runHere('people')).out).not.toContain('friends')
+    expect((await runHere('unshare')).err).toContain('There is no link')
+    await runHere('withdraw')
+    expect((await share(version)).err).toContain('Publish it first')
+  })
+
+  it('is not made where another video or an older page is', async () => {
+    await runHere('publish')
+    place.gate = 'gate-2'
+    expect((await share(version)).err).toContain('Publish it once more')
+    place.gate = 'gate-1'
+    video.write('review/review.json', {
+      ...{ title: 'Another', online: { driver: 'made-up', site: 'mine' } },
+    })
+    expect((await share(version)).err).toContain('"Paper Boat"')
+    expect(await place.kept.list('links/')).toEqual([])
+  })
+})
+
 it('needs something that was published for all but publishing', async () => {
   for (const args of [
     ['withdraw'],
     ['people'],
+    ['unshare'],
     ['remove', '--email', 'a@e.st'],
     ['allow-comments'],
     ['invite', '--email', 'a@e.st', '--name', 'A'],
