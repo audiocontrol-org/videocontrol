@@ -5,17 +5,34 @@ import { ifThere, pathInside, readIfThere } from '@videocontrol/command'
 import { readJson, readShape } from '@videocontrol/project'
 import { z } from 'zod'
 import { scenesOf } from '@/scenes'
+import { videoName } from '@/section'
 
 export const text = z.string().regex(/\S/, 'must not be empty')
 const time = z.number().nonnegative()
 
 export const FOUNDATIONS = 'foundations.json'
 
+const onlineShape = z.strictObject({
+  /** The name of the video in its address. */
+  video: videoName,
+  /** The file that describes the place, seen from the folder of the video. */
+  place: text,
+})
+const HOW_ONLINE =
+  'names the video and a file now, which all videos share: { "video": "paper-boat", "place": "../../online.json" }. Put "driver", "site" and "ways" into that file'
+
 const settingsShape = z.strictObject({
   title: text,
-  /** Where it is published. The driver reads the rest by itself. */
-  online: z.looseObject({ driver: text }).optional(),
+  /** Where it is published. */
+  online: z
+    .looseObject({})
+    .refine((online) => !('driver' in online), HOW_ONLINE)
+    .pipe(onlineShape)
+    .optional(),
 })
+
+/** What describes a place. The driver reads the rest by itself. */
+const placeShape = z.looseObject({ driver: text })
 
 const sceneShape = z.strictObject({
   name: text,
@@ -77,6 +94,21 @@ export async function readSettings(
   throw new Error(
     `There is no review in ${folder}. "videocontrol-review init" starts one there`
   )
+}
+
+/** Reads the file that describes the place of a video. */
+export async function readPlace(
+  folder: string,
+  { place }: z.output<typeof onlineShape>
+): Promise<z.output<typeof placeShape>> {
+  const file = join(folder, place)
+  const content = await readIfThere(file)
+  if (content === undefined) {
+    throw new Error(
+      `There is no ${file}, which review/review.json names as the place to publish. The README of videocontrol-review shows what is in it`
+    )
+  }
+  return readShape(placeShape, readJson(content, file), file)
 }
 
 function checkTimes(scenes: readonly PlannedScene[]): void {

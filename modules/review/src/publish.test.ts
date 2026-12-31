@@ -3,11 +3,16 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { change, PIECE, readNow, withdraw } from '@/editions'
+import { linkIn } from '@/links'
+import { BOAT } from '@/online.fakes'
 import { invite, peopleIn } from '@/people'
 import { fakePlace, type FakePlace } from '@/publish.fakes'
 import { publish, takeAway, tryPlace } from '@/publish'
 import { comment, SAM } from '@/comments.fakes'
 import { randomKey } from '@/hash'
+import { sectionOf } from '@/section'
+import { shareFilm } from '@/share'
+import { readSite } from '@/site'
 import { EMPTY } from '@/view.fakes'
 import { commentsIn, replace, takingInto } from '@/written'
 
@@ -29,28 +34,40 @@ beforeEach(async () => {
   place = await fakePlace()
   said = []
 })
-const put = (what = described()) =>
+const put = (what = described(), name = BOAT) =>
   publish({
-    described: what,
-    place,
-    pages,
+    ...{ described: what, name, place, pages },
+    section: sectionOf(place.store, name),
+    address: `${place.address}/${name}`,
     keyFile: '/keys/mine.key',
     say: (text) => void said.push(text),
   })
-const now = () => readNow(place.kept)
-const shown = async () => (await now())?.edition ?? null
+const inside = (name = BOAT) => sectionOf(place.kept, name)
+const now = (name = BOAT) => readNow(inside(name))
+const site = () => readSite(place.kept)
+const shown = async (name = BOAT) => (await now(name))?.edition ?? null
 const editions = async () =>
-  new Set((await place.kept.list('editions/')).map((key) => key.split('/')[1]))
+  new Set((await inside().list('editions/')).map((key) => key.split('/')[1]))
+const trials = async () =>
+  (await place.kept.list('videos/')).filter((key) => key.includes('/_'))
+/** Lets everybody read everything. */
+const open = ({ url }: Request) =>
+  url.endsWith('/review.json') ? new Response('{}') : undefined
+const crash = () => {
+  throw new Error('The line is dead')
+}
 
 describe('publish', () => {
   it('installs, tries the place and shows the review', async () => {
     const done = await put()
     expect(place.installed).toEqual(['gate-1'])
-    expect(await now()).toMatchObject({ gate: 'gate-1', takesComments: false })
+    expect(await now()).toMatchObject({ takesComments: false })
+    expect(await site()).toMatchObject({ gate: 'gate-1', isOpen: true })
     // The made-up one is gone again, and so is the made-up visitor
     expect([...(await editions())]).toEqual([await shown()])
-    expect(await peopleIn(place.kept)).toEqual([])
-    expect(done).toContain(place.address)
+    expect(await trials()).toEqual([])
+    expect(await peopleIn(inside())).toEqual([])
+    expect(done).toContain(`${place.address}/${BOAT}`)
     expect(done).toContain('2.0 MB')
   })
 
@@ -76,14 +93,12 @@ describe('publish', () => {
 
   it('tries a new gate before that shows anything', async () => {
     await put()
-    const first = await shown()
     place.gate = 'gate-2'
     place.instead = (request) =>
       request.headers.has('range') ? new Response('all of it') : undefined
     await expect(put()).rejects.toThrow('A stranger gets nothing')
     expect(place.installed).toEqual(['gate-1', 'gate-2'])
-    expect(await shown()).toBeNull()
-    expect(first).not.toBeNull()
+    expect(await site()).toMatchObject({ gate: 'gate-2', isOpen: false })
     expect(said.filter((text) => text.startsWith('Uploading'))).toHaveLength(1)
   })
 
@@ -96,38 +111,39 @@ describe('publish', () => {
         throw new Error('The line is dead')
     }
     await expect(put()).rejects.toThrow('People see "Paper Boat"')
-    expect(await now()).toMatchObject({ edition: first, gate: 'gate-2' })
+    expect(await now()).toMatchObject({ edition: first })
+    expect(await site()).toMatchObject({ gate: 'gate-2', isOpen: true })
   })
 
   it('keeps comments open, also behind a new gate', async () => {
     await put()
-    const open = await now()
-    if (!open) throw new Error('Nothing is shown')
-    await change(place.kept, open.number, { ...open, takesComments: true })
+    const before = await now()
+    if (!before) throw new Error('Nothing is shown')
+    const changed = { ...before, takesComments: true }
+    await change(inside(), before.number, changed)
     place.gate = 'gate-2'
     await put()
-    expect(await now()).toMatchObject({ gate: 'gate-2', takesComments: true })
+    expect(await now()).toMatchObject({ takesComments: true })
   })
 
   it('leaves no trial behind if that breaks off', async () => {
     place.kept.beforeWrite = async (key) => {
-      if (key.startsWith('people/')) throw new Error('The line is dead')
+      if (key.includes('/people/')) crash()
     }
     await expect(put()).rejects.toThrow('Nobody sees anything')
-    expect(await shown()).toBeNull()
+    expect(await trials()).toEqual([])
+    expect(await site()).toMatchObject({ isOpen: false })
   })
 
   it('goes on after a trial that was left there', async () => {
-    const crash = () => {
-      throw new Error('The line is dead')
-    }
     place.kept.beforeWrite = async (key) => {
-      if (key.startsWith('people/')) place.kept.beforeWrite = crash
+      if (key.includes('/people/')) place.kept.beforeWrite = crash
     }
-    await expect(put()).rejects.toThrow('Only a trial')
-    expect(await shown()).not.toBeNull()
+    await expect(put()).rejects.toThrow('Nobody sees anything')
+    expect(await trials()).not.toEqual([])
     place.kept.beforeWrite = () => undefined
     await put()
+    expect(await trials()).toEqual([])
     expect(await now()).toMatchObject({ before: null })
   })
 
@@ -153,7 +169,7 @@ describe('publish', () => {
     place.kept.beforeWrite = async (key) => {
       if (!key.includes('/files/') || isDone) return
       isDone = true
-      await withdraw(place.kept)
+      await withdraw(inside())
     }
     await expect(put()).rejects.toThrow('withdrawn or published')
     expect(await shown()).toBeNull()
@@ -169,19 +185,19 @@ describe('publish', () => {
   })
 
   it('shows no words about another video, and loses none', async () => {
-    const written = async () => (await commentsIn(place.kept)).found
+    const written = async () => (await commentsIn(inside())).found
     await put()
     const { id: _, ...one } = comment(1, SAM, { type: 'video' })
-    const taking = takingInto(place.kept, null)
+    const taking = takingInto(inside(), null)
     await taking.add({ ...one, key: randomKey() }, null)
-    await takeAway(place.store)
+    await takeAway(sectionOf(place.store, BOAT))
     await expect(put(described('Another'))).rejects.toThrow('"Paper Boat"')
     // The same one again keeps what was said
     await put()
     expect(await written()).toHaveLength(1)
-    await takeAway(place.store)
+    await takeAway(sectionOf(place.store, BOAT))
     const [found] = await written()
-    await replace(place.kept, found, { state: 'fetched', number: 1 })
+    await replace(inside(), found, { state: 'fetched', number: 1 })
     await put(described('Another'))
     expect(await written()).toEqual([])
     await taking.add({ ...one, key: randomKey() }, null)
@@ -213,8 +229,7 @@ describe('publish', () => {
   })
 
   it('tries a place again after it was found open', async () => {
-    place.instead = ({ url }) =>
-      url.endsWith('/review.json') ? new Response('{}') : undefined
+    place.instead = open
     await expect(put()).rejects.toThrow('not safe')
     await expect(put()).rejects.toThrow('not safe')
     expect(said).not.toContain('Uploading the review')
@@ -233,47 +248,127 @@ describe('publish', () => {
     place.gate = 'gate-2'
     place.earlier = () => Promise.reject(new Error('No answer'))
     await expect(put()).rejects.toThrow('Nobody sees anything')
-    expect(await shown()).toBeNull()
+    expect(await site()).toMatchObject({ isOpen: false })
   })
 
   it('keeps those who are invited', async () => {
     await put()
-    await invite(place.kept, { email: 's@e.st', name: 'S', isDirector: false })
+    await invite(inside(), { email: 's@e.st', name: 'S', isDirector: false })
     place.gate = 'gate-2'
     await put()
-    expect(await peopleIn(place.kept)).toHaveLength(1)
+    expect(await peopleIn(inside())).toHaveLength(1)
+  })
+})
+
+describe('a second video', () => {
+  const OTHER = 'boat-2'
+  const second = (length?: number) => put(described('Second', length), OTHER)
+
+  it('needs no installing, and changes nothing about the first', async () => {
+    await put()
+    await invite(inside(), { email: 's@e.st', name: 'S', isDirector: false })
+    await shareFilm(inside(), {
+      ...{ path: film, title: 'x', version: 'v', picture: undefined },
+    })
+    const all = async () => (await inside().list('')).join()
+    const before = [await now(), await all()]
+    said = []
+    expect(await second()).toContain(`"Second" is online`)
+    expect(place.installed).toEqual(['gate-1'])
+    expect(said.join()).not.toContain('until')
+    expect([await now(), await all()]).toEqual(before)
+    expect(await linkIn(inside())).toBeDefined()
+    expect(await peopleIn(inside(OTHER))).toEqual([])
+  })
+
+  it('says whom a new login interrupts, and brings all back', async () => {
+    await put()
+    await second()
+    said = []
+    place.gate = 'gate-2'
+    await put(described(undefined, 40))
+    expect(said[0]).toMatch(/^Nobody can watch "Paper Boat", "Second" until/)
+    expect(await site()).toMatchObject({ gate: 'gate-2', isOpen: true })
+    expect(await shown(OTHER)).not.toBeNull()
+  })
+
+  it('comes back after an update that broke off on the way', async () => {
+    await put()
+    await second()
+    const both = [await shown(), await shown(OTHER)]
+    place.gate = 'gate-2'
+    place.kept.beforeWrite = (key) => {
+      if (key.startsWith('videos/_')) place.kept.beforeWrite = crash
+    }
+    const broken = second(40)
+    await expect(broken).rejects.toThrow('"Paper Boat", "Second" can be seen')
+    expect(await site()).toMatchObject({ gate: 'gate-2', isOpen: false })
+    place.kept.beforeWrite = () => undefined
+    await second(40)
+    expect(await site()).toMatchObject({ isOpen: true })
+    expect(await shown()).toBe(both[0])
+    expect(await now(OTHER)).toMatchObject({ before: both[1] })
+  })
+
+  it('is closed with the others if one is found open', async () => {
+    await put()
+    await second()
+    place.instead = (request) =>
+      said.at(-1)?.startsWith('Trying once more') ? open(request) : undefined
+    const found = second(40)
+    await expect(found).rejects.toThrow(/closed, with "Paper Boat"/)
+    expect(await site()).toMatchObject({ isOpen: false })
+    // Only the one that failed has to be published again
+    expect(await shown()).not.toBeNull()
+    expect(await shown(OTHER)).toBeNull()
+    place.instead = undefined
+    await put()
+    expect(await site()).toMatchObject({ isOpen: true })
+  })
+
+  it('is tried as well before the first one is uploaded', async () => {
+    await put()
+    await second()
+    place.gate = 'gate-2'
+    said = []
+    // Open for all but what was made up
+    place.instead = (request) =>
+      request.url.includes(`/${OTHER}/`) ? open(request) : undefined
+    await expect(put()).rejects.toThrow('of the other videos')
+    expect(await site()).toMatchObject({ isOpen: false })
+    expect(said).not.toContain('Uploading the review')
   })
 })
 
 describe('takeAway', () => {
   it('closes first and deletes then, and can be run again', async () => {
     await put()
-    await invite(place.kept, { email: 's@e.st', name: 'S', isDirector: false })
+    await invite(inside(), { email: 's@e.st', name: 'S', isDirector: false })
     const remove = place.kept.delete
     place.kept.delete = async () => {
       throw new Error('The line is dead')
     }
-    await expect(takeAway(place.store)).rejects.toThrow()
+    await expect(takeAway(sectionOf(place.store, BOAT))).rejects.toThrow()
     expect(await shown()).toBeNull()
     place.kept.delete = remove
-    await takeAway(place.store)
+    await takeAway(sectionOf(place.store, BOAT))
     expect(await editions()).toEqual(new Set())
-    expect(await peopleIn(place.kept)).toHaveLength(1)
+    expect(await peopleIn(inside())).toHaveLength(1)
     await put()
     expect(await shown()).not.toBeNull()
   })
 })
 
 describe('tryPlace', () => {
-  it('leaves the place closed', async () => {
+  it('leaves nothing there', async () => {
     await tryPlace({
       place,
       pages,
       keyFile: '/keys/mine.key',
       say: () => undefined,
     })
-    expect(await shown()).toBeNull()
-    expect(await editions()).toEqual(new Set())
+    expect(await place.kept.list('videos/')).toEqual([])
+    expect(await place.kept.list('sessions/')).toEqual([])
   })
 
   it('is not for a place that people use', async () => {
@@ -286,7 +381,7 @@ describe('tryPlace', () => {
         keyFile: '/keys/mine.key',
         say: () => undefined,
       })
-    ).rejects.toThrow('withdraw')
+    ).rejects.toThrow('nobody needs')
     expect(await now()).toEqual(before)
   })
 })

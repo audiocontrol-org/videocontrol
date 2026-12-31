@@ -52,13 +52,16 @@ const above = (path: string, headers: HeadersInit = {}) =>
 const video = () => `/file/${edition}/video.mp4`
 
 /** All that only somebody who is in may have. */
-async function expectNothing(headers: HeadersInit = {}): Promise<void> {
+async function expectNothing(
+  headers: HeadersInit = {},
+  status = 401
+): Promise<void> {
   for (const path of [
     ...['/', '/foundations', '/archive', '/responses', '/review.json'],
     ...['/page/index.html', video(), '/file/video.mp4', '/nothing'],
   ]) {
     const answer = await see(headers, path)
-    expect([path, answer.status]).toEqual([path, 401])
+    expect([path, answer.status]).toEqual([path, status])
     const text = await answer.text()
     // The film is made of nothing but this
     for (const secret of ['Paper Boat', 'review page', '\u0007'])
@@ -250,17 +253,13 @@ describe('a long answer', () => {
   })
 
   it('breaks off if the person or the edition is gone', async () => {
-    for (const end of [
-      () => remove(site.video, SAM),
-      () => withdraw(site.video),
-    ]) {
-      const goOn = await start()
-      await end()
-      await expect(goOn()).rejects.toThrow()
-      await site.show(edition, 2)
-      if ((await peopleIn(site.video)).length === 0)
-        await invite(site.video, { email: SAM, name: 'S', isDirector: false })
-    }
+    const withoutPerson = await start()
+    await remove(site.video, SAM)
+    await expect(withoutPerson()).rejects.toThrow()
+    await invite(site.video, { email: SAM, name: 'S', isDirector: false })
+    const withoutEdition = await start()
+    await withdraw(site.video)
+    await expect(withoutEdition()).rejects.toThrow()
   })
 
   it('goes on if a new edition is shown meanwhile', async () => {
@@ -443,7 +442,8 @@ describe('the list of people', () => {
     // The list says so instead of leaving somebody out
     await expect(peopleIn(site.video)).rejects.toThrow('people/broken')
     await remove(site.video, SAM)
-    await expectNothing(cookie)
+    // It cannot be said whether there is another invitation
+    await expectNothing(cookie, 503)
     await expect(remove(site.video, SAM)).rejects.toThrow('cannot be read')
   })
 })

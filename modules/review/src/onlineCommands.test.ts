@@ -7,6 +7,8 @@ import { readComments } from '@/commentsFile'
 import { comment, SAM } from '@/comments.fakes'
 import type { ReviewDriver } from '@/drivers/driver'
 import { readNow } from '@/editions'
+import { BOAT } from '@/online.fakes'
+import { sectionOf } from '@/section'
 import { randomKey } from '@/hash'
 import { proven } from '@/login.fakes'
 import { admit } from '@/people'
@@ -22,7 +24,7 @@ import { shareFilm } from '@/share'
 import { takingInto } from '@/written'
 
 const KEY = /[0-9a-f]{64}/
-const LINK = /https:\/\/review\.test\/watch\/[0-9a-f]{64}/g
+const LINK = /https:\/\/review\.test\/boat\/watch\/[0-9a-f]{64}/g
 let video: FakeVideo
 let place: FakePlace
 let connected: unknown[]
@@ -32,12 +34,18 @@ beforeEach(async () => {
   video.record(...BEGUN)
   place = await fakePlace()
   connected = []
-  setUp({ driver: 'made-up', site: 'mine' })
+  setUp(MADE_UP)
 })
 afterEach(() => rmSync(video.folder, { recursive: true }))
 
-const setUp = (online?: unknown) =>
-  video.write('review/review.json', { title: 'Paper Boat', online })
+/** Describes the place, and names it for the video. */
+const setUp = (at?: unknown, title = 'Paper Boat', name = BOAT) => {
+  if (at) video.write('online.json', at)
+  const online = at && { video: name, place: 'online.json' }
+  video.write('review/review.json', { title, online })
+}
+const MADE_UP = { driver: 'made-up', site: 'mine' }
+const inside = (name = BOAT) => sectionOf(place.kept, name)
 const page = () => {
   const path = join(video.folder, 'page.html')
   writeFileSync(path, 'the review page')
@@ -67,7 +75,7 @@ async function runHere(...args: string[]) {
 
 async function write(text: string): Promise<void> {
   const { id: _, ...one } = comment(1, SAM, { type: 'video' }, { text })
-  await takingInto(place.kept, null).add({ ...one, key: randomKey() }, null)
+  await takingInto(inside(), null).add({ ...one, key: randomKey() }, null)
 }
 
 it('publishes what the folder holds', async () => {
@@ -75,8 +83,8 @@ it('publishes what the folder holds', async () => {
   expect(err).toContain('Uploading')
   expect(status).toBe(0)
   expect(out).toContain(`"Paper Boat" is online`)
-  expect(out).toContain(place.address)
-  expect(connected).toEqual([{ driver: 'made-up', site: 'mine' }])
+  expect(out).toContain(`${place.address}/${BOAT}`)
+  expect(connected).toEqual([MADE_UP])
 })
 
 it('invites, lists and removes people', async () => {
@@ -86,7 +94,7 @@ it('invites, lists and removes people', async () => {
     place.address
   )
   await add('--email', 'me@e.st', '--name', 'Robin', '--me')
-  await admit(place.kept, proven('sam@e.st'))
+  await admit(inside(), proven('sam@e.st'))
   const { out } = await runHere('people')
   expect(out).toMatch(/Sam +sam@e\.st +has logged in/)
   expect(out).toMatch(/Robin +me@e\.st +has not logged in yet, directs/)
@@ -101,7 +109,7 @@ it('withdraws the review, and says that people stay invited', async () => {
   const { status, out } = await runHere('withdraw')
   expect(status).toBe(0)
   expect(out).toContain('Nobody sees anything')
-  expect(await place.kept.list('editions/')).toEqual([])
+  expect(await inside().list('editions/')).toEqual([])
 })
 
 describe('the link for friends', () => {
@@ -148,9 +156,9 @@ describe('the link for friends', () => {
   it('is told again for the same version, and stays as it is', async () => {
     await runHere('publish')
     const first = linkIn((await share(version)).out)
-    const films = await place.kept.list('films/')
+    const films = await inside().list('films/')
     expect(linkIn((await share(version)).out)).toBe(first)
-    expect(await place.kept.list('films/')).toEqual(films)
+    expect(await inside().list('films/')).toEqual(films)
   })
 
   it('is not replaced unasked by one for another version', async () => {
@@ -164,7 +172,7 @@ describe('the link for friends', () => {
     expect(await statusOf(first)).toBe(200)
     expect((await runHere('unshare')).out).toContain('opens nothing any more')
     expect(await statusOf(first)).toBe(404)
-    expect(await place.kept.list('films/')).toEqual([])
+    expect(await inside().list('films/')).toEqual([])
     expect(await statusOf(linkIn((await share(other)).out))).toBe(200)
   })
 
@@ -186,18 +194,18 @@ describe('the link for friends', () => {
     const link = linkIn((await share(version)).out)
     expect((await runHere('withdraw')).out).toContain('link for friends')
     expect(await statusOf(link)).toBe(404)
-    expect(await place.kept.list('films/')).toEqual([])
+    expect(await inside().list('films/')).toEqual([])
   })
 
   it('leaves nothing of an upload that broke off', async () => {
     await runHere('publish')
     place.kept.beforeWrite = (key) => {
-      if (key.startsWith('links/')) throw new Error('The line broke')
+      if (key.includes('/links/')) throw new Error('The line broke')
     }
     expect((await share(version)).status).toBe(1)
     place.kept.beforeWrite = () => undefined
     await share(version)
-    expect(await place.kept.list('films/')).toHaveLength(1)
+    expect(await inside().list('films/')).toHaveLength(1)
   })
 
   it('is not made for what is not there', async () => {
@@ -205,7 +213,7 @@ describe('the link for friends', () => {
     await runHere('publish')
     expect((await share('nothing')).err).toContain('There is no version')
     // One that a check has left behind is none
-    await shareFilm(place.kept, {
+    await shareFilm(inside(), {
       ...{ path: join(video.folder, 'video.mp4'), title: 'x', version: null },
       picture: undefined,
     })
@@ -220,17 +228,16 @@ describe('the link for friends', () => {
     place.gate = 'gate-2'
     expect((await share(version)).err).toContain('Publish it once more')
     place.gate = 'gate-1'
-    video.write('review/review.json', {
-      ...{ title: 'Another', online: { driver: 'made-up', site: 'mine' } },
-    })
+    setUp(MADE_UP, 'Another')
     expect((await share(version)).err).toContain('"Paper Boat"')
-    expect(await place.kept.list('links/')).toEqual([])
+    expect(await inside().list('links/')).toEqual([])
   })
 })
 
 it('needs something that was published for all but publishing', async () => {
   for (const args of [
     ['withdraw'],
+    ['withdraw', '--everything'],
     ['people'],
     ['unshare'],
     ['remove', '--email', 'a@e.st'],
@@ -245,7 +252,7 @@ it('needs something that was published for all but publishing', async () => {
 
 it('lets people write, and stops it, also over a new version', async () => {
   await runHere('publish')
-  const isOpen = async () => (await readNow(place.kept))?.takesComments
+  const isOpen = async () => (await readNow(inside()))?.takesComments
   expect(await isOpen()).toBe(false)
   expect((await runHere('allow-comments')).out).toContain('can write')
   await runHere('publish')
@@ -260,7 +267,7 @@ it('lets people write, and stops it, also over a new version', async () => {
 
 it('lets nobody write before the rules for the agent are there', async () => {
   await runHere('publish')
-  const isOpen = async () => (await readNow(place.kept))?.takesComments
+  const isOpen = async () => (await readNow(inside()))?.takesComments
   video.write('.claude/settings.json', { model: 'x' })
   const { status, err } = await runHere('allow-comments')
   expect(status).toBe(1)
@@ -276,13 +283,11 @@ it('lets nobody write before the rules for the agent are there', async () => {
 it('brings nothing that was written about another video', async () => {
   await runHere('publish')
   await write('More wind')
-  video.write('review/review.json', {
-    ...{ title: 'Another', online: { driver: 'made-up', site: 'mine' } },
-  })
+  setUp(MADE_UP, 'Another')
   const { out, err } = await runHere('comments')
   expect(err).toContain('"Paper Boat"')
   expect(JSON.parse(out)).toMatchObject({ waiting: [] })
-  setUp({ driver: 'made-up', site: 'mine' })
+  setUp(MADE_UP)
   expect(JSON.parse((await runHere('comments')).out)).toMatchObject({
     waiting: [{ text: 'More wind' }],
   })
@@ -341,6 +346,78 @@ it('says what to write if no place or an unknown one is named', async () => {
   setUp({ driver: 'other' })
   expect((await runHere('publish')).err).toContain('only made-up')
   expect(connected).toEqual([])
+})
+
+it('says how to write what an earlier version wrote in another way', async () => {
+  video.write('review/review.json', { title: 'Paper Boat', online: MADE_UP })
+  const { status, err } = await runHere('publish')
+  expect(status).toBe(1)
+  expect(err).toContain('"place": "../../online.json"')
+  setUp({ site: 'mine' })
+  expect((await runHere('publish')).err).toContain('driver')
+  setUp(MADE_UP, 'Paper Boat', 'Paper Boat')
+  expect((await runHere('publish')).err).toContain('small letters')
+  setUp(MADE_UP)
+  rmSync(join(video.folder, 'online.json'))
+  expect((await runHere('publish')).err).toContain('There is no')
+  expect(connected).toEqual([])
+})
+
+describe('two videos at one place', () => {
+  const OTHER = 'boat-2'
+  const second = () => setUp(MADE_UP, 'Second', OTHER)
+  beforeEach(async () => {
+    await runHere('publish')
+    second()
+    await runHere('publish')
+  })
+
+  it('have their own people, comments and withdrawing', async () => {
+    await runHere('invite', '--email', 'sam@e.st', '--name', 'Sam')
+    await runHere('allow-comments')
+    setUp(MADE_UP)
+    await write('More wind')
+    expect((await runHere('people')).out).toContain('Nobody is invited')
+    expect(await readNow(inside())).toMatchObject({ takesComments: false })
+    second()
+    // Words about the first one never get into the project of the second
+    expect(JSON.parse((await runHere('comments')).out)).toMatchObject({
+      waiting: [],
+    })
+    expect((await runHere('withdraw')).out).toContain(`/${OTHER} any more`)
+    expect((await readNow(inside()))?.edition).not.toBeNull()
+    expect((await readNow(inside(OTHER)))?.edition).toBeNull()
+  })
+
+  it('can be withdrawn at once, with their names', async () => {
+    const { status, out } = await runHere('withdraw', '--everything')
+    expect([status, out]).toEqual([0, expect.stringContaining('offline')])
+    expect(out).toContain('"Paper Boat", "Second"')
+    for (const name of [BOAT, OTHER]) {
+      expect((await readNow(inside(name)))?.edition).toBeNull()
+      expect(await inside(name).list('editions/')).toEqual([])
+    }
+  })
+
+  it('are both closed as far as possible if something breaks', async () => {
+    place.kept.beforeWrite = (key) => {
+      if (key === `videos/${BOAT}/now`) throw new Error('The line broke')
+    }
+    const { status, err } = await runHere('withdraw', '--everything')
+    expect(status).toBe(1)
+    expect(err).toContain('"Paper Boat" can still be seen')
+    expect((await readNow(inside(OTHER)))?.edition).toBeNull()
+  })
+
+  it('cannot have the same name', async () => {
+    setUp(MADE_UP, 'Third', OTHER)
+    const { status, err } = await runHere('publish')
+    expect(status).toBe(1)
+    expect(err).toContain('is for "Second", and this is "Third"')
+    expect(err).toContain('another name')
+    // It can be closed under its new title, too
+    expect((await runHere('withdraw')).status).toBe(0)
+  })
 })
 
 it('keeps the key out of the project', async () => {

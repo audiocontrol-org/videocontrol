@@ -1,13 +1,17 @@
 /** Asks for a video as friends do, with a link and without one. */
 import { must, otherThan } from '@/drivers/finding'
+import type { Ask } from '@/drivers/nothing'
 import { FILM_PICTURE, FILM as VIDEO, pathOf } from '@/links'
 import { endLink, shareFilm } from '@/share'
-import { randomKey, type ReviewStore } from '@/store'
 import { withFile } from '@/inNewFolder'
+import { sectionOf } from '@/section'
+import { randomKey, type ReviewStore } from '@/store'
 
 export interface Asked {
   store: ReviewStore
-  ask(path: string, init?: RequestInit, at?: string): Promise<Response>
+  ask: Ask
+  /** The video that friends get. */
+  name: string
 }
 
 const TITLE = 'A trial for friends'
@@ -19,22 +23,27 @@ export interface Friend {
   /** What the link opens: a page, a video and its picture. */
   paths: readonly string[]
   getsTheVideo(): Promise<void>
-  /** Neither with this link nor, if it is another one, with that. */
-  getsNothing(key?: string, at?: string): Promise<void>
+  /** With another key, at another address or below another video. */
+  getsNothing(wrong?: {
+    key?: string
+    at?: string
+    name?: string
+  }): Promise<void>
 }
 
 /** Gives the check a made-up video with a link, which are gone afterwards. */
 export async function asFriend(
-  { store, ask }: Asked,
+  { store, ask, name }: Asked,
   run: (friend: Friend) => Promise<void>
 ): Promise<void> {
+  const section = sectionOf(store, name)
   const key = await withFile(new TextEncoder().encode(FILM), (path) =>
-    shareFilm(store, { path, picture: path, title: TITLE, version: null })
+    shareFilm(section, { path, picture: path, title: TITLE, version: null })
   )
-  const pathsOf = (of: string) => [
-    pathOf(of),
-    ...[VIDEO, FILM_PICTURE].map((file) => `${pathOf(of)}/${file}`),
-  ]
+  const pathsOf = (of: string, below = name) =>
+    ['', `/${VIDEO}`, `/${FILM_PICTURE}`].map(
+      (file) => `/${below}${pathOf(of)}${file}`
+    )
   try {
     await run({
       ...{ key, paths: pathsOf(key) },
@@ -56,13 +65,13 @@ export async function asFriend(
             )
         }
       },
-      async getsNothing(of = key, at) {
+      async getsNothing({ key: of = key, at, name: below } = {}) {
         const ways: readonly RequestInit[] = [
           {},
           { method: 'HEAD' },
           { headers: { range: 'bytes=0-9' } },
         ]
-        for (const path of pathsOf(of))
+        for (const path of pathsOf(of, below))
           for (const way of ways) {
             const answer = await ask(path, way, at)
             const text = await answer.text()
@@ -76,7 +85,7 @@ export async function asFriend(
       },
     })
   } finally {
-    await endLink(store, key)
+    await endLink(section, key)
   }
 }
 
@@ -85,9 +94,9 @@ export const checkFriends = (
 ): Promise<void> =>
   asFriend(place, async ({ key, getsTheVideo, getsNothing }) => {
     await getsTheVideo()
-    await getsNothing(otherThan(key))
-    await getsNothing(randomKey())
-    for (const at of place.earlier) await getsNothing(key, at)
-    await endLink(place.store, key)
+    await getsNothing({ key: otherThan(key) })
+    await getsNothing({ key: randomKey() })
+    for (const at of place.earlier) await getsNothing({ at })
+    await endLink(sectionOf(place.store, place.name), key)
     await getsNothing()
   })
