@@ -17,6 +17,20 @@ async function ask(name: string, init?: RequestInit): Promise<Response> {
 }
 
 /**
+ * Reads a PNG file without a blob: the browser keeps those for longer than they
+ * are used, and has no room left after some 1600 pictures.
+ */
+async function pictureIn(response: Response): Promise<VideoFrame> {
+  const data = await response.arrayBuffer()
+  const decoder = new ImageDecoder({ data, type: 'image/png' })
+  try {
+    return (await decoder.decode()).image
+  } finally {
+    decoder.close()
+  }
+}
+
+/**
  * Returns what draws a picture on the canvas of the host. What is given as the
  * maker stands for all that lays sheets, such as this program and the fonts: with
  * another one, no picture from before is used.
@@ -26,7 +40,7 @@ export function createKeeping(
   maker: string
 ): (frame: number) => Promise<void> {
   /** The sheets of the last picture, unless the host has laid them itself. */
-  let last: { laid: string; picture?: ImageBitmap } | undefined
+  let last: { laid: string; picture?: VideoFrame } | undefined
 
   return async (frame) => {
     const laid = host.laid(frame)
@@ -42,7 +56,7 @@ export function createKeeping(
     const name = await nameOf(maker + laid)
     const found = await ask(name)
     if (found.status === 200) {
-      const picture = await createImageBitmap(await found.blob())
+      const picture = await pictureIn(found)
       last = { laid, picture }
       host.finish(frame, picture)
     } else {

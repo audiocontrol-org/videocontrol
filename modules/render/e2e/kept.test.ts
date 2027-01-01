@@ -1,5 +1,12 @@
-import { copyFileSync, readdirSync, rmSync } from 'node:fs'
+import {
+  copyFileSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
+import { crc32 } from 'node:zlib'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { openFrames } from '@/browser'
 import {
@@ -108,5 +115,43 @@ it('lays the sheets again when a font has other letters', async () => {
   const thick = await drawn(file, { keep })
   expect(thick).not.toEqual(thin)
   expect(thick).toEqual(await drawn(file))
+  rmSync(keep, { recursive: true })
+})
+
+/** The same picture as a much larger file, with bytes in it that nobody reads. */
+function enlarge(path: string, bytes: number): void {
+  const png = readFileSync(path)
+  const type = Buffer.from('fiLl')
+  const chunk = Buffer.concat([
+    Buffer.alloc(4),
+    type,
+    Buffer.alloc(bytes),
+    Buffer.alloc(4),
+  ])
+  chunk.writeUInt32BE(bytes, 0)
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, -4)), chunk.length - 4)
+  // After the signature and the header
+  const head = 33
+  writeFileSync(
+    path,
+    Buffer.concat([png.subarray(0, head), chunk, png.subarray(head)])
+  )
+}
+
+it('reads more kept pictures than the browser could hold at once', async () => {
+  const file = folder.change('many', withSheet('#00ff00'))
+  const plain = await drawn(file, { keep })
+  for (const name of kept()) enlarge(join(keep, name), 60e6)
+
+  const source = await openFrames(file, { keep })
+  try {
+    // 6 GB in all, and the browser gives up at a little more than 4
+    for (let i = 0; i < 50; i++) {
+      expect(sha256(await source.frame(100))).toBe(plain[0])
+      expect(sha256(await source.frame(104))).toBe(plain[2])
+    }
+  } finally {
+    await source.close()
+  }
   rmSync(keep, { recursive: true })
 })
