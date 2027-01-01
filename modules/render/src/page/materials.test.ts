@@ -46,6 +46,14 @@ describe('createMaterials', () => {
     expect(inner.paper.letters).toHaveBeenCalledWith({ poly: [] }, LOOK, [])
   })
 
+  it('has the paper draw a picture only once that stays the same', () => {
+    const { inner, paper, picture } = setup()
+    const draw = () => paper.begin('#000000', LAMP, 3)
+    expect(() => picture(draw)).toThrow('the canvas of the paper was read')
+    expect(() => picture(draw)).toThrow('the canvas of the paper was read')
+    expect(inner.paper.begin).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the picture of the press when the animation used the press', () => {
     const { inner, press, picture } = setup()
     const draw = () => press.begin(NEWS)

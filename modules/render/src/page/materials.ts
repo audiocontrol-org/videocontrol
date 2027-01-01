@@ -1,4 +1,5 @@
 import type { Paper, Press } from '@videocontrol/animation'
+import { sparing } from '@/page/sparing'
 
 /** What an animation draws with, which catches what would go wrong in silence. */
 export interface Materials {
@@ -19,7 +20,7 @@ export function createMaterials(make: {
   paper(): Paper
   press(): Press
 }): Materials {
-  const paper = once(make.paper)
+  const paper = once(() => sparing(make.paper()))
   const press = once(make.press)
   let begun: { readonly canvas: OffscreenCanvas } | undefined
   const current = () => begun
