@@ -185,7 +185,8 @@ const COMMANDS = {
   'allow-comments': {
     about: [
       'Lets those who are invited write on the page, and decide there if they',
-      'direct. Nobody can before this. The next "publish" does not change it.',
+      'direct. Nobody can before this. The next "publish" does not change it,',
+      'but taking the video offline ends it, and so does a check that fails.',
     ],
     names: FOLDER,
     options: {},

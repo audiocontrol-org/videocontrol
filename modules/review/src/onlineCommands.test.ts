@@ -272,6 +272,16 @@ it('lets people write, and stops it, also over a new version', async () => {
   expect((await runHere('allow-comments')).err).toContain('Publish it first')
 })
 
+it('says after publishing if nobody can write, also where they could before', async () => {
+  const closed = 'Nobody can write there. "allow-comments" changes that'
+  expect((await runHere('publish')).out).toContain(closed)
+  await runHere('allow-comments')
+  expect((await runHere('publish')).out).not.toContain(closed)
+  // A failed check closes it in the same way
+  await runHere('withdraw')
+  expect((await runHere('publish')).out).toContain(closed)
+})
+
 it('lets nobody write before the rules for the agent are there', async () => {
   await runHere('publish')
   const isOpen = async () => (await readNow(inside()))?.takesComments
