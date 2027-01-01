@@ -95,18 +95,24 @@ The map shows what has to be made for the video, and how far it is. It is a line
 **Whatever decides a look is made with `/design` and the `frontend-design` plugin:** directions, storyboards, lettering, title pictures and pages. If one of them is missing, say so before you go on without it. Only the director can start `/design`: give them the line to type, with what it is about.
 
 - Offer several directions that truly differ, and show them moving.
-- Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story, the still and the video of that part, in one entry. Otherwise they have to be examined again.
+- Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story and the still of that part, in one entry. Otherwise they have to be examined again.
+
+## Before the video is made
+
+**The look, the story and the storyboard stills come first, for the whole video.** Until they are finished, do not make the video, and do not offer to. Say which of them is still missing, and propose the next step there.
+
+**Animating during the design work is fine, but it is a study.** It shows how something moves or whether the look carries a part. Call it a study, put it into a round or the scrapbook, and never note it as made under `renders`. That somebody likes it says nothing about the story or the stills.
 
 ## The page of the review
 
 `videocontrol-review open` shows the video in the director's browser, with its scenes, its stills, the map, and what is open again. Offer it as soon as there is something to look at. `videocontrol-review init --title "Kite Song"` starts it, and the README of `@videocontrol/review` shows its files in the folder `review`:
 
-| When                                            | What you write                                                   |
-| ----------------------------------------------- | ---------------------------------------------------------------- |
-| A document is agreed, or a design was looked at | `foundations.json`, also for the designs that nobody chose       |
-| The scenes are agreed, or change                | `acts.json`, with the same names as in the `story`               |
-| A part of the video is drawn                    | `shots.json`, and then `videocontrol-project keep` the video     |
-| There is something to answer                    | A round in `rounds.json`: what changed and why, and what you ask |
+| When                                                                  | What you write                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| The story is written, a document is agreed, or a design was looked at | `foundations.json`, with the story as `story`, also for the designs that nobody chose |
+| The scenes are agreed, or change                                      | `acts.json`, with the same names as in the `story`                                    |
+| A part of the video is drawn                                          | `shots.json`, and then `videocontrol-project keep` the video                          |
+| There is something to answer                                          | A round in `rounds.json`: what changed and why, and what you ask                      |
 
 It shows what is true now, so keep these files true. What is locked comes from the record by itself.
 

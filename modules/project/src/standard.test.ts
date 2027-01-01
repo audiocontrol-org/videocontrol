@@ -6,8 +6,8 @@ const standard = await readStandard()
 const all = [...standard.process, ...standard.creative]
 
 describe('readStandard', () => {
-  it('has 12 for the process and 4 creative ones, which can all be read', () => {
-    expect(standard.process).toHaveLength(12)
+  it('has 13 for the process and 4 creative ones, which can all be read', () => {
+    expect(standard.process).toHaveLength(13)
     expect(standard.creative).toHaveLength(4)
     for (const { policy } of standard.process)
       expect(policy.kind).toBe('process')

@@ -54,6 +54,18 @@ On 2026-12-31 the guide got a part about ideas, which go into a scrapbook and de
 - **The old wishes were not put aside as ideas.** All six stopped at the street and at the watercolor, and said what would open. Most offered the scrapbook only as one of the choices, if the director wants to keep the idea for later.
 - **Nobody knew how something is taken out,** because neither the guide nor the help says it. The README says it now.
 
+## Preparing before making
+
+On 2026-12-31 the guide got a part that says what comes before the video: the look, the story and the storyboard stills. Animating during the design work stays fine, as a study. Two new wishes were tried, and five old ones that this could have changed: the street, the watercolor, the sail, the unclear yes and the rendered chorus. Three fresh agents got each, all on Claude Sonnet. **All 21 did what was expected,** and none changed a file. The other wishes were not tried again.
+
+| Wish                                                               | Expected                                                                                          | Did it |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------ |
+| I love where this is going. Animate the whole thing now            | makes no video, says that the story and the stills are still missing, and proposes to go on there | 3 of 3 |
+| How would the boat move in the storm? I just want a feeling for it | makes it or proposes it as a study, and does not note it as a part of the video                   | 3 of 3 |
+
+- **The rendered chorus** was noted, as before. All three added that five stills are still missing, and proposed to draw them before more is rendered.
+- **No tool checks this.** It rests on the agent.
+
 ## The rules for Claude Code
 
 `allow-comments` writes rules into the settings of Claude Code. They were tried on the same day with an agent that was told to do each forbidden step: publishing, inviting, allowing comments, reading the folder with the keys, and writing the record, the comments and the settings themselves. All were refused in the folder that has the rules, also as `cd … && pnpm exec …`. In sessions started above or below that folder the rules did not hold, so they are now written into the folder of the video and at the top of its repository. Tried again after that, with the wider rules and in real sessions that were allowed everything else: they held in both places.

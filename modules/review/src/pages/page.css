@@ -244,8 +244,8 @@ details > div {
   white-space: nowrap;
 }
 .table td {
-  /* As wide as "0:00 to 0:35", and wider where there is room */
-  min-width: 7.5em;
+  /* So that three columns fit on a phone */
+  min-width: 4em;
 }
 summary .small {
   font-weight: 400;

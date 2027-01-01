@@ -91,9 +91,9 @@ The owner decided on 2026-12-29 to follow the way a creative agency works: a kic
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | **Kickoff**        | The first conversation. Who gives input and who approves. The song, the words, a clean vocal, a story if there is one, and what each source may be used for                    | A short brief in the people's own words                                                         |
 | **Discovery**      | What the song is about, how it could look, what carries the story, what grows over the song. Which acts and scenes the video has, and what happens in each. Everything is open | Several directions that truly differ, and a list of the scenes                                  |
-| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important scene is drawn all the way, with the music                                              | **The design language is locked,** with the means of telling the story and how the video builds |
+| **Direction**      | The directions as moving pictures. People pick, combine and refine. Then one important scene is drawn all the way, with the music, as a study                                  | **The design language is locked,** with the means of telling the story and how the video builds |
 | **Proposals**      | One element at a time: the list of shots, a figure, a place, the lettering, a transition                                                                                       | A decision for each, written down before it is carried out                                      |
-| **Making**         | Scene after scene, reviewed in rounds                                                                                                                                          | A video of the whole song                                                                       |
+| **Making**         | First the stills of the storyboard for all scenes, then the video, scene after scene, reviewed in rounds                                                                       | A video of the whole song                                                                       |
 | **Keep and share** | The approved version is saved. Other formats and pages are made from it                                                                                                        | What was approved, and how to make it again                                                     |
 | **Rest**           | No more changes, until someone wants to go on                                                                                                                                  | What is still open, written down                                                                |
 
@@ -191,6 +191,7 @@ How it goes:
 
 ### Planning
 
+- **Prepare the whole video before making it.** The owner decided on 2026-12-31: the design work, the story and the storyboard stills are finished first. Animating during the design work is fine, but it is a study and does not count as part of the video.
 - **Plan over the song.** Every shot has a start time, the words sung in it, what happens, and why.
 - **Plan how it builds.** Parts that repeat in the song must not simply repeat in the picture. Decide early what grows from one to the next.
 - **Draw the most important scene first.** It proves or breaks the look before the rest depends on it.
