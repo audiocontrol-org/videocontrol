@@ -95,11 +95,18 @@ The map shows what has to be made for the video, and how far it is. It is a line
 **Whatever decides a look is made with `/design` and the `frontend-design` plugin:** directions, storyboards, lettering, title pictures and pages. If one of them is missing, say so before you go on without it. Only the director can start `/design`: give them the line to type, with what it is about.
 
 - Offer several directions that truly differ, and show them moving.
-- Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with the story and the still of that part, in one entry. Otherwise they have to be examined again.
+- Have one important part drawn all the way, with the music, before the first design is locked. Then lock the design together with that scene under `story` and its still, in one entry. Otherwise they have to be examined again.
 
 ## Before the video is made
 
 **The look, the story and the storyboard stills come first, for the whole video.** Until they are finished, do not make the video, and do not offer to. Say which of them is still missing, and propose the next step there.
+
+**You lead from one to the next, and nobody has to remind you:**
+
+1. **The story.** Once the pictures of the design work tell it from start to finish and the director likes them, bring the written story up to date: its acts and scenes, with their times and what happens in each. Then sum it up and ask the director to lock it. Do not offer more pictures first. If a picture is still missing, its scene gets one in the storyboard.
+2. **The storyboard.** After that yes, lock the story, put its scenes on the map, and make a still for each of them. What was drawn during the design work can become one, if it still fits.
+
+The story of the whole video is a stop under `concept`, such as `concept/Story`. So it can be locked before the look is.
 
 **Animating during the design work is fine, but it is a study.** It shows how something moves or whether the look carries a part. Call it a study, put it into a round or the scrapbook, and never note it as made under `renders`. That somebody likes it says nothing about the story or the stills.
 

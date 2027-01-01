@@ -191,7 +191,7 @@ How it goes:
 
 ### Planning
 
-- **Prepare the whole video before making it.** The owner decided on 2026-12-31: the design work, the story and the storyboard stills are finished first. Animating during the design work is fine, but it is a study and does not count as part of the video.
+- **Prepare the whole video before making it.** The owner decided on 2026-12-31: the design work, the story and the storyboard stills are finished first. On 2027-01-01 the owner added that the agent leads through this by itself: it brings the story up to date and has it locked, and then makes the storyboard. Animating during the design work is fine, but it is a study and does not count as part of the video.
 - **Plan over the song.** Every shot has a start time, the words sung in it, what happens, and why.
 - **Plan how it builds.** Parts that repeat in the song must not simply repeat in the picture. Decide early what grows from one to the next.
 - **Draw the most important scene first.** It proves or breaks the look before the rest depends on it.
