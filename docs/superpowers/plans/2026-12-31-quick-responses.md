@@ -27,7 +27,7 @@
 - **Older comments keep their words.** "I like this" becomes a thumbs up, also with a text, which shows as a comment. "Does not work for me", "An idea" and "A question" keep that wording before their text. "Nothing to add" still counts as an answer.
 - **The line is always there in rounds and below the video.** Storyboard, scenes and scrapbook have many things close together, so there the line opens with a thumb or with "Add a comment". The owner asked earlier that inputs do not break up the flow there.
 - **Where pictures are chosen from,** there are no thumbs. The names stand below each picture under the same rule as beside a thumb, and the line stands below all of them.
-- **A double tap is a thumbs up on touch screens only,** and only on pictures that can have a thumb. There, a single tap opens the picture after 250 ms. With a mouse or a keyboard nothing waits. A double tap never takes a thumb back.
+- **A tap on a picture makes it larger, and nothing else.** It opens at once, as today. Only the buttons give a thumb. The owner decided this on 2026-12-31.
 - **An answer shows who it is from as "The agent",** the word that the site uses already, and not "Claude" as in the drawing: other agents can be used.
 - **The time of a comment** belongs to the version that its writer saw. If another version is shown, the time is there as text and not as a link.
 - **Thumbs have a limit of their own:** 120 entries without words in an hour. That of 30 stays for words.
@@ -113,14 +113,10 @@
 - [ ] See them fail, implement, see them pass
 - [ ] Commit
 
-### Task 5: The double tap, the documents, and trying it
+### Task 5: The documents, and trying it
 
-**Files:** modify `src/pages/Viewable.tsx`, `Thing.tsx`, the [design of the website](../specs/2026-12-29-review-website-design.md), `modules/review/README.md` if it names the kinds; test `e2e/pictures.test.ts`, `e2e/online.test.ts`, `e2e/several.test.ts`, `e2e/scrapbook.test.ts`.
+**Files:** modify the [design of the website](../specs/2026-12-29-review-website-design.md), `modules/review/README.md` if it names the kinds; test `e2e/online.test.ts`, `e2e/several.test.ts`, `e2e/scrapbook.test.ts`.
 
-**Interface:** `Viewable` takes `onTwice?(): void`. Without it nothing waits.
-
-- [ ] Write the failing browser tests with touch: two taps give a thumbs up and do not open the picture; one tap opens it; two more taps leave the thumb; with a mouse it opens at once
-- [ ] See them fail, implement, see them pass
 - [ ] Bring the other browser tests in step with the new words, without leaving out anything that they check
 - [ ] Change the design document: the kinds, when others see a thumb, and the limit
 - [ ] The screener gets only the text of a comment, and is told nothing new, so `screening/measure.ts` need not be repeated. Check that `src/screeners/claude.ts` is unchanged
