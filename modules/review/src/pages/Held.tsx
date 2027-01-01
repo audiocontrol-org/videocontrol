@@ -1,7 +1,8 @@
 /** What the screening held back, or has not seen yet. Only for the director. */
 import { useSending, useTalking } from '@/pages/talking'
 import { placeOfAbout } from '@/pages/places'
-import { PlaceRow, Said } from '@/pages/Respond'
+import { Said } from '@/pages/Comments'
+import { PlaceRow } from '@/pages/Respond'
 import type { Hold } from '@/screening'
 import { answeredIn, waiting } from '@/talk'
 import type { Comment, Shown, Waits } from '@/view'

@@ -10,7 +10,6 @@ import type {
   Comment,
   Press,
   Pressing,
-  Remark,
   Sent,
   SentPress,
   Shown,
@@ -120,12 +119,11 @@ export const choiceOf = (
   comments.find((one) => one.by.id === me.id && isChoice(one))?.option
 
 export interface Draft {
-  kind: Remark | undefined
   text: string
   /** Made when somebody begins to write. */
   key?: string
 }
-const EMPTY: Draft = { kind: undefined, text: '' }
+const EMPTY: Draft = { text: '' }
 
 /** What was typed about one thing. The browser keeps it until it is sent. */
 export function useDraft(about: About) {
@@ -139,7 +137,7 @@ export function useDraft(about: About) {
   })
   return {
     draft,
-    isBegun: draft.kind !== undefined || draft.text !== '',
+    isBegun: draft.text !== '',
     change(next: Partial<Draft>) {
       const changed = { ...draft, key: draft.key ?? randomKey(), ...next }
       setDraft(changed)

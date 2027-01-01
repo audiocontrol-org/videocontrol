@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { comment, MIKA, OARS, ROBIN, SAM, STORM } from '@/comments.fakes'
-import { commentsFor, waiting } from '@/talk'
+import { answersTo, commentsFor, waiting } from '@/talk'
 import type { Account, Comment } from '@/view'
 import { EMPTY } from '@/view.fakes'
 
@@ -69,4 +69,29 @@ describe('what waits', () => {
     ]
     expect(waiting(all, new Set([1])).map(({ id }) => id)).toEqual([3])
   })
+})
+
+it('finds all items that answer a comment', () => {
+  const item = (id: string, answers: readonly Comment[]) => ({
+    ...{ id, name: id, scenes: [], says: '', answers, options: [] },
+    ...{ asks: undefined, shot: undefined, now: undefined },
+    ...{ before: undefined, element: undefined, decision: undefined },
+  })
+  const round = (number: number, items: ReturnType<typeof item>[]) => ({
+    ...{ number, title: '', at: '', says: '', items },
+  })
+  const [one, two] = [comment(1, SAM, OARS), comment(2, MIKA, OARS)]
+  const rounds = [
+    round(1, [item('oars', [])]),
+    round(2, [item('wind', [one]), item('moon', [two])]),
+    round(3, [item('storm', [one])]),
+  ]
+  const found = (id: number) =>
+    answersTo(rounds, id).map(({ round, item }) => [round.number, item.id])
+  expect(found(1)).toEqual([
+    [2, 'wind'],
+    [3, 'storm'],
+  ])
+  expect(found(2)).toEqual([[2, 'moon']])
+  expect(found(3)).toEqual([])
 })

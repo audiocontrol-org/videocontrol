@@ -173,15 +173,11 @@ it('says as whom somebody cannot open one', async () => {
 it('keeps what was typed for one video out of the other', async () => {
   const page = await enter('Google', review.url)
   const video = page.locator('#video')
-  const write = video.getByRole('button', { name: /^(Respond|Write)/ }).first()
-  await write.click()
-  await video.getByRole('textbox').fill('Only for the first one')
+  const line = video.getByRole('textbox', { name: /The whole video/ })
+  await line.fill('Only for the first one')
   await page.reload()
   await isIn(page)
-  await video
-    .getByRole('button', { name: /^(Respond|Write)/ })
-    .first()
-    .click()
+  await line.waitFor()
   const kept = () =>
     page.evaluate(() =>
       [...document.querySelectorAll('textarea')].map(({ value }) => value)
@@ -195,7 +191,7 @@ it('keeps what was typed for one video out of the other', async () => {
   })
   await page.goto(`${review.top}ferry/`)
   await heading(page, 'Three Colors').waitFor()
-  await write.click()
+  await line.waitFor()
   expect(await kept()).not.toContain('Only for the first one')
 })
 

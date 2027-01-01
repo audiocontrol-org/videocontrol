@@ -77,7 +77,6 @@ function SceneDetails({
         key={scene.name}
         about={{ type: 'scene', scene: scene.name }}
         title={scene.name}
-        label={`Respond to ${scene.name}`}
         onWriting={(writing) => hold(writing ? scene : undefined)}
       />
     </div>
@@ -211,11 +210,7 @@ export function Player({
       {video && (
         <div className="stack close">
           <h4>The whole video</h4>
-          <Respond
-            about={{ type: 'video' }}
-            title="The whole video"
-            label="Respond"
-          />
+          <Respond about={{ type: 'video' }} title="The whole video" isOpen />
         </div>
       )}
     </section>

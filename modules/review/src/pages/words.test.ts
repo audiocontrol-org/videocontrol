@@ -6,6 +6,7 @@ import {
   blocksOf,
   dayText,
   listText,
+  someText,
   STATE_ORDER,
   STATES,
   stopText,
@@ -115,6 +116,16 @@ it('names the same day everywhere', () => {
     if (zone === undefined) delete process.env.TZ
     else process.env.TZ = zone
   }
+})
+
+it('names three people at most', () => {
+  expect(someText([])).toBe('')
+  expect(someText(['You', 'Sam', 'Mika'])).toBe('You, Sam and Mika')
+  // "Others" are more than one
+  expect(someText(['You', 'Sam', 'Mika', 'Robin'])).toBe('You, Sam and others')
+  expect(someText(['You', 'Sam', 'Mika', 'Robin', 'Ana'])).toBe(
+    'You, Sam, Mika and others'
+  )
 })
 
 it('lists names', () => {

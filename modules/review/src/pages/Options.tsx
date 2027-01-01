@@ -2,26 +2,16 @@ import { decideLabel } from '@/labels'
 import { Binding } from '@/pages/Binding'
 import { SeenThing } from '@/pages/Thing'
 import { choiceOf, talkAbout, useSending, useTalking } from '@/pages/talking'
-import { dayText, listText } from '@/pages/words'
-import { pressedFor } from '@/talk'
+import { Names } from '@/pages/Thumbs'
+import { dayText } from '@/pages/words'
+import { isChoice, pressedFor } from '@/talk'
 import type { About, Comment, Item } from '@/view'
 
-/** Such as "Sam and Mika chose this.", for the director. */
-const whoChose = (
-  comments: readonly Comment[],
-  option: string | null
-): string => {
-  const names = comments
-    .filter(
-      ({ kind, option: chosen, by }) =>
-        !by.isDirector &&
-        (option === null ? kind === 'neither' : chosen === option)
-    )
-    .map(({ by }) => by.name)
-  return names.length === 0
-    ? ''
-    : `${listText(names)} chose ${option === null ? 'none of them' : 'this'}.`
-}
+/** Who chose one of them, or none. */
+const whoChose = (comments: readonly Comment[], option: string | null) =>
+  comments
+    .filter((one) => isChoice(one) && one.option === option)
+    .map(({ by }) => by)
 
 /** Pictures of which one can be chosen, or none, as long as that is open. */
 export function Options({
@@ -60,10 +50,11 @@ export function Options({
     const kind = option === null ? 'neither' : 'choice'
     if (option !== choice) void send({ about, kind, option, text: '' })
   }
-  const button = (option: string | null, label: string) => (
+  const button = (option: string | null, label: string, title?: string) => (
     <button
       type="button"
       className="solid"
+      aria-label={title}
       aria-pressed={option === choice}
       disabled={!me.mayWrite || sending}
       onClick={() => choose(option)}
@@ -71,9 +62,12 @@ export function Options({
       {label}
     </button>
   )
-  function buttonFor(option: string): JSX.Element {
-    if (!isOpen) return <b>{option}</b>
-    if (!binds) return button(option, option)
+  function buttonFor(option: string): JSX.Element | null {
+    if (!isOpen) return null
+    if (!binds) {
+      const label = option === choice ? 'Chosen' : 'Choose'
+      return button(option, label, `${label}: ${option}`)
+    }
     return (
       <Binding
         label={decideLabel(option)}
@@ -106,18 +100,16 @@ export function Options({
         {options.map((option) => (
           <div key={option.name} className="stack close">
             <SeenThing seen={option} isChosen={option.name === choice} />
-            {binds && whoChose(comments, option.name) !== '' && (
-              <span>{whoChose(comments, option.name)}</span>
-            )}
+            <b>{option.name}</b>
             {buttonFor(option.name)}
+            <Names people={whoChose(comments, option.name)} />
           </div>
         ))}
       </div>
-      {binds && whoChose(comments, null) !== '' && (
-        <p>{whoChose(comments, null)}</p>
-      )}
       <div className="controls">
         {isOpen && !made && button(null, none)}
+        {whoChose(comments, null).length > 0 && !isOpen && <b>{none}</b>}
+        <Names people={whoChose(comments, null)} />
         <span role="status">{status()}</span>
       </div>
       {options.some((option) => 'scrap' in option) && (

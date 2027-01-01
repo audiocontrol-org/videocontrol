@@ -180,6 +180,10 @@ export const saidText = ({
   option,
 }: Pick<Comment, 'kind' | 'option'>): string => option ?? KINDS[kind]
 
+/** What is said before the words. A thumb stands at the picture already. */
+export const labelOf = (one: Pick<Comment, 'kind' | 'option' | 'text'>) =>
+  one.kind === 'like' && one.text !== '' ? '' : saidText(one)
+
 /** Such as "2 comments". */
 export const commentsText = (count: number): string =>
   count === 1 ? '1 comment' : `${count} comments`
@@ -189,3 +193,12 @@ export const listText = (names: readonly string[]): string =>
   names.length < 2
     ? names.join()
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/** So many names fit beside a thumb on a phone. */
+export const MOST_NAMES = 3
+/** Such as "Sam, Mika and others". There is always more than one other. */
+export const someText = (names: readonly string[]): string => {
+  if (names.length <= MOST_NAMES) return listText(names)
+  const first = names.slice(0, Math.min(MOST_NAMES, names.length - 2))
+  return listText([...first, 'others'])
+}

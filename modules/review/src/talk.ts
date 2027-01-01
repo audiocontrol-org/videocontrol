@@ -1,6 +1,6 @@
 /** Who may read which comments, and which of them wait for an answer. */
 import { isInBook } from '@/scraps'
-import { byNewest, isThumb } from '@/thumbs'
+import { byNewest, isAnswer, isThumb } from '@/thumbs'
 import type {
   About,
   Account,
@@ -105,7 +105,7 @@ export const hasWritten = (
   comments.some(
     (one) =>
       one.by.id === id &&
-      one.kind !== 'taken back' &&
+      isAnswer(one) &&
       aboutKey(one.about) === aboutKey(about)
   )
 
@@ -142,7 +142,7 @@ export function commentsFor(
     hasWritten(all, me, about)
   const hidden = new Map<string, Talk['hidden'][number]>()
   for (const one of all.filter((each) => !isShown(each))) {
-    if (one.kind === 'taken back') continue
+    if (!isAnswer(one)) continue
     const key = aboutKey(one.about)
     const names = hidden.get(key)?.names ?? []
     hidden.set(key, {
@@ -152,6 +152,17 @@ export function commentsFor(
   }
   return { comments: all.filter(isShown), hidden: [...hidden.values()] }
 }
+
+/** Every item that answers a comment, the oldest first. */
+export const answersTo = (
+  rounds: readonly Round[],
+  id: number
+): readonly { round: Round; item: Item }[] =>
+  rounds.flatMap((round) =>
+    round.items
+      .filter(({ answers }) => answers.some((one) => one.id === id))
+      .map((item) => ({ round, item }))
+  )
 
 /** The numbers of the comments that a round answers. */
 export const answeredIn = (rounds: readonly Round[]): ReadonlySet<number> =>
@@ -167,8 +178,7 @@ export const waiting = (
   answered: ReadonlySet<number>
 ): readonly Comment[] =>
   standing(comments).filter(
-    ({ id, kind }) =>
-      kind !== 'nothing' && kind !== 'taken back' && !answered.has(id)
+    (one) => one.kind !== 'nothing' && isAnswer(one) && !answered.has(one.id)
   )
 
 /** Two presses decide the same if this is the same. */

@@ -11,14 +11,22 @@
 .item > .stack {
   max-width: 46rem;
 }
+.item:not(.item-pictured) > .talk {
+  margin-top: 16px;
+}
 .item .stack:has(.options) {
   max-width: none;
 }
 .item-pictured {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  gap: 20px 40px;
+  grid-template-rows: auto auto 1fr;
+  gap: 16px 40px;
   align-items: start;
+}
+/* Beside the picture and all that belongs below it */
+.item-pictured > .item-text {
+  grid-area: 1 / 2 / span 3;
 }
 .about-scenes {
   max-width: 420px;
@@ -62,6 +70,7 @@
   opacity: 0.45;
 }
 .respond {
+  max-width: 46rem;
   gap: 12px;
 }
 .form {
@@ -72,39 +81,106 @@
   flex-direction: column;
   gap: 14px;
 }
-.kinds {
+.thumbs {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: flex-start;
+  gap: 10px 20px;
 }
-.kinds .solid {
-  font-size: 15px;
-  font-weight: 400;
+.thumbs > div {
+  display: grid;
+  grid-template-columns: 52px minmax(0, auto);
+  align-items: center;
+  gap: 6px 10px;
   min-width: 0;
-  padding: 8px 14px;
 }
-.form label {
+.names-all {
+  grid-column: 1 / -1;
+  overflow-wrap: anywhere;
+}
+.thumb {
+  min-width: 0;
+  height: 44px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.names {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+button.names {
+  border: 0;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.line {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 15px;
+  gap: 8px;
 }
-.form textarea {
+.line > div {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.line textarea {
+  flex: 1 1 0;
+  min-width: 0;
+  max-height: 50vh;
   font: inherit;
+  /* A phone makes the page larger for anything smaller */
   font-size: 16px;
+  line-height: 1.5;
   padding: 10px 12px;
   border: 1.5px solid #6d7074;
   border-radius: 4px;
   background: #fff;
   color: var(--ink);
-  resize: vertical;
+  resize: none;
 }
-.comments summary {
+.line .solid {
+  min-height: 47px;
+}
+.comments ul,
+.comments li {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.comments li {
+  gap: 10px;
+}
+.said {
   font-size: 16px;
-  padding: 10px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
-.comments > div {
-  padding: 0 0 8px;
+.answer {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-left: 20px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.answer img {
+  flex: 0 0 96px;
+  width: 96px;
+}
+.answer-says {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 .menu-list .menu-inner {
   padding-left: 34px;
@@ -113,6 +189,9 @@
 @media (max-width: 900px) {
   .item-pictured {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .item-pictured > .item-text {
+    grid-area: auto;
   }
 }
 .binding > .solid {

@@ -6,6 +6,7 @@ import { ItemLinks, Ringed, Row, StateName, type ItemLink } from '@/pages/parts'
 import { Viewable } from '@/pages/Viewable'
 import { Respond } from '@/pages/Respond'
 import { talkAbout, useTalking } from '@/pages/talking'
+import { isAnswer } from '@/thumbs'
 import { actText, sceneId, shotId } from '@/pages/words'
 import type { About, Lockable, Review, Scene, Shot } from '@/view'
 
@@ -24,7 +25,7 @@ const ShotPicture = ({
   items,
 }: Doing & { shot: Shot }): JSX.Element => {
   const about: About = { type: 'shot', shot: shot.name }
-  const ringed = talkAbout(useTalking(), about).comments.length > 0
+  const ringed = talkAbout(useTalking(), about).comments.some(isAnswer)
   return (
     <div
       id={shotId(shot.picture)}
@@ -107,7 +108,7 @@ export function Storyboard({
       ) : (
         <p className="text">
           Scene by scene. Every picture comes from the video. A yellow ring
-          means that somebody wrote about it.
+          means that somebody has answered.
         </p>
       )}
       {review.acts.map((act, index) => (

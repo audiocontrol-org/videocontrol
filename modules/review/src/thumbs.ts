@@ -8,6 +8,10 @@ export type Thumb = (typeof THUMBS)[number]
 export const isThumb = ({ kind }: { kind: Kind }): boolean =>
   kind === 'taken back' || THUMBS.some((thumb) => thumb === kind)
 
+/** A thumb that was taken back is none. */
+export const isAnswer = ({ kind }: { kind: Kind }): boolean =>
+  kind !== 'taken back'
+
 /** For sorting, with the newest first. */
 export const byNewest = (one: Comment, other: Comment): number =>
   other.at.localeCompare(one.at) || other.id - one.id
