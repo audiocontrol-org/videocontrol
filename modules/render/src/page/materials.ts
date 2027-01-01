@@ -1,5 +1,5 @@
 import type { Paper, Press } from '@videocontrol/animation'
-import { sparing } from '@/page/sparing'
+import { noting, sparing } from '@/page/sparing'
 
 /** What an animation draws with, which catches what would go wrong in silence. */
 export interface Materials {
@@ -7,6 +7,12 @@ export interface Materials {
   readonly press: Press
   /** Has the animation draw a whole picture, and returns it. */
   picture(draw: () => void): OffscreenCanvas
+  /**
+   * Says what a picture is made of, without drawing it. Equal words make equal
+   * pictures. Returns nothing if only drawing it can tell, which also shows any
+   * mistake in the animation.
+   */
+  laid(draw: () => void): string | undefined
 }
 
 /** Makes something when it is first needed. */
@@ -20,8 +26,15 @@ export function createMaterials(make: {
   paper(): Paper
   press(): Press
 }): Materials {
-  const paper = once(() => sparing(make.paper()))
-  const press = once(make.press)
+  const realPaper = once(() => sparing(make.paper()))
+  const realPress = once(make.press)
+  /** Takes the place of the paper while a picture is only noted. */
+  let notes: ReturnType<typeof noting> | undefined
+  const paper = () => notes?.paper ?? realPaper()
+  function press(): Press {
+    if (notes) throw new Error('What the press does is not noted')
+    return realPress()
+  }
   let begun: { readonly canvas: OffscreenCanvas } | undefined
   const current = () => begun
 
@@ -78,6 +91,19 @@ export function createMaterials(make: {
         throw new Error('The animation drew nothing: it needs begin()')
       }
       return material.canvas
+    },
+    laid(draw) {
+      begun = undefined
+      notes = noting()
+      try {
+        draw()
+        return current() && notes.notes.join()
+      } catch {
+        return undefined
+      } finally {
+        begun = undefined
+        notes = undefined
+      }
     },
   }
 }

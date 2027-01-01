@@ -1,14 +1,8 @@
 /** What a video is made from, as it is when rendering begins. */
-import { access } from 'node:fs/promises'
-import { dirname, join, relative } from 'node:path'
-import {
-  fingerprintOf,
-  git,
-  ifThere,
-  type Rendered,
-} from '@videocontrol/command'
+import { dirname, relative } from 'node:path'
+import { fingerprintOf, git, type Rendered } from '@videocontrol/command'
 import type { AnimationFiles } from '@videocontrol/animation'
-import { listedPaths, animationFilePath } from '@/files'
+import { animationFilePath, listedPaths, nearestAbove } from '@/files'
 
 const LOCKFILES = [
   'pnpm-lock.yaml',
@@ -16,17 +10,6 @@ const LOCKFILES = [
   'yarn.lock',
   'bun.lock',
 ]
-
-/** The lockfile that is nearest above a folder. */
-async function findLockfile(folder: string): Promise<string | undefined> {
-  for (const name of LOCKFILES) {
-    const file = join(folder, name)
-    const there = await ifThere(access(file).then(() => true))
-    if (there) return file
-  }
-  const parent = dirname(folder)
-  return parent === folder ? undefined : findLockfile(parent)
-}
 
 /** The commit that is checked out, or null if there is none or no Git. */
 const commitIn = (folder: string): Promise<string | null> =>
@@ -68,7 +51,7 @@ export async function provenanceOf(
   ownFiles: readonly string[]
 ): Promise<Pick<Rendered, 'sources' | 'files'>> {
   const folder = dirname(animationFile)
-  const lockfile = await findLockfile(folder)
+  const lockfile = await nearestAbove(folder, LOCKFILES)
   const listed = new Set(
     listedPaths(files).map((path) => animationFilePath(animationFile, path))
   )

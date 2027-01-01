@@ -2,7 +2,7 @@
 import { existsSync, realpathSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { basename, dirname, join, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { stripVTControlCharacters } from 'node:util'
 import type { AnimationFiles } from '@videocontrol/animation'
@@ -61,6 +61,8 @@ export interface AnimationServer {
   allowFiles(files: AnimationFiles): void
   /** All that the animation is made of: its modules and the files it lists. */
   ownFiles(): string[]
+  /** All other code that the page has loaded so far, such as this package. */
+  otherCode(): string[]
   close(): Promise<void>
 }
 
@@ -214,6 +216,10 @@ export async function startServer(
         ...sources.files,
         ...[...allowed].map((path) => animationFilePath(animationFile, path)),
       ],
+      otherCode: () =>
+        [...vite.moduleGraph.fileToModulesMap.keys()].filter(
+          (file) => isAbsolute(file) && !sources.files.has(file)
+        ),
       async close() {
         await close()
         // Vite waits for all that it still works on. Nobody needs that now

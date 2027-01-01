@@ -17,7 +17,12 @@ export interface Host {
   readonly sound: AudioBuffer
   /** Holds the picture that was drawn last. */
   readonly canvas: HTMLCanvasElement
-  draw(frame: number): void
+  /** Draws a picture on the canvas, and returns it as it is before the effects. */
+  draw(frame: number): OffscreenCanvas
+  /** Draws only the effects, on such a picture from before. */
+  finish(frame: number, unfinished: CanvasImageSource): void
+  /** Says what a picture is made of before the effects, as the materials do. */
+  laid(frame: number): string | undefined
 }
 
 function scaled(side: number, scale: number, name: string): number {
@@ -67,22 +72,35 @@ export async function createHost(
   resizeLayer(finished, width, height)
   resizeLayer(other, width, height)
 
+  function drawing(frame: number): () => void {
+    checkPicture(animation, frame)
+    return () => drawAnimation(stepTime(frame, frameRate))
+  }
+
+  function finish(frame: number, unfinished: CanvasImageSource): void {
+    const moment = { frame, time: stepTime(frame, frameRate) }
+    let [from, to] =
+      effects.length % 2 === 0 ? [finished, other] : [other, finished]
+    from.ctx.drawImage(unfinished, 0, 0)
+    for (const apply of effects) {
+      apply(to.ctx, from.canvas, area, moment)
+      ;[from, to] = [to, from]
+    }
+  }
+
   return {
     animation,
     sound,
     canvas: finished.canvas,
+    finish,
     draw(frame) {
-      checkPicture(animation, frame)
-      const moment = { frame, time: stepTime(frame, frameRate) }
-      const picture = materials.picture(() => drawAnimation(moment.time))
-
-      let [from, to] =
-        effects.length % 2 === 0 ? [finished, other] : [other, finished]
-      from.ctx.drawImage(picture, 0, 0)
-      for (const apply of effects) {
-        apply(to.ctx, from.canvas, area, moment)
-        ;[from, to] = [to, from]
-      }
+      const picture = materials.picture(drawing(frame))
+      finish(frame, picture)
+      return picture
+    },
+    laid(frame) {
+      const laid = materials.laid(drawing(frame))
+      return laid && JSON.stringify(size) + laid
     },
   }
 }

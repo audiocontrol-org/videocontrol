@@ -8,6 +8,7 @@ import { createCloser, type Closer } from '@/closer'
 import { launchBrowser } from '@/launch'
 import { within } from '@/limit'
 import type { Outcome, AnimationInfo } from '@/page/exportPage'
+import { keptPictures, makerOf, openKept } from '@/kept'
 import { EXPORT_PAGE, startServer, type AnimationServer } from '@/server'
 import { thrownParts, type Thrown } from '@/thrown'
 import { startUploads, type Uploads } from '@/uploads'
@@ -24,6 +25,8 @@ export interface OpenOptions {
   /** Closes the source at any time. Whatever waits for it then fails. */
   stop?: AbortSignal
   limit?: number
+  /** A folder where pictures are kept, so that none is laid twice. */
+  keep?: string
 }
 
 export interface FrameSource {
@@ -129,7 +132,7 @@ function createSource(
 /** Opens an animation in a browser of its own. Close it after use. */
 export async function openFrames(
   animationFile: string,
-  { stop, limit = LONGEST_STEP }: OpenOptions = {}
+  { stop, limit = LONGEST_STEP, keep }: OpenOptions = {}
 ): Promise<FrameSource> {
   const closer = createCloser()
 
@@ -151,9 +154,13 @@ export async function openFrames(
   closer.add(async () => stop?.removeEventListener('abort', closer.abandon))
   try {
     stop?.throwIfAborted()
+    const kept = keep === undefined ? undefined : await openKept(keep)
     const server = await opened(
       'The server of the animation was not started',
-      startServer(resolve(animationFile), EXPORT_PAGE)
+      startServer(resolve(animationFile), {
+        ...EXPORT_PAGE,
+        createPlugin: kept && (() => keptPictures(kept)),
+      })
     )
     const uploads = await opened(
       'The server for the pictures was not started',
@@ -181,10 +188,12 @@ export async function openFrames(
     )
     const animation = await resultOf(loaded, server)
     server.allowFiles(animation.files)
+    const maker =
+      kept && (await makerOf(server, animation.files, browser.version()))
     const begun = await within(
       limit,
       'The animation had not loaded its files and finished create()',
-      page.evaluate(() => window.videocontrol.open())
+      page.evaluate((words) => window.videocontrol.open(words), maker)
     )
     const renderer = await resultOf(begun, server)
     const drawing = { page, server, uploads, closer, limit }

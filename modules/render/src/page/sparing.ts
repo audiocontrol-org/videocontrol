@@ -1,6 +1,31 @@
 /** Saves drawing a paper picture again that is on the canvas already. */
 import type { Paper } from '@videocontrol/animation'
 
+/** What is laid, in words. Equal words make equal pictures. */
+const inWords = (name: string, values: unknown[]): string =>
+  JSON.stringify([name, values])
+
+/** Paper on which nothing can be seen. It only notes what is laid. */
+export function noting(): { paper: Paper; notes: readonly string[] } {
+  const notes: string[] = []
+  const note =
+    (name: string) =>
+    (...values: unknown[]) =>
+      void notes.push(inWords(name, values))
+  return {
+    notes,
+    paper: {
+      begin: note('begin'),
+      glowingDisc: note('disc'),
+      sheet: note('sheet'),
+      letters: note('letters'),
+      get canvas(): OffscreenCanvas {
+        throw new Error('This paper has no picture')
+      },
+    },
+  }
+}
+
 /**
  * In stop motion, several pictures in a row are made of the same sheets, and only
  * the film on them differs. So what is laid waits as long as it is the same as in
@@ -25,7 +50,7 @@ export function sparing(paper: Paper): Paper {
     draw: (...values: Values) => void,
     values: Values
   ): void {
-    const said = JSON.stringify([name, values])
+    const said = inWords(name, values)
     if (waiting && before[now.length] === said) {
       // A copy, because the animation may change its own afterwards
       const kept = structuredClone(values)
