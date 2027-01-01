@@ -112,6 +112,18 @@ it('brings what has passed, and only says that there is more', async () => {
   expect(await readComments(video.folder)).toHaveLength(2)
 })
 
+it('brings a thumb without showing it to the screener', async () => {
+  await write('')
+  await fetchIt({
+    screen: async () => {
+      throw new Error('There is nothing to screen')
+    },
+  })
+  expect(await readComments(video.folder)).toMatchObject([
+    { kind: 'like', text: '', by: { name: 'Sam' } },
+  ])
+})
+
 it('brings what the director lets through', async () => {
   const key = await write(HARMFUL)
   await fetchIt()
