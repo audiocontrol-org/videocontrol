@@ -69,6 +69,24 @@ describe('blocksOf', () => {
       { kind: 'text', text: 'Robin' },
     ])
   })
+
+  it('reads a table, and takes a line with a bar for what it is', () => {
+    expect(
+      blocksOf(
+        '| Song | What |\n| --- | :-- |\n| Verse 1 | They fall |\n| Chorus | |\n\none | two'
+      )
+    ).toEqual([
+      {
+        kind: 'table',
+        head: ['Song', 'What'],
+        rows: [
+          ['Verse 1', 'They fall'],
+          ['Chorus', ''],
+        ],
+      },
+      { kind: 'text', text: 'one | two' },
+    ])
+  })
 })
 
 it('names the same day everywhere', () => {

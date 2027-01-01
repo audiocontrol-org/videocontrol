@@ -10,6 +10,7 @@ import { Archive } from '@/pages/Archive'
 import { itemsOf, pagesFor } from '@/pages/contents'
 import { Menu } from '@/pages/Menu'
 import { OpeningPart } from '@/pages/Openings'
+import { Story } from '@/pages/Document'
 import { goTo, useNarrow } from '@/pages/parts'
 import { Player, type PlayerHandle } from '@/pages/Player'
 import { Scrapbook } from '@/pages/Scrapbook'
@@ -78,6 +79,8 @@ function Page({ page, shown }: { page: PagePath; shown: Shown }): JSX.Element {
   switch (page) {
     case './':
       return <ReviewPage review={shown} />
+    case 'story':
+      return <Story text={shown.story} />
     case 'scrapbook':
       return <Scrapbook shown={shown} />
     case 'foundations':

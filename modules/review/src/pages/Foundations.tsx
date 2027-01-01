@@ -1,49 +1,12 @@
-import { Fragment, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Document } from '@/pages/Document'
+import { documentId } from '@/pages/places'
 import { timeOf } from '@/pages/times'
 import { Row, StateName } from '@/pages/parts'
 import { SeenThing } from '@/pages/Thing'
 import { Viewable } from '@/pages/Viewable'
-import { actText, blocksOf, dayText, FATES } from '@/pages/words'
+import { actText, dayText, FATES } from '@/pages/words'
 import type { Fate, Review } from '@/view'
-
-/** Text in which "**" marks what is important. */
-const Marked = ({ text }: { text: string }): JSX.Element => (
-  <>
-    {text
-      .split('**')
-      .map((part, index) =>
-        index % 2 === 1 ? (
-          <b key={index}>{part}</b>
-        ) : (
-          <Fragment key={index}>{part}</Fragment>
-        )
-      )}
-  </>
-)
-
-const Document = ({ text }: { text: string }): JSX.Element => (
-  <div className="stack">
-    {blocksOf(text).map((block, index) => {
-      if (block.kind === 'list')
-        return (
-          <ul key={index} className="bullets text">
-            {block.items.map((item) => (
-              <li key={item}>
-                <Marked text={item} />
-              </li>
-            ))}
-          </ul>
-        )
-      return block.kind === 'heading' ? (
-        <h4 key={index}>{block.text}</h4>
-      ) : (
-        <p key={index} className="text">
-          <Marked text={block.text} />
-        </p>
-      )
-    })}
-  </div>
-)
 
 const FILTERS = ['chosen', 'not chosen', 'open'] as const
 
@@ -94,9 +57,23 @@ function Designs({ questions }: Pick<Review, 'questions'>): JSX.Element {
   )
 }
 
+/** Opens the document that the address names, whenever that changes. */
+function useNamedOpen(): void {
+  useEffect(() => {
+    const open = () => {
+      const named = document.getElementById(location.hash.slice(1))
+      if (named instanceof HTMLDetailsElement) named.open = true
+    }
+    open()
+    window.addEventListener('hashchange', open)
+    return () => window.removeEventListener('hashchange', open)
+  }, [])
+}
+
 /** What the video is built on, sorted by what it is about and not by time. */
 export function Foundations({ review }: { review: Review }): JSX.Element {
   const { agreed, acts, documents, assets, questions } = review
+  useNamedOpen()
   return (
     <>
       <div className="stack">
@@ -106,6 +83,21 @@ export function Foundations({ review }: { review: Review }): JSX.Element {
           chosen or not.
         </p>
       </div>
+      <section id="documents" className="stop part">
+        <h2>Documents</h2>
+        {documents.length === 0 && <p>None are listed yet.</p>}
+        <div>
+          {documents.map(({ name, note, text }, index) => (
+            <details key={name} id={documentId(index)} open={index === 0}>
+              <summary>
+                {name}
+                {note !== undefined && <span className="small">{note}</span>}
+              </summary>
+              <Document text={text} />
+            </details>
+          ))}
+        </div>
+      </section>
       <section id="locked" className="stop part">
         <h2>What is locked</h2>
         {agreed.length === 0 && <p>Nothing is locked yet.</p>}
@@ -150,21 +142,6 @@ export function Foundations({ review }: { review: Review }): JSX.Element {
             </div>
           </div>
         ))}
-      </section>
-      <section id="documents" className="stop part">
-        <h2>Documents</h2>
-        {documents.length === 0 && <p>None are listed yet.</p>}
-        <div>
-          {documents.map(({ name, note, text }, index) => (
-            <details key={name} open={index === 0}>
-              <summary>
-                {name}
-                {note !== undefined && <span className="small">{note}</span>}
-              </summary>
-              <Document text={text} />
-            </details>
-          ))}
-        </div>
       </section>
       <section id="assets" className="stop part">
         <h2>Assets</h2>

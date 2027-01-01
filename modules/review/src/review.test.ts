@@ -316,6 +316,17 @@ group('a review', () => {
     await expect(review()).rejects.toThrow('videocontrol-review init')
   })
 
+  it('has the story, if somebody has written it', async () => {
+    begin()
+    expect(await review()).not.toHaveProperty('story')
+    const rest = { documents: [], assets: [], designs: [] }
+    video.write('review/foundations.json', { story: 'story.md', ...rest })
+    video.write('story.md', 'Two people fall.')
+    expect(await review()).toMatchObject({ story: 'Two people fall.' })
+    video.write('review/foundations.json', { story: '../other.md', ...rest })
+    await expect(review()).rejects.toThrow('other.md')
+  })
+
   it('shows documents and pictures that lie in the project', async () => {
     begin()
     const name = { name: 'The boat', alt: 'A boat', picture: 'art/boat.PNG' }

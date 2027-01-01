@@ -2,7 +2,7 @@
 import { cameIn, heldIn } from '@/pages/Held'
 import type { MenuItem } from '@/pages/Menu'
 import { openingCount, openingId, openingTitle } from '@/pages/Openings'
-import { aboutItem, groupId, itemId, roundId } from '@/pages/places'
+import { aboutItem, documentId, groupId, itemId, roundId } from '@/pages/places'
 import type { PagePath } from '@/paths'
 import { openDecisions, waitingText } from '@/pages/Responses'
 import { commentsText } from '@/pages/words'
@@ -20,6 +20,9 @@ export function pagesFor(shown: Shown): readonly PageLink[] {
   const waits = shown.me.isDirector ? waitingText(shown) : ''
   return [
     { path: './', label: 'Review' },
+    ...(shown.story === undefined
+      ? []
+      : [{ path: 'story' as const, label: 'The story' }]),
     // Others do not hear of it while there is nothing for them
     ...(shown.me.isDirector || shown.scrapbook.length > 0
       ? [{ path: 'scrapbook' as const, label: 'Scrapbook' }]
@@ -37,10 +40,13 @@ export function pagesFor(shown: Shown): readonly PageLink[] {
   ]
 }
 
-const FOUNDATIONS: readonly MenuItem[] = [
+const foundationItems = ({ documents }: Shown): MenuItem[] => [
+  { id: 'documents', label: 'Documents' },
+  ...documents.map(({ name }, index) => ({
+    ...{ id: documentId(index), label: name, isInner: true },
+  })),
   { id: 'locked', label: 'What is locked' },
   { id: 'scenes', label: 'Acts and scenes' },
-  { id: 'documents', label: 'Documents' },
   { id: 'assets', label: 'Assets' },
   { id: 'designs', label: 'Every design we looked at' },
 ]
@@ -88,12 +94,14 @@ export function itemsOf(page: PagePath, shown: Shown): readonly MenuItem[] {
   switch (page) {
     case './':
       return reviewItems(shown)
+    case 'story':
+      return []
     case 'scrapbook':
       return shown.scrapbook.map((group) => ({
         ...{ id: groupId(group, shown), label: group.name },
       }))
     case 'foundations':
-      return FOUNDATIONS
+      return foundationItems(shown)
     case 'archive':
       return roundsInArchive(shown.rounds).map((round) => ({
         ...{ id: roundId(round), label: labelOf(round), note: round.title },

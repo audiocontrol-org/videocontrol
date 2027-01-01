@@ -49,6 +49,8 @@ export type PlannedAct = z.output<typeof actsShape>[number]
 export type PlannedScene = z.output<typeof sceneShape>
 
 const foundationsShape = z.strictObject({
+  /** The document with the story, which has a page of its own. */
+  story: text.optional(),
   documents: z.array(
     z.strictObject({ name: text, note: text.optional(), file: text })
   ),

@@ -59,6 +59,11 @@ async function clearOld(section: ReviewStore): Promise<void> {
   const now = await readNow(section)
   const kept = [now?.edition, now?.before].filter((one) => one != null)
   await clearOthers(section, KEYS.editions, kept)
+  const editions = await Promise.all(
+    kept.map((edition) => readEdition(section, edition))
+  )
+  const pieces = editions.flatMap((one) => Object.values(one?.pieces ?? {}))
+  await clearOthers(section, KEYS.contents, [...new Set(pieces.flat())])
   await clearFilms(section)
 }
 

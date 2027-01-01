@@ -32,6 +32,7 @@ export const aboutItem = ({ number }: Round, { id }: Item): About => ({
   ...{ type: 'item', round: number, item: id },
 })
 
+export const documentId = (index: number): string => `document-${index + 1}`
 export const groupId = (group: ScrapGroup, { scrapbook }: Review): string =>
   // The oldest keeps its number when new ones come
   `group-${scrapbook.length - scrapbook.indexOf(group)}`

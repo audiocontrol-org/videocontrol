@@ -7,9 +7,14 @@ const hex = (bytes: Uint8Array): string =>
 export const randomKey = (): string =>
   hex(crypto.getRandomValues(new Uint8Array(32)))
 
-export const hashOf = async (text: string): Promise<string> =>
+export const hashOf = async (
+  what: string | Uint8Array<ArrayBuffer>
+): Promise<string> =>
   hex(
     new Uint8Array(
-      await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+      await crypto.subtle.digest(
+        'SHA-256',
+        typeof what === 'string' ? new TextEncoder().encode(what) : what
+      )
     )
   )

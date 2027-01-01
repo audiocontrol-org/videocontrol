@@ -34,6 +34,7 @@ export const KEYS = {
   whose: 'whose',
   people: 'people/',
   editions: 'editions/',
+  contents: 'contents/',
   comments: 'comments/',
   presses: 'presses/',
   links: 'links/',

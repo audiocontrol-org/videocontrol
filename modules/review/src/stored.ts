@@ -1,7 +1,7 @@
 /** Gives the gate a review that was published into a store. */
 import { wholeOf, type Part, type StoredFile } from '@/answers'
 import { streamOf } from '@/bytes'
-import { PIECE, pieceKey, readEdition, type Now } from '@/editions'
+import { keyOfPiece, PIECE, readEdition, type Now } from '@/editions'
 import type { ReviewPlace } from '@/gate'
 import type { ReviewStore } from '@/store'
 import { shownComments, shownPresses, takingInto } from '@/written'
@@ -67,11 +67,11 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     : undefined,
   async file(id, edition) {
     if (!isOpen(seen.now, edition)) return undefined
-    const files = (await readEdition(seen.store, edition))?.files ?? {}
-    if (!Object.hasOwn(files, id)) return undefined
-    return fileInPieces(files[id], {
+    const found = await readEdition(seen.store, edition)
+    if (!found || !Object.hasOwn(found.files, id)) return undefined
+    return fileInPieces(found.files[id], {
       store: seen.store,
-      keyOf: (piece) => pieceKey(edition, id, piece),
+      keyOf: (piece) => keyOfPiece(found, { edition, id, piece }),
       mayGoOn: () => seen.mayGoOn(edition),
     })
   },

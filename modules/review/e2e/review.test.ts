@@ -210,6 +210,29 @@ group('the page', () => {
     await page.close()
   })
 
+  it('has a link to the story and to each document', async () => {
+    const page = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+    })
+    await page.goto(review.url)
+    await button(page, 'Contents').click()
+    await page.getByRole('link', { name: 'The story' }).click()
+    await page.getByRole('heading', { name: 'The story' }).waitFor()
+    expect(await page.getByRole('cell').allTextContents()).toContain(
+      'A color comes, and stays for a second'
+    )
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(wide).toBe(390)
+    await button(page, 'Contents').click()
+    await page.getByRole('link', { name: 'Foundations' }).click()
+    await page.getByText('Three colors.').waitFor()
+    expect(await page.getByText('Red, green, blue.').isVisible()).toBe(false)
+    await button(page, 'Contents').click()
+    await page.getByRole('link', { name: 'The words' }).click()
+    await page.getByText('Red, green, blue.').waitFor()
+    await page.close()
+  })
+
   it('says what is not there yet, and what is wrong', async () => {
     const begun = fakeVideo()
     begun.write('review/review.json', { title: 'Paper Boat' })

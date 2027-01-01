@@ -223,10 +223,11 @@ All but `id`, `name`, `scenes` and `says` can be left out:
 ]
 ```
 
-`foundations.json` has what the video is built on. A document is a text in Markdown. The page shows its headings, lists with bullets and bold words, and everything else as it is typed. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
+`foundations.json` has what the video is built on. A document is a text in Markdown. The page shows its headings, lists with bullets, tables and bold words, and everything else as it is typed. `story` names the document with the story, if there is one. It has a page and a link of its own, so leave it out of `documents`. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
 
 ```json foundations.json
 {
+  "story": "story.md",
   "documents": [
     { "name": "Brief", "note": "What the song is about", "file": "brief.md" }
   ],

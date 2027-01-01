@@ -135,6 +135,8 @@ export interface Review {
   map: readonly Area[]
   openings: readonly Opening[]
   agreed: readonly Agreed[]
+  /** In Markdown. Undefined as long as nobody has written it. */
+  story?: string
   documents: readonly { name: string; note: string | undefined; text: string }[]
   assets: readonly Picture[]
   questions: readonly Question[]

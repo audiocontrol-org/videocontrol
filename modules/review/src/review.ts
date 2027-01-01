@@ -304,6 +304,9 @@ export async function describe(folder: string): Promise<Described> {
             ?.shots[0]?.picture
       ),
       agreed: agreedIn(project),
+      ...(foundations.story !== undefined && {
+        story: await readDocument(folder, foundations.story),
+      }),
       documents: await Promise.all(
         foundations.documents.map(async ({ name, note, file }) => ({
           ...{ name, note },

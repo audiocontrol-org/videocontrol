@@ -22,12 +22,15 @@ const folder = mkdtempSync(join(tmpdir(), 'publish-'))
 afterAll(() => rmSync(folder, { recursive: true }))
 const film = join(folder, 'film')
 writeFileSync(film, new Uint8Array(2 * PIECE + 5).fill(7))
+/** Another film, so that it has to be sent. */
+const newer = join(folder, 'newer')
+writeFileSync(newer, new Uint8Array(2 * PIECE + 5).fill(8))
 const page = join(folder, 'index.html')
 writeFileSync(page, 'the review page')
 const pages = new Map([['index.html', page]])
-const described = (title = EMPTY.title, length = 30) => ({
+const described = (title = EMPTY.title, length = 30, path = film) => ({
   review: { ...EMPTY, title, length },
-  files: new Map([['video.mp4', film]]),
+  files: new Map([['video.mp4', path]]),
 })
 
 let place: FakePlace
@@ -99,15 +102,18 @@ describe('publish', () => {
   })
 
   it('takes a scrap away at once that guests do not see any more', async () => {
-    const files = new Map(['video.mp4', ...SHOWN].map((id) => [id, film]))
+    const files = new Map([
+      ['video.mp4', film],
+      ...SHOWN.map((id) => [id, newer] as const),
+    ])
     await put({ review: WITH_SCRAPS, files })
     const before = await shown()
+    const pieces = () => inside().list('contents/')
+    expect(await pieces()).toHaveLength(4)
     await put({ review: EMPTY, files: new Map([['video.mp4', film]]) })
     expect(await now()).toMatchObject({ before })
-    const keys = (await inside().list('editions/')).join('\n')
-    // What they watch is still there to the end
-    expect(keys).toContain(`${before}/files/video.mp4/0`)
-    expect(keys).not.toContain('scrap-boat')
+    // What they watch is still there to the end, and nothing else
+    expect(await pieces()).toHaveLength(2)
     const earlier = await readEdition(inside(), before ?? '')
     expect(Object.keys(earlier?.files ?? {})).toEqual(['video.mp4'])
     expect(JSON.stringify(earlier)).not.toContain('About boat')
@@ -118,8 +124,23 @@ describe('publish', () => {
     await put({ review: WITH_SCRAPS, files })
     const before = await shown()
     await put({ review: WITH_SCRAPS, files })
-    const keys = (await inside().list('editions/')).join('\n')
-    expect(keys).toContain(`${before}/files/scrap-boat.mp4/0`)
+    const earlier = await readEdition(inside(), before ?? '')
+    expect(Object.keys(earlier?.files ?? {})).toContain('scrap-boat.mp4')
+    expect(await inside().list('contents/')).toHaveLength(2)
+  })
+
+  it('sends nothing again, and removes what nobody can see any more', async () => {
+    await put()
+    const sent: string[] = []
+    place.kept.beforeWrite = (key) => void sent.push(key)
+    await put(described(undefined, 40))
+    expect(sent.filter((key) => key.includes(`/${BOAT}/contents/`))).toEqual([])
+    const first = await inside().list('contents/')
+    await put(described(undefined, 50, newer))
+    await put(described(undefined, 60, newer))
+    const left = await inside().list('contents/')
+    expect(left).toHaveLength(2)
+    expect(left.filter((key) => first.includes(key))).toEqual([])
   })
 
   it('says so if it is not known what people see', async () => {
@@ -158,10 +179,12 @@ describe('publish', () => {
     const first = await shown()
     place.gate = 'gate-2'
     place.kept.beforeWrite = async (key) => {
-      if (key.includes('/files/video.mp4/2'))
+      if (key.includes(`/${BOAT}/contents/`))
         throw new Error('The line is dead')
     }
-    await expect(put()).rejects.toThrow('People see "Paper Boat"')
+    await expect(put(described(undefined, 30, newer))).rejects.toThrow(
+      'People see "Paper Boat"'
+    )
     expect(await now()).toMatchObject({ edition: first })
     expect(await site()).toMatchObject({ gate: 'gate-2', isOpen: true })
   })
@@ -218,11 +241,13 @@ describe('publish', () => {
     await put()
     let isDone = false
     place.kept.beforeWrite = async (key) => {
-      if (!key.includes('/files/') || isDone) return
+      if (!key.includes('/contents/') || isDone) return
       isDone = true
       await withdraw(inside())
     }
-    await expect(put()).rejects.toThrow('withdrawn or published')
+    await expect(put(described(undefined, 30, newer))).rejects.toThrow(
+      'withdrawn or published'
+    )
     expect(await shown()).toBeNull()
   })
 
@@ -486,6 +511,7 @@ describe('takeAway', () => {
     place.kept.delete = remove
     await takeAway(sectionOf(place.store, BOAT))
     expect(await editions()).toEqual(new Set())
+    expect(await inside().list('contents/')).toEqual([])
     expect(await peopleIn(inside())).toHaveLength(1)
     await put()
     expect(await shown()).not.toBeNull()

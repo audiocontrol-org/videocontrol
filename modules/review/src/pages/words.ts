@@ -119,8 +119,21 @@ export const dayText = (at: string): string =>
 export type Block =
   | { kind: 'heading' | 'text'; text: string }
   | { kind: 'list'; items: readonly string[] }
+  | {
+      kind: 'table'
+      head: readonly string[]
+      rows: readonly (readonly string[])[]
+    }
 
-/** The headings, lists and paragraphs of a document in Markdown. */
+/** What is between the bars of a line in a table. */
+const cellsOf = (line: string): string[] =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.trim())
+
+/** The headings, lists, tables and paragraphs of a document in Markdown. */
 export function blocksOf(text: string): Block[] {
   return text
     .replace(/^---\r?\n[^]*?\n---\r?\n/, '')
@@ -130,6 +143,9 @@ export function blocksOf(text: string): Block[] {
       if (trimmed === '') return []
       const heading = /^#+\s+(.*)$/.exec(trimmed)
       if (heading) return [{ kind: 'heading', text: heading[1] }]
+      const [head, line, ...rows] = trimmed.split(/\r?\n/)
+      if (line !== undefined && /^\|[\s|:-]*-[\s|:-]*$/.test(line))
+        return [{ kind: 'table', head: cellsOf(head), rows: rows.map(cellsOf) }]
       if (!/^[-*] /.test(trimmed)) return [{ kind: 'text', text: trimmed }]
       const items = trimmed.split(/\n[-*] /).map((item) => item.trim())
       return [{ kind: 'list', items: [items[0].slice(2), ...items.slice(1)] }]
