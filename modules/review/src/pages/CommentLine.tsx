@@ -1,7 +1,7 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { clock } from '@/film/clock'
-import type { Responding } from '@/pages/responding'
-import { useSending, useTalking } from '@/pages/talking'
+import { momentOf, type Responding } from '@/pages/responding'
+import { useSending, useTalking, type Draft } from '@/pages/talking'
 import { LONGEST_TEXT } from '@/talk'
 
 /** One line that grows with what is written. */
@@ -20,10 +20,12 @@ export function CommentLine({
   // It stays, so that nothing below it moves away from a tap
   const [wasIn, setWasIn] = useState(false)
   const { text } = draft
-  const now = moments?.now
-  /** Where the video was when somebody began to write. */
-  const moment = draft.moment === undefined ? now : draft.moment
+  const moment = momentOf(draft, moments)
+  const keep = (next: Partial<Draft>) =>
+    change({ version: moments?.version, ...next })
   const isEmpty = text.trim() === ''
+  const isWriting = wasIn && (isIn || !isEmpty)
+  useEffect(() => onWriting?.(isWriting), [isWriting])
   useLayoutEffect(() => {
     const area = line.current
     if (!area) return
@@ -36,10 +38,7 @@ export function CommentLine({
     if (isEmpty || sending) return
     const answer = { about, kind: 'text', option: null, text } as const
     const timed = { ...answer, moment: moment ?? undefined }
-    if (!(await send(timed, draft.key))) return
-    clear()
-    // Whoever is still in it may write more
-    if (!isIn) onWriting?.(false)
+    if (await send(timed, draft.key)) clear()
   }
   return (
     <form
@@ -59,23 +58,14 @@ export function CommentLine({
             thumb === 'dislike' ? 'What would you change?' : 'Add a comment…'
           }
           value={text}
-          onChange={({ target }) =>
-            change({
-              text: target.value,
-              // It goes on with the video while nothing is written
-              moment:
-                target.value === '' && moment !== null ? undefined : moment,
-            })
-          }
+          // What is typed meanwhile would be neither sent nor kept
+          readOnly={sending}
+          onChange={({ target }) => keep({ text: target.value, moment })}
           onFocus={() => {
             setIn(true)
             setWasIn(true)
-            onWriting?.(true)
           }}
-          onBlur={() => {
-            setIn(false)
-            if (isEmpty) onWriting?.(false)
-          }}
+          onBlur={() => setIn(false)}
           onKeyDown={(event) => {
             const { key, shiftKey, nativeEvent } = event
             if (key !== 'Enter' || shiftKey || nativeEvent.isComposing) return
@@ -86,9 +76,11 @@ export function CommentLine({
         {moment !== undefined && (
           <button
             type="button"
-            className="solid time"
-            aria-pressed={moment !== null}
-            onClick={() => change({ moment: moment === null ? now : null })}
+            className={`solid time ${moment === null ? '' : 'dark'}`}
+            disabled={sending}
+            onClick={() =>
+              keep({ moment: moment === null ? moments?.now : null })
+            }
           >
             {moment === null ? 'No time' : `At ${clock(moment)}`}
           </button>

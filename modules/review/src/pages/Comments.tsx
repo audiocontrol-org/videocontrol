@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { clock } from '@/film/clock'
 import type { Moments } from '@/pages/responding'
 import { placeOfItem } from '@/pages/places'
-import { Picture } from '@/pages/parts'
+import { Picture, unfoldFor } from '@/pages/parts'
 import { useTalking, writerOf } from '@/pages/talking'
 import { labelOf } from '@/pages/words'
 import { answersTo } from '@/talk'
@@ -78,7 +78,9 @@ function AnswerOf({ round, item }: { round: Round; item: Item }): JSX.Element {
         <p className="answer-says">
           <b>The agent</b> {item.says}
         </p>
-        <a href={href}>{name}</a>
+        <a href={href} onClick={() => unfoldFor(href)}>
+          {name}
+        </a>
       </div>
     </div>
   )

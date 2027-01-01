@@ -53,7 +53,7 @@ it('gives what was said, the newest first', () => {
     comment(5, MIKA, OARS, { kind: 'nothing' }),
     comment(6, MIKA, OARS, back),
   ]
-  expect(wordsOf(all).map(({ id }) => id)).toEqual([3, 1])
+  expect(wordsOf(all).map(({ id }) => id)).toEqual([5, 3, 1])
 })
 
 it('keeps the others from somebody who took their thumb back', () => {

@@ -1,7 +1,13 @@
 /** What the thumbs, the line and the comments about one thing share. */
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import { talkAbout, useDraft, useSending, useTalking } from '@/pages/talking'
-import { thumbsOf, type Thumb } from '@/thumbs'
+import {
+  talkAbout,
+  useDraft,
+  useSending,
+  useTalking,
+  type Draft,
+} from '@/pages/talking'
+import { THUMBS, thumbsOf, type Thumb } from '@/thumbs'
 import type { About, Comment } from '@/view'
 
 /** What words about a video can name, and a way to get there. */
@@ -10,6 +16,20 @@ export interface Moments {
   now: number | undefined
   version: string
   goTo(moment: number): void
+}
+
+/**
+ * The time that a comment names. Null if it could name one and does not, and
+ * undefined if there is none.
+ */
+export function momentOf(
+  { text, moment, version }: Draft,
+  moments: Moments | undefined
+): number | null | undefined {
+  if (!moments) return undefined
+  if (text === '' && moment !== null) return moments.now
+  if (typeof moment === 'number' && version === moments.version) return moment
+  return moments.now === undefined ? undefined : null
 }
 
 export interface Responding {
@@ -47,7 +67,7 @@ export function useResponding(
   const { me } = talking
   const { comments, hidden } = talkAbout(talking, about)
   const people = thumbsOf(comments)
-  const own = (['like', 'dislike'] as const).find((thumb) =>
+  const own = THUMBS.find((thumb) =>
     people[thumb].some(({ id }) => id === me.id)
   )
   const { sending, problem, send } = useSending()
@@ -70,6 +90,7 @@ export function useResponding(
     else setAsked(true)
   }
   function press(thumb: Thumb): void {
+    if (sending) return
     const kind = thumb === own ? 'taken back' : thumb
     setPressed(kind)
     void send({ about, kind, option: null, text: '' }).then(() =>

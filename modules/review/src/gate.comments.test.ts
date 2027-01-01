@@ -130,6 +130,24 @@ describe('the gate and comments', () => {
     expect(kept.at(-1)).toMatchObject({ text: 'Late', moment: 30 })
   })
 
+  it('takes the second in which the video begins', async () => {
+    const begun = { ...REVIEW, video: { from: 12.4, to: 30, version: 'v' } }
+    const answer = await createGate({
+      login: { whoIs: async () => SAM },
+      place: { ...place, review: async () => begun },
+    })(
+      new Request(`${ORIGIN}/comments`, {
+        ...{ method: 'POST', headers: { origin: ORIGIN } },
+        body: JSON.stringify({
+          ...{ ...like, about: { type: 'video' }, kind: 'text', text: 'Now' },
+          ...{ version: 'v', moment: 12 },
+        }),
+      }),
+      ''
+    )
+    expect(answer.status).toBe(200)
+  })
+
   it('keeps nothing else', async () => {
     const refused = async (
       status: number,

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Responding } from '@/pages/responding'
-import { useTalking } from '@/pages/talking'
-import { listText, MOST_NAMES, someText } from '@/pages/words'
+import { useTalking, writerOf } from '@/pages/talking'
+import { KINDS, listText, MOST_NAMES, someText } from '@/pages/words'
+import { THUMBS } from '@/thumbs'
 import type { Comment } from '@/view'
 
 /** Who gave a thumb or chose a picture. A tap shows all, if there are many. */
@@ -14,9 +15,9 @@ export function Names({
   const [showsAll, setShowsAll] = useState(false)
   const isMe = ({ id }: Comment['by']) => id === me.id
   const names = [
-    ...people.filter(isMe).map(() => 'You'),
-    ...people.filter((one) => !isMe(one)).map(({ name }) => name),
-  ]
+    ...people.filter(isMe),
+    ...people.filter((one) => !isMe(one)),
+  ].map((by) => writerOf({ by }, me))
   if (names.length === 0) return null
   if (names.length <= MOST_NAMES)
     return <span className="names">{listText(names)}</span>
@@ -48,32 +49,27 @@ const Hand = ({ isDown }: { isDown: boolean }): JSX.Element => (
   </svg>
 )
 
-const LABELS = [
-  ...([
-    ['like', 'Thumbs up'],
-    ['dislike', 'Thumbs down'],
-  ] as const),
-]
-
 export function Thumbs({
   responding,
 }: {
   responding: Responding
 }): JSX.Element | null {
   const { title, people, thumb, press, sending, problem, mayWrite } = responding
-  const isEmpty = LABELS.every(([kind]) => people[kind].length === 0)
+  const isEmpty = THUMBS.every((kind) => people[kind].length === 0)
   if (!mayWrite && isEmpty) return null
   return (
     <div className="stack close">
       <div className="thumbs">
-        {LABELS.map(([kind, label]) => (
+        {THUMBS.map((kind) => (
           <div key={kind}>
             <button
               type="button"
               className="solid thumb"
-              aria-label={`${label}: ${title}`}
+              aria-label={`${KINDS[kind]}: ${title}`}
               aria-pressed={kind === thumb}
-              disabled={!mayWrite || sending}
+              disabled={!mayWrite}
+              // Disabled, it would lose the focus
+              aria-disabled={sending}
               onClick={() => press(kind)}
             >
               <Hand isDown={kind === 'dislike'} />

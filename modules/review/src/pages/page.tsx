@@ -20,6 +20,7 @@ import { shotId } from '@/pages/words'
 import { itemId } from '@/pages/places'
 import { Responses } from '@/pages/Responses'
 import { PATHS, type PagePath } from '@/paths'
+import { takingTurns } from '@/inTurn'
 import { roundsOnPage, versionIn } from '@/talk'
 import { EarlierRound, RoundPart } from '@/pages/Round'
 import {
@@ -131,22 +132,26 @@ function App({ first }: { first: Shown }): JSX.Element {
     if (location.hash !== '') goTo(location.hash.slice(1))
   }, [])
   const version = versionIn(shown)
+  // Or an earlier answer could come last, and what was pressed since would go
+  const [inTurn] = useState(takingTurns)
   const talking = {
     ...shown,
     send: async (answer: Answer, key: string) => {
       const { edition } = shown
-      const talk = await sendComment({ ...answer, version, edition, key })
+      const talk = await inTurn(() =>
+        sendComment({ ...answer, version, edition, key })
+      )
       setShown((before) => ({ ...before, ...talk }))
     },
     judge: async (key: string, passes: boolean) => {
-      const talk = await sendJudgement(key, passes)
+      const talk = await inTurn(() => sendJudgement(key, passes))
       setShown((before) => ({ ...before, ...talk }))
     },
     keep: async (scrap: string, isKept: boolean) =>
-      setShown(await sendKeeping(scrap, isKept)),
+      setShown(await inTurn(() => sendKeeping(scrap, isKept))),
     press: async (press: Press, mark: string) => {
       const { entry } = shown
-      setShown(await sendPress({ press, version, entry, mark }))
+      setShown(await inTurn(() => sendPress({ press, version, entry, mark })))
     },
   }
   return (

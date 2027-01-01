@@ -4,7 +4,7 @@ import { atOnce } from '@/atOnce'
 import { commentShape } from '@/comments'
 import { pressShape } from '@/decisions'
 import type { Taking } from '@/gate'
-import { HOLDS } from '@/screening'
+import { HOLDS, isWordless } from '@/screening'
 import { encode, hashOf, KEYS, readEntry, type ReviewStore } from '@/store'
 import { subjectOf } from '@/talk'
 import type { Comment, Pressing } from '@/view'
@@ -113,8 +113,6 @@ export const shownPresses = async (
       : []
   })
 
-/** A thumb and a choice have no words, and there is nothing to screen. */
-const isWordless = ({ text }: Pick<Comment, 'text'>): boolean => text === ''
 const MOST_IN_AN_HOUR = { words: 30, wordless: 120 }
 const HOUR = 60 * 60 * 1000
 
@@ -130,10 +128,10 @@ export const takingInto = (
     )
     const entry = entryOf(key)
     if (own.some((one) => one.key === entry)) return 'kept'
-    const wordless = isWordless(comment)
+    const wordless = isWordless(comment.text)
     const lately = own.filter(
       ({ value }) =>
-        isWordless(value) === wordless &&
+        isWordless(value.text) === wordless &&
         Date.now() - Date.parse(value.at) < HOUR
     )
     const most = MOST_IN_AN_HOUR[wordless ? 'wordless' : 'words']

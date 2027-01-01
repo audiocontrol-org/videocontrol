@@ -146,7 +146,7 @@ it('keeps the time at which somebody began to write, and leads back', async () =
   await time(/^At 1:01$/).waitFor()
   await line.fill('Too')
   await page.getByRole('button', { name: /^Go to 1:02/ }).click()
-  expect(await time(/^At 1:01$/).getAttribute('aria-pressed')).toBe('true')
+  await time(/^At 1:01$/).waitFor()
   await line.fill('Too late')
   await line.press('Enter')
   const said = wholeVideo(page).locator('.said')

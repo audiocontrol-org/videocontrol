@@ -136,9 +136,11 @@ it('says when somebody could not be logged out', async () => {
   await openMenu(page)
   review.site.store.answers = false
   await page.getByRole('button', { name: 'Log out' }).click()
-  await page.getByRole('alert').waitFor()
+  // The video may say as well that it cannot be loaded meanwhile
+  const alert = page.getByRole('alert').filter({ hasText: 'Try it again' })
+  await alert.waitFor()
   review.site.store.answers = true
-  expect(await page.getByRole('alert').isVisible()).toBe(true)
+  expect(await alert.isVisible()).toBe(true)
 })
 
 it('says when the login does not work', async () => {

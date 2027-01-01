@@ -1,6 +1,6 @@
 /** Who may read which comments, and which of them wait for an answer. */
 import { isInBook } from '@/scraps'
-import { byNewest, isAnswer, isThumb } from '@/thumbs'
+import { isAnswer, isLast, isThumb } from '@/thumbs'
 import type {
   About,
   Account,
@@ -55,12 +55,10 @@ export const standing = (comments: readonly Comment[]): readonly Comment[] =>
     const isSame = [isChoice, isThumb].find((isOne) => isOne(one))
     // Words still stand
     if (!isSame || one.text !== '') return true
-    return !comments.some(
-      (later) =>
-        byNewest(later, one) < 0 &&
-        isSame(later) &&
-        later.by.id === one.by.id &&
-        aboutKey(later.about) === aboutKey(one.about)
+    return isLast(
+      one,
+      comments,
+      (later) => isSame(later) && aboutKey(later.about) === aboutKey(one.about)
     )
   })
 

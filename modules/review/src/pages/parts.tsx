@@ -122,6 +122,12 @@ export function unfold(part: Element): void {
   if (folded) folded.open = true
 }
 
+/** For a link within the page. The browser goes there, but does not unfold it. */
+export function unfoldFor(href: string): void {
+  const part = document.getElementById(href.slice(href.indexOf('#') + 1))
+  if (part) unfold(part)
+}
+
 /** Brings a part of the page into view, for a keyboard as well. */
 export function goTo(id: string): void {
   const part = document.getElementById(id)

@@ -1,7 +1,7 @@
 /** Thumbs up and down, and the words beside them. */
 import type { Comment, Kind } from '@/view'
 
-const THUMBS = [...(['like', 'dislike'] as const)]
+export const THUMBS = [...(['like', 'dislike'] as const)]
 export type Thumb = (typeof THUMBS)[number]
 
 /** Whether it gives a thumb, or takes one back. */
@@ -18,20 +18,31 @@ export const byNewest = (one: Comment, other: Comment): number =>
 export const newestFirst = (comments: readonly Comment[]): readonly Comment[] =>
   [...comments].sort(byNewest)
 
+/** Whether the same person has said nothing later that replaces it. */
+export const isLast = (
+  one: Comment,
+  comments: readonly Comment[],
+  replaces: (later: Comment) => boolean
+): boolean =>
+  !comments.some(
+    (later) =>
+      byNewest(later, one) < 0 && later.by.id === one.by.id && replaces(later)
+  )
+
 /** Who gave which thumb to one thing. The last one of each person counts. */
 export function thumbsOf(
   comments: readonly Comment[]
 ): Readonly<Record<Thumb, readonly Comment['by'][]>> {
-  const last = new Map<string, Comment>()
-  for (const one of newestFirst(comments).filter(isThumb).reverse())
-    last.set(one.by.id, one)
+  const last = newestFirst(comments)
+    .filter((one) => isThumb(one) && isLast(one, comments, isThumb))
+    .reverse()
   const gave = (thumb: Thumb) =>
-    [...last.values()].filter(({ kind }) => kind === thumb).map(({ by }) => by)
+    last.filter(({ kind }) => kind === thumb).map(({ by }) => by)
   return { like: gave('like'), dislike: gave('dislike') }
 }
 
 /** Kinds from before there were thumbs, which say something by themselves. */
-const SAYING: readonly Kind[] = ['problem', 'idea', 'question']
+const SAYING: readonly Kind[] = ['problem', 'idea', 'question', 'nothing']
 
 /** What was said about one thing, the newest first. */
 export const wordsOf = (comments: readonly Comment[]): readonly Comment[] =>

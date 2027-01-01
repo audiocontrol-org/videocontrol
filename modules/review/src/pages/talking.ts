@@ -122,7 +122,9 @@ export interface Draft {
   text: string
   /** Null if it was left out. Without one, it is where the video is. */
   moment?: number | null
-  /** Made when somebody begins to write. */
+  /** The video that the time is from. */
+  version?: string
+  /** A new one for every change, because the gate takes each only once. */
   key?: string
 }
 const EMPTY: Draft = { text: '' }
@@ -141,7 +143,7 @@ export function useDraft(about: About) {
     draft,
     isBegun: draft.text !== '',
     change(next: Partial<Draft>) {
-      const changed = { ...draft, key: draft.key ?? randomKey(), ...next }
+      const changed = { ...draft, key: randomKey(), ...next }
       setDraft(changed)
       localStorage.setItem(key, JSON.stringify(changed))
     },

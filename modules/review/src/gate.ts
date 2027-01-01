@@ -117,10 +117,11 @@ async function answer(
   return sendNamed(shown, file, isFile ? FILE_TYPES : PAGE_TYPES, request)
 }
 
-/** Whether the review has what a comment is about, and offers its option. */
+/** Whether the video shows a time. Those of comments are whole seconds. */
 const shows = ({ video }: Review, moment: number): boolean =>
-  video !== undefined && video.from <= moment && moment <= video.to
+  video !== undefined && Math.floor(video.from) <= moment && moment <= video.to
 
+/** Whether the review has what a comment is about, and offers its option. */
 function isPossible(sent: Sent, review: Review): boolean {
   const { about, kind, option, moment } = sent
   // A page that was loaded before may show an earlier one

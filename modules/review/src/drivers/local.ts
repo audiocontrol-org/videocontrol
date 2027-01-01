@@ -39,6 +39,7 @@ import { listenerOf } from '@/http'
 import { findVideos, libraryOf, listVideos } from '@/library'
 import { readSettings } from '@/files'
 import { describe, type Described } from '@/review'
+import { takingTurns } from '@/inTurn'
 import { keepScrap } from '@/keepScrap'
 import { takeStills } from '@/stills'
 import { VIDEOS } from '@/videosHere'
@@ -95,13 +96,8 @@ export async function makeReview(folder: string): Promise<Described> {
 export function localPlace(folder: string, page: Files): ReviewPlace {
   let latest: Promise<Described> | undefined
   let reading: Promise<Described> | undefined
-  let writing: Promise<unknown> = Promise.resolve()
   /** One after the other, or one of two would be lost. */
-  const inTurn = <Result>(write: () => Promise<Result>): Promise<Result> => {
-    const written = writing.then(write)
-    writing = written.catch(() => undefined)
-    return written
-  }
+  const inTurn = takingTurns()
   return {
     comments: () => readComments(folder),
     // They are in the review at once
