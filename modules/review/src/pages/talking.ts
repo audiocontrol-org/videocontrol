@@ -1,5 +1,5 @@
 /** What was written, for all parts of the page, and a way to write. */
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
 import { randomKey } from '@/hash'
 import { aboutKey, isChoice } from '@/talk'
@@ -128,6 +128,8 @@ export interface Draft {
   key?: string
 }
 const EMPTY: Draft = { text: '' }
+/** Tells all lines about the same thing that it was sent. */
+const CLEARED = 'draft cleared'
 
 /** What was typed about one thing. The browser keeps it until it is sent. */
 export function useDraft(about: About) {
@@ -139,6 +141,13 @@ export function useDraft(about: About) {
     const kept = localStorage.getItem(key)
     return kept === null ? EMPTY : JSON.parse(kept)
   })
+  useEffect(() => {
+    const follow = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === key) setDraft(EMPTY)
+    }
+    addEventListener(CLEARED, follow)
+    return () => removeEventListener(CLEARED, follow)
+  }, [key])
   return {
     draft,
     isBegun: draft.text !== '',
@@ -148,8 +157,8 @@ export function useDraft(about: About) {
       localStorage.setItem(key, JSON.stringify(changed))
     },
     clear() {
-      setDraft(EMPTY)
       localStorage.removeItem(key)
+      dispatchEvent(new CustomEvent(CLEARED, { detail: key }))
     },
   }
 }

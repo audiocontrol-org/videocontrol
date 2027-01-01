@@ -5,7 +5,7 @@ import { openingCount, openingId, openingTitle } from '@/pages/Openings'
 import { aboutItem, documentId, groupId, itemId, roundId } from '@/pages/places'
 import type { PagePath } from '@/paths'
 import { openDecisions, waitingText } from '@/pages/Responses'
-import { commentsText } from '@/pages/words'
+import { commentsText, firstTitle } from '@/pages/words'
 import { hasWritten, roundsInArchive, roundsOnPage } from '@/talk'
 import type { Round, Shown } from '@/view'
 
@@ -76,7 +76,7 @@ function roundItems(round: Round, { me, comments }: Shown): MenuItem[] {
 function reviewItems(shown: Shown): MenuItem[] {
   const [newest, ...earlier] = roundsOnPage(shown.rounds)
   return [
-    { id: 'video', label: 'The video' },
+    { id: 'video', label: firstTitle(shown) },
     ...shown.openings.map((opening) => ({
       id: openingId(opening),
       label: openingTitle(opening),

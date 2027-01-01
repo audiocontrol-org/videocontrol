@@ -89,10 +89,42 @@ export const itemOf = (
     .find(({ number }) => number === about.round)
     ?.items.find(({ id }) => id === about.item)
 
-/** Whether something belongs to a round in the archive. */
+/** An item that shows how a scene will look, with its round. */
+export interface Still {
+  round: Round
+  item: Item
+}
+
+/**
+ * The stills of a scene that are not from the video. The newest round that has
+ * a picture of the scene has all that stand, so nothing is mixed.
+ */
+export function stillsOf(
+  rounds: readonly Round[],
+  scene: string
+): readonly Still[] {
+  const shown = rounds.map((round) =>
+    round.items
+      .filter(
+        ({ scenes, now, options }) =>
+          scenes.includes(scene) && now !== undefined && options.length === 0
+      )
+      .map((item) => ({ round, item }))
+  )
+  const newest = shown.filter((stills) => stills.length > 0).at(-1) ?? []
+  return newest.filter(({ item }) => item.shot === undefined)
+}
+
+/** Whether something is in the archive, and not in the storyboard either. */
 export const isOver = (about: About, rounds: readonly Round[]): boolean =>
   about.type === 'item' &&
-  roundsInArchive(rounds).some(({ number }) => number === about.round)
+  roundsInArchive(rounds).some(({ number }) => number === about.round) &&
+  !itemOf(rounds, about)?.scenes.some((scene) =>
+    stillsOf(rounds, scene).some(
+      ({ round, item }) =>
+        round.number === about.round && item.id === about.item
+    )
+  )
 
 /** Whether somebody has answered. A thumb that was taken back is no answer. */
 export const hasWritten = (

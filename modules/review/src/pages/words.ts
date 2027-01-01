@@ -27,6 +27,10 @@ export const STATE_ORDER: readonly SceneState[] = [
   ...(['locked', 'opened', 'review', 'sketched', 'planned'] as const),
 ]
 
+/** What the first part of the page shows: without a video, the scenes. */
+export const firstTitle = (review: Pick<Review, 'video' | 'acts'>): string =>
+  review.video || scenesOf(review).length === 0 ? 'The video' : 'The scenes'
+
 /** The heading above what was found, such as "Has to change". */
 export function foundText(found: Found): string {
   const text = found === 'made' ? 'made anew' : WORDS[found]

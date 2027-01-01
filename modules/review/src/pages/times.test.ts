@@ -46,7 +46,7 @@ describe('times of the song', () => {
 
 describe('videoText', () => {
   it('says which part of the song is there', () => {
-    expect(videoText({ video: undefined, length: 210 })).toContain('No video')
+    expect(videoText({ video: undefined, length: 210 })).toContain('no video')
     expect(videoText({ video, length: 210 })).toBe('1:00 to 1:30, of 3:30.')
     const start = { ...video, from: 0 }
     expect(videoText({ video: start, length: 210 })).toContain('first 1:30')

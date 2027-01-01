@@ -35,6 +35,7 @@ import { findScrap } from '@/scraps'
 import type { WrittenSeen } from '@/seenShape'
 import { knownOf, seenIn } from '@/showing'
 import { stillPath, timesIn } from '@/stills'
+import { stillsOf } from '@/talk'
 import { endingOf, endingsOf, PICTURE_TYPES } from '@/types'
 import type {
   Agreed,
@@ -289,6 +290,15 @@ export async function describe(folder: string): Promise<Described> {
       )
     },
   })
+  // A still can be there before the record knows of it
+  const withStills = finished.map((act) => ({
+    ...act,
+    scenes: act.scenes.map((scene) =>
+      scene.state === 'planned' && stillsOf(rounds, scene.name).length > 0
+        ? { ...scene, state: 'sketched' as const }
+        : scene
+    ),
+  }))
   const span = shown && spanOf(shown.version.pictures)
   return {
     review: {
@@ -296,7 +306,7 @@ export async function describe(folder: string): Promise<Described> {
       ...{ title, stage: stageOf(project), map: project.map },
       length: Math.max(scenes.at(-1)?.to ?? 0, span?.to ?? 0),
       video: span && { ...span, version: shown.version.name },
-      acts: finished,
+      acts: withStills,
       openings: openingsOf(
         project,
         (scene) =>
@@ -319,7 +329,7 @@ export async function describe(folder: string): Promise<Described> {
         knownOf(id, rounds, questions)
       ),
       rounds,
-      lockable: await lockableIn(folder, project, finished, shown?.version),
+      lockable: await lockableIn(folder, project, withStills, shown?.version),
       entry: project.entries.length,
     },
     files,

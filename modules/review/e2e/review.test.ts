@@ -245,7 +245,7 @@ group('the page', () => {
     begun.record()
     const early = await open(begun.folder)
     const page = await look(early.url)
-    await page.getByText('No video was kept yet.').waitFor()
+    await page.getByText('There is no video yet.').waitFor()
     await page.getByText('not agreed yet').waitFor()
     begun.write('review/acts.json', [{ scenes: [] }])
     await page.reload()

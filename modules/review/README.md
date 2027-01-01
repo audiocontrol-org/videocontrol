@@ -172,7 +172,11 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`rounds.json` has the rounds, the oldest first. Add new ones at the end and keep those before, because comments name them by their number. The page shows the newest one above the storyboard and the one before folded away below it. Older ones are in the archive, where nobody answers any more. A round in which the director still has to decide something stays on the page. An item says what changed and why, or what was not done:
+`rounds.json` has the rounds, the oldest first. Add new ones at the end and keep those before, because comments name them by their number. The page shows the newest one above the storyboard and the one before folded away below it. Older ones are in the archive, where nobody answers any more. A round in which the director still has to decide something stays on the page.
+
+**As long as the video does not show a scene, the page shows its stills:** every item with a `sketch` that names the scene, from the newest round that has one. They stand in the storyboard, and without a video also at the top of the page. People can answer them there as long as they stand, also after their round is in the archive. If you draw one still of a scene again, put the others that still hold into the same round.
+
+An item says what changed and why, or what was not done:
 
 - `id` stays as it is, because comments name it.
 - `scenes` is empty if it is about the whole video.

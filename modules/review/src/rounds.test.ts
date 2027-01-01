@@ -199,3 +199,16 @@ it('takes scraps for designs, and knows from there what became of them', async (
   expect(two.fate).toBe('not chosen')
   expect([other.fate, other.namedIn]).toEqual([undefined, undefined])
 })
+
+it('makes a scene sketched once there is a still of it', async () => {
+  const statesWith = async (...items: object[]) => {
+    video.write('review/rounds.json', [round(...items)])
+    const { acts } = (await describe(video.folder)).review
+    return acts.flatMap((act) => act.scenes.map(({ state }) => state))
+  }
+  const words = item('words', { scenes: ['Intro'] })
+  expect(await statesWith(words)).toEqual(['planned', 'planned'])
+  const sketch = picture('torn')
+  const still = item('still', { scenes: ['Intro'], sketch })
+  expect(await statesWith(still)).toEqual(['sketched', 'planned'])
+})
