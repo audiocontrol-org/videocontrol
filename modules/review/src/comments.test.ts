@@ -58,9 +58,13 @@ it('refuses what is no comment', () => {
     sent({ kind: 'choice' }),
     sent({ option: 'Torn' }),
     sent({ kind: 'text', text: ' \u200b\n' }),
+    sent({ kind: 'dislike', text: 'Why?' }),
+    sent({ kind: 'taken back', text: 'Why?' }),
     'like',
   ])
     expect(() => readSent(wrong)).toThrow('The comment')
   expect(readSent(sent({ text: 'a'.repeat(LONGEST_TEXT) })).kind).toBe('like')
   expect(readSent(sent({ kind: 'text', text: 'Why?' })).text).toBe('Why?')
+  expect(readSent(sent({ kind: 'dislike' })).kind).toBe('dislike')
+  expect(readSent(sent({ kind: 'taken back' })).kind).toBe('taken back')
 })

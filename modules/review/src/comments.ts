@@ -67,5 +67,8 @@ export function readSent(value: unknown): Sent {
   if (sent.kind === 'text' && text === '') {
     throw new Error('The comment says nothing')
   }
+  if (['dislike', 'taken back'].includes(sent.kind) && text !== '') {
+    throw new Error('The comment is a thumb, and its words come on their own')
+  }
   return { ...sent, text }
 }

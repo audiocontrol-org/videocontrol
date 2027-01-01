@@ -161,7 +161,9 @@ export function blocksOf(text: string, name?: string): Block[] {
 }
 
 export const KINDS: Record<Kind, string> = {
-  like: 'I like this',
+  like: 'Thumbs up',
+  dislike: 'Thumbs down',
+  'taken back': 'Took their thumb back',
   problem: 'This does not work for me',
   idea: 'An idea',
   question: 'A question',
