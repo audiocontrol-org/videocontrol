@@ -106,7 +106,8 @@ export async function makerOf(
   const letters = await Promise.all(
     Object.entries(fonts).map(async ([name, path]) => [
       name,
-      await fingerprintOf(animationFilePath(animationFile, path)),
+      // The page says it better if a font is missing
+      await ifThere(fingerprintOf(animationFilePath(animationFile, path))),
     ])
   )
   return JSON.stringify([browser, code.sort(), letters])
