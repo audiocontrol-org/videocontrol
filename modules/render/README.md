@@ -260,7 +260,7 @@ Positions are always in a space that is 1280 wide, whatever the size of the vide
 - `paper.glowingDisc` puts a round, bright sheet where the lamp is.
 - The last value of `paper.begin` is a whole number. The grain of the paper moves a little each time it changes, as if hands had touched the paper.
 
-To change something over time, use `between(time, from, to)`. It goes from 0 to 1 with a soft start and end. `stepped(time, 12)` makes things move only 12 times a second.
+To change something over time, use `between(time, from, to)`. It goes from 0 to 1 with a soft start and end. `stepped(time, 12)` makes things move only 12 times a second. Pictures of the same sheets are then drawn once, which makes rendering faster: pass everything that the paper shows the stepped time, also the last value of `paper.begin`.
 
 ## A printed page and glass
 
