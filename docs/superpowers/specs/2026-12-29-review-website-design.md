@@ -120,7 +120,7 @@ The owner looked at designs of these pages on 2026-12-29 and decided:
 - **Every round says which scenes it is about,** with a small copy of that bar, on the review page, in the archive and where the director decides. Each item in a round names its scenes too.
 - **One lane, until work is done in parallel.** The map has a second lane only when the director decides to work on two things at the same time. It joins the main line again when that work is done. How that looks is not designed yet.
 - **A menu stays in view.** It lists what is on the page, shows where one is, and which items still need an answer. On a phone it opens from a bar at the top.
-- **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. "Nothing to add" is an answer too. Afterwards the comments of each item can be folded away and opened again.
+- **People see what others wrote about an item only after they have answered it themselves,** so that they do not influence each other. Until then the page says who has answered. A thumb is an answer too. Whoever takes it back and has written nothing has not answered. Afterwards the two newest comments of each item show, and all of them if somebody wants to.
 - **The storyboard and the video lead to each other.** Each shot has a way to the video at that time, and the video shows which shot is seen and leads back to it. Shots that a round is about lead to that item, and the item leads to the video.
 
 - **Ideas have a place of their own.** The page "Scrapbook" holds what is not part of the video, and nothing in it counts as decided. Everybody who is invited sees it, but for what the director keeps to themselves, and they do not hear of that. The [design of the scrapbook](2026-12-31-scrapbook-design.md) says more.
@@ -239,12 +239,13 @@ The owner decided on 2026-12-29 that whatever people have to say comes in here a
 ### 1. A structured form
 
 - **A decision is a button and not a text:** yes, no, or one of the options of a proposal. The gate accepts only answers that the round really offers. Such an answer cannot carry an instruction.
-- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and has a kind, a text or both. The kinds are "I like this", "this does not work for me", "an idea", "a question" and "nothing to add". Nobody has to choose one to write something.
+- **A comment says what it is about** (a shot, an answer, an element, a scene, the whole video) and is a thumb up, a thumb down or a text. One tap sends a thumb, and another one takes it back. The last thumb of each person counts. The [plan for quick responses](../plans/2026-12-31-quick-responses.md) says why. Comments from before have a kind, such as "an idea", and keep it.
+- **Words about the whole video can name a time of the song.** The gate takes only a time that the shown version has. The time leads there as long as that version is shown.
 - **Text only,** at most 4,000 characters. There are no files, invisible and control characters are removed, and nothing opens links that are in it.
 
 ### 2. The gate
 
-Only invited people who are logged in can write, only while comments are open, and only so many in an hour. `videocontrol-review close` stops all of it at once.
+Only invited people who are logged in can write, only while comments are open, and only so many in an hour: 30 comments with words, and 120 thumbs or choices. `videocontrol-review close` stops all of it at once.
 
 ### 3. Screening
 
@@ -252,7 +253,7 @@ Only invited people who are logged in can write, only while comments are open, a
 
 What this costs:
 
-- **Others see a comment later:** only once it was fetched and has passed. The director sees all of them on the page at once.
+- **Others see words later:** only once they were fetched and have passed. A thumb or a choice has no words, so there is nothing to screen, and others see it at once. The director sees all of them on the page at once.
 - **Text that was not screened reaches the director's computer.** The command hands it to the model and to nothing else, and never prints it or writes it into the project. That is a rule in our code and no wall: an agent with all permissions could get at it.
 
 How it works:

@@ -12,17 +12,23 @@ export function SceneBar({
   review,
   chosen,
   time,
+  marks,
   choose,
 }: {
   review: Review
   chosen: Scene | undefined
   time: number
+  /** The times that comments are about. */
+  marks: readonly number[]
   choose(scene: Scene): void
 }): JSX.Element {
   const { acts } = review
+  const placeAt = (when: number) => `${shareAt(scenesOf(review), when) * 100}%`
   const named = acts.some(({ name }) => name !== null)
   return (
-    <div className={`acts ${named ? 'acts-named' : ''}`}>
+    <div
+      className={`acts ${named ? 'acts-named' : ''} ${marks.length > 0 ? 'acts-marked' : ''}`}
+    >
       {acts.map((act, index) => (
         <div
           key={index}
@@ -51,10 +57,18 @@ export function SceneBar({
           </div>
         </div>
       ))}
+      {marks.map((mark, index) => (
+        <span
+          key={index}
+          aria-hidden="true"
+          className="mark"
+          style={{ left: placeAt(mark) }}
+        />
+      ))}
       <div
         aria-hidden="true"
         className="playhead"
-        style={{ left: `${shareAt(scenesOf(review), time) * 100}%` }}
+        style={{ left: placeAt(time) }}
       />
     </div>
   )

@@ -111,7 +111,7 @@ From then on, those who are invited can answer online as on your own computer, a
 
 - **You** see every comment at once on the page "Responses", also those that are held, with the reason. There you let them through or keep them back, as long as others can write.
 - **Your agent** gets only what has passed. Of the others it hears how many there are and what they are about, but not what they say.
-- **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before.
+- **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before. A thumb or a choice has no words, so others see it at once.
 
 Without the command `claude`, or while it does not answer, nothing passes by itself, and you decide about each comment.
 
@@ -292,7 +292,7 @@ What is locked, what is open again and what was found come from the record of `v
 
 ## What people wrote
 
-People respond to an item of a round, a shot, a scene or the whole video. They choose a kind of response, write their own words, or do both. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. In the archive, everybody can read everything. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
+People respond to an item of a round, a shot, a scene or the whole video. A thumb up or down takes one tap, and another one takes it back. They can write as well, and what they write about the whole video can name its time (`moment`, in seconds of the song). **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. In the archive, everybody can read everything. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
 
 ```bash
 pnpm exec videocontrol-review comments

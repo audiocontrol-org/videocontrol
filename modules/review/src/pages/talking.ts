@@ -120,6 +120,8 @@ export const choiceOf = (
 
 export interface Draft {
   text: string
+  /** Null if it was left out. Without one, it is where the video is. */
+  moment?: number | null
   /** Made when somebody begins to write. */
   key?: string
 }

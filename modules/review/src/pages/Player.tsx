@@ -4,6 +4,7 @@ import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
 import { latestAt, placeIn, startIn, timeOf, videoText } from '@/pages/times'
 import { scenesOf, shotsOf } from '@/scenes'
 import {
+  goTo,
   Picture,
   ItemLinks,
   StateName,
@@ -12,6 +13,7 @@ import {
   useFileUrl,
 } from '@/pages/parts'
 import { Respond } from '@/pages/Respond'
+import { talkAbout, useTalking } from '@/pages/talking'
 import { SceneBar } from '@/pages/SceneBar'
 import { actText, STATE_ORDER, STATES } from '@/pages/words'
 import type { Review, Scene, Shot } from '@/view'
@@ -123,6 +125,10 @@ export function Player({
     }
   })
 
+  const { comments } = talkAbout(useTalking(), { type: 'video' })
+  const marks = comments.flatMap(({ moment, version }) =>
+    moment !== undefined && version === video?.version ? [moment] : []
+  )
   const width = `max(100%, ${scenes.length * SCENE_WIDTH}px)`
   return (
     <section id="video" className="stop stack" tabIndex={-1}>
@@ -167,6 +173,7 @@ export function Player({
               review={review}
               chosen={scene}
               time={time}
+              marks={marks}
               choose={(one) => {
                 film.pause()
                 goToPart(one)
@@ -208,9 +215,22 @@ export function Player({
         </div>
       )}
       {video && (
-        <div className="stack close">
+        <div id="whole-video" className="stack close">
           <h4>The whole video</h4>
-          <Respond about={{ type: 'video' }} title="The whole video" isOpen />
+          <Respond
+            about={{ type: 'video' }}
+            title="The whole video"
+            isOpen
+            moments={{
+              now: film.hasBegun ? Math.floor(time) : undefined,
+              version: video.version,
+              goTo(moment) {
+                setChosen(undefined)
+                film.goTo(placeIn(video, moment))
+                goTo('video')
+              },
+            }}
+          />
         </div>
       )}
     </section>

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { clock } from '@/film/clock'
+import type { Moments } from '@/pages/responding'
 import { placeOfItem } from '@/pages/places'
 import { Picture } from '@/pages/parts'
 import { useTalking, writerOf } from '@/pages/talking'
@@ -6,19 +8,48 @@ import { labelOf } from '@/pages/words'
 import { answersTo } from '@/talk'
 import type { Account, Comment, Item, Round } from '@/view'
 
+/** The time that words are about. It leads there in the video that it is from. */
+function Moment({
+  comment: { moment, version },
+  moments,
+}: {
+  comment: Comment
+  moments: Moments | undefined
+}): JSX.Element | null {
+  if (moment === undefined) return null
+  const time = clock(moment)
+  if (moments?.version !== version) return <span className="time">{time} </span>
+  return (
+    <>
+      <button
+        type="button"
+        className="moment time"
+        aria-label={`Go to ${time}`}
+        onClick={() => moments.goTo(moment)}
+      >
+        {time}
+      </button>{' '}
+    </>
+  )
+}
+
 /** What somebody said, or which thumb they gave. */
 export function Said({
   comment,
   me,
+  moments,
 }: {
   comment: Comment
   me: Account
+  moments?: Moments
 }): JSX.Element {
   const { text, waits, by } = comment
   const label = labelOf(comment)
   return (
     <div className="text said">
-      <b>{writerOf(comment, me)}</b> {label}
+      <b>{writerOf(comment, me)}</b>{' '}
+      <Moment comment={comment} moments={moments} />
+      {label}
       {label !== '' && text !== '' && <br />}
       {text}
       {waits && by.id === me.id && !me.isDirector && (
@@ -59,9 +90,11 @@ const AT_FIRST = 2
 /** What was said about one thing, and what became of it. */
 export function Comments({
   words,
+  moments,
 }: {
   /** The newest first. */
   words: readonly Comment[]
+  moments: Moments | undefined
 }): JSX.Element | null {
   const { me, rounds } = useTalking()
   const [showsAll, setShowsAll] = useState(false)
@@ -71,7 +104,7 @@ export function Comments({
       <ul>
         {words.slice(0, showsAll ? undefined : AT_FIRST).map((comment) => (
           <li key={comment.id}>
-            <Said comment={comment} me={me} />
+            <Said comment={comment} me={me} moments={moments} />
             {answersTo(rounds, comment.id).map(({ round, item }) => (
               <AnswerOf
                 key={`${round.number} ${item.id}`}

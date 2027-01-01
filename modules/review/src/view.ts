@@ -221,6 +221,8 @@ export interface Answer {
   kind: Kind
   option: string | null
   text: string
+  /** The second of the song that words about the whole video are about. */
+  moment?: number
 }
 
 /** What the page sends. */

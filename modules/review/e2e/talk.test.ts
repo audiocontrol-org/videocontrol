@@ -2,8 +2,9 @@
 import { rmSync } from 'node:fs'
 import type { Page as OpenReview } from '@videocontrol/command'
 import { chromium, type Browser, type Page } from 'playwright'
-import { afterAll, beforeAll, expect, it } from 'vitest'
+import { afterAll, beforeAll, expect, it, vi } from 'vitest'
 import { comment, OARS, person, SAM } from '@/comments.fakes'
+import { readComments } from '@/commentsFile'
 import { COLORS, coloredVideo } from '@/e2e/colors'
 import { open } from '@/e2e/open'
 import type { FakeVideo } from '@/review.fakes'
@@ -126,4 +127,69 @@ it('puts all of it below the picture, and the text beside it', async () => {
   expect(wide.thumbs.x).toBe(wide.picture.x)
   expect(wide.line.y).toBeGreaterThan(wide.thumbs.y)
   expect(wide.said.x).toBe(wide.picture.x)
+})
+
+const atPlace = (page: Page) =>
+  page
+    .locator('video')
+    .evaluate((player: HTMLVideoElement) => player.currentTime)
+const wholeVideo = (page: Page) => page.locator('#whole-video')
+
+it('keeps the time at which somebody began to write, and leads back', async () => {
+  const page = await look(1360)
+  const line = wholeVideo(page).getByRole('textbox')
+  const time = (name: RegExp) =>
+    wholeVideo(page).getByRole('button', { name, exact: true })
+  // Nobody is at a time yet
+  expect(await time(/^At /).count()).toBe(0)
+  await page.getByRole('button', { name: /^Go to 1:01/ }).click()
+  await time(/^At 1:01$/).waitFor()
+  await line.fill('Too')
+  await page.getByRole('button', { name: /^Go to 1:02/ }).click()
+  expect(await time(/^At 1:01$/).getAttribute('aria-pressed')).toBe('true')
+  await line.fill('Too late')
+  await line.press('Enter')
+  const said = wholeVideo(page).locator('.said')
+  await said.getByText('Too late').waitFor()
+  expect((await readComments(video.folder)).at(-1)).toMatchObject({
+    ...{ text: 'Too late', moment: 61 },
+  })
+  // The next one is about where the video is then
+  await time(/^At 1:02$/).waitFor()
+  expect(await page.locator('.mark').count()).toBe(1)
+  await said.getByRole('button', { name: 'Go to 1:01' }).click()
+  await vi.waitFor(async () => expect(await atPlace(page)).toBeCloseTo(1.01, 1))
+
+  // A tap leaves it out
+  await line.fill('All of it')
+  await time(/^At 1:01$/).click()
+  await time(/^No time$/).waitFor()
+  await line.press('Enter')
+  await said.getByText('All of it').waitFor()
+  expect((await readComments(video.folder)).at(-1)?.moment).toBeUndefined()
+  expect(await page.locator('.mark').count()).toBe(1)
+  await page.close()
+})
+
+it('leads to no time of another version, nor tells of one that is hidden', async () => {
+  const words = { kind: 'text', version: 'version-0' } as const
+  const before = await readComments(video.folder)
+  const late = before.find(({ text }) => text === 'Too late')
+  const about = { type: 'video' } as const
+  video.write('review/comments.json', [
+    ...before.filter(({ about }) => about.type !== 'video'),
+    comment(20, MANY[0], about, { ...words, text: 'Old', moment: 61 }),
+    { ...late, id: 21, by: { id: 'ana', name: 'Ana', isDirector: false } },
+  ])
+  const page = await look(1360)
+  await wholeVideo(page).getByText('have answered').waitFor()
+  expect(await page.locator('.mark').count()).toBe(0)
+  await wholeVideo(page)
+    .getByRole('button', { name: /^Thumbs up/ })
+    .click()
+  const old = wholeVideo(page).locator('.said', { hasText: 'Old' })
+  expect(await old.innerText()).toContain('1:01')
+  expect(await old.getByRole('button').count()).toBe(0)
+  expect(await page.locator('.mark').count()).toBe(1)
+  await page.close()
 })

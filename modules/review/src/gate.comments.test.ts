@@ -119,6 +119,17 @@ describe('the gate and comments', () => {
     expect(kept).toHaveLength(6)
   })
 
+  it('takes a time that the video shows', async () => {
+    const at = (moment: number) =>
+      send({
+        ...{ ...like, about: { type: 'video' }, kind: 'text', text: 'Late' },
+        moment,
+      })
+    expect((await at(31)).status).toBe(409)
+    expect((await at(30)).status).toBe(200)
+    expect(kept.at(-1)).toMatchObject({ text: 'Late', moment: 30 })
+  })
+
   it('keeps nothing else', async () => {
     const refused = async (
       status: number,

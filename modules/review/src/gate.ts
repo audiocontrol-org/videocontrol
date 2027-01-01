@@ -118,13 +118,16 @@ async function answer(
 }
 
 /** Whether the review has what a comment is about, and offers its option. */
+const shows = ({ video }: Review, moment: number): boolean =>
+  video !== undefined && video.from <= moment && moment <= video.to
+
 function isPossible(sent: Sent, review: Review): boolean {
-  const { about, kind, option } = sent
+  const { about, kind, option, moment } = sent
   // A page that was loaded before may show an earlier one
   if (sent.version !== versionIn(review)) return false
   switch (about.type) {
     case 'video':
-      return !isChoice(sent)
+      return !isChoice(sent) && (moment === undefined || shows(review, moment))
     case 'scene':
       return (
         !isChoice(sent) &&

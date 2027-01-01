@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task by task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Status:** planned. Nothing is built.
+**Status:** built. The owner has not tried it yet.
 
 **Goal:** responding on the review site takes one tap: thumbs up or down, a comment line that is always there, and answers below the comments.
 

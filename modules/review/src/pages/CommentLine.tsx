@@ -1,11 +1,12 @@
 import { useLayoutEffect, useState } from 'react'
+import { clock } from '@/film/clock'
 import type { Responding } from '@/pages/responding'
 import { useSending, useTalking } from '@/pages/talking'
 import { LONGEST_TEXT } from '@/talk'
 
 /** One line that grows with what is written. */
 export function CommentLine({
-  responding: { about, title, thumb, line, drafting },
+  responding: { about, title, thumb, line, drafting, moments },
   onWriting,
 }: {
   responding: Responding
@@ -16,7 +17,12 @@ export function CommentLine({
   const { draft, change, clear } = drafting
   const { sending, problem, send } = useSending()
   const [isIn, setIn] = useState(false)
+  // It stays, so that nothing below it moves away from a tap
+  const [wasIn, setWasIn] = useState(false)
   const { text } = draft
+  const now = moments?.now
+  /** Where the video was when somebody began to write. */
+  const moment = draft.moment === undefined ? now : draft.moment
   const isEmpty = text.trim() === ''
   useLayoutEffect(() => {
     const area = line.current
@@ -29,14 +35,15 @@ export function CommentLine({
   async function submit(): Promise<void> {
     if (isEmpty || sending) return
     const answer = { about, kind: 'text', option: null, text } as const
-    if (!(await send(answer, draft.key))) return
+    const timed = { ...answer, moment: moment ?? undefined }
+    if (!(await send(timed, draft.key))) return
     clear()
     // Whoever is still in it may write more
     if (!isIn) onWriting?.(false)
   }
   return (
     <form
-      className="line"
+      className={`line ${moment === undefined ? '' : 'line-timed'}`}
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
@@ -52,9 +59,17 @@ export function CommentLine({
             thumb === 'dislike' ? 'What would you change?' : 'Add a comment…'
           }
           value={text}
-          onChange={({ target }) => change({ text: target.value })}
+          onChange={({ target }) =>
+            change({
+              text: target.value,
+              // It goes on with the video while nothing is written
+              moment:
+                target.value === '' && moment !== null ? undefined : moment,
+            })
+          }
           onFocus={() => {
             setIn(true)
+            setWasIn(true)
             onWriting?.(true)
           }}
           onBlur={() => {
@@ -68,6 +83,16 @@ export function CommentLine({
             void submit()
           }}
         />
+        {moment !== undefined && (
+          <button
+            type="button"
+            className="solid time"
+            aria-pressed={moment !== null}
+            onClick={() => change({ moment: moment === null ? now : null })}
+          >
+            {moment === null ? 'No time' : `At ${clock(moment)}`}
+          </button>
+        )}
         {!isEmpty && (
           <button type="submit" className="solid dark" disabled={sending}>
             {problem === undefined ? 'Send' : 'Send again'}
@@ -77,7 +102,7 @@ export function CommentLine({
       {problem !== undefined && (
         <p role="alert">{problem}. Your words are still here.</p>
       )}
-      {isLoggedIn && (isIn || !isEmpty) && (
+      {isLoggedIn && (wasIn || !isEmpty) && (
         <p className="small">
           An AI model from Anthropic reads comments first, to keep out what is
           not about the video.

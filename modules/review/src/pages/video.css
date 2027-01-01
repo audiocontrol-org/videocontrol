@@ -65,6 +65,19 @@
   background: var(--light);
   box-shadow: 0 0 0 1.5px var(--ink);
 }
+.acts-marked {
+  margin-bottom: 14px;
+}
+.mark {
+  position: absolute;
+  bottom: -18px;
+  width: 8px;
+  height: 8px;
+  margin-left: -2px;
+  border-radius: 4px;
+  background: var(--light);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
 .acts-named .playhead {
   top: 24px;
 }

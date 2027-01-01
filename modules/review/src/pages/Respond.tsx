@@ -3,7 +3,11 @@ import type { ReactNode } from 'react'
 import { CommentLine } from '@/pages/CommentLine'
 import { Comments } from '@/pages/Comments'
 import type { Place } from '@/pages/places'
-import { useResponding, type Responding } from '@/pages/responding'
+import {
+  useResponding,
+  type Moments,
+  type Responding,
+} from '@/pages/responding'
 import { useTalking } from '@/pages/talking'
 import { Thumbs } from '@/pages/Thumbs'
 import { Viewable } from '@/pages/Viewable'
@@ -70,7 +74,7 @@ export function Talk({
           {me.mayWrite && ' You see it after your own answer.'}
         </p>
       )}
-      <Comments words={words} />
+      <Comments words={words} moments={responding.moments} />
     </div>
   )
 }
@@ -79,15 +83,17 @@ export function Respond({
   about,
   title,
   isOpen = false,
+  moments,
   onWriting,
 }: {
   about: About
   title: string
   /** Whether the line is there from the beginning. */
   isOpen?: boolean
+  moments?: Moments
   onWriting?(writing: boolean): void
 }): JSX.Element {
-  const responding = useResponding(about, title, { isOpen })
+  const responding = useResponding(about, title, { isOpen, moments })
   return (
     <div className="stack respond">
       <Thumbs responding={responding} />

@@ -49,6 +49,19 @@ it('takes out what cannot be seen, and nothing else', () => {
   )
 })
 
+it('takes a time only with words about the whole video', () => {
+  const late = { about: { type: 'video' }, kind: 'text', text: 'Too late' }
+  expect(readSent(sent({ ...late, moment: 96 })).moment).toBe(96)
+  expect(readSent(sent(late)).moment).toBeUndefined()
+  for (const wrong of [
+    sent({ ...late, moment: -1 }),
+    sent({ ...late, moment: 1.5 }),
+    sent({ ...late, about: OARS, moment: 96 }),
+    sent({ about: late.about, moment: 96 }),
+  ])
+    expect(() => readSent(wrong)).toThrow('The comment')
+})
+
 it('refuses what is no comment', () => {
   for (const wrong of [
     sent({ by: { id: 'robin', name: 'Robin', isDirector: true } }),

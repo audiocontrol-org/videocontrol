@@ -4,6 +4,14 @@ import { talkAbout, useDraft, useSending, useTalking } from '@/pages/talking'
 import { thumbsOf, type Thumb } from '@/thumbs'
 import type { About, Comment } from '@/view'
 
+/** What words about a video can name, and a way to get there. */
+export interface Moments {
+  /** Where the video is. Undefined until somebody has begun to watch. */
+  now: number | undefined
+  version: string
+  goTo(moment: number): void
+}
+
 export interface Responding {
   about: About
   /** What it is about, for those who do not see the page. */
@@ -21,6 +29,7 @@ export interface Responding {
   line: RefObject<HTMLTextAreaElement>
   drafting: ReturnType<typeof useDraft>
   isOpen: boolean
+  moments: Moments | undefined
   /** Opens the line and goes into it. */
   write(): void
 }
@@ -28,7 +37,11 @@ export interface Responding {
 export function useResponding(
   about: About,
   title: string,
-  { isOver = false, isOpen: isOpenAtFirst = true } = {}
+  {
+    isOver = false,
+    isOpen: isOpenAtFirst = true,
+    moments,
+  }: { isOver?: boolean; isOpen?: boolean; moments?: Moments } = {}
 ): Responding {
   const talking = useTalking()
   const { me } = talking
@@ -66,7 +79,17 @@ export function useResponding(
   }
   const shown = pressed ?? own
   return {
-    ...{ about, title, comments, hidden, people, press, sending, problem },
+    ...{
+      about,
+      title,
+      moments,
+      comments,
+      hidden,
+      people,
+      press,
+      sending,
+      problem,
+    },
     // What was begun is not hidden
     ...{ line, drafting, isOpen: isOpen || drafting.isBegun, write },
     mayWrite: me.mayWrite && !isOver,

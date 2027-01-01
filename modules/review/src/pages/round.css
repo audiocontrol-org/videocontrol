@@ -147,6 +147,13 @@ button.names {
   color: var(--ink);
   resize: none;
 }
+.line-timed > div {
+  flex-wrap: wrap;
+}
+/* Beside both buttons there is no room to write on a phone */
+.line-timed textarea {
+  flex-basis: 260px;
+}
 .line .solid {
   min-height: 47px;
 }
@@ -163,6 +170,14 @@ button.names {
   font-size: 16px;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+.moment {
+  border: 0;
+  margin: -10px 0;
+  padding: 10px 0;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .answer {
   display: flex;
