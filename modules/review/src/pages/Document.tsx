@@ -16,16 +16,18 @@ const Marked = ({ text }: { text: string }): JSX.Element => (
   </>
 )
 
-/** A text in Markdown. Its headings are as large as the place for it asks. */
+/** A text in Markdown, below its `name`. */
 export const Document = ({
   text,
+  name,
   heading: Heading = 'h4',
 }: {
   text: string
+  name: string
   heading?: 'h2' | 'h4'
 }): JSX.Element => (
   <div className="stack">
-    {blocksOf(text).map((block, index) => {
+    {blocksOf(text, name).map((block, index) => {
       if (block.kind === 'list')
         return (
           <ul key={index} className="bullets text">
@@ -43,7 +45,9 @@ export const Document = ({
               <thead>
                 <tr>
                   {block.head.map((cell, column) => (
-                    <th key={column}>{cell}</th>
+                    <th key={column}>
+                      <Marked text={cell} />
+                    </th>
                   ))}
                 </tr>
               </thead>
@@ -73,14 +77,14 @@ export const Document = ({
 )
 
 /** The story has a page of its own, because all that is made starts from it. */
+const STORY = 'The story'
 export const Story = ({ text }: { text: string | undefined }): JSX.Element => (
   <div className="stack">
-    <h1>The story</h1>
+    <h1>{STORY}</h1>
     {text === undefined ? (
       <p>Nobody has written it yet.</p>
     ) : (
-      // The page has its name already
-      <Document text={text.replace(/^\s*# .*/, '')} heading="h2" />
+      <Document text={text} name={STORY} heading="h2" />
     )}
   </div>
 )

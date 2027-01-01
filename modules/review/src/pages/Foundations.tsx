@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Document } from '@/pages/Document'
 import { documentId } from '@/pages/places'
 import { timeOf } from '@/pages/times'
@@ -57,23 +57,9 @@ function Designs({ questions }: Pick<Review, 'questions'>): JSX.Element {
   )
 }
 
-/** Opens the document that the address names, whenever that changes. */
-function useNamedOpen(): void {
-  useEffect(() => {
-    const open = () => {
-      const named = document.getElementById(location.hash.slice(1))
-      if (named instanceof HTMLDetailsElement) named.open = true
-    }
-    open()
-    window.addEventListener('hashchange', open)
-    return () => window.removeEventListener('hashchange', open)
-  }, [])
-}
-
 /** What the video is built on, sorted by what it is about and not by time. */
 export function Foundations({ review }: { review: Review }): JSX.Element {
   const { agreed, acts, documents, assets, questions } = review
-  useNamedOpen()
   return (
     <>
       <div className="stack">
@@ -93,7 +79,7 @@ export function Foundations({ review }: { review: Review }): JSX.Element {
                 {name}
                 {note !== undefined && <span className="small">{note}</span>}
               </summary>
-              <Document text={text} />
+              <Document text={text} name={name} />
             </details>
           ))}
         </div>

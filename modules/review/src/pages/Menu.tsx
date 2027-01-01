@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PageLink } from '@/pages/contents'
+import { unfold } from '@/pages/parts'
 import type { PagePath } from '@/paths'
 
 export interface MenuItem {
@@ -70,6 +71,11 @@ export function Menu({
                   key={id}
                   className={isInner ? 'menu-inner' : undefined}
                   href={`#${id}`}
+                  // The browser goes there, but does not unfold it
+                  onClick={() => {
+                    const part = document.getElementById(id)
+                    if (part) unfold(part)
+                  }}
                   aria-current={id === inView ? 'true' : undefined}
                 >
                   {name}

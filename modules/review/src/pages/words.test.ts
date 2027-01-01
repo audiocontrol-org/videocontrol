@@ -70,6 +70,21 @@ describe('blocksOf', () => {
     ])
   })
 
+  it('leaves out a title that the page has already, and no other', () => {
+    const [name, rest] = ['The story', '# Act 1\n\nThey fall.']
+    expect(blocksOf(`---\na: b\n---\n# the story\n${rest}`, name)).toEqual(
+      blocksOf(rest)
+    )
+    expect(blocksOf(rest, name)).toEqual(blocksOf(rest))
+  })
+
+  it('reads a table right below a line of text', () => {
+    expect(blocksOf('In short:\n| A |\n| - |\n| b |')).toEqual([
+      { kind: 'text', text: 'In short:' },
+      { kind: 'table', head: ['A'], rows: [['b']] },
+    ])
+  })
+
   it('reads a table, and takes a line with a bar for what it is', () => {
     expect(
       blocksOf(

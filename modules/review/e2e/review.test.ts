@@ -230,6 +230,12 @@ group('the page', () => {
     await button(page, 'Contents').click()
     await page.getByRole('link', { name: 'The words' }).click()
     await page.getByText('Red, green, blue.').waitFor()
+    // Also if the address names it already
+    await page.getByText('The words').last().click()
+    await page.getByText('Red, green, blue.').waitFor({ state: 'hidden' })
+    await button(page, 'Contents').click()
+    await page.getByRole('link', { name: 'The words' }).click()
+    await page.getByText('Red, green, blue.').waitFor()
     await page.close()
   })
 

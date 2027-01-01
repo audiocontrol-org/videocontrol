@@ -240,11 +240,12 @@ details > div {
   text-align: left;
   vertical-align: top;
 }
-.table :is(th, td):not(:last-child) {
+.table th {
   white-space: nowrap;
 }
-.table td:last-child {
-  min-width: 200px;
+.table td {
+  /* As wide as "0:00 to 0:35", and wider where there is room */
+  min-width: 7.5em;
 }
 summary .small {
   font-weight: 400;

@@ -191,7 +191,7 @@ describe('the page of the scrapbook', () => {
   it('is in the menu, with the newest group first', async () => {
     const page = await look()
     const menu = page.getByRole('navigation', { name: 'Contents' })
-    const [, ...links] = await menu.getByRole('link').allInnerTexts()
+    const [, , ...links] = await menu.getByRole('link').allInnerTexts()
     expect(links.slice(0, 4)).toEqual([
       ...['Scrapbook', 'Films', 'Thoughts', 'Foundations'],
     ])

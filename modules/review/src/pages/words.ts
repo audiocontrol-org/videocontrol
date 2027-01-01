@@ -133,11 +133,14 @@ const cellsOf = (line: string): string[] =>
     .split('|')
     .map((cell) => cell.trim())
 
-/** The headings, lists, tables and paragraphs of a document in Markdown. */
-export function blocksOf(text: string): Block[] {
-  return text
+/**
+ * The headings, lists, tables and paragraphs of a document in Markdown, without
+ * a title that is the same as `name`.
+ */
+export function blocksOf(text: string, name?: string): Block[] {
+  const blocks = text
     .replace(/^---\r?\n[^]*?\n---\r?\n/, '')
-    .split(/\r?\n\s*\r?\n|(?<=^#.*)\r?\n/m)
+    .split(/\r?\n\s*\r?\n|(?<=^#.*)\r?\n|(?<=^[^|\n].*)\r?\n(?=\|)/m)
     .flatMap((part): Block[] => {
       const trimmed = part.trim()
       if (trimmed === '') return []
@@ -150,6 +153,11 @@ export function blocksOf(text: string): Block[] {
       const items = trimmed.split(/\n[-*] /).map((item) => item.trim())
       return [{ kind: 'list', items: [items[0].slice(2), ...items.slice(1)] }]
     })
+  const [first] = blocks
+  const isNamed =
+    first?.kind === 'heading' &&
+    first.text.toLowerCase() === name?.toLowerCase()
+  return isNamed ? blocks.slice(1) : blocks
 }
 
 export const KINDS: Record<Kind, string> = {
