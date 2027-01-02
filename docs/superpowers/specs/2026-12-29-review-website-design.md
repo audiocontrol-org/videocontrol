@@ -365,6 +365,8 @@ The store must not show old entries, and `set` must not overwrite what somebody 
 
 A store gives no parts of an entry, so files lie in it in pieces of 1 MB. An answer to a player ends with the piece in which it begins, and before each further piece of a longer answer the gate looks again whether the person may still have it.
 
+Since January 2027, files can lie at a public place instead, with addresses that nobody can guess. The [design for that](2027-01-01-files-at-cloudflare-design.md) says what becomes public then. Without that setting, all of this holds as it is written here.
+
 **What is published is an edition:** a copy of the description and its files that never changes, with an id of its own that is part of the address of each file. For each video, one entry in the store says which edition is shown, which one came before and can still be watched to the end, and whether comments are open. One entry for the whole place says which gate may answer, and whether it has passed. Each change of such an entry says which one it has read, and fails if there is another by now. Only closing always wins.
 
 **The commands reach the store through the gate,** with a key that was made on the director's computer and stays there. The gate knows only its hash, so what is deployed holds no secret. So everybody who changes something sees the same store with the same promises, and no key to the whole account is needed.

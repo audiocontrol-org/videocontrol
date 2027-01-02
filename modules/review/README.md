@@ -75,12 +75,57 @@ pnpm exec videocontrol-review invite --email sam@example.com --name "Sam"
 **For the next video, only step 4 and `publish` are left.** Each video has its own people, comments, versions and link for friends, and all commands but `withdraw --everything` concern the video whose folder you are in. Whoever is invited to several logs in once, gets a list of them, and changes between them in the menu. Nobody hears of a video that they are not invited to.
 
 - **`publish` tries to get in without an invitation,** before and after it shows the video, and to get from one video into another. If that works anywhere, it closes all videos at the site, because they share the login, and says what it found. The others come back with the next `publish` that finds nothing. If only the line breaks, it takes just this video offline. Whatever goes wrong, it says what people see now. This takes a few minutes, and longest when there is a new login.
-- **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out at once.
-- **`withdraw`** takes the video offline at once and deletes it there. `withdraw --everything` does it for all videos at the site. Those who are invited stay so, and what people wrote is kept, for the next time. If you give its name to another video then, or another title to this one, those invitations and what was written are removed, so invite people again. Before that, `publish` makes sure that all that passed was fetched.
+- **`people`** lists who is invited and who has logged in, and says if friends have a link. **`remove --email sam@example.com`** shuts somebody out of the review at once.
+- **`withdraw`** takes the review offline at once and deletes it there. `withdraw --everything` does it for all videos at the site. Those who are invited stay so, and what people wrote is kept, for the next time. If you give its name to another video then, or another title to this one, those invitations and what was written are removed, so invite people again. Before that, `publish` makes sure that all that passed was fetched.
 - **What people see does not change** until you publish again. The version before stays, so that nobody is interrupted while they watch. Only after an update of this package or a change of `ways` nobody can watch any of the videos for a few minutes, because the new login is tried first. If your videos are in several repositories, use the same version of this package in all of them, or each `publish` puts its own login there.
 - **The key to the site** is in `~/.config/videocontrol/keys` on your computer, and never in the project. Whoever has it can do everything with all videos there. To publish from another computer, copy it there. If it is lost, only deleting the site at Netlify closes them.
 
 **What it costs:** Netlify's free plan has [300 credits a month](https://docs.netlify.com/manage/accounts-and-billing/billing/billing-for-credit-based-plans/how-credits-work/) (looked up in December 2026). Sending 1 GB takes 20 of them, and putting a new login there takes 15. That happens the first time, and after an update of this package or a change of `ways`. So a video of 100 MB can be watched about 140 times a month. Uploads and tests count as well. When the credits are used up, Netlify pauses all sites of the account until the next month.
+
+### Faster videos with Cloudflare
+
+Netlify is made for pages, and not for large files. Videos, pictures and sounds can come from [Cloudflare R2](https://developers.cloudflare.com/r2/) instead, while the page, the login and all that people write stay at Netlify.
+
+**These files are public then, so decide first if that is all right:**
+
+- Whoever has the address of a video, a picture or a sound can open it without logging in. Nobody can guess an address, and only those who can see the review or have the link for friends are told. But they can pass it on.
+- This includes the pictures of the storyboard and everything in the scrapbook that is published, with words that are part of a picture. What you keep to yourself is not sent.
+- Comments, decisions, documents and all other text of the review stay behind the login.
+- `remove` shuts somebody out of the review at once, but they can still open files whose addresses they kept.
+- `withdraw` deletes the files, and `unshare` deletes what only the link showed. Copies at Cloudflare can last up to a day after that.
+
+You need a domain that Cloudflare manages, in the same account. Then:
+
+1. Make a bucket at Cloudflare, under "R2 object storage", such as `my-videos`. Use it for nothing else.
+2. In the settings of the bucket, under "Custom Domains", add an address of your domain that is not in use, such as `files.example.com`. Wait until it says "Active". Leave the "Public Development URL" off: it is slow and meant for tests.
+3. On the overview of R2, choose "Manage" beside "API Tokens", and create a token with the permission "Object Read & Write" for this bucket only. Cloudflare shows its two values once.
+4. Write them into the file `~/.config/videocontrol/keys/r2-my-videos.json`, which has the name of the bucket in its name, and run `chmod 600` on it. Never put them into the project or into a conversation with an agent:
+
+   ```json
+   { "accessKeyId": "...", "secretAccessKey": "..." }
+   ```
+
+5. Add `files` to the file that describes the place. The id of the account is on the overview of R2:
+
+   ```json
+   {
+     "driver": "netlify",
+     "site": "my-videos",
+     "ways": ["google", "github"],
+     "files": {
+       "at": "r2",
+       "account": "0123456789abcdef0123456789abcdef",
+       "bucket": "my-videos",
+       "address": "https://files.example.com"
+     }
+   }
+   ```
+
+6. Run `publish` for each video. The first time, it puts a new login there, so nobody can watch any of the videos for a few minutes. A link for friends from before goes on working, but its video still comes from Netlify. Make a new one to change that.
+
+`publish` opens some of the new files at their addresses before it shows anything. If that does not work, people go on seeing what they saw before. If you take `files` out again, withdraw the videos first, so that their files are deleted.
+
+**What it costs:** sending files costs nothing. The first 10 GB that lie there are free, and each further GB costs [about 2 cents a month](https://developers.cloudflare.com/r2/pricing/) (looked up in January 2027). So are the first 10 million requests for files in a month.
 
 ### Show the video to friends
 
@@ -91,13 +136,13 @@ pnpm exec videocontrol-review share --version 4944850bc923
 pnpm exec videocontrol-review unshare
 ```
 
-`share` prints the address of a page with the title and the video, and `unshare` ends it at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the video first, even if nobody is invited.
+`share` prints the address of a page with the title and the video, and `unshare` ends that page at once. You choose the version, by the name that `videocontrol-project keep` gave it. It does not have to be the newest one. Publish the video first, even if nobody is invited.
 
 - **Whoever has the link can watch the video, and can keep a copy.** Friends can pass it on, and you do not see who has it. The page asks search engines not to list it, and gives the link to no other website.
-- **Whenever somebody watches, it counts** towards [what Netlify sends for you](#show-it-to-others), so think about that before you post the link where many see it.
+- **Whenever somebody watches, it counts** towards [what Netlify sends for you](#show-it-to-others), so think about that before you post the link where many see it. [Videos at Cloudflare](#faster-videos-with-cloudflare) hardly count there.
 - **Nothing on the page tells of the review,** only its address can: it has the name of your site and the name of the video.
 - **What friends see does not change** when you publish again. For another version, end the link and make a new one. There is one link at a time, and `share` prints the same one again for the same version.
-- **`withdraw` ends the link as well,** and a new one has to be made afterwards. Somebody who is watching at that moment gets no more of the video than what their browser has loaded already.
+- **`withdraw` ends the link as well,** and a new one has to be made afterwards. Somebody who is watching at that moment gets no more of the video than what their browser has loaded already, unless the files are [at Cloudflare](#faster-videos-with-cloudflare).
 
 ### Let others write
 

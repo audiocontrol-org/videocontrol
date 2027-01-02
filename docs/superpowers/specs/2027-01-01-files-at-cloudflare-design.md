@@ -1,6 +1,6 @@
 # Files of a review at Cloudflare R2, and a better player
 
-Date: 2027-01-01. The owner approved it on 2027-01-02. The [plan](../plans/2027-01-02-files-at-cloudflare.md) covers the files. The player gets a plan of its own after that.
+Date: 2027-01-01. The owner approved it on 2027-01-02. The [plan](../plans/2027-01-02-files-at-cloudflare.md) covers the files, which are built but were not tried at a real place yet. The player gets a plan of its own after that.
 
 ## Why
 
@@ -33,12 +33,12 @@ It has failed if any words of a review can be read without the login, or if some
 
 ## Approaches
 
-| Approach | For | Against |
-| --- | --- | --- |
-| **A. Signed links to a private bucket** | No domain needed. Links end by themselves | Keys to R2 at Netlify, and nothing comes from Cloudflare's cache |
-| **B. A Worker in front of the bucket** | Files are cached, and access can end soon | A second program to install, update and try |
+| Approach                                                     | For                                                      | Against                                                                     |
+| ------------------------------------------------------------ | -------------------------------------------------------- | --------------------------------------------------------------------------- |
+| **A. Signed links to a private bucket**                      | No domain needed. Links end by themselves                | Keys to R2 at Netlify, and nothing comes from Cloudflare's cache            |
+| **B. A Worker in front of the bucket**                       | Files are cached, and access can end soon                | A second program to install, update and try                                 |
 | **C. A public bucket, with addresses that nobody can guess** | The least code, no keys at Netlify, and files are cached | Whoever has the address of a file can open it. Needs a domain at Cloudflare |
-| **Cloudflare Stream** | Makes the resolutions itself | Costs by the minute, and Cloudflare chooses the quality of the picture |
+| **Cloudflare Stream**                                        | Makes the resolutions itself                             | Costs by the minute, and Cloudflare chooses the quality of the picture      |
 
 **C**, because the files need no protection. That follows from what the owner said about the video. That it also holds for pictures and sounds is our proposal.
 
