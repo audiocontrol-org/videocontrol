@@ -1,6 +1,6 @@
 # Files of a review at Cloudflare R2, and a better player
 
-Date: 2027-01-01. Waits for the approval of the owner.
+Date: 2027-01-01. The owner approved it on 2027-01-02. The [plan](../plans/2027-01-02-files-at-cloudflare.md) covers the files. The player gets a plan of its own after that.
 
 ## Why
 
