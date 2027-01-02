@@ -70,8 +70,8 @@ const driver = (from = program) =>
     ask: async (request) => answers(request),
     wait: async () => undefined,
   })
-const connect = (changed = {}, from = program) =>
-  driver(from).connect({ ...settings, ...changed }, async () => KEY)
+const connect = (changed = {}, from = program, files?: string) =>
+  driver(from).connect({ ...settings, ...changed }, async () => KEY, files)
 
 it('deploys the gate, and nothing that is private', async () => {
   const place = await connect()
@@ -187,4 +187,13 @@ it('refuses settings that it does not understand', async () => {
   ])
     await expect(connect(changed)).rejects.toThrow('describes the place')
   expect(commands).toEqual([])
+})
+
+it('tells the gate where files are, and is another gate then', async () => {
+  const place = await connect({}, program, 'https://files.test')
+  await place.install()
+  expect(deployed['netlify/edge-functions/review.js']).toContain(
+    '"files":"https://files.test"'
+  )
+  expect(place.gate).not.toBe((await connect()).gate)
 })

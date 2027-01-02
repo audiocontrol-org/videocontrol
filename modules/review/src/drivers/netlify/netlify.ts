@@ -81,7 +81,7 @@ async function inBase64(
 
 export const netlifyDriver = (outside: Outside): ReviewDriver => ({
   name: 'netlify',
-  async connect(given, keyOf) {
+  async connect(given, keyOf, files) {
     const { site, ways } = readShape(
       settingsShape,
       given,
@@ -103,7 +103,7 @@ export const netlifyDriver = (outside: Outside): ReviewDriver => ({
 
     const key = await keyOf(site)
     const parts = {
-      ...{ keyHash: await hashOf(key), ways },
+      ...{ keyHash: await hashOf(key), ways, files },
       door: await inBase64(program.door),
     }
     const code = await readFile(program.gate, 'utf8')

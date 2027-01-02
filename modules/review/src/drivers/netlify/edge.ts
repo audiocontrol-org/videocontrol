@@ -11,13 +11,15 @@ import { createOnlineGate } from '@/online'
 import { pagesIn } from '@/pagesIn'
 import { answerStore, knowsKey } from '@/storeOver'
 
-const { gate, keyHash, ways, door } = z
+const { gate, keyHash, ways, door, files } = z
   .strictObject({
     gate: z.string(),
     keyHash: z.string(),
     ways: z.array(wayShape),
     /** The files of the page to log in, in Base64. */
     door: z.record(z.string(), z.string()),
+    /** Where the files of reviews are, if they are not in the store. */
+    files: z.string().optional(),
   })
   .parse(Reflect.get(globalThis, 'videocontrolReview'))
 
@@ -57,6 +59,7 @@ export default async function answer(
       store,
       service,
       gate,
+      files,
       page: pagesIn(store, gate),
       door: async (name) => doorFiles.get(name),
     },

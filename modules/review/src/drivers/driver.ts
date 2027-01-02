@@ -25,9 +25,12 @@ export interface ReviewDriver {
   /**
    * Checks the settings, and that the service can be used. Changes nothing.
    * `keyOf` gives the key that the gate has to know, by the name of the site.
+   * `files` is the address that pages load files of reviews from, if the gate
+   * does not have them.
    */
   connect(
     settings: unknown,
-    keyOf: (site: string) => Promise<string>
+    keyOf: (site: string) => Promise<string>,
+    files?: string
   ): Promise<OnlinePlace>
 }

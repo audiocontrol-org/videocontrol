@@ -14,12 +14,12 @@ export interface FakeFiles extends PublicFiles {
   answers: boolean
 }
 
-export function fakeFiles(): FakeFiles {
+export function fakeFiles(address = 'https://files.test'): FakeFiles {
   const reach = () => {
     if (!files.answers) throw new Error('The bucket does not answer')
   }
   const files: FakeFiles = {
-    ...{ address: 'https://files.test', kept: new Map(), sent: [] },
+    ...{ address, kept: new Map(), sent: [] },
     ...{ beforePut: () => undefined, answers: true },
     async put(key, path, type) {
       reach()

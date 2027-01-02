@@ -464,3 +464,24 @@ it('tells where files are only to somebody who is in', async () => {
     expect(await answer.text()).not.toContain('files.test')
   }
 })
+
+describe('what a page may load', () => {
+  const policyAt = async (files: string | undefined, path: string) =>
+    (await fakeSite(undefined, undefined, files).ask(path)).headers.get(
+      'content-security-policy'
+    )
+  const OWN =
+    "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+
+  it('is only what comes from the gate', async () => {
+    expect(await policyAt(undefined, '/boat/')).toBe(OWN)
+  })
+
+  it('is also a picture, film or sound from one more address', async () => {
+    const files = 'https://files.test'
+    for (const path of ['/boat/', '/boat/watch/abc', '/'])
+      expect(await policyAt(files, path)).toBe(
+        `${OWN}; img-src 'self' ${files}; media-src 'self' ${files}`
+      )
+  })
+})

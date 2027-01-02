@@ -53,9 +53,15 @@ export async function showIn(
 }
 
 /** A gate with a store and a login service. Nothing is published yet. */
-export function fakeSite(pages = fakePages, service = fakeLogin()) {
+export function fakeSite(
+  pages = fakePages,
+  service = fakeLogin(),
+  files?: string
+) {
   const store = fakeStore()
-  const gate = createOnlineGate({ store, service, gate: GATE, ...pages })
+  const gate = createOnlineGate({
+    ...{ store, service, files, gate: GATE, ...pages },
+  })
   const ask = (path: string, init: RequestInit = {}) =>
     gate(new Request(`${ORIGIN}${path}`, init), '')
   const post = (path: string, body: unknown, headers: HeadersInit = {}) =>

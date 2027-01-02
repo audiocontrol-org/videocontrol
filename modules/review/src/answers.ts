@@ -35,6 +35,19 @@ export const HEADERS = {
   'X-Robots-Tag': 'noindex',
 }
 
+const POLICY = 'Content-Security-Policy'
+
+/** Lets a page load pictures, films and sounds from one more address. */
+export function loadingFrom(response: Response, files: string): Response {
+  const own = response.headers.get(POLICY)
+  if (own === null) return response
+  const headers = new Headers(response.headers)
+  const both = `'self' ${files}`
+  headers.set(POLICY, `${own}; img-src ${both}; media-src ${both}`)
+  const { status, statusText } = response
+  return new Response(response.body, { status, statusText, headers })
+}
+
 export const say = (status: number, text: string): Response =>
   new Response(text, {
     status,

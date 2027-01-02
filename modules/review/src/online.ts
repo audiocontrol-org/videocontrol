@@ -9,6 +9,7 @@ import { readShape } from '@videocontrol/project'
 import {
   bodyOf,
   HEADERS,
+  loadingFrom,
   LOG_IN_FIRST,
   refuseOthers,
   say,
@@ -46,6 +47,8 @@ export interface OnlineSite {
   page: Files
   /** The files of the page to log in, for everybody. */
   door: Files
+  /** Where the files of reviews are, if they are not in the store. */
+  files?: string
 }
 
 const NOT_NOW = 'The login does not work at the moment'
@@ -98,7 +101,7 @@ async function enter(
 }
 
 export function createOnlineGate(site: OnlineSite): Gate {
-  const { store, service, gate, page, door } = site
+  const { store, service, gate, page, door, files } = site
 
   /** What holds here. Undefined if another gate has taken over. */
   async function siteNow() {
@@ -257,7 +260,7 @@ export function createOnlineGate(site: OnlineSite): Gate {
     return createGate({ login, place, tell })(own, from)
   }
 
-  return async (request, from) => {
+  const answerOrRefuse: Gate = async (request, from) => {
     try {
       return await answer(request, from)
     } catch {
@@ -266,5 +269,9 @@ export function createOnlineGate(site: OnlineSite): Gate {
       const page = splitPath(pathname)?.rest ?? pathname
       return refuse(request, PAGES.includes(page), 503)
     }
+  }
+  return async (request, from) => {
+    const answered = await answerOrRefuse(request, from)
+    return files === undefined ? answered : loadingFrom(answered, files)
   }
 }
