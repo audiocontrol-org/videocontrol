@@ -14,6 +14,7 @@ import {
   type FakeSite,
 } from '@/online.fakes'
 import { invite, peopleIn, remove } from '@/people'
+import { fakeFiles } from '@/publicFiles.fakes'
 import { putReview } from '@/put'
 import { changeSite, closeSite } from '@/site'
 import { EMPTY } from '@/view.fakes'
@@ -446,4 +447,20 @@ describe('the list of people', () => {
     await expectNothing(cookie, 503)
     await expect(remove(site.video, SAM)).rejects.toThrow('cannot be read')
   })
+})
+
+it('tells where files are only to somebody who is in', async () => {
+  edition = await putReview(
+    site.video,
+    { review: EMPTY, files: new Map([['video.mp4', film]]) },
+    fakeFiles()
+  )
+  await site.show(edition, 1)
+  const mine = await see(await sessionOf())
+  expect(await mine.text()).toContain('https://files.test/')
+  for (const path of ['/', '/review.json', video()]) {
+    const answer = await see({}, path)
+    expect(answer.status).toBe(401)
+    expect(await answer.text()).not.toContain('files.test')
+  }
 })

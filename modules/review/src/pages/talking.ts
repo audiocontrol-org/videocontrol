@@ -16,7 +16,8 @@ import type {
   Talk,
 } from '@/view'
 
-interface Talking extends Talk, Pick<Shown, 'rounds' | 'scrapbook'> {
+interface Talking
+  extends Talk, Pick<Shown, 'rounds' | 'scrapbook' | 'addresses'> {
   me: Account
   edition: string | null
   /** Tells drafts for different videos apart. */

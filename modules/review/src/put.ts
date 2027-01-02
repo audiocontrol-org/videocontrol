@@ -1,7 +1,9 @@
 /** Puts a review into a store, beside the one that is shown there. */
-import { open } from 'node:fs/promises'
+import { open, stat } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
 import { contentKey, editionKey, PIECE, type Edition } from '@/editions'
+import type { PublicFiles } from '@/drivers/files'
+import { putPublic } from '@/publicFiles'
 import type { Described } from '@/review'
 import { encode, hashOf, KEYS, randomKey, type ReviewStore } from '@/store'
 import { threeTimes } from '@/threeTimes'
@@ -51,15 +53,11 @@ export async function setNew(
   await threeTimes(() => store.set(key, value, null))
 }
 
-/**
- * Shows nothing yet, and sends only what is not there already. Returns the id of
- * the new edition.
- */
-export async function putReview(
+/** What an edition says of its files, which are in the store itself. */
+async function putPieces(
   store: ReviewStore,
-  { review, files }: Pick<Described, 'review' | 'files'>
-): Promise<string> {
-  const edition = randomKey()
+  files: Described['files']
+): Promise<Required<Pick<Edition, 'files' | 'pieces'>>> {
   // A piece is there as a whole or not at all, also if an upload broke off
   const there = new Set(await store.list(KEYS.contents))
   const sizes: Edition['files'] = {}
@@ -75,11 +73,35 @@ export async function putReview(
     })
     pieces[id] = hashes
   }
-  const whole: Edition = {
-    review: { ...review, edition },
-    files: sizes,
-    pieces,
-  }
+  return { files: sizes, pieces }
+}
+
+async function sizesOf(files: Described['files']): Promise<Edition['files']> {
+  const sizes: Edition['files'] = {}
+  for (const [id, path] of files) sizes[id] = (await stat(path)).size
+  return sizes
+}
+
+/**
+ * Shows nothing yet, and sends only what is not there already: the files to
+ * `at`, if there is such a place, and the rest to the store. Returns the id of
+ * the new edition.
+ */
+export async function putReview(
+  store: ReviewStore,
+  { review, files }: Pick<Described, 'review' | 'files'>,
+  at?: PublicFiles
+): Promise<string> {
+  const edition = randomKey()
+  const whole: Edition = at
+    ? {
+        files: await sizesOf(files),
+        review: {
+          ...{ ...review, edition },
+          addresses: await putPublic(store, at, files),
+        },
+      }
+    : { ...(await putPieces(store, files)), review: { ...review, edition } }
   await setNew(store, editionKey(edition), encode(whole))
   return edition
 }

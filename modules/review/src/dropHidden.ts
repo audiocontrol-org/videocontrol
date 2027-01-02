@@ -2,7 +2,7 @@
 import { atOnce } from '@/atOnce'
 import { clearAll } from '@/clear'
 import { editionEntry, editionKey, filesKey, type Edition } from '@/editions'
-import { filesOf, findScrap, scrapsOf } from '@/scraps'
+import { filesOf, findScrap, onlyThose, scrapsOf } from '@/scraps'
 import { encode, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
 
@@ -24,10 +24,9 @@ export async function dropHidden(
   )
   if (gone.length === 0) return
   const dropped = gone.flatMap(filesOf)
-  const without = <Value>(all: Record<string, Value>) =>
-    Object.fromEntries(
-      Object.entries(all).filter(([id]) => !dropped.includes(id))
-    )
+  const { addresses } = review
+  const without = <Value>(all: Readonly<Record<string, Value>>) =>
+    onlyThose(all, (id) => !dropped.includes(id))
   const rest: Edition = {
     review: {
       ...review,
@@ -35,6 +34,7 @@ export async function dropHidden(
         ...group,
         scraps: group.scraps.filter((scrap) => !gone.includes(scrap)),
       })),
+      ...(addresses && { addresses: without(addresses) }),
     },
     files: without(files),
     ...(pieces && { pieces: without(pieces) }),

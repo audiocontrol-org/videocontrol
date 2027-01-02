@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
-import { PIECE } from '@/editions'
+import { PIECE, readEdition } from '@/editions'
+import { fakeFiles } from '@/publicFiles.fakes'
 import { putReview } from '@/put'
 import { fakeStore, type FakeStore } from '@/store.fakes'
 import { EMPTY } from '@/view.fakes'
@@ -76,5 +77,17 @@ describe('putReview', () => {
     await put(first, second)
     expect(there).not.toEqual([])
     expect(films()).toHaveLength(6 - there.length)
+  })
+
+  it('puts only the review into the store if files have another place', async () => {
+    const files = new Map([['video.mp4', first]])
+    const described = { review: EMPTY, files }
+    const edition = await putReview(store, described, fakeFiles())
+    const found = await readEdition(store, edition)
+    expect(found?.review.addresses?.['video.mp4']).toMatch(
+      /^https:\/\/files\.test\//
+    )
+    expect(found?.files).toEqual({ 'video.mp4': 2 * PIECE + 5 })
+    expect(await store.list('contents/')).toEqual([])
   })
 })

@@ -1,8 +1,19 @@
 /** The addresses of what belongs to a video. */
+import type { Review } from '@/view'
 
 /** The address of a file of the review. Without an edition, on this computer. */
 export const addressOf = (edition: string | null, id: string): string =>
   `/file/${edition === null ? '' : `${edition}/`}${encodeURIComponent(id)}`
+
+/** Where a page finds a file of the review that it shows. */
+export function urlIn(
+  { edition, addresses }: Pick<Review, 'edition' | 'addresses'>,
+  id: string
+): string {
+  if (!addresses) return `.${addressOf(edition, id)}`
+  if (Object.hasOwn(addresses, id)) return addresses[id]
+  throw new Error(`No address for ${id}`)
+}
 
 /**
  * Takes an address into the name of a video and what comes after it, which is

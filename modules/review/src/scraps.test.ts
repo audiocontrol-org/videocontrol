@@ -73,3 +73,13 @@ it('refuses to send a round that shows something whose file is gone', () => {
   expect(sending({ by: 'foundations' })).toThrow('"The lost film"')
   expect(sending(undefined)).not.toThrow()
 })
+
+it('gives others no address of what is kept from them', () => {
+  const ids = [...SHOWN, ...HIDDEN, 'video.mp4']
+  const addresses = Object.fromEntries(
+    ids.map((id) => [id, `https://files.test/${id}`])
+  )
+  const seen = reviewFor(SAM, { ...WITH_SCRAPS, addresses }).addresses
+  expect(Object.keys(seen ?? {})).toEqual([...SHOWN, 'video.mp4'])
+  expect(reviewFor(SAM, WITH_SCRAPS)).not.toHaveProperty('addresses')
+})

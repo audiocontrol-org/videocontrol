@@ -69,6 +69,8 @@ export const storedPlace = (seen: Seen): ReviewPlace => ({
     if (!isOpen(seen.now, edition)) return undefined
     const found = await readEdition(seen.store, edition)
     if (!found || !Object.hasOwn(found.files, id)) return undefined
+    // Those who may have it know where it is
+    if (found.review.addresses) return undefined
     return fileInPieces(found.files[id], {
       store: seen.store,
       keyOf: (piece) => keyOfPiece(found, { edition, id, piece }),

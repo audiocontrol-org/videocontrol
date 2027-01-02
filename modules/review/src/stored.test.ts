@@ -13,6 +13,7 @@ import {
   withdraw,
 } from '@/editions'
 import type { ReviewPlace } from '@/gate'
+import { fakeFiles } from '@/publicFiles.fakes'
 import { putReview } from '@/put'
 import { fakeStore, type FakeStore } from '@/store.fakes'
 import { storedPlace } from '@/stored'
@@ -231,4 +232,13 @@ describe('withdraw', () => {
     await withdraw(empty)
     expect(await empty.list('')).toEqual([])
   })
+})
+
+it('has no file that lies elsewhere', async () => {
+  const edition = await putReview(store, described('Second'), fakeFiles())
+  await change(store, 1, showing(edition, first))
+  const place = await open()
+  expect(await place.file('video.mp4', edition)).toBeUndefined()
+  // The one before was published without such a place
+  expect((await place.file('video.mp4', first))?.size).toBe(BYTES.length)
 })

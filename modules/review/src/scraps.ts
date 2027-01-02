@@ -43,6 +43,13 @@ export const filesOf = ({ is }: Scrap): readonly string[] => {
   }
 }
 
+/** What is known of some files, by their ids. */
+export const onlyThose = <Value>(
+  all: Readonly<Record<string, Value>>,
+  goes: (id: string) => boolean
+): Record<string, Value> =>
+  Object.fromEntries(Object.entries(all).filter(([id]) => goes(id)))
+
 /** Whether a scrapbook has what a comment is about, if that is a scrap. */
 export const isInBook = (book: Book, about: About): boolean =>
   about.type !== 'scrap' || scrapOf(book, about.scrap) !== undefined
@@ -57,8 +64,12 @@ function forOthers(review: Review): Review {
       ),
     }))
     .filter(({ scraps }) => scraps.length > 0)
+  const { addresses } = review
   return {
     ...{ ...review, scrapbook, keptBack: 0 },
+    ...(addresses && {
+      addresses: onlyThose(addresses, goesWith({ scrapbook })),
+    }),
     rounds: review.rounds.map((round) => ({
       ...round,
       items: round.items.map((item) => ({
@@ -77,8 +88,8 @@ export const reviewFor = (
 ): Review => (isDirector ? review : forOthers(review))
 
 /** Whether a file can be given out with a review as somebody sees it. */
-const goesWith = (review: Review): ((id: string) => boolean) => {
-  const shown = new Set(scrapsOf(review.scrapbook).flatMap(filesOf))
+const goesWith = ({ scrapbook }: Book): ((id: string) => boolean) => {
+  const shown = new Set(scrapsOf(scrapbook).flatMap(filesOf))
   return (id) => !isScrapFile(id) || shown.has(id)
 }
 
