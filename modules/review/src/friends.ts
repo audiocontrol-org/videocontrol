@@ -33,6 +33,9 @@ const AWAY: Notice = {
   line: 'Try it again in a few minutes.',
 }
 
+/** What a page has a place for. */
+type Word = 'title' | 'line' | 'film' | 'picture'
+
 const ENTITIES: Readonly<Record<string, string>> = {
   ...{ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' },
 }
@@ -70,18 +73,14 @@ export async function answerFriends(
   }
 
   /** A page with these words in it. */
-  async function page(
-    name: string,
-    words: { title: string; line?: string; picture?: string }
-  ) {
+  async function page(name: string, words: Partial<Record<Word, string>>) {
     const file = await door(name)
     if (!file) throw new Error(`${name} is missing`)
     const template = await new Response(file.read()).text()
     // At once, or a title could have a place for the line in it
     const text = template.replace(
-      /\{\{(?:(title)|(line)|picture)\}\}/g,
-      (_, title, line) =>
-        asText((title ? words.title : line ? words.line : words.picture) ?? '')
+      /\{\{(title|line|film|picture)\}\}/g,
+      (_, word: Word) => asText(words[word] ?? '')
     )
     return fileFrom(new TextEncoder().encode(text))
   }
@@ -105,14 +104,14 @@ export async function answerFriends(
   try {
     const found = await find()
     if ('status' in found) return await tell(found)
-    const { title, size, picture } = found
+    const { title, size, picture, at } = found
     if (file === '') {
-      const shown = await page('watch.html', {
-        title,
-        picture: picture === undefined ? '' : FILM_PICTURE,
-      })
+      const own = { picture: picture === undefined ? undefined : FILM_PICTURE }
+      const shown = await page('watch.html', { title, ...(at ?? own) })
       return sendNamed('watch.html', shown, PAGE_TYPES, request)
     }
+    // The page has said where they are
+    if (at) return say(404, NOTHING)
     const [length, keyOf] =
       file === FILM ? [size, filmKey] : [picture, filmPictureKey]
     if (length === undefined) return say(404, NOTHING)

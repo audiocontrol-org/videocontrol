@@ -1,6 +1,6 @@
 /**
  * The page for friends: a title and a video. The gate has written the title, and
- * the name of a picture if there is one.
+ * where the video is if that is not here, and its picture if there is one.
  */
 import { mountAt } from '@/door/mount'
 import { clock } from '@/film/clock'
@@ -43,11 +43,13 @@ const Watch = ({
 
 const { root, element } = mountAt('watch')
 const own = location.pathname.replace(/\/$/, '')
-const { picture } = element.dataset
+const { film, picture } = element.dataset
+/** Both are somewhere else if the film is, and below this page otherwise. */
+const urlOf = (file: string) => (film ? file : `${own}/${file}`)
 root.render(
   <Watch
     title={document.title}
-    src={`${own}/video.mp4`}
-    poster={picture ? `${own}/${picture}` : undefined}
+    src={urlOf(film || 'video.mp4')}
+    poster={picture ? urlOf(picture) : undefined}
   />
 )

@@ -11,6 +11,8 @@ const linkShape = z.strictObject({
   size: z.int().nonnegative(),
   /** The size of the picture that is seen before the video plays. */
   picture: z.int().nonnegative().optional(),
+  /** Where everybody can open both. Undefined if the gate has them. */
+  at: z.strictObject({ film: z.url(), picture: z.url().optional() }).optional(),
 })
 export type Link = z.output<typeof linkShape>
 
@@ -36,6 +38,18 @@ export const linkAt = async (
 
 export const linkIds = (store: ReviewStore): Promise<readonly string[]> =>
   idsIn(store, KEYS.links)
+
+/** Where files are that links open, as far as they are not in the store. */
+export async function linkedAddresses(
+  store: ReviewStore
+): Promise<readonly string[]> {
+  const links = await Promise.all(
+    (await linkIds(store)).map((id) => linkAt(store, id))
+  )
+  return links.flatMap((link) =>
+    [link?.at?.film, link?.at?.picture].filter((one) => one !== undefined)
+  )
+}
 
 /** The link that friends have. Undefined if there is none. */
 export async function linkIn(store: ReviewStore): Promise<Link | undefined> {

@@ -6,8 +6,9 @@ import { addressOf } from '@/address'
 import { otherThan } from '@/drivers/finding'
 import { PIECE, readNow, withdraw } from '@/editions'
 import { BOAT, fakeSite, type FakeSite } from '@/online.fakes'
+import { fakeFiles, type FakeFiles } from '@/publicFiles.fakes'
 import { putReview } from '@/put'
-import { endLinks, shareFilm } from '@/share'
+import { clearShown, endLinks, shareFilm } from '@/share'
 import { changeSite } from '@/site'
 import { randomKey } from '@/store'
 import { EMPTY } from '@/view.fakes'
@@ -24,17 +25,24 @@ writeFileSync(still, 'a picture')
 
 let site: FakeSite
 let page: string
-const put = (path = film) =>
-  putReview(site.video, {
-    review: EMPTY,
-    files: new Map([['video.mp4', path]]),
-  })
-const share = async (title = 'Paper Boat', picture?: string) => {
+let files: FakeFiles
+const put = (path = film, at?: FakeFiles) =>
+  putReview(
+    site.video,
+    { review: EMPTY, files: new Map([['video.mp4', path]]) },
+    at
+  )
+const share = async (
+  title = 'Paper Boat',
+  picture?: string,
+  at?: FakeFiles
+) => {
   const from = { path: film, picture, title, version: 'abc' }
-  return `/${BOAT}/watch/${await shareFilm(site.video, from)}`
+  return `/${BOAT}/watch/${await shareFilm(site.video, from, at)}`
 }
 beforeEach(async () => {
   site = fakeSite()
+  files = fakeFiles()
   await site.show(await put(), 0)
   page = await share()
 })
@@ -213,5 +221,49 @@ describe('nothing is opened', () => {
     const closed = await textOf(video())
     expect(closed.status).toBe(503)
     expect(closed.text).not.toMatch(/login|review|secret/i)
+  })
+})
+
+describe('a video for friends that lies elsewhere', () => {
+  const elsewhere = (picture?: string) => share('Paper Boat', picture, files)
+
+  it('is named on the page, and so is its picture', async () => {
+    const { text } = await textOf(await elsewhere(still))
+    const named = text.match(/https:\/\/files\.test\/[0-9a-f/]+\.(mp4|jpg)/g)
+    expect(named).toHaveLength(2)
+    expect(new Set(named).size).toBe(2)
+  })
+
+  it('needs no picture', async () => {
+    const { text } = await textOf(await elsewhere())
+    expect(text.match(/https:/g)).toHaveLength(1)
+  })
+
+  it('cannot be had from the gate', async () => {
+    const at = await elsewhere(still)
+    for (const name of ['video.mp4', 'picture.jpg'])
+      expect((await site.ask(`${at}/${name}`)).status).toBe(404)
+  })
+
+  it('stays as long as the review shows the same file', async () => {
+    await site.show(await put(film, files), 1)
+    await elsewhere()
+    expect(files.kept.size).toBe(1)
+    await endLinks(site.video)
+    await clearShown(site.video, files)
+    expect(files.kept.size).toBe(1)
+    await withdraw(site.video)
+    await clearShown(site.video, files)
+    expect(files.kept.size).toBe(0)
+  })
+
+  it('stays as long as there is the link', async () => {
+    await elsewhere(still)
+    await site.show(await put(newer, files), 1)
+    await clearShown(site.video, files)
+    expect(files.kept.size).toBe(3)
+    await site.show(await put(), 2)
+    await clearShown(site.video, files)
+    expect(files.kept.size).toBe(2)
   })
 })
