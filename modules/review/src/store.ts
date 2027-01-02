@@ -39,6 +39,7 @@ export const KEYS = {
   presses: 'presses/',
   links: 'links/',
   films: 'films/',
+  folder: 'folder',
 } as const
 
 export const encode = (value: unknown): Uint8Array =>

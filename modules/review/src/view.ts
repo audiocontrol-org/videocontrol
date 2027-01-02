@@ -146,6 +146,8 @@ export interface Review {
   keptBack: number
   /** The oldest first. */
   rounds: readonly Round[]
+  /** Where its files are, by their ids. Undefined if the gate has them. */
+  addresses?: Readonly<Record<string, string>>
   /** What the director can lock on the page now. */
   lockable: readonly Lockable[]
   /** The number of the last entry in the record. */

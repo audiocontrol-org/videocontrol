@@ -4,6 +4,7 @@ import { atOnce } from '@/atOnce'
 import { contentKey, editionKey, PIECE, type Edition } from '@/editions'
 import type { Described } from '@/review'
 import { encode, hashOf, KEYS, randomKey, type ReviewStore } from '@/store'
+import { threeTimes } from '@/threeTimes'
 
 /** Does something with each piece of a file. Returns the size of the file. */
 async function eachPiece(
@@ -46,15 +47,8 @@ export async function setNew(
   key: string,
   value: Uint8Array
 ): Promise<void> {
-  for (let tries = 1; ; tries += 1) {
-    try {
-      // False means that it got there before the line broke
-      await store.set(key, value, null)
-      return
-    } catch (error) {
-      if (tries === 3) throw error
-    }
-  }
+  // False means that it got there before the line broke
+  await threeTimes(() => store.set(key, value, null))
 }
 
 /**
