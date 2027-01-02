@@ -6,6 +6,7 @@ import {
   blocksOf,
   dayText,
   listText,
+  someText,
   STATE_ORDER,
   STATES,
   stopText,
@@ -69,6 +70,39 @@ describe('blocksOf', () => {
       { kind: 'text', text: 'Robin' },
     ])
   })
+
+  it('leaves out a title that the page has already, and no other', () => {
+    const [name, rest] = ['The story', '# Act 1\n\nThey fall.']
+    expect(blocksOf(`---\na: b\n---\n# the story\n${rest}`, name)).toEqual(
+      blocksOf(rest)
+    )
+    expect(blocksOf(rest, name)).toEqual(blocksOf(rest))
+  })
+
+  it('reads a table right below a line of text', () => {
+    expect(blocksOf('In short:\n| A |\n| - |\n| b |')).toEqual([
+      { kind: 'text', text: 'In short:' },
+      { kind: 'table', head: ['A'], rows: [['b']] },
+    ])
+  })
+
+  it('reads a table, and takes a line with a bar for what it is', () => {
+    expect(
+      blocksOf(
+        '| Song | What |\n| --- | :-- |\n| Verse 1 | They fall |\n| Chorus | |\n\none | two'
+      )
+    ).toEqual([
+      {
+        kind: 'table',
+        head: ['Song', 'What'],
+        rows: [
+          ['Verse 1', 'They fall'],
+          ['Chorus', ''],
+        ],
+      },
+      { kind: 'text', text: 'one | two' },
+    ])
+  })
 })
 
 it('names the same day everywhere', () => {
@@ -82,6 +116,16 @@ it('names the same day everywhere', () => {
     if (zone === undefined) delete process.env.TZ
     else process.env.TZ = zone
   }
+})
+
+it('names three people at most', () => {
+  expect(someText([])).toBe('')
+  expect(someText(['You', 'Sam', 'Mika'])).toBe('You, Sam and Mika')
+  // "Others" are more than one
+  expect(someText(['You', 'Sam', 'Mika', 'Robin'])).toBe('You, Sam and others')
+  expect(someText(['You', 'Sam', 'Mika', 'Robin', 'Ana'])).toBe(
+    'You, Sam, Mika and others'
+  )
 })
 
 it('lists names', () => {

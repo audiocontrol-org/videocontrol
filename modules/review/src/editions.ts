@@ -30,12 +30,20 @@ const editionShape = z.strictObject({
     })),
   /** The size of each file, by its id. */
   files: z.record(z.string(), z.int().nonnegative()),
+  /**
+   * The hash of each piece of each file. Editions share what is the same in
+   * them. Those from before that have pieces of their own.
+   */
+  pieces: z.record(z.string(), z.array(z.string())).optional(),
 })
 export type Edition = z.output<typeof editionShape>
 
 export const editionKey = (edition: string): string =>
   `${KEYS.editions}${edition}/review.json`
-/** All pieces of a file are below it. */
+/** A piece that any edition of the video can show, by the hash of it. */
+export const contentKey = (hash: string): string =>
+  `${KEYS.contents}${hash}/piece`
+/** All pieces of a file are below it, in an edition with pieces of its own. */
 export const filesKey = (edition: string, id: string): string =>
   `${KEYS.editions}${edition}/files/${id}/`
 export const pieceKey = (edition: string, id: string, piece: number): string =>
@@ -49,6 +57,13 @@ export const readEdition = async (
   store: ReviewStore,
   edition: string
 ): Promise<Edition | undefined> => (await editionEntry(store, edition))?.value
+
+/** Where a piece of a file of an edition is kept. */
+export const keyOfPiece = (
+  { pieces }: Edition,
+  { edition, id, piece }: { edition: string; id: string; piece: number }
+): string =>
+  pieces ? contentKey(pieces[id][piece]) : pieceKey(edition, id, piece)
 
 /** The stage that a video was at when this was published. */
 export async function stageIn(

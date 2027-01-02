@@ -15,6 +15,7 @@ import { encode, writePicture } from '@/encode'
 import { animationFilePath } from '@/files'
 import { checkOutput, refuseOwnFiles } from '@/output'
 import { openPreview } from '@/preview'
+import { keptFolder } from '@/kept'
 import { createProgress, type Output } from '@/progress'
 import { provenanceOf, warningFor } from '@/provenance'
 import { pictureAt, pictureRange } from '@/range'
@@ -47,7 +48,8 @@ async function writeFrom<Result>(
 ): Promise<void> {
   const { stop } = surroundings
   const output = await checkOutput(out, extension)
-  const source = await openFrames(animationFile, { stop })
+  const keep = await keptFolder(animationFile)
+  const source = await openFrames(animationFile, { stop, keep })
   try {
     await refuseOwnFiles(output, source.ownFiles())
     const result = await writeWhole(

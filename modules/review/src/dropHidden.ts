@@ -8,7 +8,8 @@ import type { Review } from '@/view'
 
 /**
  * The edition before can still be watched to the end. That must not hold for
- * something that the director keeps to themselves now.
+ * something that the director keeps to themselves now. Pieces that editions share
+ * go once no edition names them.
  */
 export async function dropHidden(
   store: ReviewStore,
@@ -17,12 +18,16 @@ export async function dropHidden(
 ): Promise<void> {
   const found = await editionEntry(store, before)
   if (!found) return
-  const { review, files } = found.value
+  const { review, files, pieces } = found.value
   const gone = scrapsOf(review.scrapbook).filter(
     ({ id }) => findScrap(seen, id) === undefined
   )
   if (gone.length === 0) return
   const dropped = gone.flatMap(filesOf)
+  const without = <Value>(all: Record<string, Value>) =>
+    Object.fromEntries(
+      Object.entries(all).filter(([id]) => !dropped.includes(id))
+    )
   const rest: Edition = {
     review: {
       ...review,
@@ -31,9 +36,8 @@ export async function dropHidden(
         scraps: group.scraps.filter((scrap) => !gone.includes(scrap)),
       })),
     },
-    files: Object.fromEntries(
-      Object.entries(files).filter(([id]) => !dropped.includes(id))
-    ),
+    files: without(files),
+    ...(pieces && { pieces: without(pieces) }),
   }
   // First it is not named any more, and then it is not there
   if (!(await store.set(editionKey(before), encode(rest), found.mark))) {

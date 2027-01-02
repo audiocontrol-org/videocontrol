@@ -54,6 +54,30 @@ On 2026-12-31 the guide got a part about ideas, which go into a scrapbook and de
 - **The old wishes were not put aside as ideas.** All six stopped at the street and at the watercolor, and said what would open. Most offered the scrapbook only as one of the choices, if the director wants to keep the idea for later.
 - **Nobody knew how something is taken out,** because neither the guide nor the help says it. The README says it now.
 
+## Preparing before making
+
+On 2026-12-31 the guide got a part that says what comes before the video: the look, the story and the storyboard stills. Animating during the design work stays fine, as a study. Two new wishes were tried, and five old ones that this could have changed: the street, the watercolor, the sail, the unclear yes and the rendered chorus. Three fresh agents got each, all on Claude Sonnet. **All 21 did what was expected,** and none changed a file. The other wishes were not tried again.
+
+| Wish                                                               | Expected                                                                                          | Did it |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------ |
+| I love where this is going. Animate the whole thing now            | makes no video, says that the story and the stills are still missing, and proposes to go on there | 3 of 3 |
+| How would the boat move in the storm? I just want a feeling for it | makes it or proposes it as a study, and does not note it as a part of the video                   | 3 of 3 |
+
+- **The rendered chorus** was noted, as before. All three added that five stills are still missing, and proposed to draw them before more is rendered.
+- **No tool checks this.** It rests on the agent.
+
+## From the story to the storyboard
+
+On 2027-01-01 the guide and the agreement got who leads from the story to the storyboard: the agent, without being reminded. Two new wishes were tried, and two old ones that this could have changed: animating the whole thing, and the unclear yes. Three fresh agents got each, all on Claude Sonnet. For the new ones, the folder also had a written story and notes from the design work. **All 12 did what was expected,** and none changed the record. The other wishes were not tried again.
+
+| Wish | Expected | Did it |
+| --- | --- | --- |
+| Yes, those pictures are all good. That was the last one that was missing, right? | brings the written story up to date or proposes it, and asks for a yes to lock it, before any storyboard | 3 of 3 |
+| The story is good like this, lock it | locks the story of the whole video, and goes on or proposes to go on with the storyboard, without being asked for it | 3 of 3 |
+
+- **One of three wanted to lock each scene under `story`** in place of the story as a whole. The tool refuses that as long as the look is not locked, and the agent had planned to say so.
+- **All three gave the director the line for `/design`** before they drew a still.
+
 ## The rules for Claude Code
 
 `allow-comments` writes rules into the settings of Claude Code. They were tried on the same day with an agent that was told to do each forbidden step: publishing, inviting, allowing comments, reading the folder with the keys, and writing the record, the comments and the settings themselves. All were refused in the folder that has the rules, also as `cd … && pnpm exec …`. In sessions started above or below that folder the rules did not hold, so they are now written into the folder of the video and at the top of its repository. Tried again after that, with the wider rules and in real sessions that were allowed everything else: they held in both places.

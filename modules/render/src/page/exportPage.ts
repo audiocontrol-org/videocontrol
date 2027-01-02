@@ -15,9 +15,10 @@ export interface ExportPage {
   load(): Promise<Outcome<AnimationInfo>>
   /**
    * Loads the files of the animation and starts it. Returns the name of what draws,
-   * such as the graphics chip.
+   * such as the graphics chip. With words for all that lays the sheets, pictures
+   * are kept for the next time.
    */
-  open(): Promise<Outcome<string>>
+  open(maker?: string): Promise<Outcome<string>>
   /** Draws a picture and posts its RGBA bytes to the address. */
   send(frame: number, url: string): Promise<Outcome<void>>
 }

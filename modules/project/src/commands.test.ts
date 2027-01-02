@@ -87,7 +87,7 @@ async function keep(content: string): Promise<string> {
 describe('init', () => {
   it('starts a video with what we recommend for the process', async () => {
     await succeed('init', '--open', 'no')
-    expect(readdirSync(at('agreements'))).toHaveLength(13)
+    expect(readdirSync(at('agreements'))).toHaveLength(14)
     expect(await succeed('status')).toContain('kickoff')
     expect(await succeed('check')).toContain('Nothing is wrong')
   })
@@ -130,7 +130,7 @@ describe('init', () => {
     await succeed('init', '--open', 'no')
     expect(await fail('init', at('boat'))).toMatch(/strangers/)
     await succeed('init', at('boat'), '--open', 'no')
-    expect(readdirSync(at('boat/agreements'))).toHaveLength(13)
+    expect(readdirSync(at('boat/agreements'))).toHaveLength(14)
   })
 
   it('replaces nothing that somebody has written', async () => {
@@ -184,7 +184,7 @@ describe('record', () => {
     await refuse({ ...toDiscovery, mood: 'calm' })
     await refuse(change('no header'))
     expect(text(RECORD)).toBe(before)
-    expect(readdirSync(at('agreements'))).toHaveLength(13)
+    expect(readdirSync(at('agreements'))).toHaveLength(14)
   })
 
   it('says what was agreed when it refuses', async () => {

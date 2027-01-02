@@ -94,7 +94,7 @@ it('lets others neither decide nor see the page of the director', async () => {
     await page.getByRole('button', { name: /^(Lock|Decide)/ }).count()
   ).toBe(0)
   // Their choice is an answer
-  await page.getByRole('button', { name: 'Torn', exact: true }).waitFor()
+  await page.getByRole('button', { name: 'Choose: Torn' }).waitFor()
   await page.goto(`${reviews[1].url}responses`)
   await page.getByText('Only the director sees this page').waitFor()
   await page.close()
@@ -103,11 +103,9 @@ it('lets others neither decide nor see the page of the director', async () => {
 it('shows finished rounds in the archive, without forms', async () => {
   const page = await look(1, 'archive')
   const round = page.locator('#round-1')
-  await round.getByText('What people said').click()
-  await round.getByText('“Too white”').waitFor()
-  expect(await page.getByRole('button', { name: /Respond|Add/ }).count()).toBe(
-    0
-  )
+  await round.getByText('Too white').waitFor()
+  expect(await page.getByRole('textbox').count()).toBe(0)
+  expect(await page.getByRole('button', { name: /^Add/ }).count()).toBe(0)
   expect(await page.locator('#round-2').count()).toBe(0)
   await page.close()
 })
@@ -117,7 +115,7 @@ it('decides after saying what that opens, and shows it at once', async () => {
   expect(await page.locator('main').innerText()).toContain(
     'One decision is yours, one thing can be locked'
   )
-  await page.getByText('Sam chose this.').waitFor()
+  await page.locator('.options').getByText('Sam', { exact: true }).waitFor()
   await page.getByRole('button', { name: 'Decide: Torn' }).click()
   const asked = page.getByRole('group', { name: 'Decide: Torn' })
   expect(await asked.innerText()).toContain(
@@ -163,6 +161,6 @@ it('locks a scene where it is looked at', async () => {
 it('leads to a comment in a round that is folded away', async () => {
   const page = await look(0, 'responses')
   await page.locator('.came', { hasText: 'Too fast' }).getByRole('link').click()
-  await page.locator('#round-2-oars').getByText('“Too fast”').waitFor()
+  await page.locator('#round-2-oars').getByText('Too fast').waitFor()
   await page.close()
 })

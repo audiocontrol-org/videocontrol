@@ -1,6 +1,22 @@
 /** The files of an animation, for Node and for the page. */
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { access } from 'node:fs/promises'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { isObject, type AnimationFiles } from '@videocontrol/animation'
+import { ifThere } from '@videocontrol/command'
+
+/** The first of these names that is in a folder, or in the nearest one above. */
+export async function nearestAbove(
+  folder: string,
+  names: readonly string[]
+): Promise<string | undefined> {
+  for (const name of names) {
+    const path = join(folder, name)
+    const there = await ifThere(access(path).then(() => true))
+    if (there) return path
+  }
+  const parent = dirname(folder)
+  return parent === folder ? undefined : nearestAbove(parent, names)
+}
 
 /**
  * Where a file of an animation is. Its path is relative to the folder of the animation's

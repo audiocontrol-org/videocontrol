@@ -45,6 +45,10 @@ describe('the pictures of an animation', () => {
         await one.frame(150)
         expect(sha256(await one.frame(PICTURE)), 'after 150').toBe(alone)
 
+        // Made of the same sheets as the one before, so they are not laid again
+        const twin = sha256(await one.frame(PICTURE + 1))
+        expect(sha256(await two.frame(PICTURE + 1)), 'sheets again').toBe(twin)
+
         for (let i = 1; i <= OTHERS; i++) await one.frame(PICTURE + i)
         expect(sha256(await one.frame(PICTURE)), 'after many').toBe(alone)
       } finally {

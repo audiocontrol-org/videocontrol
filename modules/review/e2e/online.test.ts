@@ -90,23 +90,21 @@ const fetchIt = () =>
   })
 const item = (page: Page) => page.locator('#round-1-storm')
 async function write(text: string): Promise<void> {
-  await item(sam)
-    .getByRole('button', { name: /^(Respond|Add to this)/ })
-    .click()
   await item(sam).getByRole('textbox').fill(text)
   await item(sam).getByRole('button', { name: 'Send' }).click()
 }
 
 it('shows a comment to its writer and the director first', async () => {
-  await item(sam)
-    .getByRole('button', { name: /^Respond/ })
-    .click()
-  await item(sam).getByText('An AI model from Anthropic').waitFor()
-  await item(sam).getByRole('button', { name: 'Close' }).click()
+  const note = item(sam).getByText('An AI model from Anthropic')
+  expect(await note.count()).toBe(0)
+  await item(sam).getByRole('textbox').focus()
+  await note.waitFor()
   await write('More wind')
-  await item(sam).getByText('Others see this once it was looked at').waitFor()
+  await item(sam)
+    .getByText('Others see this once it has been checked')
+    .waitFor()
   await write(HARMFUL)
-  await item(sam).getByText('2 comments').waitFor()
+  await item(sam).locator('.said', { hasText: HARMFUL }).waitFor()
 
   await robin.reload()
   const held = robin.locator('#held')
@@ -161,7 +159,6 @@ it('shows the answer in the next version, and what was decided', async () => {
 })
 
 it('keeps what was typed if it cannot be sent', async () => {
-  await sam.getByRole('button', { name: 'Respond: More wind' }).click()
   const form = sam.locator('#round-2-wind')
   await form.getByRole('textbox').fill('Thank you')
   await review.site.show(null, 2)

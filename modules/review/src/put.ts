@@ -1,15 +1,14 @@
 /** Puts a review into a store, beside the one that is shown there. */
 import { open } from 'node:fs/promises'
 import { atOnce } from '@/atOnce'
-import { editionKey, PIECE, pieceKey, type Edition } from '@/editions'
+import { contentKey, editionKey, PIECE, type Edition } from '@/editions'
 import type { Described } from '@/review'
-import { encode, randomKey, type ReviewStore } from '@/store'
+import { encode, hashOf, KEYS, randomKey, type ReviewStore } from '@/store'
 
-/** Keeps a file in pieces. Returns its size. */
-export async function putFile(
-  store: ReviewStore,
+/** Does something with each piece of a file. Returns the size of the file. */
+async function eachPiece(
   path: string,
-  keyOf: (piece: number) => string
+  run: (bytes: Uint8Array<ArrayBuffer>, piece: number) => Promise<void>
 ): Promise<number> {
   const file = await open(path)
   try {
@@ -25,13 +24,21 @@ export async function putFile(
         ...{ buffer: new Uint8Array(length), position: start },
       })
       if (bytesRead !== length) throw new Error(`${path} was changed meanwhile`)
-      await setNew(store, keyOf(piece), buffer)
+      await run(buffer, piece)
     })
     return size
   } finally {
     await file.close()
   }
 }
+
+/** Keeps a file in pieces. Returns its size. */
+export const putFile = (
+  store: ReviewStore,
+  path: string,
+  keyOf: (piece: number) => string
+): Promise<number> =>
+  eachPiece(path, (bytes, piece) => setNew(store, keyOf(piece), bytes))
 
 /** Puts an entry there that nobody else can know of, trying three times. */
 export async function setNew(
@@ -50,18 +57,35 @@ export async function setNew(
   }
 }
 
-/** Shows nothing yet. Returns the id of the new edition. */
+/**
+ * Shows nothing yet, and sends only what is not there already. Returns the id of
+ * the new edition.
+ */
 export async function putReview(
   store: ReviewStore,
   { review, files }: Pick<Described, 'review' | 'files'>
 ): Promise<string> {
   const edition = randomKey()
+  // A piece is there as a whole or not at all, also if an upload broke off
+  const there = new Set(await store.list(KEYS.contents))
   const sizes: Edition['files'] = {}
-  for (const [id, path] of files)
-    sizes[id] = await putFile(store, path, (piece) =>
-      pieceKey(edition, id, piece)
-    )
-  const whole: Edition = { review: { ...review, edition }, files: sizes }
+  const pieces: NonNullable<Edition['pieces']> = {}
+  for (const [id, path] of files) {
+    const hashes: string[] = []
+    sizes[id] = await eachPiece(path, async (bytes, piece) => {
+      hashes[piece] = await hashOf(bytes)
+      const key = contentKey(hashes[piece])
+      if (there.has(key)) return
+      await setNew(store, key, bytes)
+      there.add(key)
+    })
+    pieces[id] = hashes
+  }
+  const whole: Edition = {
+    review: { ...review, edition },
+    files: sizes,
+    pieces,
+  }
   await setNew(store, editionKey(edition), encode(whole))
   return edition
 }

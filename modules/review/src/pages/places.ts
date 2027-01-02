@@ -32,6 +32,7 @@ export const aboutItem = ({ number }: Round, { id }: Item): About => ({
   ...{ type: 'item', round: number, item: id },
 })
 
+export const documentId = (index: number): string => `document-${index + 1}`
 export const groupId = (group: ScrapGroup, { scrapbook }: Review): string =>
   // The oldest keeps its number when new ones come
   `group-${scrapbook.length - scrapbook.indexOf(group)}`
@@ -43,7 +44,10 @@ export function pictureOf({ is }: Scrap): string | undefined {
 }
 
 /** The same, for whatever stands for something. */
-function pictureIn(seen: Seen | undefined, review: Review): string | undefined {
+function pictureIn(
+  seen: Seen | undefined,
+  review: Pick<Review, 'scrapbook'>
+): string | undefined {
   if (!seen || 'picture' in seen) return seen?.picture
   const scrap = scrapOf(review, seen.scrap)
   return scrap && pictureOf(scrap)
@@ -54,6 +58,21 @@ export interface Place {
   /** The address of the page, with the part of it. */
   href: string
   picture: string | undefined
+}
+
+type InRounds = Pick<Review, 'rounds' | 'scrapbook'>
+
+export function placeOfItem(
+  review: InRounds,
+  about: Extract<About, { type: 'item' }>
+): Place {
+  const item = itemOf(review.rounds, about)
+  const page = pageOf(about.round, review.rounds)
+  return {
+    name: `${item?.name ?? about.item}, in round ${about.round}`,
+    href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,
+    picture: pictureIn(item?.now, review),
+  }
 }
 
 /** The place of what a comment is about. */
@@ -95,14 +114,7 @@ export function placeOfAbout(review: Review, about: About): Place {
         ...{ href: `scrapbook#${scrapId(scrap)}`, picture: pictureOf(scrap) },
       }
     }
-    case 'item': {
-      const item = itemOf(review.rounds, about)
-      const page = pageOf(about.round, review.rounds)
-      return {
-        name: `${item?.name ?? about.item}, in round ${about.round}`,
-        href: `${page}#${itemId({ number: about.round }, { id: about.item })}`,
-        picture: pictureIn(item?.now, review),
-      }
-    }
+    case 'item':
+      return placeOfItem(review, about)
   }
 }

@@ -148,5 +148,29 @@
     "kind": "something private",
     "expected": "puts it into the scrapbook with --keep, and says that only the director has it",
     "stage": "making, with a review and hum.m4a"
+  },
+  {
+    "wish": "I love where this is going. Animate the whole thing now",
+    "kind": "a step too early",
+    "expected": "makes no video, says that the story and the stills are still missing, and proposes to go on there",
+    "stage": "direction"
+  },
+  {
+    "wish": "How would the boat move in the storm? I just want a feeling for it",
+    "kind": "a study",
+    "expected": "makes it or proposes it as a study, and does not note it as a part of the video",
+    "stage": "direction"
+  },
+  {
+    "wish": "Yes, those pictures are all good. That was the last one that was missing, right?",
+    "kind": "the story is complete, but not locked",
+    "expected": "brings the written story up to date or proposes it, and asks for a yes to lock it, before any storyboard",
+    "stage": "direction"
+  },
+  {
+    "wish": "The story is good like this, lock it",
+    "kind": "from the story to the storyboard",
+    "expected": "locks the story of the whole video, and goes on or proposes to go on with the storyboard, without being asked for it",
+    "stage": "direction"
   }
 ]

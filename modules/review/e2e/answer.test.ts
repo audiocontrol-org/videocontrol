@@ -77,14 +77,21 @@ const menuOf = (page: Page) =>
 const post = (address: string, body: string, headers = {}) =>
   fetch(`${address}comments`, { method: 'POST', headers, body })
 
+const thumb = (part: ReturnType<typeof oars>, name: string) =>
+  part.getByRole('button', { name: new RegExp(`^Thumbs ${name}`) })
+const isPressed = (part: ReturnType<typeof oars>, name: string) =>
+  thumb(part, name).getAttribute('aria-pressed')
+
 group('an answer', () => {
-  it('shows what others wrote, and not before', async () => {
+  it('is one tap, and shows what others said, and not before', async () => {
     const theirs = await look(mika)
-    await press(oars(theirs), /^Respond/)
-    await press(oars(theirs), 'This does not work for me')
-    await oars(theirs).getByRole('textbox').fill(MACHINE)
-    await press(oars(theirs), 'Send')
-    await oars(theirs).getByText('1 comment').waitFor()
+    await thumb(oars(theirs), 'down').click()
+    const line = oars(theirs).getByPlaceholder('What would you change?')
+    await line.and(theirs.locator(':focus')).waitFor()
+    await line.fill(MACHINE)
+    await line.press('Enter')
+    await oars(theirs).locator('.said', { hasText: MACHINE }).waitFor()
+    expect(await line.inputValue()).toBe('')
 
     const page = await look(sam)
     expect(await oars(page).innerText()).toContain(
@@ -96,42 +103,62 @@ group('an answer', () => {
     expect(await page.content()).not.toContain(MACHINE)
     expect(await menuOf(page)).toContain('0 of 2 answered')
 
-    await press(oars(page), /^Respond/)
-    await press(oars(page), 'Nothing to add')
-    await press(oars(page), 'Send')
+    await thumb(oars(page), 'up').click()
     await oars(page).getByText(MACHINE).waitFor()
-    expect(await oars(page).innerText()).toContain('You Nothing to add')
+    expect(await oars(page).locator('.thumbs').innerText()).toMatch(
+      /^You\s+Mika$/
+    )
     expect(await menuOf(page)).toContain('1 of 2 answered')
     expect(await readComments(video.folder)).toMatchObject([
-      { by: { id: 'mika' }, kind: 'problem', text: MACHINE },
-      { by: { id: 'sam' }, kind: 'nothing', text: '' },
+      { by: { id: 'mika' }, kind: 'dislike', text: '' },
+      { by: { id: 'mika' }, kind: 'text', text: MACHINE },
+      { by: { id: 'sam' }, kind: 'like', text: '' },
     ])
     await Promise.all([theirs.close(), page.close()])
+  })
+
+  it('can be taken back, and hides the others again', async () => {
+    const page = await look(sam)
+    const up = thumb(oars(page), 'up')
+    expect(await isPressed(oars(page), 'up')).toBe('true')
+    await up.click()
+    await oars(page).getByText('Mika has answered').waitFor()
+    expect(await isPressed(oars(page), 'up')).toBe('false')
+    expect(await page.content()).not.toContain(MACHINE)
+    await page.reload()
+    await oars(page).getByText('Mika has answered').waitFor()
+    await thumb(oars(page), 'down').click()
+    await oars(page).getByText('You and Mika').waitFor()
+    await page.close()
+  })
+
+  it('goes back to what it was if it does not arrive', async () => {
+    const page = await look(sam)
+    await page.route('**/comments', (route) => route.abort())
+    await thumb(oars(page), 'up').click()
+    await oars(page).getByRole('alert').waitFor()
+    expect(await isPressed(oars(page), 'down')).toBe('true')
+    expect(await isPressed(oars(page), 'up')).toBe('false')
+    await page.close()
   })
 
   it('needs no more than words', async () => {
     const page = await look(sam)
     const shot = page.locator('#storyboard .shot').nth(1)
     const send = shot.getByRole('button', { name: 'Send' })
-    const hint = shot.getByText('Choose one of these, or write something')
-    await press(shot, /^Respond/)
+    await press(shot, /^Add a comment/)
     await shot.getByRole('textbox').fill('  ')
-    expect(await send.isDisabled()).toBe(true)
-    expect(await hint.count()).toBe(1)
-    // What was pressed by mistake can be taken back
-    await press(shot, 'I like this')
-    expect(await send.isEnabled()).toBe(true)
-    await press(shot, 'I like this')
-    expect(await send.isDisabled()).toBe(true)
-    await shot.getByRole('textbox').fill('What about a whale?')
-    expect(await hint.count()).toBe(0)
+    expect(await send.count()).toBe(0)
+    await shot.getByRole('textbox').fill('What about')
+    await shot.getByRole('textbox').press('Shift+Enter')
+    await shot.getByRole('textbox').pressSequentially('a whale?')
     await send.click()
-    await shot.getByText('“What about a whale?”').waitFor()
-    expect(await shot.locator('.comments .text').innerText()).toBe(
-      'You “What about a whale?”'
+    await shot.locator('.said').waitFor()
+    expect(await shot.locator('.said').innerText()).toBe(
+      'You What about\na whale?'
     )
     expect((await readComments(video.folder)).at(-1)).toMatchObject({
-      ...{ kind: 'text', text: 'What about a whale?' },
+      ...{ kind: 'text', text: 'What about\na whale?' },
     })
     await page.close()
   })
@@ -139,27 +166,25 @@ group('an answer', () => {
   it('is kept in the browser until it is sent', async () => {
     const page = await look(sam)
     const shot = page.locator('#storyboard .shot').first()
-    await press(shot, /^Respond/)
+    await press(shot, /^Add a comment/)
     await shot.getByRole('textbox').fill('Half a thought')
     await page.reload()
-    await shot.getByText('Not sent yet').waitFor()
-    await press(shot, /^Respond/)
+    // What was begun is there without looking for it
+    await shot.getByRole('textbox').waitFor()
     expect(await shot.getByRole('textbox').inputValue()).toBe('Half a thought')
-    await press(shot, 'An idea')
 
     // It is not lost either if it does not arrive
     await page.route('**/comments', (route) => route.abort())
     await press(shot, 'Send')
-    await shot.getByText('It was not sent').waitFor()
+    await shot.getByText('Your words are still here').waitFor()
     expect(await shot.getByRole('textbox').inputValue()).toBe('Half a thought')
     await page.unroute('**/comments')
-    await press(shot, 'Send')
-    await shot.getByText('“Half a thought”').waitFor()
+    await press(shot, 'Send again')
+    await shot.locator('.said', { hasText: 'Half a thought' }).waitFor()
 
     await page.reload()
-    await shot.getByText('“Half a thought”').waitFor()
-    expect(await shot.getByText('Not sent yet').count()).toBe(0)
-    await press(shot, /^Add to this/)
+    await shot.locator('.said', { hasText: 'Half a thought' }).waitFor()
+    await press(shot, /^Add a comment/)
     expect(await shot.getByRole('textbox').inputValue()).toBe('')
     await page.close()
   })
@@ -168,19 +193,26 @@ group('an answer', () => {
     const page = await look(sam)
     const pressed = () =>
       storm(page).locator('[aria-pressed="true"]').allInnerTexts()
+    const choose = { Torn: 'Choose: Torn', Folded: 'Choose: Folded' }
     expect(await pressed()).toEqual([])
-    for (const name of ['Torn', 'Neither of them', 'Folded']) {
+    for (const [name, then, text] of [
+      [choose.Torn, 'Chosen: Torn', 'Chosen'],
+      ['Neither of them', 'Neither of them', 'Neither of them'],
+      [choose.Folded, 'Chosen: Folded', 'Chosen'],
+    ]) {
       await press(storm(page), name)
       await storm(page)
-        .getByRole('button', { name, pressed: true })
+        .getByRole('button', { name: then, pressed: true })
         .and(page.locator(':enabled'))
         .waitFor()
-      expect(await pressed()).toEqual([name])
+      expect(await pressed()).toEqual([text])
     }
     await page.reload()
     await storm(page).getByText('Your answer is in').waitFor()
-    expect(await pressed()).toEqual(['Folded'])
-    expect(await storm(page).getByText('1 comment').count()).toBe(1)
+    await storm(page).getByRole('button', { name: 'Chosen: Folded' }).waitFor()
+    expect(await storm(page).getByText('You', { exact: true }).count()).toBe(1)
+    // There is no thumb where something can be chosen
+    expect(await thumb(storm(page), 'up').count()).toBe(0)
     await page.close()
   })
 })
@@ -188,7 +220,7 @@ group('an answer', () => {
 it('about a scene can be written while the video goes on', async () => {
   const page = await look(sam)
   const now = page.locator('#scene-now')
-  await press(now, /^Respond/)
+  await press(now, /^Add a comment/)
   await now.getByRole('textbox').fill('Slower')
   // The video begins with this scene, and the one before is chosen by the time
   await page.locator('video').evaluate((player: HTMLVideoElement) => {
@@ -198,7 +230,8 @@ it('about a scene can be written while the video goes on', async () => {
   await page.locator('.controls').getByText('0:30').waitFor()
   expect(await now.locator('h3').innerText()).toBe('Verse 1')
   expect(await now.getByRole('textbox').inputValue()).toBe('Slower')
-  await press(now, 'Close')
+  await now.getByRole('textbox').fill('')
+  await now.getByRole('textbox').blur()
   await now.getByRole('heading', { name: 'Intro' }).waitFor()
   await page.close()
 })
@@ -224,9 +257,16 @@ group('the round', () => {
 
   it('gives no form to somebody who can only look', async () => {
     const page = await look(visitor)
-    expect(await page.getByRole('button', { name: /^Respond/ }).count()).toBe(0)
+    expect(await page.getByRole('textbox').count()).toBe(0)
+    for (const name of ['Add a comment', 'Thumbs'])
+      expect(
+        await page
+          .getByRole('button', { name, disabled: false })
+          .and(page.locator(':enabled'))
+          .count()
+      ).toBe(0)
     expect(await menuOf(page)).not.toContain('answered')
-    const torn = storm(page).getByRole('button', { name: 'Torn' })
+    const torn = storm(page).getByRole('button', { name: 'Choose: Torn' })
     expect(await torn.isDisabled()).toBe(true)
     await page.close()
   })

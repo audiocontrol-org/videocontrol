@@ -156,6 +156,30 @@ describe('a comment online', () => {
     vi.useRealTimers()
   })
 
+  it('is seen by others at once if it has no words', async () => {
+    await send('sam', words('', { kind: 'like' }))
+    await send('mika', words('', { kind: 'dislike' }))
+    expect((await kept()).map(({ value }) => value.state)).toEqual([
+      ...['passed', 'passed'],
+    ])
+    const seen = (await see('sam')).comments
+    expect(seen.map(({ kind, by }) => `${by.name}: ${kind}`).sort()).toEqual([
+      ...['mika: dislike', 'sam: like'],
+    ])
+    expect(seen.every(({ waits }) => waits === undefined)).toBe(true)
+  })
+
+  it('counts words and thumbs in an hour on their own', async () => {
+    const thumb = (at: number) =>
+      send('sam', words('', { kind: at % 2 === 0 ? 'like' : 'dislike' }))
+    for (let at = 0; at < 120; at += 1)
+      expect((await thumb(at)).status).toBe(200)
+    expect((await thumb(120)).status).toBe(429)
+    for (let at = 0; at < 30; at += 1)
+      expect((await send('sam', words(`${at}`))).status).toBe(200)
+    expect((await send('sam', words('One more'))).status).toBe(429)
+  })
+
   it('about the version before still counts, and keeps its name', async () => {
     const old = words('Before')
     const next = await publish(reviewWith('mark-1'), 1, edition)

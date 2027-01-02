@@ -144,7 +144,7 @@ describe('a round with films', () => {
     const choices = page.getByRole('group', { name: 'Choices: The look' })
     const named = (name: string) =>
       choices.getByRole('button', { name, exact: true })
-    await named('First').waitFor()
+    await named('Choose: First').waitFor()
     const done = async () => {
       await page.close()
       await own.close()
@@ -156,10 +156,14 @@ describe('a round with films', () => {
     const { choices, named, done } = await lookAt()
     await named('Play First').click()
     await named('Pause First').waitFor()
-    expect(await named('First').getAttribute('aria-pressed')).toBe('false')
-    await named('Second').click()
+    expect(await named('Choose: First').getAttribute('aria-pressed')).toBe(
+      'false'
+    )
+    await named('Choose: Second').click()
     await choices.getByText('Your answer is in').waitFor()
-    expect(await named('Second').getAttribute('aria-pressed')).toBe('true')
+    expect(await named('Chosen: Second').getAttribute('aria-pressed')).toBe(
+      'true'
+    )
     expect(await named('Play Second').count()).toBe(1)
     // The ring is around what was chosen, but not while it plays
     const rings = choices.locator('.chosen > svg')
@@ -191,7 +195,7 @@ describe('the page of the scrapbook', () => {
   it('is in the menu, with the newest group first', async () => {
     const page = await look()
     const menu = page.getByRole('navigation', { name: 'Contents' })
-    const [, ...links] = await menu.getByRole('link').allInnerTexts()
+    const [, , ...links] = await menu.getByRole('link').allInnerTexts()
     expect(links.slice(0, 4)).toEqual([
       ...['Scrapbook', 'Films', 'Thoughts', 'Foundations'],
     ])
@@ -220,15 +224,17 @@ describe('the page of the scrapbook', () => {
   it('keeps an answer to a scrap, and leads back to it', async () => {
     const page = await look()
     const boats = scrapIn(page, 'Two boats')
-    await boats.getByRole('button', { name: 'Respond: Two boats' }).click()
+    await boats
+      .getByRole('button', { name: 'Add a comment: Two boats' })
+      .click()
     await boats.getByRole('textbox').fill('Three!')
     await boats.getByRole('button', { name: 'Send' }).click()
-    await boats.getByText('“Three!”').waitFor()
+    await boats.locator('.said', { hasText: 'Three!' }).waitFor()
     await page.goto(`${review.url}responses`)
     await page.getByText('Two boats, in the scrapbook').waitFor()
     await page.getByRole('link', { name: 'Open in the scrapbook' }).click()
     await page.waitForURL(/scrapbook#scrap-two-boats$/)
-    await scrapIn(page, 'Two boats').getByText('“Three!”').waitFor()
+    await scrapIn(page, 'Two boats').getByText('Three!').waitFor()
     await page.close()
   })
 

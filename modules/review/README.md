@@ -111,7 +111,7 @@ From then on, those who are invited can answer online as on your own computer, a
 
 - **You** see every comment at once on the page "Responses", also those that are held, with the reason. There you let them through or keep them back, as long as others can write.
 - **Your agent** gets only what has passed. Of the others it hears how many there are and what they are about, but not what they say.
-- **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before.
+- **Whoever wrote it** sees their own words, and that others will see them once somebody has looked. Others see them after they have passed, and not even that there is something before. A thumb or a choice has no words, so others see it at once.
 
 Without the command `claude`, or while it does not answer, nothing passes by itself, and you decide about each comment.
 
@@ -172,7 +172,11 @@ You or your agent write these in the folder `review`. Only the first one is need
 ]
 ```
 
-`rounds.json` has the rounds, the oldest first. Add new ones at the end and keep those before, because comments name them by their number. The page shows the newest one above the storyboard and the one before folded away below it. Older ones are in the archive, where nobody answers any more. A round in which the director still has to decide something stays on the page. An item says what changed and why, or what was not done:
+`rounds.json` has the rounds, the oldest first. Add new ones at the end and keep those before, because comments name them by their number. The page shows the newest one above the storyboard and the one before folded away below it. Older ones are in the archive, where nobody answers any more. A round in which the director still has to decide something stays on the page.
+
+**As long as the video does not show a scene, the page shows its stills:** every item with a `sketch` that names the scene, from the newest round that has one. They stand in the storyboard, and without a video also at the top of the page. People can answer them there as long as they stand, also after their round is in the archive. If you draw one still of a scene again, put the others that still hold into the same round.
+
+An item says what changed and why, or what was not done:
 
 - `id` stays as it is, because comments name it.
 - `scenes` is empty if it is about the whole video.
@@ -223,10 +227,11 @@ All but `id`, `name`, `scenes` and `says` can be left out:
 ]
 ```
 
-`foundations.json` has what the video is built on. A document is a text in Markdown. The page shows its headings, lists with bullets and bold words, and everything else as it is typed. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
+`foundations.json` has what the video is built on. A document is a text in Markdown. The page shows its headings, lists with bullets, tables and bold words, and everything else as it is typed. `story` names the document with the story, if there is one. It has a page and a link of its own, so leave it out of `documents`. A design is `chosen`, `not chosen` or still `open`. The paths start at the folder of the video, and no file may lie outside of it:
 
 ```json foundations.json
 {
+  "story": "story.md",
   "documents": [
     { "name": "Brief", "note": "What the song is about", "file": "brief.md" }
   ],
@@ -291,7 +296,7 @@ What is locked, what is open again and what was found come from the record of `v
 
 ## What people wrote
 
-People respond to an item of a round, a shot, a scene or the whole video. They choose a kind of response, write their own words, or do both. **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. In the archive, everybody can read everything. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
+People respond to an item of a round, a shot, a scene or the whole video. A thumb up or down takes one tap, and another one takes it back. They can write as well, and what they write about the whole video can name its time (`moment`, in seconds of the song). **Whoever has not answered yet does not see what others wrote about the same thing,** only that they did. In the archive, everybody can read everything. The director sees everything. A round quotes the comments that it answers, and everybody can read those.
 
 ```bash
 pnpm exec videocontrol-review comments

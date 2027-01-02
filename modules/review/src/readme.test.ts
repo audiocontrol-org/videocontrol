@@ -11,7 +11,7 @@ it('shows files that can be read as they are', async () => {
   const blocks = [...readme.matchAll(/```json (\S+)\n([^]*?)```/g)]
   expect(blocks).toHaveLength(6)
   for (const [, name, content] of blocks) write(`review/${name}`, content)
-  for (const name of ['brief.md', 'art/boat.png', 'art/paper.png'])
+  for (const name of ['story.md', 'brief.md', 'art/boat.png', 'art/paper.png'])
     write(name, 'content')
   record(mapEntry({ adds: [{ area: 'story', name: 'Intro' }] }))
   await keep(0, 12)

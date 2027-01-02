@@ -64,8 +64,17 @@ export async function coloredVideo(): Promise<FakeVideo> {
     }))
   )
   video.write('brief.md', '# A brief\n\nThree colors.')
+  video.write('words.md', 'Red, green, blue.')
+  video.write(
+    'story.md',
+    '# The story\n\n| Song | Time | What happens |\n| --- | --- | --- |\n| The very first verse | 0:00 to 0:35 | A color comes, and stays for a second |'
+  )
   video.write('review/foundations.json', {
-    documents: [{ name: 'The brief', file: 'brief.md' }],
+    story: 'story.md',
+    documents: [
+      { name: 'The brief', file: 'brief.md' },
+      { name: 'The words', file: 'words.md' },
+    ],
     ...{ assets: [], designs: [] },
   })
   video.record(

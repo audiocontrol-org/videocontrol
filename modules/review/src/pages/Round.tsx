@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { SeenThing } from '@/pages/Thing'
-import { Respond } from '@/pages/Respond'
+import { Talk } from '@/pages/Respond'
+import { useResponding } from '@/pages/responding'
+import { Thumbs } from '@/pages/Thumbs'
 import { Options } from '@/pages/Options'
 import { aboutItem, itemId, roundId } from '@/pages/places'
 import { useTalking, writerOf } from '@/pages/talking'
@@ -124,7 +126,9 @@ export function ItemPart({
 }): JSX.Element {
   const talking = useTalking()
   const about = aboutItem(round, item)
+  const responding = useResponding(about, item.name, { isOver })
   const hasPicture = item.now !== undefined
+  const thumbs = item.options.length === 0 && <Thumbs responding={responding} />
   return (
     <article
       id={itemId(round, item)}
@@ -142,7 +146,8 @@ export function ItemPart({
           {...doing}
         />
       )}
-      <div className="stack">
+      {hasPicture && thumbs}
+      <div className="stack item-text">
         <div>
           <div className="small">{scenesText(item.scenes)}</div>
           <h3>{item.name}</h3>
@@ -164,8 +169,9 @@ export function ItemPart({
         {item.options.length > 0 && (
           <Options item={item} about={about} isOver={isOver} />
         )}
-        <Respond about={about} title={item.name} isOver={isOver} />
+        {!hasPicture && thumbs}
       </div>
+      <Talk responding={responding} />
     </article>
   )
 }

@@ -4,6 +4,7 @@ import { FilmScreen, FullScreen, PlayButton, useFilm } from '@/film/Film'
 import { latestAt, placeIn, startIn, timeOf, videoText } from '@/pages/times'
 import { scenesOf, shotsOf } from '@/scenes'
 import {
+  goTo,
   Picture,
   ItemLinks,
   StateName,
@@ -12,9 +13,12 @@ import {
   useFileUrl,
 } from '@/pages/parts'
 import { Respond } from '@/pages/Respond'
+import { talkAbout, useTalking } from '@/pages/talking'
 import { SceneBar } from '@/pages/SceneBar'
-import { actText, STATE_ORDER, STATES } from '@/pages/words'
-import type { Review, Scene, Shot } from '@/view'
+import { Stills } from '@/pages/Stills'
+import { actText, firstTitle, STATE_ORDER, STATES } from '@/pages/words'
+import { stillsOf } from '@/talk'
+import type { About, Review, Scene, Shot } from '@/view'
 
 /** What other parts of the page can ask of the player. */
 export interface PlayerHandle {
@@ -44,7 +48,7 @@ const Legend = ({ scenes }: { scenes: readonly Scene[] }): JSX.Element => (
 )
 
 function SceneDetails({
-  review: { acts },
+  review: { acts, rounds, video },
   scene,
   items,
   hold,
@@ -55,13 +59,20 @@ function SceneDetails({
   scene: Scene
 }): JSX.Element {
   const act = acts.findIndex(({ scenes }) => scenes.includes(scene))
-  const about = [actText(acts[act].name, act), timeOf(scene)]
+  const place = [actText(acts[act].name, act), timeOf(scene)]
+  const about: About = { type: 'scene', scene: scene.name }
+  const said = talkAbout(useTalking(), about)
+  const stills = video ? [] : stillsOf(rounds, scene.name)
+  // Without a video there is nothing to see of a whole scene. What was said
+  // about it stays
+  const canRespond =
+    video !== undefined || said.comments.length + said.hidden.length > 0
   return (
     <div id="scene-now" className="stack close" style={{ flex: '2 1 340px' }}>
       <div className="wrap" style={{ gap: '4px 16px', alignItems: 'baseline' }}>
         <h3>{scene.name}</h3>
         <span className="time">
-          {about.filter((part) => part !== '').join(', ')}
+          {place.filter((part) => part !== '').join(', ')}
         </span>
         <StateName state={scene.state} />
       </div>
@@ -70,16 +81,21 @@ function SceneDetails({
         {STATES[scene.state].means}.
         {scene.finding !== undefined && ` ${scene.finding}.`}
       </p>
-      <ItemLinks
-        items={items.filter(({ scenes }) => scenes.includes(scene.name))}
-      />
-      <Respond
-        key={scene.name}
-        about={{ type: 'scene', scene: scene.name }}
-        title={scene.name}
-        label={`Respond to ${scene.name}`}
-        onWriting={(writing) => hold(writing ? scene : undefined)}
-      />
+      {stills.length > 0 ? (
+        <Stills stills={stills} />
+      ) : (
+        <ItemLinks
+          items={items.filter(({ scenes }) => scenes.includes(scene.name))}
+        />
+      )}
+      {canRespond && (
+        <Respond
+          key={scene.name}
+          about={about}
+          title={scene.name}
+          onWriting={(writing) => hold(writing ? scene : undefined)}
+        />
+      )}
     </div>
   )
 }
@@ -124,11 +140,15 @@ export function Player({
     }
   })
 
+  const { comments } = talkAbout(useTalking(), { type: 'video' })
+  const marks = comments.flatMap(({ moment, version }) =>
+    moment !== undefined && version === video?.version ? [moment] : []
+  )
   const width = `max(100%, ${scenes.length * SCENE_WIDTH}px)`
   return (
     <section id="video" className="stop stack" tabIndex={-1}>
       <div className="wrap" style={{ gap: '6px 20px', alignItems: 'baseline' }}>
-        <h2>The video</h2>
+        <h2>{firstTitle(review)}</h2>
         <p>{videoText(review)}</p>
       </div>
       {video && (
@@ -168,6 +188,7 @@ export function Player({
               review={review}
               chosen={scene}
               time={time}
+              marks={marks}
               choose={(one) => {
                 film.pause()
                 goToPart(one)
@@ -209,12 +230,21 @@ export function Player({
         </div>
       )}
       {video && (
-        <div className="stack close">
+        <div id="whole-video" className="stack close">
           <h4>The whole video</h4>
           <Respond
             about={{ type: 'video' }}
             title="The whole video"
-            label="Respond"
+            isOpen
+            moments={{
+              now: film.hasBegun ? Math.floor(time) : undefined,
+              version: video.version,
+              goTo(moment) {
+                setChosen(undefined)
+                film.goTo(placeIn(video, moment))
+                goTo('video')
+              },
+            }}
           />
         </div>
       )}

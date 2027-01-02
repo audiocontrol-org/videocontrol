@@ -15,12 +15,14 @@ export interface Screener {
 
 const TRIES = 3
 
-/** What a comment without words says is one of the buttons of the page. */
+/** Such a comment is one of the buttons of the page. Nothing is to screen. */
+export const isWordless = (text: string): boolean => text === ''
+
 export async function verdictOn(
   screener: Screener,
   text: string
 ): Promise<Verdict> {
-  if (text === '') return 'pass'
+  if (isWordless(text)) return 'pass'
   for (let left = TRIES - 1; ; left -= 1) {
     try {
       return await screener.screen(text)

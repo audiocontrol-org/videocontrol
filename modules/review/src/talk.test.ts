@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { comment, MIKA, OARS, ROBIN, SAM, STORM } from '@/comments.fakes'
-import { commentsFor, waiting } from '@/talk'
-import type { Account, Comment } from '@/view'
+import { answersTo, commentsFor, isOver, stillsOf, waiting } from '@/talk'
+import type { Account, Comment, Item } from '@/view'
 import { EMPTY } from '@/view.fakes'
 
 const idsFor = (who: Account, all: readonly Comment[]) =>
@@ -69,4 +69,76 @@ describe('what waits', () => {
     ]
     expect(waiting(all, new Set([1])).map(({ id }) => id)).toEqual([3])
   })
+})
+
+const item = (
+  id: string,
+  answers: readonly Comment[],
+  rest: Partial<Item> = {}
+): Item => ({
+  ...{ id, name: id, scenes: [], says: '', answers, options: [] },
+  ...{ asks: undefined, shot: undefined, now: undefined },
+  ...{ before: undefined, element: undefined, decision: undefined },
+  ...rest,
+})
+const round = (number: number, items: readonly Item[]) => ({
+  ...{ number, title: '', at: '', says: '', items },
+})
+
+describe('the stills of a scene', () => {
+  const now = { picture: 'a.png', alt: 'A boat' }
+  const still = (id: string, ...scenes: string[]) =>
+    item(id, [], { scenes, now })
+  const namesOf = (rounds: ReturnType<typeof round>[], scene: string) =>
+    stillsOf(rounds, scene).map((one) => [one.round.number, one.item.id])
+
+  it('are those of the newest round that has any', () => {
+    const rounds = [
+      round(1, [still('a', 'Dawn'), still('b', 'Dawn'), still('c', 'Storm')]),
+      round(2, [still('d', 'Dawn'), item('words', [], { scenes: ['Storm'] })]),
+    ]
+    expect(namesOf(rounds, 'Dawn')).toEqual([[2, 'd']])
+    expect(namesOf(rounds, 'Storm')).toEqual([[1, 'c']])
+    expect(namesOf(rounds, 'Night')).toEqual([])
+  })
+
+  it('are neither shots of the video nor one of several options', () => {
+    const options = [{ ...now, name: 'Torn' }]
+    const rounds = [
+      round(1, [
+        item('shot', [], { scenes: ['Dawn'], now, shot: 'dawn' }),
+        item('open', [], { scenes: ['Storm'], now, options }),
+      ]),
+    ]
+    expect(namesOf(rounds, 'Dawn')).toEqual([])
+    expect(namesOf(rounds, 'Storm')).toEqual([])
+  })
+
+  it('can be answered as long as they stand in the storyboard', () => {
+    const about = { type: 'item', round: 1, item: 'a' } as const
+    const others = [round(2, []), round(3, [])]
+    expect(isOver(about, [round(1, [still('a', 'Dawn')]), ...others])).toBe(
+      false
+    )
+    expect(isOver(about, [round(1, [still('a')]), ...others])).toBe(true)
+    const newer = [round(2, [still('b', 'Dawn')]), round(3, [])]
+    expect(isOver(about, [round(1, [still('a', 'Dawn')]), ...newer])).toBe(true)
+  })
+})
+
+it('finds all items that answer a comment', () => {
+  const [one, two] = [comment(1, SAM, OARS), comment(2, MIKA, OARS)]
+  const rounds = [
+    round(1, [item('oars', [])]),
+    round(2, [item('wind', [one]), item('moon', [two])]),
+    round(3, [item('storm', [one])]),
+  ]
+  const found = (id: number) =>
+    answersTo(rounds, id).map(({ round, item }) => [round.number, item.id])
+  expect(found(1)).toEqual([
+    [2, 'wind'],
+    [3, 'storm'],
+  ])
+  expect(found(2)).toEqual([[2, 'moon']])
+  expect(found(3)).toEqual([])
 })

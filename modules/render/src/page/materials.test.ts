@@ -46,6 +46,14 @@ describe('createMaterials', () => {
     expect(inner.paper.letters).toHaveBeenCalledWith({ poly: [] }, LOOK, [])
   })
 
+  it('has the paper draw a picture only once that stays the same', () => {
+    const { inner, paper, picture } = setup()
+    const draw = () => paper.begin('#000000', LAMP, 3)
+    expect(() => picture(draw)).toThrow('the canvas of the paper was read')
+    expect(() => picture(draw)).toThrow('the canvas of the paper was read')
+    expect(inner.paper.begin).toHaveBeenCalledTimes(1)
+  })
+
   it('shows the picture of the press when the animation used the press', () => {
     const { inner, press, picture } = setup()
     const draw = () => press.begin(NEWS)
@@ -88,6 +96,41 @@ describe('createMaterials', () => {
     expect(inner.paper.glowingDisc).not.toHaveBeenCalled()
     expect(() => picture(() => press.veil('#000000', 1, 0, 1))).toThrow('begin')
     expect(inner.press.veil).not.toHaveBeenCalled()
+  })
+
+  it('says what a picture is made of, and lays nothing for that', () => {
+    const { inner, paper, laid } = setup()
+    const at = (radius: number) => () => {
+      paper.begin('#000000', LAMP, 0)
+      paper.glowingDisc(radius, '#ffffff')
+    }
+    const five = laid(at(5))
+    expect(five).toBe(laid(at(5)))
+    expect(five).not.toBe(laid(at(6)))
+    expect(five).not.toBe(laid(() => paper.begin('#000000', LAMP, 0)))
+    expect(inner.paper.begin).not.toHaveBeenCalled()
+    expect(inner.paper.glowingDisc).not.toHaveBeenCalled()
+    at(5)()
+    expect(inner.paper.glowingDisc).toHaveBeenCalledWith(5, '#ffffff')
+  })
+
+  it('cannot say what a picture is made of that only drawing can tell', () => {
+    const { paper, press, laid } = setup()
+    const begin = () => paper.begin('#000000', LAMP, 0)
+    expect(laid(() => press.begin(NEWS))).toBeUndefined()
+    expect(laid(() => undefined)).toBeUndefined()
+    expect(laid(() => paper.glowingDisc(5, '#ffffff'))).toBeUndefined()
+    const reading = () => {
+      begin()
+      void paper.canvas
+    }
+    expect(laid(reading)).toBeUndefined()
+    const failing = () => {
+      begin()
+      throw new Error('a mistake in the animation')
+    }
+    expect(laid(failing)).toBeUndefined()
+    expect(laid(begin)).toBeDefined()
   })
 
   it('engraves before any picture is begun', () => {

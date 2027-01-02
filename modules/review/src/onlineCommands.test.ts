@@ -7,7 +7,7 @@ import { runIn } from '@/commands.fakes'
 import { readComments } from '@/commentsFile'
 import { comment, SAM } from '@/comments.fakes'
 import type { ReviewDriver } from '@/drivers/driver'
-import { readNow } from '@/editions'
+import { keyOfPiece, readEdition, readNow } from '@/editions'
 import { BOAT } from '@/online.fakes'
 import { sectionOf } from '@/section'
 import { randomKey } from '@/hash'
@@ -272,6 +272,16 @@ it('lets people write, and stops it, also over a new version', async () => {
   expect((await runHere('allow-comments')).err).toContain('Publish it first')
 })
 
+it('says after publishing if nobody can write, also where they could before', async () => {
+  const closed = 'Nobody can write there. "allow-comments" changes that'
+  expect((await runHere('publish')).out).toContain(closed)
+  await runHere('allow-comments')
+  expect((await runHere('publish')).out).not.toContain(closed)
+  // A failed check closes it in the same way
+  await runHere('withdraw')
+  expect((await runHere('publish')).out).toContain(closed)
+})
+
 it('lets nobody write before the rules for the agent are there', async () => {
   await runHere('publish')
   const isOpen = async () => (await readNow(inside()))?.takesComments
@@ -371,11 +381,15 @@ it('says how to write what an earlier version wrote in another way', async () =>
 })
 
 describe('a smaller copy', () => {
-  const filmAt = async () => {
-    const edition = (await readNow(inside()))?.edition
-    const piece = await inside().get(`editions/${edition}/files/video.mp4/0`)
-    return new TextDecoder().decode(piece?.value)
+  /** What is online of a short file. */
+  const sentOf = async (id: string): Promise<string> => {
+    const edition = (await readNow(inside()))?.edition ?? ''
+    const whole = await readEdition(inside(), edition)
+    if (!whole) throw new Error('Nothing is online')
+    const key = keyOfPiece(whole, { edition, id, piece: 0 })
+    return new TextDecoder().decode((await inside().get(key))?.value)
   }
+  const filmAt = () => sentOf('video.mp4')
   const wanting = (smaller?: boolean) =>
     video.write('review/review.json', {
       title: 'Paper Boat',
@@ -419,12 +433,7 @@ describe('a smaller copy', () => {
     video.write(copy, 'small boat')
     wanting(true)
     expect(await runHere('publish')).toMatchObject({ status: 0 })
-    const edition = (await readNow(inside()))?.edition
-    const [key] = await inside().list(
-      `editions/${edition}/files/scrap-boat.mp4`
-    )
-    const film = await inside().get(key)
-    expect(new TextDecoder().decode(film?.value)).toBe('small boat')
+    expect(await sentOf('scrap-boat.mp4')).toBe('small boat')
     expect((await inside().list('')).join()).not.toContain('secret')
   })
 

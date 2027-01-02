@@ -27,6 +27,10 @@ export const STATE_ORDER: readonly SceneState[] = [
   ...(['locked', 'opened', 'review', 'sketched', 'planned'] as const),
 ]
 
+/** What the first part of the page shows: without a video, the scenes. */
+export const firstTitle = (review: Pick<Review, 'video' | 'acts'>): string =>
+  review.video || scenesOf(review).length === 0 ? 'The video' : 'The scenes'
+
 /** The heading above what was found, such as "Has to change". */
 export function foundText(found: Found): string {
   const text = found === 'made' ? 'made anew' : WORDS[found]
@@ -119,25 +123,51 @@ export const dayText = (at: string): string =>
 export type Block =
   | { kind: 'heading' | 'text'; text: string }
   | { kind: 'list'; items: readonly string[] }
+  | {
+      kind: 'table'
+      head: readonly string[]
+      rows: readonly (readonly string[])[]
+    }
 
-/** The headings, lists and paragraphs of a document in Markdown. */
-export function blocksOf(text: string): Block[] {
-  return text
+/** What is between the bars of a line in a table. */
+const cellsOf = (line: string): string[] =>
+  line
+    .trim()
+    .replace(/^\||\|$/g, '')
+    .split('|')
+    .map((cell) => cell.trim())
+
+/**
+ * The headings, lists, tables and paragraphs of a document in Markdown, without
+ * a title that is the same as `name`.
+ */
+export function blocksOf(text: string, name?: string): Block[] {
+  const blocks = text
     .replace(/^---\r?\n[^]*?\n---\r?\n/, '')
-    .split(/\r?\n\s*\r?\n|(?<=^#.*)\r?\n/m)
+    .split(/\r?\n\s*\r?\n|(?<=^#.*)\r?\n|(?<=^[^|\n].*)\r?\n(?=\|)/m)
     .flatMap((part): Block[] => {
       const trimmed = part.trim()
       if (trimmed === '') return []
       const heading = /^#+\s+(.*)$/.exec(trimmed)
       if (heading) return [{ kind: 'heading', text: heading[1] }]
+      const [head, line, ...rows] = trimmed.split(/\r?\n/)
+      if (line !== undefined && /^\|[\s|:-]*-[\s|:-]*$/.test(line))
+        return [{ kind: 'table', head: cellsOf(head), rows: rows.map(cellsOf) }]
       if (!/^[-*] /.test(trimmed)) return [{ kind: 'text', text: trimmed }]
       const items = trimmed.split(/\n[-*] /).map((item) => item.trim())
       return [{ kind: 'list', items: [items[0].slice(2), ...items.slice(1)] }]
     })
+  const [first] = blocks
+  const isNamed =
+    first?.kind === 'heading' &&
+    first.text.toLowerCase() === name?.toLowerCase()
+  return isNamed ? blocks.slice(1) : blocks
 }
 
 export const KINDS: Record<Kind, string> = {
-  like: 'I like this',
+  like: 'Thumbs up',
+  dislike: 'Thumbs down',
+  'taken back': 'Took their thumb back',
   problem: 'This does not work for me',
   idea: 'An idea',
   question: 'A question',
@@ -154,6 +184,10 @@ export const saidText = ({
   option,
 }: Pick<Comment, 'kind' | 'option'>): string => option ?? KINDS[kind]
 
+/** What is said before the words. A thumb stands at the picture already. */
+export const labelOf = (one: Pick<Comment, 'kind' | 'option' | 'text'>) =>
+  one.kind === 'like' && one.text !== '' ? '' : saidText(one)
+
 /** Such as "2 comments". */
 export const commentsText = (count: number): string =>
   count === 1 ? '1 comment' : `${count} comments`
@@ -163,3 +197,12 @@ export const listText = (names: readonly string[]): string =>
   names.length < 2
     ? names.join()
     : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`
+
+/** So many names fit beside a thumb on a phone. */
+export const MOST_NAMES = 3
+/** Such as "Sam, Mika and others". There is always more than one other. */
+export const someText = (names: readonly string[]): string => {
+  if (names.length <= MOST_NAMES) return listText(names)
+  const first = names.slice(0, Math.min(MOST_NAMES, names.length - 2))
+  return listText([...first, 'others'])
+}

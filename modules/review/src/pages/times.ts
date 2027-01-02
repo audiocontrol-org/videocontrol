@@ -41,7 +41,7 @@ export const placeIn = (video: Span, time: number): number =>
   Math.max(0, time - video.from) + 0.01
 
 export function videoText({ video, length }: Pick<Review, 'video' | 'length'>) {
-  if (!video) return 'No video was kept yet.'
+  if (!video) return 'There is no video yet.'
   if (video.from > 0) return `${timeOf(video)}, of ${clock(length)}.`
   return video.to < length
     ? `The first ${clock(video.to)}, of ${clock(length)}.`

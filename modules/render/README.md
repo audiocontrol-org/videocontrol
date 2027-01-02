@@ -231,6 +231,8 @@ videocontrol render --from 62 --to 91 --out chorus.mp4
 
 Beside `video.mp4`, `render` writes the small file `video.mp4.json`. It says what the video was made from: the commit of the sources, the fingerprints of the sound, the other files and the lockfile, and which pictures it has. If something was not committed, `render` says so before it draws. [`videocontrol-project keep`](../project/README.md) needs this file to make a version of the video that stays.
 
+**Only new pictures take long.** `render` and `frame` keep the sheets of each finished picture, and use them again when exactly the same ones are laid at another time or in the next video. So a video that has a new scene takes time for that scene. The effects are always drawn anew, and the file is always written in one piece. Keep `paper` the same for several pictures in a row, as in stop motion, and fewer are needed. This does not work for the press. The pictures are in `node_modules/.cache/videocontrol`, up to 10 GB for all videos of a project together, and those that were not used for longest go first. You can delete this folder at any time.
+
 If a step takes longer than 120 seconds, such as a single picture, the command stops and says which step it was.
 
 The README in the root of this repository lists commands that show and render an example animation.
@@ -260,7 +262,7 @@ Positions are always in a space that is 1280 wide, whatever the size of the vide
 - `paper.glowingDisc` puts a round, bright sheet where the lamp is.
 - The last value of `paper.begin` is a whole number. The grain of the paper moves a little each time it changes, as if hands had touched the paper.
 
-To change something over time, use `between(time, from, to)`. It goes from 0 to 1 with a soft start and end. `stepped(time, 12)` makes things move only 12 times a second.
+To change something over time, use `between(time, from, to)`. It goes from 0 to 1 with a soft start and end. `stepped(time, 12)` makes things move only 12 times a second. Pictures of the same sheets are then drawn once, which makes rendering faster: pass everything that the paper shows the stepped time, also the last value of `paper.begin`.
 
 ## A printed page and glass
 

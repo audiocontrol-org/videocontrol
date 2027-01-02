@@ -4,7 +4,7 @@ import { atOnce } from '@/atOnce'
 import { commentShape } from '@/comments'
 import { pressShape } from '@/decisions'
 import type { Taking } from '@/gate'
-import { HOLDS } from '@/screening'
+import { HOLDS, isWordless } from '@/screening'
 import { encode, hashOf, KEYS, readEntry, type ReviewStore } from '@/store'
 import { subjectOf } from '@/talk'
 import type { Comment, Pressing } from '@/view'
@@ -113,7 +113,7 @@ export const shownPresses = async (
       : []
   })
 
-const MOST_IN_AN_HOUR = 30
+const MOST_IN_AN_HOUR = { words: 30, wordless: 120 }
 const HOUR = 60 * 60 * 1000
 
 /** Keeps what somebody writes. `edition` is the one that is shown now. */
@@ -128,13 +128,18 @@ export const takingInto = (
     )
     const entry = entryOf(key)
     if (own.some((one) => one.key === entry)) return 'kept'
+    const wordless = isWordless(comment.text)
     const lately = own.filter(
-      ({ value }) => Date.now() - Date.parse(value.at) < HOUR
+      ({ value }) =>
+        isWordless(value.text) === wordless &&
+        Date.now() - Date.parse(value.at) < HOUR
     )
-    if (lately.length >= MOST_IN_AN_HOUR) return 'too many'
+    const most = MOST_IN_AN_HOUR[wordless ? 'wordless' : 'words']
+    if (lately.length >= most) return 'too many'
     const kept: KeptComment = {
       ...comment,
-      ...{ edition: seen, state: 'waiting', reason: null, number: null },
+      ...{ edition: seen, state: wordless ? 'passed' : 'waiting' },
+      ...{ reason: null, number: null },
     }
     if (await store.set(entry, encode(kept), null)) return 'kept'
     // Sent twice at the same moment, or the key is that of somebody else

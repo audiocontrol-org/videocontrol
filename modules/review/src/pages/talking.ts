@@ -1,5 +1,5 @@
 /** What was written, for all parts of the page, and a way to write. */
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useState } from 'react'
 import { errorMessage } from '@videocontrol/video-core'
 import { randomKey } from '@/hash'
 import { aboutKey, isChoice } from '@/talk'
@@ -10,7 +10,6 @@ import type {
   Comment,
   Press,
   Pressing,
-  Remark,
   Sent,
   SentPress,
   Shown,
@@ -120,12 +119,17 @@ export const choiceOf = (
   comments.find((one) => one.by.id === me.id && isChoice(one))?.option
 
 export interface Draft {
-  kind: Remark | undefined
   text: string
-  /** Made when somebody begins to write. */
+  /** Null if it was left out. Without one, it is where the video is. */
+  moment?: number | null
+  /** The video that the time is from. */
+  version?: string
+  /** A new one for every change, because the gate takes each only once. */
   key?: string
 }
-const EMPTY: Draft = { kind: undefined, text: '' }
+const EMPTY: Draft = { text: '' }
+/** Tells all lines about the same thing that it was sent. */
+const CLEARED = 'draft cleared'
 
 /** What was typed about one thing. The browser keeps it until it is sent. */
 export function useDraft(about: About) {
@@ -137,17 +141,24 @@ export function useDraft(about: About) {
     const kept = localStorage.getItem(key)
     return kept === null ? EMPTY : JSON.parse(kept)
   })
+  useEffect(() => {
+    const follow = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === key) setDraft(EMPTY)
+    }
+    addEventListener(CLEARED, follow)
+    return () => removeEventListener(CLEARED, follow)
+  }, [key])
   return {
     draft,
-    isBegun: draft.kind !== undefined || draft.text !== '',
+    isBegun: draft.text !== '',
     change(next: Partial<Draft>) {
-      const changed = { ...draft, key: draft.key ?? randomKey(), ...next }
+      const changed = { ...draft, key: randomKey(), ...next }
       setDraft(changed)
       localStorage.setItem(key, JSON.stringify(changed))
     },
     clear() {
-      setDraft(EMPTY)
       localStorage.removeItem(key)
+      dispatchEvent(new CustomEvent(CLEARED, { detail: key }))
     },
   }
 }

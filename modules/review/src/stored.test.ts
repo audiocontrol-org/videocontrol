@@ -4,11 +4,19 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import type { Part } from '@/answers'
 import { chunksIn } from '@/bytes'
-import { change, PIECE, readNow, withdraw } from '@/editions'
+import {
+  change,
+  editionKey,
+  PIECE,
+  pieceKey,
+  readNow,
+  withdraw,
+} from '@/editions'
 import type { ReviewPlace } from '@/gate'
 import { putReview } from '@/put'
 import { fakeStore, type FakeStore } from '@/store.fakes'
 import { storedPlace } from '@/stored'
+import { encode } from '@/store'
 import { EMPTY } from '@/view.fakes'
 
 const folder = mkdtempSync(join(tmpdir(), 'put-'))
@@ -21,9 +29,9 @@ const BYTES = Uint8Array.from(
 )
 const film = join(folder, 'film')
 writeFileSync(film, BYTES)
-const described = (title: string) => ({
+const described = (title: string, path = film) => ({
   review: { ...EMPTY, title },
-  files: new Map([['video.mp4', film]]),
+  files: new Map([['video.mp4', path]]),
 })
 
 const showing = (edition: string | null, before: string | null = null) => ({
@@ -82,9 +90,20 @@ describe('a file in the store', () => {
   it('is read only as far as it is needed', async () => {
     store.read.length = 0
     await bytesOf({ first: PIECE, last: PIECE + 5 })
-    const pieces = store.read.filter((key) => key.includes('/files/'))
+    const pieces = store.read.filter((key) => key.startsWith('contents/'))
     expect(pieces).toHaveLength(1)
-    expect(pieces[0]).toMatch(/\/1$/)
+  })
+
+  it('comes back from a review that was published with files of its own', async () => {
+    const files = { 'video.mp4': BYTES.length }
+    const review = { ...EMPTY, edition: 'old' }
+    await store.set(editionKey('old'), encode({ review, files }), null)
+    for (const piece of [0, 1, 2]) {
+      const bytes = BYTES.subarray(piece * PIECE, (piece + 1) * PIECE)
+      await store.set(pieceKey('old', 'video.mp4', piece), bytes, null)
+    }
+    await change(store, 1, showing('old'))
+    expect(Buffer.compare(await bytesOf(undefined, 'old'), BYTES)).toBe(0)
   })
 
   it('breaks off before the next piece if somebody may not go on', async () => {
@@ -130,16 +149,26 @@ describe('what is shown', () => {
   })
 
   it('stays whole wherever a new one breaks off', async () => {
+    // What is there already is not sent again, so each try has a new film
+    const newFilm = (number: number) => {
+      const path = join(folder, `film-${number}`)
+      writeFileSync(
+        path,
+        BYTES.map((byte) => (byte + number) % 256)
+      )
+      return described('Second', path)
+    }
     let writes = 0
     store.beforeWrite = () => void (writes += 1)
-    await putReview(store, described('Second'))
+    await putReview(store, newFilm(1))
+    expect(writes).toBeGreaterThan(3)
     for (let last = 1; last <= writes; last += 1) {
       let count = 0
       store.beforeWrite = () => {
         count += 1
         if (count >= last) throw new Error('The line is dead')
       }
-      await expect(putReview(store, described('Second'))).rejects.toThrow()
+      await expect(putReview(store, newFilm(last + 1))).rejects.toThrow()
       expect(await titleNow()).toBe('First')
       expect(await bytesOf({ first: 0, last: 3 })).toHaveLength(4)
     }

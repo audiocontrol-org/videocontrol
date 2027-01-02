@@ -59,6 +59,11 @@ async function clearOld(section: ReviewStore): Promise<void> {
   const now = await readNow(section)
   const kept = [now?.edition, now?.before].filter((one) => one != null)
   await clearOthers(section, KEYS.editions, kept)
+  const editions = await Promise.all(
+    kept.map((edition) => readEdition(section, edition))
+  )
+  const pieces = editions.flatMap((one) => Object.values(one?.pieces ?? {}))
+  await clearOthers(section, KEYS.contents, [...new Set(pieces.flat())])
   await clearFilms(section)
 }
 
@@ -266,7 +271,7 @@ async function publishNow({
   const sizes: Record<string, number> =
     (await readEdition(section, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
-  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it${left === undefined ? '' : `. Whoever was invited to "${left}", which had this name before, is not invited to this one`}`
+  return `"${review.title}" is online, with ${versionOf(review)}, ${sizeOf(size)}: ${address}\nOnly those who are invited can see it${left === undefined ? '' : `. Whoever was invited to "${left}", which had this name before, is not invited to this one`}${takesComments ? '' : '\nNobody can write there. "allow-comments" changes that'}`
 }
 
 /** Closes a video first, and deletes it then. Those invited stay so. */

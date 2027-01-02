@@ -26,6 +26,7 @@ const sentShape = z.strictObject({
   /** The name of the option, if the kind is "choice". */
   option: z.string().nullable(),
   text: z.string().max(LONGEST_TEXT),
+  moment: z.int().nonnegative().optional(),
   version: z.string().nullable(),
   edition: z.string().nullable(),
   key: keyShape,
@@ -66,6 +67,15 @@ export function readSent(value: unknown): Sent {
   const text = visibleText(sent.text)
   if (sent.kind === 'text' && text === '') {
     throw new Error('The comment says nothing')
+  }
+  if (['dislike', 'taken back'].includes(sent.kind) && text !== '') {
+    throw new Error('The comment is a thumb, and its words come on their own')
+  }
+  if (
+    sent.moment !== undefined &&
+    (sent.about.type !== 'video' || text === '')
+  ) {
+    throw new Error('The comment has a time, but no words about the video')
   }
   return { ...sent, text }
 }

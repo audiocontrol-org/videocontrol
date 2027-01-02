@@ -226,6 +226,27 @@ details {
 details > div {
   padding: 0 0 24px 20px;
 }
+/* A wide table moves in itself, and not the page */
+.table {
+  overflow-x: auto;
+}
+.table table {
+  border-collapse: collapse;
+  max-width: 860px;
+}
+.table :is(th, td) {
+  border-top: var(--line);
+  padding: 10px 20px 10px 0;
+  text-align: left;
+  vertical-align: top;
+}
+.table th {
+  white-space: nowrap;
+}
+.table td {
+  /* So that three columns fit on a phone */
+  min-width: 4em;
+}
 summary .small {
   font-weight: 400;
   margin-left: 14px;

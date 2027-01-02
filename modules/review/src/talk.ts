@@ -1,5 +1,6 @@
 /** Who may read which comments, and which of them wait for an answer. */
 import { isInBook } from '@/scraps'
+import { isAnswer, isLast, isThumb } from '@/thumbs'
 import type {
   About,
   Account,
@@ -18,9 +19,13 @@ export const LONGEST_TEXT = 4000
 export const versionIn = ({ video }: Pick<Review, 'video'>): string | null =>
   video?.version ?? null
 
-/** What people can say about anything, in the order of the form. */
+/**
+ * What people can say about anything. The page sends thumbs and words. The
+ * other kinds are from before there were thumbs.
+ */
 export const REMARKS = [
-  ...(['like', 'problem', 'idea', 'question', 'nothing'] as const),
+  ...(['like', 'dislike', 'taken back'] as const),
+  ...(['problem', 'idea', 'question', 'nothing'] as const),
 ]
 /** What they can say where there are options: one of them, or none. */
 export const CHOICES = [...(['choice', 'neither'] as const)]
@@ -44,22 +49,18 @@ export const aboutKey = (about: About): string => {
 export const isChoice = ({ kind }: Pick<Comment, 'kind'>): boolean =>
   CHOICES.some((choice) => choice === kind)
 
-const isLater = (one: Comment, other: Comment): boolean =>
-  one.at === other.at ? one.id > other.id : one.at > other.at
-
-/** All but the choices that the same person has changed since. */
+/** All but the choices and thumbs that the same person has changed since. */
 export const standing = (comments: readonly Comment[]): readonly Comment[] =>
-  comments.filter(
-    (one) =>
-      !isChoice(one) ||
-      !comments.some(
-        (later) =>
-          isLater(later, one) &&
-          isChoice(later) &&
-          later.by.id === one.by.id &&
-          aboutKey(later.about) === aboutKey(one.about)
-      )
-  )
+  comments.filter((one) => {
+    const isSame = [isChoice, isThumb].find((isOne) => isOne(one))
+    // Words still stand
+    if (!isSame || one.text !== '') return true
+    return isLast(
+      one,
+      comments,
+      (later) => isSame(later) && aboutKey(later.about) === aboutKey(one.about)
+    )
+  })
 
 /** So many of the newest rounds are always on the page. */
 const ON_THE_PAGE = 2
@@ -88,19 +89,54 @@ export const itemOf = (
     .find(({ number }) => number === about.round)
     ?.items.find(({ id }) => id === about.item)
 
-/** Whether something belongs to a round in the archive. */
+/** An item that shows how a scene will look, with its round. */
+export interface Still {
+  round: Round
+  item: Item
+}
+
+/**
+ * The stills of a scene that are not from the video. The newest round that has
+ * a picture of the scene has all that stand, so nothing is mixed.
+ */
+export function stillsOf(
+  rounds: readonly Round[],
+  scene: string
+): readonly Still[] {
+  const shown = rounds.map((round) =>
+    round.items
+      .filter(
+        ({ scenes, now, options }) =>
+          scenes.includes(scene) && now !== undefined && options.length === 0
+      )
+      .map((item) => ({ round, item }))
+  )
+  const newest = shown.filter((stills) => stills.length > 0).at(-1) ?? []
+  return newest.filter(({ item }) => item.shot === undefined)
+}
+
+/** Whether something is in the archive, and not in the storyboard either. */
 export const isOver = (about: About, rounds: readonly Round[]): boolean =>
   about.type === 'item' &&
-  roundsInArchive(rounds).some(({ number }) => number === about.round)
+  roundsInArchive(rounds).some(({ number }) => number === about.round) &&
+  !itemOf(rounds, about)?.scenes.some((scene) =>
+    stillsOf(rounds, scene).some(
+      ({ round, item }) =>
+        round.number === about.round && item.id === about.item
+    )
+  )
 
-/** Whether somebody has written about it. */
+/** Whether somebody has answered. A thumb that was taken back is no answer. */
 export const hasWritten = (
   comments: readonly Comment[],
   { id }: Account,
   about: About
 ): boolean =>
   comments.some(
-    (one) => one.by.id === id && aboutKey(one.about) === aboutKey(about)
+    (one) =>
+      one.by.id === id &&
+      isAnswer(one) &&
+      aboutKey(one.about) === aboutKey(about)
   )
 
 /**
@@ -129,10 +165,14 @@ export function commentsFor(
     const is = one.waits.is === 'kept back' ? 'kept back' : 'waiting'
     return [{ ...one, waits: { is, reason: null } }]
   })
-  const isShown = ({ about }: Comment) =>
-    me.isDirector || isOver(about, rounds) || hasWritten(all, me, about)
+  const isShown = ({ about, by }: Comment) =>
+    me.isDirector ||
+    by.id === me.id ||
+    isOver(about, rounds) ||
+    hasWritten(all, me, about)
   const hidden = new Map<string, Talk['hidden'][number]>()
-  for (const one of all.filter((comment) => !isShown(comment))) {
+  for (const one of all.filter((each) => !isShown(each))) {
+    if (!isAnswer(one)) continue
     const key = aboutKey(one.about)
     const names = hidden.get(key)?.names ?? []
     hidden.set(key, {
@@ -142,6 +182,17 @@ export function commentsFor(
   }
   return { comments: all.filter(isShown), hidden: [...hidden.values()] }
 }
+
+/** Every item that answers a comment, the oldest first. */
+export const answersTo = (
+  rounds: readonly Round[],
+  id: number
+): readonly { round: Round; item: Item }[] =>
+  rounds.flatMap((round) =>
+    round.items
+      .filter(({ answers }) => answers.some((one) => one.id === id))
+      .map((item) => ({ round, item }))
+  )
 
 /** The numbers of the comments that a round answers. */
 export const answeredIn = (rounds: readonly Round[]): ReadonlySet<number> =>
@@ -157,7 +208,7 @@ export const waiting = (
   answered: ReadonlySet<number>
 ): readonly Comment[] =>
   standing(comments).filter(
-    ({ id, kind }) => kind !== 'nothing' && !answered.has(id)
+    (one) => one.kind !== 'nothing' && isAnswer(one) && !answered.has(one.id)
   )
 
 /** Two presses decide the same if this is the same. */

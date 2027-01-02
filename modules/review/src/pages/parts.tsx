@@ -116,13 +116,23 @@ export function useNarrow(): boolean {
   return narrow
 }
 
+/** Opens what a part of the page is folded away in, or the part itself. */
+export function unfold(part: Element): void {
+  const folded = part.closest('details')
+  if (folded) folded.open = true
+}
+
+/** For a link within the page. The browser goes there, but does not unfold it. */
+export function unfoldFor(href: string): void {
+  const part = document.getElementById(href.slice(href.indexOf('#') + 1))
+  if (part) unfold(part)
+}
+
 /** Brings a part of the page into view, for a keyboard as well. */
 export function goTo(id: string): void {
   const part = document.getElementById(id)
   if (!part) return
-  // It may be in a round that is folded away
-  const folded = part.closest('details')
-  if (folded) folded.open = true
+  unfold(part)
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   part.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' })
   part.focus({ preventScroll: true })
