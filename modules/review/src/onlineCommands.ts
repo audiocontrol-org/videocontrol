@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { errorMessage } from '@videocontrol/video-core'
 import type { Command } from '@/args'
 import type { ReviewDriver } from '@/drivers/driver'
+import type { FilesDriver } from '@/drivers/files'
 import { makeReview } from '@/drivers/local'
 import { change, readNow } from '@/editions'
 import { fetchWritten, type Fetched } from '@/fetch'
@@ -26,7 +27,8 @@ export interface Online {
   /** Reads what people wrote before the agent does. */
   screener: Screener
   drivers: readonly ReviewDriver[]
-  /** The folder for the keys to the places. */
+  filesDrivers: readonly FilesDriver[]
+  /** The folder for the keys to the places, and to those for files. */
   keys: string
   /** The built files of the review's pages, by their names. */
   pages: ReadonlyMap<string, string>
@@ -51,9 +53,21 @@ export interface OnlineSurroundings extends Online {
 
 export type Options<Name> = Omit<Extract<Command, { name: Name }>, 'name'>
 
+/** Finds a driver by the name that the description of a place has for it. */
+function named<Driver extends { name: string }>(
+  drivers: readonly Driver[],
+  wanted: string,
+  what: string
+): Driver {
+  const driver = drivers.find(({ name }) => name === wanted)
+  if (driver) return driver
+  const names = drivers.map(({ name }) => name).join(', ')
+  throw new Error(`${what} "${wanted}", only ${names}`)
+}
+
 async function connect(
   folder: string,
-  { drivers, keys }: Online,
+  { drivers, filesDrivers, keys }: Online,
   site?: string
 ): Promise<Connected & { title: string; smaller?: boolean }> {
   const { online, title } = await readSettings(folder)
@@ -62,25 +76,23 @@ async function connect(
       'review/review.json does not say where to publish. Add "online", as the README of videocontrol-review shows'
     )
   }
-  const settings = await readPlace(folder, online)
-  const driver = drivers.find(({ name }) => name === settings.driver)
-  if (!driver) {
-    const names = drivers.map(({ name }) => name).join(', ')
-    throw new Error(
-      `${online.place}: there is no driver "${settings.driver}", only ${names}`
-    )
-  }
+  const { files: to, ...settings } = await readPlace(folder, online)
+  const none = `${online.place}: there is no driver`
+  const driver = named(drivers, settings.driver, none)
+  const files =
+    to && named(filesDrivers, to.at, `${none} for files`).connect(to, keys)
   let keyFile = keys
   const place = await driver.connect(
     site === undefined ? settings : { ...settings, site },
     (of) => {
       keyFile = keyFileFor(keys, driver.name, of)
       return keyFor(keys, driver.name, of)
-    }
+    },
+    files?.address
   )
   const { video: name, smaller } = online
   return {
-    ...{ place, keyFile, name, title, smaller },
+    ...{ place, files, keyFile, name, title, smaller },
     section: sectionOf(place.store, name),
     address: `${place.address}/${name}`,
   }
@@ -207,11 +219,11 @@ export async function withdrawReview(
   surroundings: OnlineSurroundings
 ): Promise<void> {
   if (everything) return withdrawAll(folder, surroundings)
-  const { section, address, isOurs } = await reach(folder, surroundings)
+  const { section, address, isOurs, files } = await reach(folder, surroundings)
   // Whatever else is there or is broken must not keep it online
   if (!isOurs || !(await readNow(section))) throw nothingAt(address)
   const hadLink = (await linkIds(section)).length > 0
-  await takeAway(section)
+  await takeAway(section, files)
   surroundings.out.write(
     `Nobody sees anything at ${address} any more. Those who were invited still are, for the next time${hadLink ? '. The link for friends has ended, and publishing does not bring it back' : ''}\n`
   )
@@ -222,7 +234,7 @@ async function withdrawAll(
   folder: string,
   surroundings: OnlineSurroundings
 ): Promise<void> {
-  const { place, isOurs } = await reach(folder, surroundings)
+  const { place, isOurs, files } = await reach(folder, surroundings)
   const { store, address } = place
   if (!isOurs) throw nothingAt(address)
   const done = await Promise.allSettled(
@@ -233,7 +245,7 @@ async function withdrawAll(
         // One without a title is taken offline as well
         titleAt(section).catch(() => undefined),
       ])
-      await takeAway(section)
+      await takeAway(section, files)
       return now?.edition == null ? [] : [{ title: title ?? name }]
     })
   )

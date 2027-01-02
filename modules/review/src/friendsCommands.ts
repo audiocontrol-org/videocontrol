@@ -9,7 +9,7 @@ import {
   type Options,
   type OnlineSurroundings,
 } from '@/onlineCommands'
-import { clearFilms, endLinks, shareFilm } from '@/share'
+import { clearEnded, clearFilms, endLinks, shareFilm } from '@/share'
 import { readSite } from '@/site'
 import { fileToSend } from '@/smaller'
 import { firstStill } from '@/stills'
@@ -21,7 +21,7 @@ export async function shareVersion(
 ): Promise<void> {
   const { here, out, err } = surroundings
   const folder = resolve(here, named)
-  const { place, section, address, title, ...online } = await shownNow(
+  const { place, section, files, address, title, ...online } = await shownNow(
     { folder },
     surroundings
   )
@@ -46,7 +46,7 @@ export async function shareVersion(
     say('Uploading the video')
     const kept = (await versionsIn(folder)).find(({ name }) => name === version)
     const picture = kept && (await firstStill(folder, kept, video))
-    key = await shareFilm(section, { path, picture, title, version })
+    key = await shareFilm(section, { path, picture, title, version }, files)
   }
   if (link) {
     out.write(
@@ -62,11 +62,15 @@ export async function endShare(
   options: Options<'unshare'>,
   surroundings: OnlineSurroundings
 ): Promise<void> {
-  const { section } = await published(options, surroundings)
+  const { section, files } = await published(options, surroundings)
   const link = await linkIn(section)
   if (!link) throw new Error('There is no link for friends')
   await endLinks(section)
+  const done = `The link for friends to version ${link.version} opens nothing any more`
+  if (link.at) {
+    await clearEnded(section, files, { done, next: 'Run "publish"' })
+  }
   surroundings.out.write(
-    `The link for friends to version ${link.version} opens nothing any more. Whoever has kept a copy of the video still has it\n`
+    `${done}. Whoever has kept a copy of the video still has it${link.at ? '. The address of the video itself can work for up to a day, and longer if the review shows the same file' : ''}\n`
   )
 }

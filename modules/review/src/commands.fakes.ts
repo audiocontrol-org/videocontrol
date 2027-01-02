@@ -3,7 +3,7 @@ import { run } from '@/commands'
 import type { Online } from '@/onlineCommands'
 
 const NOTHING: Online = {
-  ...{ drivers: [], keys: '/nowhere', pages: new Map() },
+  ...{ drivers: [], filesDrivers: [], keys: '/nowhere', pages: new Map() },
   screener: { screen: () => Promise.reject(new Error('It must not screen')) },
 }
 

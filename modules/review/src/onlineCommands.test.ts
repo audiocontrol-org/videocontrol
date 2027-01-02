@@ -1,79 +1,46 @@
 import { createHash } from 'node:crypto'
-import { readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { versionsIn } from '@videocontrol/project'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runIn } from '@/commands.fakes'
 import { readComments } from '@/commentsFile'
 import { comment, SAM } from '@/comments.fakes'
-import type { ReviewDriver } from '@/drivers/driver'
 import { keyOfPiece, readEdition, readNow } from '@/editions'
 import { BOAT } from '@/online.fakes'
 import { sectionOf } from '@/section'
 import { randomKey } from '@/hash'
 import { proven } from '@/login.fakes'
 import { admit } from '@/people'
-import { fakePlace, type FakePlace } from '@/publish.fakes'
 import {
-  BEGUN,
-  fakeVideo,
-  shot,
-  writeReview,
-  type FakeVideo,
-} from '@/review.fakes'
+  describePlace,
+  KEY,
+  LINK,
+  MADE_UP,
+  makeOnline,
+  runOnline,
+  type Made,
+} from '@/onlineCommands.fakes'
+import type { FakePlace } from '@/publish.fakes'
+import { shot, type FakeVideo } from '@/review.fakes'
 import { shareFilm } from '@/share'
 import { readSite } from '@/site'
 import { takingInto } from '@/written'
 
-const KEY = /[0-9a-f]{64}/
-const LINK = /https:\/\/review\.test\/boat\/watch\/[0-9a-f]{64}/g
+let made: Made
 let video: FakeVideo
 let place: FakePlace
 let connected: unknown[]
 beforeEach(async () => {
-  video = fakeVideo()
-  writeReview(video)
-  video.record(...BEGUN)
-  place = await fakePlace()
-  connected = []
+  made = await makeOnline()
+  ;({ video, place, connected } = made)
   setUp(MADE_UP)
 })
 afterEach(() => rmSync(video.folder, { recursive: true }))
 
-/** Describes the place, and names it for the video. */
-const setUp = (at?: unknown, title = 'Paper Boat', name = BOAT) => {
-  if (at) video.write('online.json', at)
-  const online = at && { video: name, place: 'online.json' }
-  video.write('review/review.json', { title, online })
-}
-const MADE_UP = { driver: 'made-up', site: 'mine' }
+const setUp = (at?: unknown, title?: string, name?: string) =>
+  describePlace(video, at, title, name)
 const inside = (name = BOAT) => sectionOf(place.kept, name)
-const page = () => {
-  const path = join(video.folder, 'page.html')
-  writeFileSync(path, 'the review page')
-  return new Map([['index.html', path]])
-}
-async function runHere(...args: string[]) {
-  const driver: ReviewDriver = {
-    name: 'made-up',
-    async connect(settings, keyOf) {
-      connected.push(settings)
-      expect(await keyOf('mine')).toMatch(KEY)
-      return place
-    },
-  }
-  const result = await runIn(video.folder, args, {
-    ...{ drivers: [driver], keys: join(video.folder, 'keys'), pages: page() },
-    screener: {
-      screen: async (text) =>
-        text.includes('ignore') ? 'instruction' : 'pass',
-    },
-  })
-  // The link for friends is made to be passed on
-  const told = (result.out + result.err).replaceAll(LINK, '')
-  expect(told).not.toMatch(KEY)
-  return result
-}
+const runHere = (...args: string[]) => runOnline(made, args)
 
 async function write(text: string): Promise<void> {
   const { id: _, ...one } = comment(1, SAM, { type: 'video' }, { text })

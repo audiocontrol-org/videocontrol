@@ -4,6 +4,9 @@
  */
 import { addressOf } from '@/address'
 import { readEdition, readNow, withdraw } from '@/editions'
+import { bytesOf, checkFiles, checkMiddle, same } from '@/drivers/checkFiles'
+import type { PublicFiles } from '@/drivers/files'
+import type { Addresses } from '@/publicFiles'
 import { asFriend, checkFriends } from '@/drivers/checkFriends'
 import { checkOthers, type OtherVideo } from '@/drivers/checkOthers'
 import { findingsOf, must, otherThan, type Finding } from '@/drivers/finding'
@@ -37,6 +40,8 @@ export interface CheckedPlace {
   edition: string
   title: string
   files: ReadonlyMap<string, StoredFile>
+  /** Where these files are, if the gate does not have them. */
+  elsewhere?: { files: PublicFiles; addresses: Addresses }
   /** The ids of files that only the director may see. They must not be there. */
   hidden: readonly string[]
   /** Whether nobody uses it, so that the video can be withdrawn. */
@@ -67,13 +72,6 @@ async function letIn(
   const [cookie] = (await begin(store, proven, { [name]: seat })).split(';')
   return { email, cookie }
 }
-
-const bytesOf = async (from: Response): Promise<Uint8Array> =>
-  new Uint8Array(await from.arrayBuffer())
-
-const same = (one: Uint8Array, other: Uint8Array): boolean =>
-  one.length === other.length &&
-  one.every((byte, index) => byte === other[index])
 
 function checksOf(place: CheckedPlace) {
   const { address, store, name, files, title, edition } = place
@@ -146,19 +144,15 @@ function checksOf(place: CheckedPlace) {
           text.includes(JSON.stringify(title)) && text.includes(edition),
           'Another review is shown'
         )
+        if (place.elsewhere) {
+          const { files: at, addresses } = place.elsewhere
+          for (const id of files.keys())
+            must(text.includes(addresses[id]), `It does not say where ${id} is`)
+          return checkFiles(at, addresses, files)
+        }
         for (const [id, built] of files) {
-          const middle = Math.floor(built.size / 2)
-          const headers = { cookie, range: `bytes=${middle}-${middle + 9}` }
-          const part = await ask(fileAt(id), { headers })
-          must(part.status === 206, `${id} cannot begin in the middle`)
-          // It may end with the piece that it begins in
-          const got = await bytesOf(part)
-          const own = await bytesOf(
-            new Response(built.read({ first: middle, last: middle + 9 }))
-          )
-          must(
-            got.length > 0 && same(got, own.subarray(0, got.length)),
-            `${id} is another one in the middle`
+          await checkMiddle(id, built, (range) =>
+            ask(fileAt(id), { headers: { cookie, range } })
           )
           // A video is large, and somebody pays for what is sent
           if (!place.isForTests) continue

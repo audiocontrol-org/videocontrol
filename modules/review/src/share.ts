@@ -1,5 +1,6 @@
 /** Makes and ends the link for friends. */
 import { stat } from 'node:fs/promises'
+import { errorMessage } from '@videocontrol/video-core'
 import { clearOthers } from '@/clear'
 import type { PublicFiles } from '@/drivers/files'
 import { readEdition, readNow } from '@/editions'
@@ -15,7 +16,7 @@ import {
   linkKey,
   type Link,
 } from '@/links'
-import { clearPublic, putPublic } from '@/publicFiles'
+import { clearPublic, hasPublic, putPublic } from '@/publicFiles'
 import { putFile, setNew } from '@/put'
 import { encode, KEYS, randomKey, type ReviewStore } from '@/store'
 
@@ -37,6 +38,27 @@ export async function clearShown(
     ...editions.flatMap((one) => Object.values(one?.review.addresses ?? {})),
     ...(await linkedAddresses(section)),
   ])
+}
+
+/**
+ * Deletes the public files that nothing names any more, after something has
+ * ended. Says so if they cannot be deleted, because they are still there then.
+ */
+export async function clearEnded(
+  section: ReviewStore,
+  files: PublicFiles | undefined,
+  { done, next }: { done: string; next: string }
+): Promise<void> {
+  try {
+    if (files) await clearShown(section, files)
+    else if (await hasPublic(section))
+      throw new Error('"files" is missing in the description of the place')
+  } catch (error) {
+    throw new Error(
+      `${done}, but its files can still be opened by whoever has their addresses: ${errorMessage(error)}. ${next} when that is solved`,
+      { cause: error }
+    )
+  }
 }
 
 /** What a link opens. */

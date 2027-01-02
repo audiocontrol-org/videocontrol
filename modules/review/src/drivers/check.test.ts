@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { fileFrom } from '@/answers'
 import { checkPlace, FROM_INSIDE, type CheckedPlace } from '@/drivers/check'
-import { PIECE, readNow } from '@/editions'
+import { PIECE, readEdition, readNow } from '@/editions'
 import { randomKey } from '@/hash'
 import { createOnlineGate } from '@/online'
 import {
@@ -16,6 +16,7 @@ import {
   type FakeSite,
 } from '@/online.fakes'
 import { invite } from '@/people'
+import { fakeFiles } from '@/publicFiles.fakes'
 import { putReview } from '@/put'
 import { sectionOf } from '@/section'
 import { begin } from '@/session'
@@ -91,6 +92,21 @@ it('takes the review away only where that is allowed', async () => {
   expect((await answer()).status).toBe(200)
   await checkPlace({ ...place, isForTests: true })
   expect((await answer()).status).toBe(401)
+})
+
+it('asks for files where the review says that they are', async () => {
+  const files = fakeFiles()
+  const described = { review: EMPTY, files: new Map([['video.mp4', film]]) }
+  const edition = await putReview(site.video, described, files)
+  await site.show(edition, 1)
+  const found = (await readEdition(site.video, edition))?.review.addresses
+  const elsewhere = { files, addresses: found ?? {} }
+  expect(await checkPlace({ ...place, edition, elsewhere })).toEqual([])
+  const addresses = { 'video.mp4': 'https://files.test/another.mp4' }
+  const wrong = { ...place, edition, elsewhere: { files, addresses } }
+  expect((await checkPlace(wrong)).map(({ problem }) => problem)).toEqual([
+    'It does not say where video.mp4 is',
+  ])
 })
 
 describe('finds a place that', () => {

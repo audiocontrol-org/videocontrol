@@ -34,7 +34,11 @@ const settingsShape = z.strictObject({
 })
 
 /** What describes a place. The driver reads the rest by itself. */
-const placeShape = z.looseObject({ driver: text })
+const placeShape = z.looseObject({
+  driver: text,
+  /** Where files go, if they do not go to the place itself. */
+  files: z.looseObject({ at: text }).optional(),
+})
 
 const sceneShape = z.strictObject({
   name: text,

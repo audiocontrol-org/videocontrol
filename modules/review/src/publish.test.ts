@@ -7,8 +7,8 @@ import { linkIn } from '@/links'
 import { BOAT } from '@/online.fakes'
 import { invite, peopleIn } from '@/people'
 import { noAnswer } from '@/patiently'
-import { fakePlace, type FakePlace } from '@/publish.fakes'
-import { publish, takeAway, tryPlace } from '@/publish'
+import { fakePlace, publishAt, type FakePlace } from '@/publish.fakes'
+import { takeAway, tryPlace } from '@/publish'
 import { comment, SAM } from '@/comments.fakes'
 import { randomKey } from '@/hash'
 import { HIDDEN, SHOWN, WITH_SCRAPS } from '@/scraps.fakes'
@@ -40,11 +40,8 @@ beforeEach(async () => {
   said = []
 })
 const put = (what = described(), name = BOAT) =>
-  publish({
-    ...{ described: what, name, place, pages },
-    section: sectionOf(place.store, name),
-    address: `${place.address}/${name}`,
-    keyFile: '/keys/mine.key',
+  publishAt(place, {
+    ...{ described: what, name, pages },
     say: (text) => void said.push(text),
   })
 const inside = (name = BOAT) => sectionOf(place.kept, name)

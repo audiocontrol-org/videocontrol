@@ -4,12 +4,15 @@ import { atOnce } from '@/atOnce'
 import { clearOthers } from '@/clear'
 import { dropHidden } from '@/dropHidden'
 import type { OnlinePlace } from '@/drivers/driver'
+import { checkFiles } from '@/drivers/checkFiles'
+import type { PublicFiles } from '@/drivers/files'
 import { fileAt } from '@/drivers/local'
 import { change, readEdition, readNow, withdraw } from '@/editions'
 import { pageKey } from '@/pagesIn'
+import { hasPublic } from '@/publicFiles'
 import { putReview } from '@/put'
 import type { Described } from '@/review'
-import { clearFilms } from '@/share'
+import { clearEnded, clearFilms, clearShown } from '@/share'
 import { KEYS, type ReviewStore } from '@/store'
 import type { Review } from '@/view'
 import { toSend } from '@/scraps'
@@ -43,6 +46,8 @@ export interface Connected {
   address: string
   /** Where the key to the place is kept. */
   keyFile: string
+  /** Where files go, if they do not go to the place itself. */
+  files?: PublicFiles
 }
 
 export interface Publishing extends Omit<
@@ -55,7 +60,10 @@ export interface Publishing extends Omit<
 }
 
 /** Removes all editions and videos for friends that nobody can see any more. */
-async function clearOld(section: ReviewStore): Promise<void> {
+async function clearOld(
+  section: ReviewStore,
+  files?: PublicFiles
+): Promise<void> {
   const now = await readNow(section)
   const kept = [now?.edition, now?.before].filter((one) => one != null)
   await clearOthers(section, KEYS.editions, kept)
@@ -65,6 +73,7 @@ async function clearOld(section: ReviewStore): Promise<void> {
   const pieces = editions.flatMap((one) => Object.values(one?.pieces ?? {}))
   await clearOthers(section, KEYS.contents, [...new Set(pieces.flat())])
   await clearFilms(section)
+  if (files) await clearShown(section, files)
 }
 
 /** The video, and some of the pictures: all go the same way. */
@@ -231,12 +240,21 @@ async function publishNow({
   described,
   ...publishing
 }: Whole): Promise<string> {
+  const { files: at } = publishing
+  // Without the key to it, or without an answer, nothing is changed anywhere
+  await at?.list('try/')
   // Whatever it was given, nothing else goes any further
   const { review, files } = toSend(described)
   const hidden = [...described.files.keys()].filter((id) => !files.has(id))
   const { place, name, section, address, say } = publishing
   const { store, closed, ask } = place
-  const there = (await siteAt(publishing)) && (await shownAt(section))?.title
+  const isThere = (await siteAt(publishing)) !== undefined
+  if (isThere && !at && (await hasPublic(section))) {
+    throw new Error(
+      `Files of this video are at a public place, and the description of ${place.address} does not name it any more. Put "files" back, or withdraw the video first`
+    )
+  }
+  const there = isThere ? (await shownAt(section))?.title : undefined
   const other = otherVideo({ address }, there, review.title)
   if (other !== undefined) {
     throw new Error(
@@ -258,16 +276,19 @@ async function publishNow({
     ...{ earlier: await place.earlier(), files: await someOf(files) },
     others: (await targetsIn(store)).filter((one) => one.name !== name),
   }
-  const edition = await putReview(section, { review, files })
+  const edition = await putReview(section, { review, files }, at)
+  const addresses = (await readEdition(section, edition))?.review.addresses
+  const elsewhere = at && addresses && { files: at, addresses }
+  if (elsewhere) await checkFiles(at, addresses, looked.files)
   await mustChange(change(section, seen, { edition, before, takesComments }))
   say('Trying once more to get in without an invitation')
   const found = await checkPlace({
     ...{ address: place.address, store, closed, ask, name, isForTests: false },
-    ...{ ...looked, hidden, edition, title: review.title },
+    ...{ ...looked, elsewhere, hidden, edition, title: review.title },
   })
   await closeIfFound(place, found, section)
   if (before !== null) await dropHidden(section, before, review)
-  await clearOld(section)
+  await clearOld(section, at)
   const sizes: Record<string, number> =
     (await readEdition(section, edition))?.files ?? {}
   const size = Object.values(sizes).reduce((sum, one) => sum + one, 0)
@@ -275,7 +296,14 @@ async function publishNow({
 }
 
 /** Closes a video first, and deletes it then. Those invited stay so. */
-export async function takeAway(section: ReviewStore): Promise<void> {
+export async function takeAway(
+  section: ReviewStore,
+  files?: PublicFiles
+): Promise<void> {
   await withdraw(section)
   await clearOld(section)
+  await clearEnded(section, files, {
+    done: 'The review is withdrawn',
+    next: 'Run "withdraw" again',
+  })
 }
