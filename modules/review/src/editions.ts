@@ -80,6 +80,17 @@ const { read, change: changeNow, enforce } = numberedEntry(KEYS.now, nowShape)
 /** Undefined if nothing was ever published. */
 export const readNow = read
 
+/** What people can read: what is shown, and the one before, to its end. */
+export async function readableIn(
+  store: ReviewStore
+): Promise<readonly { id: string; edition: Edition | undefined }[]> {
+  const now = await readNow(store)
+  const ids = [now?.edition, now?.before].filter((one) => one != null)
+  return Promise.all(
+    ids.map(async (id) => ({ id, edition: await readEdition(store, id) }))
+  )
+}
+
 /** False if `seen` is not the newest number. That of a new store is 0. */
 export const change = (
   store: ReviewStore,

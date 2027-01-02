@@ -3,7 +3,7 @@ import { stat } from 'node:fs/promises'
 import { errorMessage } from '@videocontrol/video-core'
 import { clearOthers } from '@/clear'
 import type { PublicFiles } from '@/drivers/files'
-import { readEdition, readNow } from '@/editions'
+import { readableIn } from '@/editions'
 import {
   dropLinks,
   FILM,
@@ -16,7 +16,7 @@ import {
   linkKey,
   type Link,
 } from '@/links'
-import { clearPublic, hasPublic, putPublic } from '@/publicFiles'
+import { clearPublic, mustBeAt, putPublic } from '@/publicFiles'
 import { putFile, setNew } from '@/put'
 import { encode, KEYS, randomKey, type ReviewStore } from '@/store'
 
@@ -29,13 +29,11 @@ export async function clearShown(
   section: ReviewStore,
   files: PublicFiles
 ): Promise<void> {
-  const now = await readNow(section)
-  const shown = [now?.edition, now?.before].filter((one) => one != null)
-  const editions = await Promise.all(
-    shown.map((edition) => readEdition(section, edition))
-  )
+  const readable = await readableIn(section)
   await clearPublic(section, files, [
-    ...editions.flatMap((one) => Object.values(one?.review.addresses ?? {})),
+    ...readable.flatMap(({ edition }) =>
+      Object.values(edition?.review.addresses ?? {})
+    ),
     ...(await linkedAddresses(section)),
   ])
 }
@@ -50,9 +48,8 @@ export async function clearEnded(
   { done, next }: { done: string; next: string }
 ): Promise<void> {
   try {
+    await mustBeAt(section, files)
     if (files) await clearShown(section, files)
-    else if (await hasPublic(section))
-      throw new Error('"files" is missing in the description of the place')
   } catch (error) {
     throw new Error(
       `${done}, but its files can still be opened by whoever has their addresses: ${errorMessage(error)}. ${next} when that is solved`,

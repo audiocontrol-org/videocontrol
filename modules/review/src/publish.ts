@@ -7,9 +7,9 @@ import type { OnlinePlace } from '@/drivers/driver'
 import { checkFiles } from '@/drivers/checkFiles'
 import type { PublicFiles } from '@/drivers/files'
 import { fileAt } from '@/drivers/local'
-import { change, readEdition, readNow, withdraw } from '@/editions'
+import { change, readableIn, readEdition, readNow, withdraw } from '@/editions'
 import { pageKey } from '@/pagesIn'
-import { hasPublic } from '@/publicFiles'
+import { mustBeAt } from '@/publicFiles'
 import { putReview } from '@/put'
 import type { Described } from '@/review'
 import { clearEnded, clearFilms, clearShown } from '@/share'
@@ -64,13 +64,12 @@ async function clearOld(
   section: ReviewStore,
   files?: PublicFiles
 ): Promise<void> {
-  const now = await readNow(section)
-  const kept = [now?.edition, now?.before].filter((one) => one != null)
+  const readable = await readableIn(section)
+  const kept = readable.map(({ id }) => id)
   await clearOthers(section, KEYS.editions, kept)
-  const editions = await Promise.all(
-    kept.map((edition) => readEdition(section, edition))
+  const pieces = readable.flatMap(({ edition }) =>
+    Object.values(edition?.pieces ?? {})
   )
-  const pieces = editions.flatMap((one) => Object.values(one?.pieces ?? {}))
   await clearOthers(section, KEYS.contents, [...new Set(pieces.flat())])
   await clearFilms(section)
   if (files) await clearShown(section, files)
@@ -224,6 +223,9 @@ async function openPlace(publishing: Publishing): Promise<void> {
     return
   }
   const shown = await shownThere(place, site)
+  // All of them share this gate, which lets pages load from one address only
+  for (const { name, title } of shown)
+    await mustBeAt(sectionOf(store, name), publishing.files, title)
   if (shown.length > 0)
     say(`Nobody can watch ${listed(shown)} until the new login was tried`)
   await installAndTry(publishing, site)
@@ -249,11 +251,7 @@ async function publishNow({
   const { place, name, section, address, say } = publishing
   const { store, closed, ask } = place
   const isThere = (await siteAt(publishing)) !== undefined
-  if (isThere && !at && (await hasPublic(section))) {
-    throw new Error(
-      `Files of this video are at a public place, and the description of ${place.address} does not name it any more. Put "files" back, or withdraw the video first`
-    )
-  }
+  if (isThere) await mustBeAt(section, at)
   const there = isThere ? (await shownAt(section))?.title : undefined
   const other = otherVideo({ address }, there, review.title)
   if (other !== undefined) {

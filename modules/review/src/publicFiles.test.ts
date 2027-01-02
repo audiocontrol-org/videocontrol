@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fingerprintOf } from '@videocontrol/command'
 import { afterAll, beforeEach, expect, it } from 'vitest'
-import { clearPublic, hasPublic, putPublic } from '@/publicFiles'
+import { clearPublic, mustBeAt, putPublic } from '@/publicFiles'
 import { fakeFiles, type FakeFiles } from '@/publicFiles.fakes'
 import { sectionOf } from '@/section'
 import type { ReviewStore } from '@/store'
@@ -88,6 +88,7 @@ it('deletes all but what is named, and only of this video', async () => {
   expect(files.kept.size).toBe(2)
   await clearPublic(section, files, [])
   expect(files.kept.size).toBe(1)
-  expect(await hasPublic(section)).toBe(false)
-  expect(await hasPublic(other)).toBe(true)
+  // Only the other one still needs its place
+  await expect(mustBeAt(section, undefined)).resolves.toBeUndefined()
+  await expect(mustBeAt(other, undefined)).rejects.toThrow('a bucket')
 })

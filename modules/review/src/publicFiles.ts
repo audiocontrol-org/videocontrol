@@ -14,23 +14,46 @@ import { endingOf, FILE_TYPES } from '@/types'
 /** Where files are, by their ids. */
 export type Addresses = Readonly<Record<string, string>>
 
-const folderShape = z.string().regex(/^[0-9a-f]{64}$/)
+const folderShape = z.strictObject({
+  folder: z.string().regex(/^[0-9a-f]{64}$/),
+  /** Where it is. Only from there can its files be deleted. */
+  place: z.string(),
+  address: z.string(),
+})
 
-const folderIn = (section: ReviewStore) =>
-  readEntry(section, KEYS.folder, folderShape)
+const folderIn = async (section: ReviewStore) =>
+  (await readEntry(section, KEYS.folder, folderShape))?.value
 
-/** Whether files of this video can be at a public place. */
-export const hasPublic = async (section: ReviewStore): Promise<boolean> =>
-  (await folderIn(section)) !== undefined
+/**
+ * Throws if files of a video are at another place than this one. What is there
+ * could not be deleted from here, and pages would not be allowed to load it.
+ */
+export async function mustBeAt(
+  section: ReviewStore,
+  files: PublicFiles | undefined,
+  title?: string
+): Promise<void> {
+  const found = await folderIn(section)
+  if (!found) return
+  const { place, address } = found
+  if (files?.id === place && files.address === address) return
+  throw new Error(
+    `Files of ${title === undefined ? 'this video' : `"${title}"`} are at ${address}, in the ${place}, and the description of the place online ${files ? 'names another one' : 'does not name that'}. Put "files" back as it was. To change it, withdraw the video before`
+  )
+}
 
 /** The folder of a video. Makes up a name if it has none yet. */
-async function folderFor(section: ReviewStore): Promise<string> {
+async function folderFor(
+  section: ReviewStore,
+  files: PublicFiles
+): Promise<string> {
+  const { id: place, address } = files
+  const fresh = { folder: randomKey(), place, address }
+  // It is kept only if there is none
+  await section.set(KEYS.folder, encode(fresh), null)
+  await mustBeAt(section, files)
   const found = await folderIn(section)
-  if (found) return found.value
-  await section.set(KEYS.folder, encode(randomKey()), null)
-  // Another one may have been faster
-  const made = await folderIn(section)
-  if (made) return made.value
+  if (found) return found.folder
   throw new Error('The folder for public files was not kept')
 }
 
@@ -46,7 +69,7 @@ export async function putPublic(
   files: PublicFiles,
   paths: ReadonlyMap<string, string>
 ): Promise<Addresses> {
-  const folder = await folderFor(section)
+  const folder = await folderFor(section, files)
   const there = new Set(await files.list(`${folder}/`))
   const addresses: Record<string, string> = {}
   /** What to send, by its key. The same file can have several ids. */
@@ -69,10 +92,11 @@ export async function clearPublic(
   files: PublicFiles,
   keep: readonly string[]
 ): Promise<void> {
+  await mustBeAt(section, files)
   const found = await folderIn(section)
   if (!found) return
   const kept = new Set(keep)
-  const there = await files.list(`${found.value}/`)
+  const there = await files.list(`${found.folder}/`)
   const old = there.filter((key) => !kept.has(`${files.address}/${key}`))
   await atOnce(old, (key) => files.delete(key))
   // The next files get another folder, so that nobody knows it already

@@ -1,6 +1,8 @@
 /** What a place has to bring where everybody can open the files of a review. */
 
 export interface PublicFiles {
+  /** Tells this place from others, in words that a person knows it by. */
+  readonly id: string
   /** Where everybody can open them, without a slash at the end. */
   readonly address: string
   /** Sends a file as a whole. */

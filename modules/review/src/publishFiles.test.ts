@@ -2,13 +2,15 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterAll, beforeEach, expect, it } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it } from 'vitest'
 import { readEdition, readNow } from '@/editions'
 import { BOAT } from '@/online.fakes'
 import { fakeFiles, type FakeFiles } from '@/publicFiles.fakes'
+import { takeAway } from '@/publish'
 import { fakePlace, publishAt, type FakePlace } from '@/publish.fakes'
 import { SHOWN, WITH_SCRAPS } from '@/scraps.fakes'
 import { sectionOf } from '@/section'
+import { clearShown, shareFilm } from '@/share'
 import { EMPTY } from '@/view.fakes'
 
 const folder = mkdtempSync(join(tmpdir(), 'publish-files-'))
@@ -116,4 +118,56 @@ it('refuses to go on without the place where files are', async () => {
   const before = await now()
   await expect(putWithout(second)).rejects.toThrow(/"files"/)
   expect(await now()).toEqual(before)
+})
+
+describe('a place for files that was changed', () => {
+  const changes = {
+    address: () => ({ ...files, address: 'https://moved.test' }),
+    bucket: () => ({ ...files, id: 'another bucket' }),
+  }
+  const film = { title: 'x', version: 'v', picture: undefined }
+
+  it.each(['address', 'bucket'] as const)(
+    'is refused if the %s is another one, and nothing is deleted',
+    async (what) => {
+      await put(first)
+      await shareFilm(inside(), { ...film, path: third }, files)
+      const before = [await now(), [...files.kept.keys()]]
+      const other = changes[what]()
+      await expect(put(second, other)).rejects.toThrow('https://files.test')
+      await expect(
+        shareFilm(inside(), { ...film, path: second }, other)
+      ).rejects.toThrow('https://files.test')
+      await expect(clearShown(inside(), other)).rejects.toThrow('"files"')
+      expect([await now(), [...files.kept.keys()]]).toEqual(before)
+    }
+  )
+
+  it('leaves no file behind unnoticed when a video is withdrawn', async () => {
+    await put(first)
+    const other = changes.bucket()
+    await expect(takeAway(inside(), other)).rejects.toThrow('still be opened')
+    expect((await now())?.edition).toBeNull()
+    await takeAway(inside(), files)
+    expect(files.kept.size).toBe(0)
+    await put(second, other)
+  })
+
+  it('is refused if pages could not show another video any more', async () => {
+    await put(first)
+    place.gate = 'gate-2'
+    const described = {
+      review: { ...EMPTY, title: 'Second' },
+      files: new Map(),
+    }
+    const others = { described, name: 'boat-2', pages: new Map() }
+    const say = () => undefined
+    for (const at of [undefined, changes.address()])
+      await expect(
+        publishAt(place, { ...others, say, files: at })
+      ).rejects.toThrow(/"Paper Boat" are at https:\/\/files\.test/)
+    expect(place.installed).toEqual(['gate-1'])
+    await publishAt(place, { ...others, say, files })
+    expect(place.installed).toEqual(['gate-1', 'gate-2'])
+  })
 })

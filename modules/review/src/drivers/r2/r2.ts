@@ -92,6 +92,7 @@ export const r2Driver = ({
     }
 
     return {
+      id: `bucket "${bucket}" of the account ${account}`,
       address,
       ask,
       async put(key, path, type) {

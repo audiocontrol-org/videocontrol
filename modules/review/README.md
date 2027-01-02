@@ -123,7 +123,7 @@ You need a domain that Cloudflare manages, in the same account. Then:
 
 6. Run `publish` for each video. The first time, it puts a new login there, so nobody can watch any of the videos for a few minutes. A link for friends from before goes on working, but its video still comes from Netlify. Make a new one to change that.
 
-`publish` opens some of the new files at their addresses before it shows anything. If that does not work, people go on seeing what they saw before. If you take `files` out again, withdraw the videos first, so that their files are deleted.
+`publish` opens some of the new files at their addresses before it shows anything. If that does not work, people go on seeing what they saw before. All videos at the same site need the same `files`, also if they are in several repositories. To change it or to take it out, withdraw the videos first, so that their files are deleted. `publish` refuses otherwise.
 
 **What it costs:** sending files costs nothing. The first 10 GB that lie there are free, and each further GB costs [about 2 cents a month](https://developers.cloudflare.com/r2/pricing/) (looked up in January 2027). So are the first 10 million requests for files in a month.
 
